@@ -14,6 +14,7 @@ import { publicCalendar } from '../services/publicCalendar.js';
 import { enqueueCalendarRevision } from '../services/bookingOutbox.js';
 
 const router = Router();
+let upcomingFallbackRead: Promise<FirebaseFirestore.QuerySnapshot> | undefined;
 
 // Consistent with the rest of the codebase's distributed rate limiting
 // (orderRoutes.ts, authRoutes.ts, invoiceRoutes.ts all use this pattern).
@@ -148,7 +149,10 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
 
     let orders: ReturnType<typeof mapOrders> = [];
     if (!indexed) {
-      orders = mapOrders((await collection.get()).docs);
+      upcomingFallbackRead ??= collection.get().finally(() => {
+        upcomingFallbackRead = undefined;
+      });
+      orders = mapOrders((await upcomingFallbackRead).docs);
     } else {
       const pageSize = 100;
       let query = collection.where('calendarDateKey', '>=', todayStr).orderBy('calendarDateKey', 'asc').limit(pageSize);

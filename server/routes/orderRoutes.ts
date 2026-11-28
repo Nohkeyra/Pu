@@ -450,6 +450,7 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
         const snap = await tx.get(orderRef);
         if (!snap.exists) return { missing: true } as const;
         const orderData = snap.data() as OrderData;
+        if (orderData.deletedByAdmin === true) return { missing: false } as const;
         const ownerUid = orderData.userId || orderData.uid || null;
         const hasInvoice = Boolean(orderData.invoiceNo || (orderData as any).officialInvoiceNo);
         if (
