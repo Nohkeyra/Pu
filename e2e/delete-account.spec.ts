@@ -619,8 +619,9 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await setupCommonRoutes(page, { adminVerified: true });
   await seedAppStorage(page, { language: 'en', theme: 'light', isAdmin: true });
   const fixture = {
-    id: 'audit-invoice', name: 'Invoice audit sample', status: 'approved', invoiceNo: 'RW00001',
-    date: '2026-11-23', guests: 20, quantity: 20, totalAmount: 200,
+    id: 'audit-invoice', name: 'Invoice audit sample', status: 'billed', invoiceNo: 'RW00001',
+    officialInvoiceNo: 'RW00001', billedAt: '2026-11-23T04:00:00Z',
+    date: '2026-11-23', guests: 20, quantity: 20, meals: ['lunch'], prices: { lunch: 10 }, totalAmount: 200,
   };
   await page.route('**/api/admin/orders', route => route.fulfill({ json: { success: true, orders: [fixture] } }));
   const pdf = new jsPDF();
