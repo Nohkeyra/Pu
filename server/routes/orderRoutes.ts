@@ -15,10 +15,10 @@ import {
 import { verifyAdminToken, verifyAdminJwtWithRevocation } from '../adminAuth.js';
 import {
   notifyCustomerOfStatusChange,
-  sendOrderStatusPush,
   createBrevoTransporter,
 } from '../emailService.js';
 import { syncGoogleCalendarEvent } from '../calendarService.js';
+import { enqueueBookingEffects } from '../services/bookingOutbox.js';
 import { generateOrdersWorkbook } from '../../src/lib/orderExportWorkbook.js';
 import { getSubmittedMeals, isValidStatusTransition, validateOrderPayload } from '../services/orderValidator.js';
 import { getBookingNoticeError, toISODateString, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
@@ -321,6 +321,7 @@ router.post(
         const [reservedInvoiceNo] = await allocateInvoiceNumbers(transaction, 1, true, derivedDate);
         const saved = { ...sanitizedOrderDoc, invoiceNo: reservedInvoiceNo, quoteNo: reservedInvoiceNo };
         transaction.set(orderRef, saved);
+        enqueueBookingEffects(transaction, orderRef.id);
         if (idempRef) transaction.set(idempRef, {
           orderId: orderRef.id, invoiceNo: reservedInvoiceNo,
           createdAt: FieldValue.serverTimestamp(), totalAmount, prices,
@@ -334,37 +335,7 @@ router.post(
       const sanitizedOrderDoc = result.saved;
       const orderId = orderRef.id;
       const finalInvoiceNo = sanitizedOrderDoc.invoiceNo;
-      const initialOrderData: OrderData = {
-        ...sanitizedOrderDoc,
-        id: orderId,
-        invoiceNo: finalInvoiceNo,
-        status: 'pending',
-      };
-
-        invalidateCalendarSessionsCache();
-        syncGoogleCalendarEvent(orderId, initialOrderData).catch((err) => {
-          console.error('[Calendar] Auto-sync initial pending status failed:', err);
-        });
-
-        // FCM: Notify admin topic of new order
-        sendNotificationToTopic(
-          'new_orders',
-          '🍽️ Tempahan Baharu Diterima!',
-          `Tempahan daripada ${sanitizedOrderDoc.name || 'Pelanggan'} (${sanitizedOrderDoc.quantity} pax) untuk ${sanitizedOrderDoc.eventDate}. No. Invois: ${finalInvoiceNo}`,
-          {
-            type: 'new_order',
-            orderId: String(orderId),
-            invoiceNo: String(finalInvoiceNo),
-            customerName: String(sanitizedOrderDoc.name || ''),
-          }
-        ).catch((err) => {
-          console.error('[FCM] Failed to send new order push to admin topic:', err);
-        });
-
-        // FCM: Notify customer of pending confirmation if token available
-        sendOrderStatusPush(initialOrderData, 'pending').catch((err) => {
-          console.error('[FCM] Failed to send order received push to customer:', err);
-        });
+      invalidateCalendarSessionsCache();
 
       return res.json({
         id: orderId,

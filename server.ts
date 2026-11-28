@@ -24,6 +24,7 @@ import { mountWawasanMcp } from './server/mcp/index.js';
 import { telemetry } from './server/telemetry.js';
 
 import { startOtwWorker } from './server/services/otwOrders.js';
+import { startBookingOutboxWorker } from './server/services/bookingOutbox.js';
 import { invoiceQueue } from './server/services/invoiceQueue.js';
 
 dotenv.config();
@@ -357,11 +358,13 @@ async function startServer() {
   });
 
   const stopOtwWorker = startOtwWorker();
+  const stopBookingWorker = startBookingOutboxWorker();
   let shuttingDown = false;
   const shutdown = () => {
     if (shuttingDown) return;
     shuttingDown = true;
     stopOtwWorker();
+    stopBookingWorker();
     invoiceQueue.service.stopBackgroundWorker();
     const forceExitTimer = setTimeout(() => process.exit(0), 5000);
     forceExitTimer.unref?.();
