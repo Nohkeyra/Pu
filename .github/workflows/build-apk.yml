@@ -50,7 +50,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Explain deferred validation
-        run: echo 'Draft only: APK packaging deferred, not verified. Mark ready for review to run the signed build.' >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo 'Draft only: APK packaging deferred, not verified. Mark ready for review to run the signed build.' >> "$GITHUB_STEP_SUMMARY"
 
   prepare:
     # Draft PRs use the regular CI checks; signed packaging is deferred until ready.
