@@ -15,6 +15,7 @@ import {
 import { verifyAdminToken, verifyAdminJwtWithRevocation } from '../adminAuth.js';
 import {
   notifyCustomerOfStatusChange,
+  sendOrderStatusPush,
   createBrevoTransporter,
 } from '../emailService.js';
 import { syncGoogleCalendarEvent } from '../calendarService.js';
@@ -402,12 +403,15 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
       const validationError = validateAdminOrderUpdate(data);
       if (validationError) return res.status(400).json({ error: validationError });
       const orderRef = db.collection('orders').doc(orderId);
-      const result = await commitAdminOrderMutation(orderRef, data);
+      const result = await commitAdminOrderMutation(orderRef, data, { autoQueueInvoice: true, actor: (req as typeof req & { user?: { uid?: string } }).user?.uid });
       if ('error' in result)
         return res.status(result.httpStatus || 400).json({ error: result.error });
       const { oldData, updates } = result;
 
-      if (updates.status && updates.status !== oldData.status) {
+      if (updates.status === 'billed' && updates.invoiceDeliveryStatus === 'queued') {
+        // The durable invoice email includes the PDF. Retain the existing status push without a second email.
+        void sendOrderStatusPush({ ...oldData, ...updates, id: orderId }, 'billed').catch(err => console.error('[Push] Status notification failed:', err));
+      } else if (updates.status && updates.status !== oldData.status) {
         const transporter = createBrevoTransporter();
         const senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER || '';
         await notifyCustomerOfStatusChange(
@@ -485,12 +489,15 @@ router.patch('/admin/orders/:orderId/status', verifyAdminToken, async (req, res)
   try {
     const db = getFirestore();
     const orderRef = db.collection('orders').doc(orderId);
-    const result = await commitAdminOrderMutation(orderRef, { status });
+    const result = await commitAdminOrderMutation(orderRef, { status }, { autoQueueInvoice: true, actor: (req as typeof req & { user?: { uid?: string } }).user?.uid });
     if ('error' in result)
       return res.status(result.httpStatus || 400).json({ error: result.error });
     const { oldData, updates } = result;
 
-    if (updates.status && updates.status !== oldData.status) {
+    if (updates.status === 'billed' && updates.invoiceDeliveryStatus === 'queued') {
+        // The durable invoice email includes the PDF. Retain the existing status push without a second email.
+        void sendOrderStatusPush({ ...oldData, ...updates, id: orderId }, 'billed').catch(err => console.error('[Push] Status notification failed:', err));
+      } else if (updates.status && updates.status !== oldData.status) {
       const transporter = createBrevoTransporter();
       const senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER || '';
       await notifyCustomerOfStatusChange(

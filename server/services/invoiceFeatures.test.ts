@@ -500,3 +500,19 @@ it('retains individual issued bytes across edits and keeps correction revisions'
   await db.collection('invoice_documents').doc(issued.invoiceDocumentId).update({ orderIds: ['different-order'] });
   expect((await fetch(url, { headers: headers() })).status).toBe(503);
 }, 30_000);
+
+it('queues one exact archived PDF on first web billing but not on correction or replay', async () => {
+  const ref = db.collection('orders').doc('evidence_web_automatic');
+  await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'RW98764', officialInvoiceNo: 'RW98764' });
+  const initial = { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 252.5 };
+  expect(await commitAdminOrderMutation(ref, initial, { autoQueueInvoice: true, actor: 'feature-admin' })).not.toHaveProperty('error');
+  const order = (await ref.get()).data()!;
+  expect(order.invoiceDeliveryStatus).toBe('queued');
+  const jobs = () => db.collection('invoice_outbox').where('orderId', '==', ref.id).get();
+  expect((await jobs()).size).toBe(1);
+  expect((await jobs()).docs[0].data().orderForPdf.invoiceDocumentId).toBe(order.invoiceDocumentId);
+  expect((await db.collection('invoice_documents').doc(order.invoiceDocumentId).get()).data()?.actor).toBe('feature-admin');
+  expect(await commitAdminOrderMutation(ref, initial, { autoQueueInvoice: true })).not.toHaveProperty('error');
+  expect(await commitAdminOrderMutation(ref, { ...initial, prices: { lunch: 12 }, totalAmount: 300 }, { autoQueueInvoice: true })).not.toHaveProperty('error');
+  expect((await jobs()).size).toBe(1);
+}, 30_000);

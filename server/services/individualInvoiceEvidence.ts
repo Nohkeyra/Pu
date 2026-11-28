@@ -10,7 +10,7 @@ function stable(value: unknown): unknown {
   return value;
 }
 
-export async function prepareIndividualEvidence(order: Record<string, any>) {
+export async function prepareIndividualEvidence(order: Record<string, any>, actor?: string) {
   const snapshot = Object.fromEntries(fields.filter(key => order[key] !== undefined).map(key => [key, order[key]]));
   const bank = getBankDetails();
   const fingerprint = createHash('sha256').update(JSON.stringify(stable({ snapshot, bank }))).digest('hex');
@@ -21,7 +21,7 @@ export async function prepareIndividualEvidence(order: Record<string, any>) {
       kind: 'individual', invoiceNo: String(order.invoiceNo || order.officialInvoiceNo),
       orderIds: [order.id], snapshot, bank, currency: 'MYR', layoutVersion: 4,
       totalCents: Math.round(Number(order.totalAmount) * 100), issuedAt: new Date().toISOString(),
-      previousDocumentId: order.invoiceDocumentId || null, fingerprint,
+      previousDocumentId: order.invoiceDocumentId || null, fingerprint, actor: actor || null,
     }),
     fingerprint,
   };

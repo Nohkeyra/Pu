@@ -68,6 +68,8 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
   expectedQuantity?: number;
   expectedMeals?: unknown;
   queueInvoice?: boolean;
+  autoQueueInvoice?: boolean;
+  actor?: string;
 } = {}) {
   data = { ...data, ...(typeof data.status === 'string' ? { status: data.status.trim().toLowerCase() } : {}) };
   const validation = validateAdminOrderUpdate(data);
@@ -165,13 +167,15 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
     if (data.status === 'approved' && !oldData.approvedAt) updates.approvedAt = new Date().toISOString();
     if (data.status === 'billed' && !oldData.billedAt) updates.billedAt = new Date().toISOString();
     const evidence = data.status === 'billed' && (oldData.status !== 'billed' || data.prices)
-      ? await prepareIndividualEvidence({ ...oldData, ...updates, id: orderRef.id }) : null;
+      ? await prepareIndividualEvidence({ ...oldData, ...updates, id: orderRef.id }, options.actor) : null;
     if (evidence) Object.assign(updates, { invoiceDocumentId: evidence.document.id, invoiceDocumentFingerprint: evidence.fingerprint });
-    if (options.queueInvoice) {
+    const autoQueue = options.autoQueueInvoice && data.status === 'billed' && oldData.status !== 'billed' && !oldData.invoiceDocumentId && !oldData.invoiceBatchNo;
+    if (options.queueInvoice || autoQueue) {
       const recipientEmail = typeof oldData.email === 'string' ? oldData.email.trim() : '';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
-        return { error: 'Order has no valid customer email', httpStatus: 400 } as const;
-      }
+        if (options.queueInvoice) return { error: 'Order has no valid customer email', httpStatus: 400 } as const;
+        updates.invoiceDeliveryStatus = 'skipped_no_email';
+      } else {
       updates.invoiceDeliveryStatus = 'queued';
       await invoiceQueue.service.enqueueInTransaction(tx, {
         orderId: orderRef.id, orderForPdf: { ...oldData, ...updates, id: orderRef.id },
@@ -179,6 +183,7 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
         totalAmount: Number(updates.totalAmount ?? oldData.totalAmount ?? 0),
         companyName: oldData.to || 'Pelanggan', lang: oldData.lang === 'en' ? 'en' : 'bm',
       });
+      }
     }
     if (evidence) writeIssuedDocument(tx, evidence.document);
     tx.update(orderRef, updates);
