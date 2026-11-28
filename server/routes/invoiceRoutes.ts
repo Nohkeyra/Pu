@@ -174,7 +174,8 @@ router.post('/admin/invoice-email-preview', verifyAdminToken, async (req, res) =
   res.setHeader('Cache-Control', 'private, no-store');
   try {
     const preview = await createInvoiceEmailPreview(req.body || {}, actorId(req));
-    void cleanExpiredInvoicePreviews().catch((error) =>
+    // Retain the existing expired-preview cleanup on successful preview creation.
+    void cleanExpiredInvoicePreviews({ dryRun: false }).catch((error) =>
       console.error('[Invoice preview cleanup]', error)
     );
     return res.json({

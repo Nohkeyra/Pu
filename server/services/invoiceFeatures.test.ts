@@ -8,6 +8,7 @@ import { getFirestore, generateSequentialInvoiceNo, generateSequentialIndividual
 import { commitConsolidatedInvoice, reserveConsolidatedNumber, readInvoiceBatch } from './consolidatedInvoices';
 import {
   createInvoiceEmailPreview,
+  cleanExpiredInvoicePreviews,
   readInvoicePreviewPdf,
   readInvoiceEmailPreview,
 } from './invoiceEmailPreviews';
@@ -516,3 +517,39 @@ it('queues one exact archived PDF on first web billing but not on correction or 
   expect(await commitAdminOrderMutation(ref, { ...initial, prices: { lunch: 12 }, totalAmount: 300 }, { autoQueueInvoice: true })).not.toHaveProperty('error');
   expect((await jobs()).size).toBe(1);
 }, 30_000);
+
+describe('Expired preview cleanup', () => {
+  it('resumes interrupted cleanup and preserves queued, uncertain, and unrelated evidence', async () => {
+    const previews = db.collection('invoice_email_previews');
+    const chunks = db.collection('invoice_email_preview_chunks');
+    const expiresAt = Date.now() - 1000;
+    const interrupted = previews.doc('cleanup-interrupted');
+    const queued = previews.doc('cleanup-queued');
+    const uncertain = previews.doc('cleanup-uncertain');
+    const malformed = previews.doc('cleanup-malformed');
+    await interrupted.set({ expiresAt, status: 'cleanup_pending', chunkCount: 2 });
+    await queued.set({ expiresAt, status: 'queued', chunkCount: 1 });
+    await uncertain.set({ expiresAt, status: 'delivery_uncertain', chunkCount: 1 });
+    await malformed.set({
+      expiresAt, status: 'draft', attachmentsMeta: [{ chunkPrefix: uncertain.id, chunkCount: 1 }],
+    });
+    const lastInterruptedChunk = chunks.doc(`${interrupted.id}_1`);
+    const queuedChunk = chunks.doc(`${queued.id}_0`);
+    const uncertainChunk = chunks.doc(`${uncertain.id}_0`);
+    await lastInterruptedChunk.set({ chunk: 'synthetic' });
+    await queuedChunk.set({ chunk: 'synthetic' });
+    await uncertainChunk.set({ chunk: 'synthetic' });
+
+    expect(await cleanExpiredInvoicePreviews()).toEqual({ previews: 1, chunkReferences: 2 });
+    expect((await interrupted.get()).exists).toBe(true);
+    expect((await lastInterruptedChunk.get()).exists).toBe(true);
+
+    await cleanExpiredInvoicePreviews({ dryRun: false });
+    expect(await cleanExpiredInvoicePreviews({ dryRun: false })).toEqual({ previews: 0, chunkReferences: 0 });
+    expect((await interrupted.get()).exists).toBe(false);
+    expect((await lastInterruptedChunk.get()).exists).toBe(false);
+    for (const ref of [queued, uncertain, malformed, queuedChunk, uncertainChunk]) {
+      expect((await ref.get()).exists).toBe(true);
+    }
+  });
+});
