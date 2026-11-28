@@ -2,6 +2,7 @@ name: App Integrity QA
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +16,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -27,8 +31,33 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-ubuntu24-chromium-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
-      # Full suite includes app-integrity and delete-account; no duplicate execution.
-      - run: npx playwright test --project=chromium --workers=2 --retries=0 --reporter=line
+      - name: Draft browser regression (core flows and changed specs)
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == true
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git cat-file -e "$BASE_SHA^{commit}"
+          changed=$(mktemp)
+          trap 'rm -f "$changed"' EXIT
+          git diff --name-only --diff-filter=ACMRT -z "$BASE_SHA" HEAD -- e2e/ > "$changed"
+          specs=(e2e/app-integrity.spec.ts e2e/delete-account.spec.ts)
+          while IFS= read -r -d '' path; do
+            if [[ "$path" == e2e/*.spec.ts && -f "$path" ]]; then
+              if [[ "$path" != "${specs[0]}" && "$path" != "${specs[1]}" ]]; then
+                specs+=("$path")
+              fi
+            fi
+          done < "$changed"
+          echo 'Draft browser coverage only; full regression runs when ready for review.' >> "$GITHUB_STEP_SUMMARY"
+          npx playwright test "${specs[@]}" --project=chromium --workers=2 --retries=0 --reporter=line
+      # Full suite includes the draft core flows and all remaining browser tests.
+      - name: Full browser regression
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+        run: |
+          echo 'Full browser regression (not draft mode).' >> "$GITHUB_STEP_SUMMARY"
+          npx playwright test --project=chromium --workers=2 --retries=0 --reporter=line
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
