@@ -18,7 +18,18 @@ router.get('/diagnostics/:type', verifyAdminToken, async (req, res) => {
       const queues = Object.fromEntries(await Promise.all(groups.map(async group => {
         const counts = Object.fromEntries(await Promise.all(group.statuses.map(async status => {
           const snapshot = await db.collection(group.collection).where('status', '==', status).limit(101).get();
-          return [status, { count: Math.min(snapshot.size, 100), truncated: snapshot.size > 100 }];
+          const times = snapshot.docs.map(doc => {
+            const value = doc.data().createdAt;
+            if (typeof value === 'string') return Date.parse(value);
+            if (typeof value?.toMillis === 'function') return value.toMillis();
+            return NaN;
+          }).filter(Number.isFinite);
+          const truncated = snapshot.size > 100;
+          return [status, {
+            count: Math.min(snapshot.size, 100), truncated,
+            oldestObservedAgeMs: times.length ? Math.max(0, Date.now() - Math.min(...times)) : null,
+            ageComplete: !truncated && times.length === snapshot.size,
+          }];
         })));
         return [group.name, counts];
       })));

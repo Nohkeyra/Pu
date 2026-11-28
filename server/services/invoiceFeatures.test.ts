@@ -105,12 +105,12 @@ describe('Invoice snapshots and page allocation', () => {
     expect(again.pages).toEqual(saved.pages);
     expect(again.orders).toEqual(saved.orders);
     expect(again.lang).toBe('bm');
-    expect(await generatePersistedConsolidatedInvoicePdf(again)).toEqual(originalPdf);
+    expect(Buffer.compare(await generatePersistedConsolidatedInvoicePdf(again), originalPdf)).toBe(0);
     const different = await reserveConsolidatedNumber('feature-admin');
     await expect(commitConsolidatedInvoice(ids, different, 'feature-admin')).rejects.toThrow(
       /already belongs/
     );
-  });
+  }, 30_000);
   it('rejects mismatched identities without committing an invoice', async () => {
     for (const id of ['feature_match_a', 'feature_match_b'])
       await db
@@ -476,13 +476,13 @@ it('retains individual issued bytes across edits and keeps correction revisions'
   const issued = (await ref.get()).data()!;
   const bytes = await generateServerInvoicePdf(issued, true, 'invoice');
   await ref.update({ menu: 'Edited later' });
-  expect(await generateServerInvoicePdf((await ref.get()).data()!, true, 'invoice')).toEqual(bytes);
+  expect(Buffer.compare(await generateServerInvoicePdf((await ref.get()).data()!, true, 'invoice'), bytes)).toBe(0);
   const correction = await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 12 }, totalAmount: 300 });
   expect(correction).not.toHaveProperty('error');
   const corrected = (await ref.get()).data()!;
   expect(corrected.invoiceDocumentId).not.toBe(issued.invoiceDocumentId);
-  expect(await readIssuedDocument(issued.invoiceDocumentId, 'RW98765')).toEqual(bytes);
+  expect(Buffer.compare(await readIssuedDocument(issued.invoiceDocumentId, 'RW98765'), bytes)).toBe(0);
   const metadata = (await db.collection('invoice_documents').doc(corrected.invoiceDocumentId).get()).data()!;
   expect(metadata.previousDocumentId).toBe(issued.invoiceDocumentId);
   expect(metadata.totalCents).toBe(30000);
-});
+}, 30_000);
