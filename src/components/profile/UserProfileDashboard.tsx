@@ -12,7 +12,6 @@ import { auth, db } from '@/firebaseConfig';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/button';
-import WawasanLoader from '@/components/brand/WawasanLoader';
 import { useCustomerOrders } from '@/hooks/ui/useCustomerOrders';
 import { User as UserIcon, X, LogOut } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
