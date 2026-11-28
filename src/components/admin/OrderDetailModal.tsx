@@ -365,7 +365,7 @@ export function OrderDetailModal({
                         key={idx}
                         className="pb-3 border-b border-stone-100 dark:border-stone-800/80 last:border-0 last:pb-0"
                       >
-                        <span className="text-xs sm:text-xs font-bold text-orange-600 dark:text-orange-400 uppercase tracking-widest block mb-1.5">
+                        <span className="text-xs font-bold text-orange-600 dark:text-orange-400 uppercase tracking-widest block mb-1.5">
                           {field!.label}
                         </span>
                         <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 leading-snug break-words max-w-[70ch] whitespace-pre-line">
@@ -460,7 +460,7 @@ export function OrderDetailModal({
                 )}
 
                 {/* Pricing and Grand Total */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[var(--ui-canvas)] border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-3">
+                <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[var(--ui-canvas)] border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-3">
                   <h4 className="font-bold text-stone-900 dark:text-white border-b border-stone-100 dark:border-stone-800/80 pb-3 uppercase tracking-wider text-xs">
                     {t('price_pax')}
                   </h4>
