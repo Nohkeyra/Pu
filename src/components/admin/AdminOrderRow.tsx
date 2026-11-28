@@ -86,12 +86,12 @@ export function AdminOrderRow({
         >
           <div className={`absolute inset-y-0 left-0 w-0.5 ${stripColor}`} />
           <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="min-w-0 flex-1" role="button" tabIndex={0} aria-label={`${language === 'bm' ? 'Lihat butiran' : 'View details'} ${clientName}`} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOrderDetail(order); } }} onClick={(e) => { if (e.detail === 0) openOrderDetail(order); }}>
+            <div className="min-w-0 flex-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" role="button" tabIndex={0} aria-label={`${language === 'bm' ? 'Lihat butiran' : 'View details'} ${clientName}`} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOrderDetail(order); } }} onClick={(e) => { if (e.detail === 0) openOrderDetail(order); }}>
               <h3 className="truncate text-sm font-semibold leading-snug text-deep-forest dark:text-stone-50">
                 {clientName}
               </h3>
-              <div className="mt-1 flex min-w-0 items-center gap-2">
-                <span className="min-w-0 truncate text-xs font-medium text-stone-600 dark:text-stone-300">
+              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="min-w-0 break-words text-[11px] font-medium text-stone-600 dark:text-stone-300">
                   {formattedHeaderDate}
                 </span>
                 {getStatusBadge(order.status)}
