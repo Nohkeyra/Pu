@@ -391,10 +391,10 @@
   .admin-range button { min-height: 1.8rem; padding-inline: .4rem; }
   .admin-more-card { grid-template-columns: auto minmax(0, 1fr); }
   .admin-more-card button { grid-column: 2; justify-self: start; }
-  .admin-order-detail-overlay { align-items: flex-end; padding: 0; }
+  .admin-order-detail-overlay { align-items: center; padding: .75rem; }
   .admin-order-detail-overlay #order-detail-dialog-container {
-    max-height: 93dvh;
-    border-radius: 1.15rem 1.15rem 0 0;
+    max-height: 85dvh;
+    border-radius: 1rem;
     padding-bottom: var(--sab, env(safe-area-inset-bottom, 0px));
   }
   .admin-order-detail-overlay :is(#order-detail-header, #order-detail-body, #order-detail-footer) { padding: .75rem; }
