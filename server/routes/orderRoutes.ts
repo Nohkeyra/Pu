@@ -2,7 +2,7 @@ import { initialOrderCharges } from '../../src/lib/orderCharges.js';
 import riderRoutes from './riderRoutes.js';
 import { generateServerInvoicePdf } from '../services/serverPdfService.js';
 import { Router } from 'express';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import {
   getFirestore,
   type OrderData,
@@ -24,6 +24,7 @@ import { getSubmittedMeals, isValidStatusTransition, validateOrderPayload } from
 import { getBookingNoticeError, toISODateString, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
 import {
   getOrderEventDate,
+  adminOrderSortKey,
   paginateSortedOrders,
   sortOrdersByCreatedAt,
 } from '../../src/lib/orderTimestamp.js';
@@ -33,7 +34,7 @@ import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
 import { createDistributedRateLimiter } from '../distributedRateLimit.js';
 
 import { publicCalendar } from '../services/publicCalendar.js';
-import { activeAdminOrders } from '../services/orderVisibility.js';
+import { activeAdminOrders, readIndexedAdminPage } from '../services/orderVisibility.js';
 import { firestoreQuota, FirestoreQuotaPausedError, isFirestoreQuotaError } from '../services/firestoreQuota.js';
 import { commitAdminOrderMutation, validateAdminOrderUpdate } from '../services/orderMutations.js';
 export { validateAdminOrderUpdate } from '../services/orderMutations.js';
@@ -243,6 +244,7 @@ router.post(
         );
   
         // Whitelist allowed fields to prevent injection of sensitive attributes (e.g. invoiceNo, approvedAt, deletedByAdmin)
+        const createdAt = Timestamp.now();
         const sanitizedOrderDoc = {
           invoiceNo: '',
           deletedByAdmin: false,
@@ -314,7 +316,8 @@ router.post(
           customMenu: typeof rawBody.customMenu === 'string' ? rawBody.customMenu.slice(0, 1000) : '',
           userId: callerUid,
           delivery: sanitizeDelivery(rawBody.delivery),
-          createdAt: FieldValue.serverTimestamp(),
+          createdAt: createdAt,
+          adminSortKey: adminOrderSortKey(createdAt),
           updatedAt: FieldValue.serverTimestamp(),
         };
   
@@ -362,7 +365,18 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
     }
     const db = getFirestore();
     if (action === 'fetch') {
-      const pageSize = Math.max(1, Math.min(100, Number(req.body.pageSize) || 50));
+      const pageSize = Math.max(1, Math.min(100, Math.floor(Number(req.body.pageSize)) || 50));
+      if (req.body.includeAll !== true && process.env.FIRESTORE_ADMIN_SORT_READY === 'true' &&
+          process.env.FIRESTORE_ORDER_VISIBILITY_READY === 'true') {
+        if (req.body.lastCreatedAt !== undefined && !req.body.lastId)
+          return res.status(400).json({ success: false, error: 'Use lastId as the pagination cursor; timestamp-only cursors are ambiguous.' });
+        if (req.body.lastId !== undefined && (typeof req.body.lastId !== 'string' || !ORDER_ID_RE.test(req.body.lastId)))
+          return res.status(400).json({ success: false, error: 'Invalid pagination cursor.' });
+        const indexed = await firestoreQuota.run(() => readIndexedAdminPage(db, pageSize, req.body.lastId));
+        if (!indexed.cursorFound)
+          return res.status(409).json({ success: false, error: 'Pagination cursor is no longer available. Restart pagination from the first page.' });
+        return res.json({ success: true, orders: indexed.orders, hasMore: indexed.hasMore });
+      }
       // Filter hidden records before reading them after verified visibility migration.
       // Preserve complete active dataset for admin filtering and normalized sorting.
       const snapshot = await firestoreQuota.run(() => activeAdminOrders(db).get());

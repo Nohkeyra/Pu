@@ -11,7 +11,7 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { Firestore as CloudFirestore } from '@google-cloud/firestore';
 import { google } from 'googleapis';
 import { firebaseConfig, STRICT_FIREBASE_ADMIN } from './config.js';
-import { getOrderCalendarDate } from '../src/lib/orderTimestamp.js';
+import { getOrderCalendarDate, adminOrderSortKey } from '../src/lib/orderTimestamp.js';
 
 let adminApp: App | undefined;
 let productionFirestore: FirebaseFirestore.Firestore | undefined;
@@ -706,14 +706,15 @@ export async function createOrder(
   const orderRef = db.collection('orders').doc();
   const eventTimestamp = toEventTimestamp(orderData);
 
+  const createdAt = Timestamp.now();
   const newOrderDoc = {
     ...orderData,
     deletedByAdmin: false,
     deletedByUser: false,
     status: (orderData.status || 'pending').toLowerCase(),
     eventTimestamp,
-    calendarDateKey: getOrderCalendarDate({ ...orderData, createdAt: new Date() }) ?? '',
-    createdAt: FieldValue.serverTimestamp(),
+    calendarDateKey: getOrderCalendarDate({ ...orderData, createdAt }) ?? '',
+    createdAt, adminSortKey: adminOrderSortKey(createdAt),
   };
 
   await orderRef.set(newOrderDoc);
