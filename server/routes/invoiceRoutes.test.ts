@@ -277,6 +277,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
       const db = getFirestore();
       await db.collection('orders').doc('my_order_1').set({
         customerName: 'My Corporate Group',
+        name: 'Example PIC',
         to: 'My Corporate Group',
         billingAddress: 'Test address',
         email: 'me@example.com',
@@ -288,6 +289,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
       });
       await db.collection('orders').doc('my_order_2').set({
         customerName: 'My Corporate Group',
+        name: 'Example PIC',
         to: 'My Corporate Group',
         billingAddress: 'Test address',
         email: 'me@example.com',
@@ -333,6 +335,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
       const db = getFirestore();
       await db.collection('orders').doc('corp_order_a').set({
         customerName: 'Ministry A',
+        name: 'Agency PIC',
         to: 'Ministry A',
         billingAddress: 'Test address',
         email: 'agency@example.com',
@@ -344,6 +347,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
       });
       await db.collection('orders').doc('corp_order_b').set({
         customerName: 'Ministry A',
+        name: 'Agency PIC',
         to: 'Ministry A',
         billingAddress: 'Test address',
         email: 'agency@example.com',

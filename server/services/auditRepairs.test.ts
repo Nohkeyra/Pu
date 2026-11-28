@@ -284,6 +284,7 @@ it('implements authenticated reservation and idempotent consolidated invoice com
   await db.collection('orders').doc(id).set({
     status: 'billed',
     totalAmount: 150,
+    name: 'Audit PIC',
     to: 'Audit client',
     billingAddress: 'Test address',
     email: 'audit@example.com',
@@ -314,6 +315,27 @@ it('implements authenticated reservation and idempotent consolidated invoice com
   await expect(commitConsolidatedInvoice([id], 'RW INDIVIDUAL-AUDIT', 'audit')).rejects.toThrow(
     'Reserve a new RWxxxxx invoice number'
   );
+});
+
+it('rejects a new consolidated invoice when selected PICs differ, even with a shared mailbox', async () => {
+  const first = 'repair_pic_a', second = 'repair_pic_b';
+  for (const [id, name] of [[first, 'PIC A'], [second, 'PIC B']]) {
+    await db.collection('orders').doc(id).set({
+      status: 'billed', name, to: 'Audit client', billingAddress: 'Test address',
+      email: 'audit@example.com', totalAmount: 150,
+    });
+  }
+  const reserved = await fetch(`${base}/admin/next-invoice-number`, { headers: headers() });
+  expect(reserved.status).toBe(200);
+  const { nextInvoiceNo } = await reserved.json();
+  const response = await fetch(`${base}/admin/commit-consolidated-invoice`, {
+    method: 'POST', headers: headers(),
+    body: JSON.stringify({ orderIds: [first, second], invoiceNo: nextInvoiceNo }),
+  });
+  expect(response.status).toBe(400);
+  expect((await response.json()).error).toMatch(/PIC name/);
+  expect((await db.collection('consolidated_invoices').doc(nextInvoiceNo).get()).data()?.state).toBe('reserved');
+  expect((await db.collection('orders').doc(first).get()).data()?.invoiceBatchNo).toBeUndefined();
 });
 
 it('rejects new legacy-style custom consolidated numbers without consuming quotation serials', async () => {
