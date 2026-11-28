@@ -6,6 +6,8 @@ import { verifyAdminJwtWithRevocation } from '../adminAuth.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { createDistributedRateLimiter } from '../distributedRateLimit.js';
 import { invoiceQueue } from '../services/invoiceQueue.js';
+import { prepareIndividualEvidence } from '../services/individualInvoiceEvidence.js';
+import { writeIssuedDocument } from '../services/invoiceDocuments.js';
 import { telemetry } from '../telemetry.js';
 import { getOrderEventDate } from '../../src/lib/orderTimestamp.js';
 import { publicCalendar } from '../services/publicCalendar.js';
@@ -533,6 +535,8 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
         invoiceDeliveryStatus: deliveryStatus,
         updatedAt: FieldValue.serverTimestamp(),
       };
+      const evidence = await prepareIndividualEvidence({ ...freshOrder, ...updates, id: orderId });
+      if (evidence) Object.assign(updates, { invoiceDocumentId: evidence.document.id, invoiceDocumentFingerprint: evidence.fingerprint });
       if (deliveryStatus === 'queued') {
         await invoiceQueue.service.enqueueInTransaction(tx, {
           orderId, orderForPdf: { ...freshOrder, ...updates, id: orderId }, invoiceNo,
@@ -540,6 +544,7 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
           lang: freshOrder.lang === 'en' ? 'en' : 'bm',
         });
       }
+      if (evidence) writeIssuedDocument(tx, evidence.document);
       tx.update(orderRef, updates);
       return { deliveryStatus, mergedOrder: { ...freshOrder, ...updates, id: orderId } };
     });

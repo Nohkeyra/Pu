@@ -443,6 +443,8 @@ export interface OrderData {
   quoteNo?: string;
   officialInvoiceNo?: string;
   invoiceLayoutVersion?: 4;
+  invoiceDocumentId?: string;
+  invoiceDocumentFingerprint?: string;
   companyCode?: string;
   collectorSubmittedAt?: string;
   name?: string;

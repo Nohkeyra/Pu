@@ -13,6 +13,7 @@ import { INVOICE_BUSINESS } from '../../src/constants/invoiceBusiness.js';
  */
 
 import path from 'path';
+import { readIssuedDocument } from './invoiceDocuments.js';
 import fs from 'fs';
 import { jsPDF } from 'jspdf';
 import {
@@ -268,6 +269,7 @@ export async function generatePersistedConsolidatedInvoicePdf(
 ): Promise<Buffer> {
   if (batch.layoutVersion !== 4)
     throw new Error('Obsolete pre-launch test batch. Clear test records before issuing new invoices.');
+  if (batch.documentId) return readIssuedDocument(batch.documentId, batch.invoiceNo);
   return renderRefinedConsolidatedInvoice(batch as InvoiceBatch);
 }
 
@@ -975,6 +977,9 @@ export async function generateServerInvoicePdf(
 ): Promise<Buffer> {
   const lang: 'en' | 'bm' = order.lang === 'en' ? 'en' : 'bm';
   const docType = resolveDocumentType(order, isFinal, docTypeOverride);
+  if (docType === 'invoice' && order.invoiceDocumentId) {
+    return readIssuedDocument(order.invoiceDocumentId, String(order.invoiceNo || order.officialInvoiceNo));
+  }
   const isMonetaryFinal = isFinal && docType !== 'quotation';
   // All invoices use the single approved individual master. Only quotations retain their separate design.
   const refined = docType === 'invoice';

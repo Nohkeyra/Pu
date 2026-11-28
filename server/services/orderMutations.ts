@@ -5,6 +5,8 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getFirestore, generateSequentialIndividualInvoiceNo, type OrderData } from '../firebaseAdmin.js';
 import { isValidStatusTransition } from './orderValidator.js';
 import { invoiceQueue } from './invoiceQueue.js';
+import { prepareIndividualEvidence } from './individualInvoiceEvidence.js';
+import { writeIssuedDocument } from './invoiceDocuments.js';
 
 // The admin UI updates status and billing fields only. Never spread arbitrary
 // request keys into Firestore: that permits changes to ownership, deletion flags,
@@ -162,6 +164,9 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
 
     if (data.status === 'approved' && !oldData.approvedAt) updates.approvedAt = new Date().toISOString();
     if (data.status === 'billed' && !oldData.billedAt) updates.billedAt = new Date().toISOString();
+    const evidence = data.status === 'billed' && (oldData.status !== 'billed' || data.prices)
+      ? await prepareIndividualEvidence({ ...oldData, ...updates, id: orderRef.id }) : null;
+    if (evidence) Object.assign(updates, { invoiceDocumentId: evidence.document.id, invoiceDocumentFingerprint: evidence.fingerprint });
     if (options.queueInvoice) {
       const recipientEmail = typeof oldData.email === 'string' ? oldData.email.trim() : '';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
@@ -175,6 +180,7 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
         companyName: oldData.to || 'Pelanggan', lang: oldData.lang === 'en' ? 'en' : 'bm',
       });
     }
+    if (evidence) writeIssuedDocument(tx, evidence.document);
     tx.update(orderRef, updates);
     return { oldData, updates };
   });
