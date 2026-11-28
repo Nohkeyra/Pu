@@ -1,18 +1,3 @@
-#!/usr/bin/env node
-/**
- * Logical app versioning for Restoran Wawasan (Android + package.json).
- *
- * Usage:
- *   node scripts/bump-version.cjs              # print current version
- *   node scripts/bump-version.cjs patch        # 1.2.5 → 1.2.6, code +1
- *   node scripts/bump-version.cjs minor        # 1.2.5 → 1.3.0, code +1
- *   node scripts/bump-version.cjs major        # 1.2.5 → 2.0.0, code +1
- *   node scripts/bump-version.cjs set 1.4.0    # set name, code +1
- *   node scripts/bump-version.cjs patch --ci   # bump + write GITHUB_ENV / GITHUB_OUTPUT
- *   node scripts/bump-version.cjs patch --ci --release # exceed all existing release tags
- *
- * Source of truth: android/version.properties (mirrored to android/app/version.properties)
- */
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('node:child_process');
@@ -23,6 +8,7 @@ const propsPaths = [
   path.join(root, 'android', 'app', 'version.properties'),
 ];
 const packageJsonPath = path.join(root, 'package.json');
+const packageLockPath = path.join(root, 'package-lock.json');
 const updateServicePath = path.join(root, 'src', 'services', 'updateService.ts');
 const updateRoutesPath = path.join(root, 'server', 'routes', 'updateRoutes.ts');
 const serverPath = path.join(root, 'server.ts');
@@ -59,14 +45,10 @@ function formatSemver({ major, minor, patch }) {
 function bump(name, type) {
   const v = parseSemver(name);
   if (type === 'major') {
-    v.major += 1;
-    v.minor = 0;
-    v.patch = 0;
+    v.major += 1; v.minor = 0; v.patch = 0;
   } else if (type === 'minor') {
-    v.minor += 1;
-    v.patch = 0;
+    v.minor += 1; v.patch = 0;
   } else {
-    // patch (default)
     v.patch += 1;
   }
   return formatSemver(v);
@@ -80,9 +62,6 @@ function compareVersions(a, b) {
   return 0;
 }
 
-// AI Studio/source imports may restore an older version.properties. Existing
-// immutable release tags still record what was published. Read both the tag
-// name and its Android code so neither can be reused after a source rollback.
 function releaseFloor(current) {
   const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const tags = git(['tag', '--list', 'v*']).split('\n').filter(tag => /^v\d+\.\d+\.\d+$/.test(tag));
@@ -110,9 +89,7 @@ function main() {
 
   if (cmd === 'show' || cmd === 'print') {
     console.log(`${current.versionName} (${current.versionCode})`);
-    if (ci) {
-      appendGitHub(current.versionCode, current.versionName);
-    }
+    if (ci) appendGitHub(current.versionCode, current.versionName);
     return;
   }
 
@@ -137,11 +114,17 @@ function main() {
     process.exit(1);
   }
 
-  for (const p of propsPaths) {
-    writeProps(p, nextCode, nextName);
+  let lockText;
+  if (fs.existsSync(packageLockPath)) {
+    const lock = JSON.parse(fs.readFileSync(packageLockPath, 'utf8'));
+    if (!lock.packages?.['']) throw new Error('Missing root package-lock metadata');
+    lock.version = nextName;
+    lock.packages[''].version = nextName;
+    lockText = JSON.stringify(lock, null, 2) + '\n';
   }
 
-  // Keep package.json version in sync (name only)
+  for (const p of propsPaths) writeProps(p, nextCode, nextName);
+
   try {
     if (fs.existsSync(packageJsonPath)) {
       const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
@@ -152,58 +135,36 @@ function main() {
     console.warn('Could not update package.json version:', e.message);
   }
 
-  // Keep src/services/updateService.ts in sync (CURRENT_APP_VERSION, CURRENT_BUILD_NUMBER, DEFAULT_APK_URL)
+  if (lockText !== undefined) fs.writeFileSync(packageLockPath, lockText, 'utf8');
+
   try {
     if (fs.existsSync(updateServicePath)) {
       let content = fs.readFileSync(updateServicePath, 'utf8');
-      content = content.replace(
-        /export const CURRENT_APP_VERSION = '[^']+';/,
-        `export const CURRENT_APP_VERSION = '${nextName}';`
-      );
-      content = content.replace(
-        /export const CURRENT_BUILD_NUMBER = \d+;/,
-        `export const CURRENT_BUILD_NUMBER = ${nextCode};`
-      );
-      content = content.replace(
-        /export const DEFAULT_APK_URL = '[^']+';/,
-        `export const DEFAULT_APK_URL = 'https://github.com/Nohkeyra/Pu/releases/download/v${nextName}/app-release-signed.apk';`
-      );
+      content = content.replace(/export const CURRENT_APP_VERSION = '[^']+';/, `export const CURRENT_APP_VERSION = '${nextName}';`);
+      content = content.replace(/export const CURRENT_BUILD_NUMBER = \d+;/, `export const CURRENT_BUILD_NUMBER = ${nextCode};`);
+      content = content.replace(/export const DEFAULT_APK_URL = '[^']+';/, `export const DEFAULT_APK_URL = 'https://github.com/Nohkeyra/Pu/releases/download/v${nextName}/app-release-signed.apk';`);
       fs.writeFileSync(updateServicePath, content, 'utf8');
     }
   } catch (e) {
     console.warn('Could not update updateService.ts version:', e.message);
   }
 
-  // Keep server/routes/updateRoutes.ts in sync (DEFAULT_VERSION_CONFIG)
   try {
     if (fs.existsSync(updateRoutesPath)) {
       let content = fs.readFileSync(updateRoutesPath, 'utf8');
-      content = content.replace(
-        /latestVersion:\s*'[^']*'/,
-        `latestVersion: '${nextName}'`
-      );
-      content = content.replace(
-        /buildNumber:\s*\d+/,
-        `buildNumber: ${nextCode}`
-      );
-      content = content.replace(
-        /apkUrl:\s*'[^']*'/,
-        `apkUrl: 'https://github.com/Nohkeyra/Pu/releases/download/v${nextName}/app-release-signed.apk'`
-      );
+      content = content.replace(/latestVersion:\s*'[^']*'/, `latestVersion: '${nextName}'`);
+      content = content.replace(/buildNumber:\s*\d+/, `buildNumber: ${nextCode}`);
+      content = content.replace(/apkUrl:\s*'[^']*'/, `apkUrl: 'https://github.com/Nohkeyra/Pu/releases/download/v${nextName}/app-release-signed.apk'`);
       fs.writeFileSync(updateRoutesPath, content, 'utf8');
     }
   } catch (e) {
     console.warn('Could not update updateRoutes.ts version:', e.message);
   }
 
-  // Keep server.ts version in sync
   try {
     if (fs.existsSync(serverPath)) {
       let content = fs.readFileSync(serverPath, 'utf8');
-      content = content.replace(
-        /version:\s*"[^"]*"/,
-        `version: "${nextName}"`
-      );
+      content = content.replace(/version:\s*"[^"]*"/, `version: "${nextName}"`);
       fs.writeFileSync(serverPath, content, 'utf8');
     }
   } catch (e) {
@@ -211,25 +172,16 @@ function main() {
   }
 
   console.log(`✅ ${current.versionName} (${current.versionCode}) → ${nextName} (${nextCode})`);
-
-  if (ci) {
-    appendGitHub(nextCode, nextName);
-  }
+  if (ci) appendGitHub(nextCode, nextName);
 }
 
 function appendGitHub(versionCode, versionName) {
   const envLine = (k, v) => `${k}=${v}\n`;
   if (process.env.GITHUB_ENV) {
-    fs.appendFileSync(
-      process.env.GITHUB_ENV,
-      envLine('VERSION_CODE', versionCode) + envLine('VERSION_NAME', versionName)
-    );
+    fs.appendFileSync(process.env.GITHUB_ENV, envLine('VERSION_CODE', versionCode) + envLine('VERSION_NAME', versionName));
   }
   if (process.env.GITHUB_OUTPUT) {
-    fs.appendFileSync(
-      process.env.GITHUB_OUTPUT,
-      envLine('version_code', versionCode) + envLine('version_name', versionName)
-    );
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, envLine('version_code', versionCode) + envLine('version_name', versionName));
   }
   console.log(`VERSION_NAME=${versionName}`);
   console.log(`VERSION_CODE=${versionCode}`);
