@@ -1,4 +1,5 @@
-import { toJSDate } from '../src/lib/dateUtils.js';
+import { toJSDate, toMalaysiaDateTime } from '../src/lib/dateUtils.js';
+import { createHash } from 'node:crypto';
 import { google } from "googleapis";
 import { getFirestore, type OrderData } from "./firebaseAdmin.js";
 import { getLocalOrders, saveLocalOrders } from "./localOrdersStore.js";
@@ -44,6 +45,24 @@ export interface CalendarSyncResult {
   skipped?: boolean;
 }
 
+export function resolveCalendarStart(order: Pick<OrderData, 'dateTime' | 'eventDate' | 'date' | 'time'>): Date | null {
+  if (order.dateTime) {
+    const value = order.dateTime;
+    if (typeof value === 'string') {
+      const local = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::00)?$/.exec(value.trim());
+      if (local) return toJSDate(toMalaysiaDateTime(local[1], local[2]));
+      if (/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(value)) return toJSDate(value);
+      return null;
+    }
+    return toJSDate(value);
+  }
+  return toJSDate(toMalaysiaDateTime(order.eventDate || order.date, order.time));
+}
+
+export function calendarEventIdentity(calendarId: string, orderId: string, status: string): string {
+  return createHash('sha256').update(JSON.stringify([calendarId, orderId, status.toLowerCase()])).digest('hex');
+}
+
 export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?: OrderData): Promise<CalendarSyncResult> {
   try {
     const calendar = getGoogleCalendarClient();
@@ -69,19 +88,8 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
       return { success: false, error: `Order ${orderId} not found` };
     }
 
-    const raw: any = orderData.dateTime || orderData.eventDate || orderData.date;
-    // Shared defensive parser accepts strings, Dates, and Firestore Timestamp objects.
-    let startDateTime: Date | null = toJSDate(raw);
-
-    if (!startDateTime || isNaN(startDateTime.getTime())) {
-      if (orderData.date) {
-        startDateTime = new Date(`${orderData.date}T${orderData.time || '12:00'}:00+08:00`);
-      }
-    }
-
-    if (!startDateTime || isNaN(startDateTime.getTime())) {
-      startDateTime = new Date();
-    }
+    const startDateTime = resolveCalendarStart(orderData);
+    if (!startDateTime) throw new Error('Invalid or missing event date/time; calendar sync blocked.');
 
     const endDateTime = new Date(startDateTime.getTime() + 3 * 60 * 60 * 1000);
 
@@ -119,59 +127,39 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
     descLines.push(`Notes: ${orderData.notes || "N/A"}`);
     const description = descLines.join("\n");
 
+    const requestBody = {
+      summary, description, location: orderData.location || '',
+      start: { dateTime: startDateTime.toISOString(), timeZone: 'Asia/Kuala_Lumpur' },
+      end: { dateTime: endDateTime.toISOString(), timeZone: 'Asia/Kuala_Lumpur' },
+    };
+    const code = (error: unknown) => {
+      const e = error as { code?: unknown; status?: unknown; response?: { status?: unknown } };
+      return Number(e?.response?.status ?? e?.status ?? e?.code);
+    };
+    let eventId: string | undefined;
     if (existingEventId) {
       try {
-        console.log('Updating existing Google Calendar event %s for order %s (%s)...', existingEventId, orderId, statusLabel);
-        await calendar.events.update({
-          calendarId: calendarId,
-          eventId: existingEventId,
-          requestBody: {
-            summary: summary,
-            description: description,
-            location: orderData.location || "",
-            start: {
-              dateTime: startDateTime.toISOString(),
-              timeZone: "Asia/Kuala_Lumpur",
-            },
-            end: {
-              dateTime: endDateTime.toISOString(),
-              timeZone: "Asia/Kuala_Lumpur",
-            },
-          },
-        });
-        console.log('Google Calendar event %s updated successfully for status %s.', existingEventId, statusLabel);
-        return { success: true, eventId: existingEventId };
-      } catch (updateErr) {
-        const errObj = updateErr as { status?: number; message?: string };
-        if (errObj && (errObj.status === 404 || (errObj.message && errObj.message.includes('Not Found')))) {
-          console.warn('Existing calendar event %s not found or deleted on calendar, recreating...', existingEventId);
-        } else {
-          throw updateErr;
-        }
+        await calendar.events.update({ calendarId, eventId: existingEventId, requestBody });
+        eventId = existingEventId;
+      } catch (error) {
+        if (code(error) !== 404 && code(error) !== 410) throw error;
+      }
+    }
+    if (!eventId) {
+      const id = calendarEventIdentity(calendarId, orderId, currentStatus);
+      try {
+        const response = await calendar.events.insert({ calendarId, requestBody: { ...requestBody, id } });
+        eventId = response.data.id || undefined;
+      } catch (error) {
+        if (code(error) !== 409) throw error;
+        // The same logical event may have been inserted before a crash or by another worker.
+        await calendar.events.update({ calendarId, eventId: id, requestBody });
+        eventId = id;
       }
     }
 
-    console.log('Creating new Google Calendar event for order %s status %s...', orderId, statusLabel);
-    const response = await calendar.events.insert({
-      calendarId: calendarId,
-      requestBody: {
-        summary: summary,
-        description: description,
-        location: orderData.location || "",
-        start: {
-          dateTime: startDateTime.toISOString(),
-          timeZone: "Asia/Kuala_Lumpur",
-        },
-        end: {
-          dateTime: endDateTime.toISOString(),
-          timeZone: "Asia/Kuala_Lumpur",
-        },
-      },
-    });
-
-    const eventId = response.data.id;
     if (eventId) {
-      console.log('Google Calendar event created successfully for status %s! Link: %s', statusLabel, response.data.htmlLink);
+      console.log('Google Calendar event synchronized for status %s', statusLabel);
 
       const updatedCalendarEventIds = {
         ...(orderData.calendarEventIds || {}),
@@ -182,11 +170,22 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
 
       try {
         const adminDb = getFirestore();
-        await adminDb.collection("orders").doc(orderId).update({
-          calendarEventIds: updatedCalendarEventIds,
-          calendarSyncStatus: "synced",
-          calendarSyncError: null,
-          calendarSyncedAt: new Date().toISOString(),
+        const ref = adminDb.collection('orders').doc(orderId);
+        await adminDb.runTransaction(async tx => {
+          const fresh = (await tx.get(ref)).data() as OrderData | undefined;
+          if (!fresh) return;
+          const latestStatus = (fresh.status || 'pending').toLowerCase();
+          tx.update(ref, {
+            calendarEventIds: {
+              ...(fresh.calendarEventIds || {}),
+              [statusEventKey]: eventId,
+              [statusKey]: eventId,
+              ...(latestStatus === currentStatus ? { [calendarId]: eventId } : {}),
+            },
+            ...(latestStatus === currentStatus ? {
+              calendarSyncStatus: 'synced', calendarSyncError: null, calendarSyncedAt: new Date().toISOString(),
+            } : {}),
+          });
         });
         console.log('Firestore updated with calendarEventIds for order %s', orderId);
       } catch (dbErr) {
@@ -216,7 +215,7 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
     const errorMsg = err?.message || String(err);
     console.error('[Calendar Error] Sync failed for order %s:', orderId, errorMsg);
     if (err?.response && err?.response.data) {
-      console.error('Calendar API Error Details:', JSON.stringify(err.response.data, null, 2));
+      console.error('Calendar API returned an error response.');
     }
     try {
       const adminDb = getFirestore();
