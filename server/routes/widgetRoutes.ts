@@ -1,4 +1,4 @@
-import { calculateOrderCharges, orderFoodSubtotal, validCharge } from '../../src/lib/orderCharges.js';
+import { calculateOrderPricing, validCharge } from '../../src/lib/orderCharges.js';
 import { Router } from 'express';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
 import { getFirestore, generateSequentialIndividualInvoiceNo, verifyFirebaseIdToken, sendNotificationToTopic } from '../firebaseAdmin.js';
@@ -459,41 +459,15 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
       });
     }
 
-    // Calculate totalAmount: sum of (price * quantity) for each meal in the order
-    const quantity = Number(order.quantity || order.guests || order.pax || 0);
-    const orderMeals: string[] = Array.isArray(order.meals) ? order.meals : (order.meals ? [String(order.meals)] : []);
-
-    if (!Number.isSafeInteger(quantity) || quantity <= 0 || orderMeals.length === 0 ||
-        orderMeals.some(meal => typeof meal !== 'string' || !meal.trim()) || new Set(orderMeals).size !== orderMeals.length) {
-      return res.status(400).json({ success: false, error: 'Order quantity or meal information is invalid.' });
+    const orderMeals = order.meals || [];
+    let pricing: ReturnType<typeof calculateOrderPricing>;
+    try {
+      pricing = calculateOrderPricing(order, prices);
+    } catch (error) {
+      return res.status(400).json({ success: false, error: error instanceof Error ? error.message : 'Invalid pricing.' });
     }
-
-    const finalPrices: Record<string, number> = {};
-
-    let missingMealPrice = false;
-    for (const meal of orderMeals) {
-      const priceForMeal = prices[meal] ?? prices[meal.replace('_', '')] ?? null;
-      if (priceForMeal === null || typeof priceForMeal !== 'number' || !Number.isFinite(priceForMeal) || priceForMeal <= 0) {
-        missingMealPrice = true;
-        continue;
-      }
-      finalPrices[meal] = priceForMeal;
-    }
-
-    // Preserve the existing single-default-price contract only when no individual
-    // meal price matched. Never partially bill an order with some meal prices missing.
-    if (missingMealPrice) {
-      if (Object.keys(finalPrices).length === 0 && typeof prices.default === 'number' && Number.isFinite(prices.default) && prices.default > 0) {
-        finalPrices.default = prices.default;
-      } else {
-        return res.status(400).json({ success: false, error: 'A valid price is required for every meal in the order.' });
-      }
-    }
-
-    let totalAmount = orderFoodSubtotal(finalPrices, quantity);
-    if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
-      return res.status(400).json({ success: false, error: 'Could not compute a valid total.' });
-    }
+    const quantity = pricing.quantity;
+    let totalAmount = pricing.totalAmount;
 
     // Generate sequential individual invoice number (RWxxxxx) when not already invoiced; preserve historical RW numbers and quoteNo
     const hasExistingInvoice = Boolean(order.invoiceNo && !String(order.invoiceNo).startsWith('QT'));
@@ -528,8 +502,8 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
         error.serverUpdatedAtMs = freshServerUpdatedAtMs;
         throw error;
       }
-      const freshQuantity = Number(freshOrder.quantity || freshOrder.guests || freshOrder.pax || 0);
-      const freshMeals: string[] = Array.isArray(freshOrder.meals) ? freshOrder.meals : (freshOrder.meals ? [String(freshOrder.meals)] : []);
+      const freshQuantity = Number(freshOrder.quantity ?? freshOrder.guests ?? freshOrder.pax ?? 0);
+      const freshMeals = freshOrder.meals || [];
       if (freshQuantity !== quantity || JSON.stringify(freshMeals) !== JSON.stringify(orderMeals)
         || freshOrder.invoiceNo !== order.invoiceNo) {
         const error: any = new Error('ORDER_CHANGED');
@@ -540,10 +514,10 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
       }
       const recipientEmail = typeof freshOrder.email === 'string' ? freshOrder.email.trim() : '';
       const deliveryStatus = recipientEmail.includes('@') ? 'queued' : 'skipped_no_email';
-      const charges = calculateOrderCharges(totalAmount, freshOrder);
+      const charges = calculateOrderPricing(freshOrder, prices);
       const updates = {
         status: 'billed',
-        prices: finalPrices,
+        prices: charges.finalPrices,
         deliveryCharge: charges.deliveryCharge,
         serviceChargeRate: charges.serviceChargeRate,
         serviceChargeAmount: charges.serviceChargeAmount,

@@ -280,6 +280,18 @@ describe('Widget Routes Authorization & Pricing Security', () => {
       expect(json.error).toMatch(/valid price is required for every meal/i);
     });
 
+    it('does not substitute a default price for known sessions', async () => {
+      const ref = getFirestore().collection('orders').doc('ord_default_bypass');
+      await ref.set({ status: 'pending', quantity: 50, meals: ['breakfast', 'lunch'], totalAmount: 0 });
+      const response = await fetch(`${baseUrl}/api/widget/set-pricing`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: ref.id, prices: { default: 8 } }),
+      });
+      expect(response.status).toBe(400);
+      expect((await ref.get()).data()?.status).toBe('pending');
+    });
+
     it('rejects already billed order with 409', async () => {
       const db = getFirestore();
       await db.collection('orders').doc('ord_already_billed').set({

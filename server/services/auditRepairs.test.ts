@@ -284,6 +284,7 @@ it('implements authenticated reservation and idempotent consolidated invoice com
   await db.collection('orders').doc(id).set({
     status: 'billed',
     totalAmount: 150,
+    quantity: 10, meals: ['lunch'], prices: { lunch: 15 },
     name: 'Audit PIC',
     to: 'Audit client',
     billingAddress: 'Test address',

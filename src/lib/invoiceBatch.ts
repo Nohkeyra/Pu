@@ -1,4 +1,5 @@
 import { SAVED_COMPANIES } from '../constants/companies';
+import { verifyRecordedOrderPricing } from './orderCharges';
 /** Persisted layout for newly issued official invoices, never inferred from serial or date. */
 export const CURRENT_INVOICE_LAYOUT = 4 as const;
 export interface InvoiceRecord {
@@ -18,6 +19,8 @@ export interface InvoiceRecord {
   notes?: string;
   meals?: string[];
   prices?: Record<string, number>;
+  preparationType?: string;
+  delivery?: unknown;
   deliveryCharge?: number;
   serviceChargeRate?: number;
   serviceChargeAmount?: number;
@@ -135,5 +138,12 @@ export function invoiceSnapshot(order: InvoiceRecord): InvoiceRecord {
 
 /** Use identical normalization and stable ordering in review and server issuance. */
 export function prepareInvoiceOrders(orders: InvoiceRecord[]): InvoiceRecord[] {
-  return orders.map(invoiceSnapshot).sort((a,b) => String(a.date).localeCompare(String(b.date)) || a.id!.localeCompare(b.id!));
+  return orders.map(order => {
+    try {
+      const pricing = verifyRecordedOrderPricing(order);
+      return invoiceSnapshot({ ...order, prices: pricing.finalPrices, totalAmount: pricing.totalAmount });
+    } catch (error) {
+      throw new Error(`Order ${invoiceText(order.id) || invoiceText(order.name) || '(unknown)'}: ${error instanceof Error ? error.message : 'Invalid pricing'}`);
+    }
+  }).sort((a,b) => String(a.date).localeCompare(String(b.date)) || a.id!.localeCompare(b.id!));
 }

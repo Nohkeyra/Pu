@@ -120,6 +120,27 @@ describe('Invoice snapshots and page allocation', () => {
       'reserved'
     );
   });
+  it('rejects incomplete or inconsistent pricing before committing a new batch', async () => {
+    for (const [index, changes] of [
+      { prices: {}, totalAmount: 0 },
+      { meals: ['breakfast', 'lunch'] },
+      { totalAmount: 1 },
+      { prices: { lunch: -10.1 } },
+    ].entries()) {
+      const id = `feature_invalid_price_${index}`;
+      await db.collection('orders').doc(id).set({ ...fixture(id), ...changes });
+      const number = await reserveConsolidatedNumber('feature-admin');
+      await expect(commitConsolidatedInvoice([id, id], number, 'feature-admin')).rejects.toThrow(id);
+      expect((await db.collection('consolidated_invoices').doc(number).get()).data()?.state).toBe('reserved');
+      expect((await db.collection('orders').doc(id).get()).data()?.invoiceBatchNo).toBeUndefined();
+    }
+    const id = 'feature_duplicate_price';
+    await db.collection('orders').doc(id).set(fixture(id));
+    const number = await reserveConsolidatedNumber('feature-admin');
+    const batch = await commitConsolidatedInvoice([id, id], number, 'feature-admin');
+    expect(batch.orders).toHaveLength(1);
+    expect(batch.pages.reduce((sum, page) => sum + page.totalCents, 0)).toBe(25250);
+  });
   it('does not issue the same orders twice under competing invoice numbers', async () => {
     const id = 'feature_race';
     await db.collection('orders').doc(id).set(fixture(id));

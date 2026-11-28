@@ -285,6 +285,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
         status: 'billed',
         date: '2026-09-10',
         pax: 50,
+        meals: ['lunch'], prices: { lunch: 10 },
         totalAmount: 500,
       });
       await db.collection('orders').doc('my_order_2').set({
@@ -297,6 +298,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
         status: 'billed',
         date: '2026-09-11',
         pax: 50,
+        meals: ['lunch'], prices: { lunch: 10 },
         totalAmount: 500,
       });
 
@@ -343,6 +345,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
         status: 'billed',
         date: '2026-09-15',
         pax: 30,
+        meals: ['lunch'], prices: { lunch: 15 },
         totalAmount: 450,
       });
       await db.collection('orders').doc('corp_order_b').set({
@@ -355,6 +358,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
         status: 'billed',
         date: '2026-09-16',
         pax: 30,
+        meals: ['lunch'], prices: { lunch: 15 },
         totalAmount: 450,
       });
 

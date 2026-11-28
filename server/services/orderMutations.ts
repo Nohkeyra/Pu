@@ -1,4 +1,4 @@
-import { calculateOrderCharges, orderFoodSubtotal, validCharge, validServiceRate } from '../../src/lib/orderCharges.js';
+import { calculateOrderPricing, verifyRecordedOrderPricing, validCharge, validServiceRate } from '../../src/lib/orderCharges.js';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
 import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -109,18 +109,11 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
       }
     }
 
-    if (data.status === 'billed') {
-      const effectivePrices = data.prices ?? oldData.prices;
-      const effectiveTotal = Number(data.totalAmount ?? oldData.totalAmount ?? 0);
-      const priceEntries = effectivePrices && typeof effectivePrices === 'object' ? Object.values(effectivePrices) : [];
-      const hasPositivePrices =
-        priceEntries.length > 0 &&
-        priceEntries.every((p) => typeof p === 'number' && Number.isFinite(p) && p > 0);
-      if (!hasPositivePrices || !Number.isFinite(effectiveTotal) || effectiveTotal <= 0) {
-        return {
-          error: 'Unit prices and a positive total amount are required before billing an order',
-          httpStatus: 400,
-        } as const;
+    if (data.status === 'billed' && !data.prices && oldData.status !== 'billed') {
+      try {
+        verifyRecordedOrderPricing(oldData);
+      } catch (error) {
+        return { error: error instanceof Error ? error.message : 'Invalid invoice pricing', httpStatus: 400 } as const;
       }
     }
 
@@ -132,23 +125,14 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
     if (hasChargeChange && (data.status !== 'billed' || !data.prices)) return { error: 'Charges must be saved with invoice pricing', httpStatus: 400 } as const;
     if (data.status === 'billed' && data.prices) {
       try {
-        const quantity = Number(oldData.quantity ?? oldData.guests ?? oldData.pax ?? 0);
-        const meals = Array.isArray(oldData.meals) ? oldData.meals : oldData.meals ? [oldData.meals] : [];
-        if (meals.some(meal => typeof meal !== 'string' || !meal.trim()) || new Set(meals).size !== meals.length)
-          return { error: 'Order has invalid or duplicate meal types', httpStatus: 400 } as const;
-        const priceKeys = Object.keys(data.prices);
-        const legacyDefault = meals.length === 0 && priceKeys.length === 1 && priceKeys[0] === 'default';
-        if (!legacyDefault && (priceKeys.length !== meals.length || meals.some(meal => !Object.prototype.hasOwnProperty.call(data.prices, meal))))
-          return { error: 'A valid price is required for every meal in the order', httpStatus: 400 } as const;
-        const foodSubtotal = orderFoodSubtotal(data.prices, quantity);
-        const charges = calculateOrderCharges(foodSubtotal, {
+        const charges = calculateOrderPricing({
           ...oldData, deliveryCharge: data.deliveryCharge ?? oldData.deliveryCharge,
           serviceChargeRate: data.serviceChargeRate ?? oldData.serviceChargeRate,
-        });
+        }, data.prices);
         if (data.totalAmount !== undefined && Math.round(data.totalAmount * 100) !== Math.round(charges.totalAmount * 100)) {
           return { error: 'Invoice total does not match the meal prices and charges', httpStatus: 400 } as const;
         }
-        Object.assign(updates, { deliveryCharge: charges.deliveryCharge, serviceChargeRate: charges.serviceChargeRate, serviceChargeAmount: charges.serviceChargeAmount, totalAmount: charges.totalAmount });
+        Object.assign(updates, { prices: charges.finalPrices, deliveryCharge: charges.deliveryCharge, serviceChargeRate: charges.serviceChargeRate, serviceChargeAmount: charges.serviceChargeAmount, totalAmount: charges.totalAmount });
       } catch (error) {
         return { error: error instanceof Error ? error.message : 'Invalid invoice charges', httpStatus: 400 } as const;
       }
