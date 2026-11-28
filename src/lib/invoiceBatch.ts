@@ -80,6 +80,12 @@ export function validateInvoiceGroup(orders: InvoiceRecord[], address = ''): Inv
     throw new Error(
       'Pelanggan, alamat bil dan emel mesti sama / Customer, billing address and email must match.'
     );
+  // Consolidation is restricted to the same named person in charge.
+  const pic = invoiceMatchText(orders[0].name);
+  if (!pic || orders.some((order) => invoiceMatchText(order.name) !== pic))
+    throw new Error(
+      'Nama PIC diperlukan dan mesti sama / PIC name is required and must match.'
+    );
   return recipient;
 }
 export function invoiceAmountCents(order: InvoiceRecord): number {
