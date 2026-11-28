@@ -180,9 +180,9 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
               ...(fresh.calendarEventIds || {}),
               [statusEventKey]: eventId,
               [statusKey]: eventId,
-              ...(latestStatus === currentStatus ? { [calendarId]: eventId } : {}),
+              ...(latestStatus === currentStatus && Number(fresh.calendarSyncVersion || 0) === Number(orderData.calendarSyncVersion || 0) ? { [calendarId]: eventId } : {}),
             },
-            ...(latestStatus === currentStatus ? {
+            ...(latestStatus === currentStatus && Number(fresh.calendarSyncVersion || 0) === Number(orderData.calendarSyncVersion || 0) ? {
               calendarSyncStatus: 'synced', calendarSyncError: null, calendarSyncedAt: new Date().toISOString(),
             } : {}),
           });
@@ -190,6 +190,7 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
         console.log('Firestore updated with calendarEventIds for order %s', orderId);
       } catch (dbErr) {
         console.warn('Failed to update calendarEventIds in Firestore for order %s:', orderId, dbErr);
+        return { success: false, error: 'Calendar mapping could not be persisted' };
       }
 
       try {
@@ -219,9 +220,12 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
     }
     try {
       const adminDb = getFirestore();
-      await adminDb.collection("orders").doc(orderId).update({
-        calendarSyncStatus: "failed",
-        calendarSyncError: errorMsg,
+      const ref = adminDb.collection('orders').doc(orderId);
+      await adminDb.runTransaction(async tx => {
+        const fresh = (await tx.get(ref)).data();
+        if (fresh && (!passedOrderData || Number(fresh.calendarSyncVersion || 0) === Number(passedOrderData.calendarSyncVersion || 0))) {
+          tx.update(ref, { calendarSyncStatus: 'failed', calendarSyncError: 'Calendar synchronization failed' });
+        }
       });
     } catch {
       // ignore

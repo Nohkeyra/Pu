@@ -478,6 +478,7 @@ export interface OrderData {
   contact?: string;
   phone?: string;
   calendarEventIds?: Record<string, string>;
+  calendarSyncVersion?: number;
   customerEmail?: string;
   customerName?: string;
   lang?: string;

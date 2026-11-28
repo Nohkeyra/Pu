@@ -7,6 +7,7 @@ import { isValidStatusTransition } from './orderValidator.js';
 import { invoiceQueue } from './invoiceQueue.js';
 import { prepareIndividualEvidence } from './individualInvoiceEvidence.js';
 import { writeIssuedDocument } from './invoiceDocuments.js';
+import { enqueueCalendarRevision } from './bookingOutbox.js';
 
 // The admin UI updates status and billing fields only. Never spread arbitrary
 // request keys into Firestore: that permits changes to ownership, deletion flags,
@@ -186,6 +187,7 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
       }
     }
     if (evidence) writeIssuedDocument(tx, evidence.document);
+    if (updates.status && updates.status !== oldData.status) updates.calendarSyncVersion = enqueueCalendarRevision(tx, orderRef.id, oldData.calendarSyncVersion);
     tx.update(orderRef, updates);
     return { oldData, updates };
   });

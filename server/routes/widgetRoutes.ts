@@ -11,7 +11,7 @@ import { writeIssuedDocument } from '../services/invoiceDocuments.js';
 import { telemetry } from '../telemetry.js';
 import { getOrderEventDate } from '../../src/lib/orderTimestamp.js';
 import { publicCalendar } from '../services/publicCalendar.js';
-import { syncGoogleCalendarEvent } from '../calendarService.js';
+import { enqueueCalendarRevision } from '../services/bookingOutbox.js';
 
 const router = Router();
 
@@ -561,16 +561,13 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
         });
       }
       if (evidence) writeIssuedDocument(tx, evidence.document);
-      tx.update(orderRef, updates);
+      tx.update(orderRef, { ...updates, calendarSyncVersion: enqueueCalendarRevision(tx, orderId, freshOrder.calendarSyncVersion) });
       return { deliveryStatus, mergedOrder: { ...freshOrder, ...updates, id: orderId } };
     });
 
     const { deliveryStatus, mergedOrder } = txResult;
     totalAmount = mergedOrder.totalAmount;
     publicCalendar.invalidate();
-    void syncGoogleCalendarEvent(orderId, mergedOrder as any).catch((calErr) => {
-      console.error('[Widget] Calendar sync failed for %s:', orderId, calErr);
-    });
 
     telemetry.captureBreadcrumb('Pricing confirmed and invoice delivery queued', {
       orderId,

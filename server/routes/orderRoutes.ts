@@ -18,8 +18,7 @@ import {
   sendOrderStatusPush,
   createBrevoTransporter,
 } from '../emailService.js';
-import { syncGoogleCalendarEvent } from '../calendarService.js';
-import { enqueueBookingEffects } from '../services/bookingOutbox.js';
+import { enqueueBookingEffects, enqueueCalendarRevision } from '../services/bookingOutbox.js';
 import { generateOrdersWorkbook } from '../../src/lib/orderExportWorkbook.js';
 import { getSubmittedMeals, isValidStatusTransition, validateOrderPayload } from '../services/orderValidator.js';
 import { getBookingNoticeError, toISODateString, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
@@ -424,11 +423,7 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
         ).catch((err) => console.error('[Email] Failed to notify status change:', err));
       }
 
-      const updatedOrderForCalendar = { ...oldData, ...updates, id: orderId };
       invalidateCalendarSessionsCache();
-      syncGoogleCalendarEvent(orderId, updatedOrderForCalendar).catch((err) => {
-        console.error('[Calendar] Auto-sync on order update failed:', err);
-      });
 
       return res.json({ success: true, invoiceNo: updates.invoiceNo });
     }
@@ -510,11 +505,7 @@ router.patch('/admin/orders/:orderId/status', verifyAdminToken, async (req, res)
       ).catch((err) => console.error('[Email] Failed to notify status change:', err));
     }
 
-    const mergedOrderData = { ...oldData, ...updates, id: orderId };
     invalidateCalendarSessionsCache();
-    syncGoogleCalendarEvent(orderId, mergedOrderData).catch((err) => {
-      console.error('[Calendar] Failed to auto-sync calendar event on PATCH status:', err);
-    });
 
     return res.json({ success: true, invoiceNo: updates.invoiceNo });
   } catch (err) {
@@ -572,16 +563,13 @@ router.post('/orders/update', customerOrderActionLimiter, async (req, res) => {
         updates.dateTime = dateTime;
         updates.calendarDateKey = dateTime.slice(0, 10);
       }
+      updates.calendarSyncVersion = enqueueCalendarRevision(tx, orderId, oldData.calendarSyncVersion);
       tx.update(orderRef, updates);
       return { oldData, updates };
     });
     if ('error' in result)
       return res.status(result.httpStatus || 400).json({ error: result.error });
-    const { oldData, updates } = result;
     invalidateCalendarSessionsCache();
-    syncGoogleCalendarEvent(orderId, { ...oldData, ...updates, id: orderId }).catch((err) => {
-      console.error('[Calendar] Failed to auto-sync calendar event on update request:', err);
-    });
     return res.json({ success: true, message: 'Order updated successfully' });
   } catch (err) {
     console.error('[orderRoutes] /orders/update:', err);
@@ -622,6 +610,7 @@ router.post('/orders/cancel', customerOrderActionLimiter, async (req, res) => {
         cancelRequestedAt: new Date().toISOString(),
         updatedAt: FieldValue.serverTimestamp(),
       };
+      updates.calendarSyncVersion = enqueueCalendarRevision(tx, orderId, oldData.calendarSyncVersion);
       tx.update(orderRef, updates);
       return { oldData, updates };
     });
@@ -655,9 +644,6 @@ router.post('/orders/cancel', customerOrderActionLimiter, async (req, res) => {
     ).catch((err) =>
       console.error('[FCM] Failed to send cancel request push to admin topic:', err)
     );
-    syncGoogleCalendarEvent(orderId, mergedOrderData).catch((err) => {
-      console.error('[Calendar] Failed to auto-sync calendar event on cancel request:', err);
-    });
     return res.json({ success: true });
   } catch (err) {
     console.error('[orderRoutes] /orders/cancel:', err);

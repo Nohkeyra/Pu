@@ -4,7 +4,7 @@ import { getFirestore } from '../firebaseAdmin.js';
 import { verifyAdminToken } from '../adminAuth.js';
 import { getInvoiceCallerAuth, isOrderOwnedByCaller } from './invoiceRoutes.js';
 import { createBrevoTransporter, notifyCustomerOfStatusChange } from '../emailService.js';
-import { syncGoogleCalendarEvent } from '../calendarService.js';
+import { enqueueCalendarRevision } from '../services/bookingOutbox.js';
 import { canStartRiderTracking, distanceMetres, isFreshRiderLocation, RESTORAN_COORDS, RIDER_FRESH_MS, RIDER_MAX_ACCURACY_M, RIDER_SESSION_MS, validCoordinates, type GpsTelemetry, type RiderSession } from '../../src/lib/riderTracking.js';
 
 import { OtwError, startOtwOrders } from '../services/otwOrders.js';
@@ -153,14 +153,13 @@ router.post('/orders/:id/rider-location', verifyAdminToken, async (req, res) => 
       const nextSession: RiderSession = { ...session, lastSequence: input.sequence, updatedAt: now };
       // Only an acknowledged real fix can trigger departure; telemetry does not reorder business records.
       const departing = ['approved', 'billed'].includes(data?.status) && distanceMetres(RESTORAN_COORDS, location) >= 100;
-      tx.update(ref, { riderLocation: location, riderTrackingSession: nextSession, ...(departing ? { status: 'in_transit' } : {}) });
+      tx.update(ref, { riderLocation: location, riderTrackingSession: nextSession, ...(departing ? { status: 'in_transit', calendarSyncVersion: enqueueCalendarRevision(tx, ref.id, data?.calendarSyncVersion) } : {}) });
       return { session: nextSession, location, code: undefined, departedOrder: departing ? { ...data, id: req.params.id, status: 'in_transit' } : null };
     });
     if ('departedOrder' in outcome && outcome.departedOrder) {
       // Preserve the existing status notifications without delaying a GPS acknowledgement.
       const order = outcome.departedOrder;
       void notifyCustomerOfStatusChange(createBrevoTransporter(), order, 'in_transit', process.env.SENDER_EMAIL || process.env.SMTP_USER || '', process.env.SMTP_USER, process.env.SMTP_PASS).catch(() => console.error('[Rider] Status notification failed'));
-      void syncGoogleCalendarEvent(req.params.id, order).catch(() => console.error('[Rider] Calendar sync failed'));
     }
     return res.status(outcome.code ? 409 : 200).json({ success: !outcome.code, code: outcome.code, riderLocation: outcome.location, session: outcome.session });
   } catch (error) {

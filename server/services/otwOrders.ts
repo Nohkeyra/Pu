@@ -4,7 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getFirestore } from '../firebaseAdmin.js';
 import { malaysiaDate, otwAutoCloseAt, otwEventDate, otwEventMinute, otwSessionForMinute, selectOtwOrders } from '../../src/lib/otwSession.js';
 import { createBrevoTransporter, notifyCustomerOfStatusChange } from '../emailService.js';
-import { syncGoogleCalendarEvent } from '../calendarService.js';
+import { enqueueCalendarRevision } from './bookingOutbox.js';
 
 export class OtwError extends Error {
   status: number;
@@ -20,7 +20,6 @@ async function notify(orders: Record<string, any>[], status: string) {
     await Promise.allSettled([
       notifyCustomerOfStatusChange(createBrevoTransporter(), order, status,
         process.env.SENDER_EMAIL || process.env.SMTP_USER || '', process.env.SMTP_USER, process.env.SMTP_PASS),
-      syncGoogleCalendarEvent(order.id, order),
     ]);
   }));
 }
@@ -73,7 +72,7 @@ export async function startOtwOrders(orderId: string, clock = new Date()) {
     const orders = snapshots.map(snap => {
       const updates = { status: 'in_transit', otwBatchId: batchRef.id, otwStartedAt: startedAt,
         otwAutoCloseAt: autoCloseAt, updatedAt: FieldValue.serverTimestamp() };
-      tx.update(snap.ref, updates);
+      tx.update(snap.ref, { ...updates, calendarSyncVersion: enqueueCalendarRevision(tx, snap.id, snap.data()?.calendarSyncVersion) });
       return { ...snap.data(), ...updates, id: snap.id };
     });
     tx.set(batchRef, batch);
@@ -104,7 +103,7 @@ export async function completeDueOtwOrders(clock = new Date()) {
           ...(order.riderLocation ? { riderLocation: { ...order.riderLocation, active: false } } : {}),
           ...(order.riderTrackingSession ? { riderTrackingSession: { ...order.riderTrackingSession,
             active: false, endedAt: clock.toISOString(), reason: 'otw_completed' } } : {}) };
-        tx.update(snap.ref, updates);
+        tx.update(snap.ref, { ...updates, calendarSyncVersion: enqueueCalendarRevision(tx, snap.id, snap.data()?.calendarSyncVersion) });
         changed.push({ ...order, ...updates, id: snap.id });
       }
       tx.update(batch.ref, { state: 'completed', completedAt: clock.toISOString() });
