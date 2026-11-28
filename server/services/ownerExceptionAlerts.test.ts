@@ -5,7 +5,7 @@ import { checkOwnerExceptions } from './ownerExceptionAlerts.js';
 it('does not broadcast, deduplicates persistent exceptions and re-arms after recovery', async () => {
   const db = getFirestore();
   const job = db.collection('invoice_outbox').doc('owner_alert_test');
-  const send = vi.fn(async (_uid: string) => true);
+  const send = vi.fn(async (uid: string) => uid === 'test-owner-uid');
   const now = Date.now();
   expect(await checkOwnerExceptions('', now, send)).toBe('disabled');
   await job.set({ status: 'failed', isPermanent: false });
