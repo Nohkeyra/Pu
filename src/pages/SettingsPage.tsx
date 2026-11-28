@@ -154,7 +154,7 @@ function SettingsSection({
 }
 
 export default function SettingsPage() {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   const { theme, setTheme } = useTheme();
   const {
     notificationsEnabled,
@@ -341,6 +341,9 @@ export default function SettingsPage() {
   };
 
   // Handle Sign Out
+  const hasCustomerAccount = Boolean(currentUser && !isAdmin &&
+    currentUser.uid !== 'admin' && !isUserAdmin(currentUser.email));
+
   const handleSignOut = async () => {
     await triggerMediumImpact();
     setSignOutConfirmOpen(false);
@@ -997,6 +1000,19 @@ export default function SettingsPage() {
                   </span>
                 </div>
 
+                <SettingsRow
+                  icon={UserCircle}
+                  iconBg="bg-amber-500/10"
+                  iconColor="text-amber-600 dark:text-amber-400"
+                  title={t('customer_profile_and_locations')}
+                  description={t('customer_manage_profile_details')}
+                  action={
+                    <Button type="button" variant="ghost" size="sm" aria-label={t('customer_profile_and_locations')}
+                      onClick={() => navigate('/profile?tab=profile')}>
+                      {t('customer_open')} <ChevronRight className="size-4" aria-hidden="true" />
+                    </Button>
+                  }
+                />
                 {(
                   <SettingsRow
                     icon={ShieldCheck}
@@ -1220,7 +1236,7 @@ export default function SettingsPage() {
                 iconBg="bg-rose-500/10"
                 iconColor="text-rose-600 dark:text-rose-400"
                 title={language === 'bm' ? 'Notifikasi pada peranti ini' : 'Notifications on this device'}
-                isLast={true}
+                isLast={!hasCustomerAccount}
                 action={
                   <Switch
                     checked={notificationsEnabled}
@@ -1229,6 +1245,22 @@ export default function SettingsPage() {
                   />
                 }
               />
+              {hasCustomerAccount && (
+                <SettingsRow
+                  icon={Bell}
+                  iconBg="bg-amber-500/10"
+                  iconColor="text-amber-600 dark:text-amber-400"
+                  title={t('customer_account_notifications')}
+                  description={t('customer_account_notifications_description')}
+                  isLast
+                  action={
+                    <Button type="button" variant="ghost" size="sm" aria-label={t('customer_account_notifications')}
+                      onClick={() => navigate('/profile?tab=preferences')}>
+                      {t('customer_open')} <ChevronRight className="size-4" aria-hidden="true" />
+                    </Button>
+                  }
+                />
+              )}
             </SettingsSection>
             <DeviceOsSettingsCard />
           </div>

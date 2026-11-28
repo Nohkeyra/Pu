@@ -7,7 +7,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { db, auth } from '@/firebaseConfig';
 import { Capacitor } from '@capacitor/core';
-import { getCustomerHomePath } from '@/lib/appEntryRoutes';
+import { getCustomerHomePath, getCustomerBookingPath } from '@/lib/appEntryRoutes';
 import { useLanguage } from '@/context/LanguageContext';
 import { getApiUrl } from '@/lib/api';
 import { sortOrdersByCreatedAt } from '@/lib/orderTimestamp';
@@ -87,7 +87,7 @@ interface CalendarNote {
 
 export default function CalendarPage() {
   const navigate = useNavigate();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const dateLocale = language === 'bm' ? ms : enUS;
   const reduceMotion = useReducedMotion();
 
@@ -154,6 +154,15 @@ export default function CalendarPage() {
   }, [calendarMonth, currentUser, isAdmin]);
   const authorizedScope = isAdmin ? 'admin' : currentUser?.uid ?? null;
   const ownOrders = authorizedScope && authorizedOrders?.scope === authorizedScope ? authorizedOrders.items : null;
+  // Profile can open records from its userId stream. Calendar also reads legacy uid
+  // records and public placeholders, which still lead to the general booking list.
+  const memberBookingPath = (id?: string) => {
+    const booking = !isAdmin && currentUser && id && ownOrders?.find(order =>
+      order.id === id && order.userId === currentUser.uid &&
+      (import.meta.env.VITE_FIRESTORE_ORDER_VISIBILITY_READY === 'true' ? order.deletedByUser === false : !order.deletedByUser)
+    );
+    return getCustomerBookingPath(booking ? id : undefined);
+  };
   const orders = useMemo(() => {
     // Admin stream is authoritative after its first snapshot. Members and guests
     // retain public (PII-stripped) events; only owned records gain extra details.
@@ -733,12 +742,14 @@ export default function CalendarPage() {
   // Quantity is not known until the order form. Allow any day with a future
   // selectable minute; Step 3 and the server enforce the quantity-specific cutoff.
   const canStartBooking = Boolean(selectedDayDate && selectedDayDate >= getEarliestBookingSlot(1).date);
+  const canBookSelectedDay = selectedDayDate && canStartBooking && !calendarDataLoading &&
+    (!isAdmin || !selectedDayHasBookings);
   const selectedDaySummary = calendarDataLoading
     ? tl('Loading bookings…', 'Memuatkan tempahan…')
     : calendarDataError
       ? tl('Booking information could not be confirmed.', 'Maklumat tempahan belum dapat dipastikan.')
       : selectedDayTotalPax > 0
-        ? `${selectedDayTotalPax} ${tl('guests booked', 'tetamu ditempah')}`
+        ? `${selectedDayTotalPax} ${isAdmin ? tl('guests booked', 'tetamu ditempah') : t('customer_session_servings')}`
         : selectedDayOrders.length > 0
           ? `${selectedDayOrders.length} ${selectedDayOrders.length === 1 ? tl('booking', 'tempahan') : tl('bookings', 'tempahan')}`
           : tl('No bookings found for this date.', 'Tiada tempahan untuk tarikh ini.');
@@ -754,7 +765,7 @@ export default function CalendarPage() {
           actions={[
             { label: tl('Go to today', 'Kembali ke hari ini'), onSelect: () => { void handleToday(); } },
             { label: currentUser ? tl('Your account', 'Akaun anda') : tl('Sign in', 'Log masuk'), onSelect: () => {
-              if (currentUser) navigate(isAdmin ? '/admin' : '/profile');
+              if (currentUser) navigate(isAdmin ? '/admin' : '/profile?tab=profile');
               else setAuthModalOpen(true);
             } },
             { label: tl('Settings', 'Tetapan'), onSelect: () => navigate('/settings') },
@@ -825,9 +836,12 @@ export default function CalendarPage() {
                       agendaHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
                     }}
                   >
-                    {tl('View bookings', 'Lihat tempahan')}
+                    {!isAdmin && selectedDayOrders.length === 0
+                      ? t('customer_calendar_view_schedule')
+                      : tl('View bookings', 'Lihat tempahan')}
                   </Button>
-                ) : selectedDayDate && canStartBooking && !calendarDataLoading && (
+                ) : null}
+                {canBookSelectedDay && (
                   <Button
                     type="button"
                     size="compact"
@@ -927,7 +941,7 @@ export default function CalendarPage() {
                         format(day, 'EEEE, d MMMM yyyy', { locale: dateLocale }),
                         ...(isCurrentDay ? [tl('Today', 'Hari ini')] : []),
                         ...(holiday ? [holiday.nameBm] : []),
-                        ...(hasOrders ? [totalPax > 0 ? `${totalPax} ${tl('pax booked', 'pax ditempah')}` : `${dayOrders.length} ${tl('bookings', 'tempahan')}`] : []),
+                        ...(hasOrders ? [totalPax > 0 ? `${totalPax} ${isAdmin ? tl('pax booked', 'pax ditempah') : t('customer_session_servings')}` : `${dayOrders.length} ${tl('bookings', 'tempahan')}`] : []),
                         ...(dayNotes.length ? [tl('Has note', 'Ada nota')] : []),
                       ].join(', ')}
                       className={cn(
@@ -1417,7 +1431,7 @@ export default function CalendarPage() {
                       if (isAdmin) {
                         navigate('/admin', { state: { highlightOrderId: selectedOrder.id } });
                       } else {
-                        navigate('/profile');
+                        navigate(memberBookingPath(selectedOrder.id));
                       }
                     }}
                     className="text-xs font-semibold rounded-lg shadow-xs"
@@ -1562,8 +1576,9 @@ export default function CalendarPage() {
                     variant="outline"
                     className="w-full justify-start py-5 text-deep-forest dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
                     onClick={() => {
+                      const path = memberBookingPath(quickActionEvent?.id);
                       setQuickActionEvent(null);
-                      navigate('/profile');
+                      navigate(path);
                     }}
                   >
                     <UserIcon className="w-4 h-4 mr-3 text-stone-500" />

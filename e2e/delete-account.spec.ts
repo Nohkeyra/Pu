@@ -148,7 +148,10 @@ async function setupCommonRoutes(
               window.__e2eDeleteEvents.push('deleteDoc:' + ref.path);
             }
             export async function setDoc() {}
-            export async function updateDoc() {}
+            export async function updateDoc(ref, fields) {
+              window.__e2eProfileChanges ??= [];
+              window.__e2eProfileChanges.push({ path: ref.path, fields });
+            }
             let historyRequests = 0;
             export function onSnapshot(source, next, fail) {
               if (source?.col?.col !== 'orders') return () => {};
@@ -157,12 +160,16 @@ async function setupCommonRoutes(
                 return () => clearTimeout(timer);
               }
               if (source.clause?.field !== 'userId') return () => {};
-              const simulateError = ${options.recoverProfileHistory === true} && historyRequests++ === 0;
+              window.__e2eOrderReads = ++historyRequests;
+              const simulateError = ${options.recoverProfileHistory === true} && historyRequests === 1;
               const fixtures = ${JSON.stringify(options.customerOrders ?? [])};
               const ownedOrders = fixtures.filter(order => order.userId === source.clause.val);
               const timer = setTimeout(() => {
                 if (simulateError) fail(new Error('Simulated profile history outage'));
-                else next({ forEach: callback => ownedOrders.forEach(order => callback({ id: order.id, data: () => order })) });
+                else {
+                  const docs = ownedOrders.map(order => ({ id: order.id, data: () => order }));
+                  next({ docs, forEach: callback => docs.forEach(callback) });
+                }
               }, 250);
               return () => clearTimeout(timer);
             }
@@ -462,7 +469,7 @@ for (const [language, theme, width] of [
     await expect(signIn).toBeFocused();
   });
 
-  test(`${language} ${theme} ${width}: member dashboard links to settings with localized switch names`, async ({ page }) => {
+  test(`${language} ${theme} ${width}: member navigation opens settings with localized switch names`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await setupCommonRoutes(page, { simulateCustomer: true });
     await seedAppStorage(page, { language, theme });
@@ -471,7 +478,8 @@ for (const [language, theme, width] of [
     await expect(page.getByText('Pelanggan Ujian', { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(bm ? 'Sahkan e-mel sebelum menghantar tempahan.' : 'Verify your email before submitting an order.')).toBeVisible();
     await expect(page.getByText(bm ? 'Belum ada tempahan.' : 'No bookings yet.', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: bm ? /Maklumat & tetapan/ : /Details & settings/ }).click();
+    await page.getByRole('navigation', { name: bm ? 'Navigasi utama' : 'Main navigation' })
+      .getByRole('button', { name: bm ? 'Tetapan' : 'Settings', exact: true }).click();
     await expect(page).toHaveURL(/#\/settings$/);
     await page.locator('.settings-advanced summary').click();
     const haptics = page.getByRole('switch', { name: bm ? 'Getaran Maklum Balas (Haptic)' : 'Haptic Feedback' });
@@ -681,6 +689,8 @@ test('verified customer completes a simulated catering submission', async ({ pag
   await submit.click();
   await expect(page.locator('#booking-sent-heading')).toBeVisible();
   await expect(page.locator('#booking-summary').getByText('audit-booking-ref', { exact: true })).toBeVisible();
+  await expect(page.locator('.customer-order-summary')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Kemajuan tempahan' })).toHaveCount(0);
   expect(attempts).toBe(2);
   await page.getByRole('link', { name: 'Lihat tempahan ini' }).click();
   await expect(page).toHaveURL(/#\/profile\?booking=audit-booking-ref$/);
@@ -688,13 +698,14 @@ test('verified customer completes a simulated catering submission', async ({ pag
 });
 
 for (const [language, theme, width] of [['bm', 'dark', 320], ['en', 'light', 1280]] as const) {
-  test(`${language}: latest booking shows the most recently submitted visible order and opens it`, async ({ page }) => {
+  test(`${language}: priority booking shows the nearest upcoming visible order and opens it`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date('2026-11-28T08:00:00Z'));
     await setupCommonRoutes(page, {
       simulateCustomer: true,
       recoverProfileHistory: true,
       customerOrders: [
-        { id: 'older-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-01', date: '2026-12-30', status: 'pending' },
+        { id: 'older-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-23', date: '2026-12-30', status: 'pending' },
         { id: 'latest-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-21', date: '2026-12-15', status: 'approved' },
         { id: 'hidden-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-23', deletedByUser: true },
         { id: 'other-account-booking', userId: 'other-fixture-user', createdAt: '2026-11-24' },
@@ -703,7 +714,7 @@ for (const [language, theme, width] of [['bm', 'dark', 320], ['en', 'light', 128
     await seedAppStorage(page, { language, theme });
     await page.goto('/#/app');
     const bm = language === 'bm';
-    const card = page.getByRole('region', { name: bm ? 'Tempahan terkini' : 'Latest booking' });
+    const card = page.getByRole('region', { name: bm ? 'Tempahan anda' : 'Your booking' });
     await expect(card.getByRole('alert')).toBeVisible();
     await card.getByRole('button', { name: bm ? 'Cuba lagi' : 'Try again' }).click();
     await expect(card.getByText('latest-audit-booking', { exact: true })).toBeVisible();
@@ -884,4 +895,118 @@ test('local sign-in fixture covers reset, invalid credentials and successful ent
   await dialog.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/#\/app$/);
   await expect(page.getByText('Pelanggan Ujian', { exact: true })).toBeVisible();
+});
+
+
+test('customer booking filters separate active and history without changing invoice selection', async ({ page }) => {
+  await setupCommonRoutes(page, { simulateCustomer: true, customerOrders: [
+    { id: 'active-booking-fixture', userId: 'cust_e2e_1', status: 'pending', date: '2026-12-15' },
+    { id: 'history-booking-fixture', userId: 'cust_e2e_1', status: 'completed', date: '2026-11-20' },
+  ] });
+  await seedAppStorage(page, { language: 'en' });
+  await page.goto('/#/profile');
+  const filters = page.getByRole('group', { name: 'Filter bookings' });
+  await expect(page.locator('.profile-order-card')).toHaveCount(2);
+  await filters.getByRole('button', { name: 'Active 1' }).click();
+  await expect(page.locator('.profile-order-card')).toHaveCount(1);
+  await filters.getByRole('button', { name: 'History 1' }).click();
+  await expect(page.locator('.profile-order-card')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Combine Invoices' }).click();
+  await expect(page.locator('.profile-order-card')).toHaveCount(2);
+});
+
+for (const [language, theme, width, height, native] of [
+  ['bm', 'dark', 320, 640, true],
+  ['en', 'light', 390, 780, true],
+  ['en', 'light', 1280, 844, false],
+] as const) {
+  test(`customer hub ${language} ${width}px: ready state fits and account opens directly`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.clock.setFixedTime(new Date('2026-11-28T08:00:00Z'));
+    await setupCommonRoutes(page, {
+      simulateCustomer: true,
+      verifiedCustomer: true,
+      customerOrders: [{ id: 'compact-booking-reference', userId: 'cust_e2e_1', status: 'approved', date: '2026-12-15', guests: 30 }],
+    });
+    await seedAppStorage(page, { language, theme });
+    if (native) await seedNativeLaunch(page, { completed: true });
+    const bm = language === 'bm';
+    await page.goto('/#/app');
+    const welcome = page.locator('.customer-dashboard-welcome');
+    const booking = page.getByRole('region', { name: bm ? 'Tempahan anda' : 'Your booking' });
+    const viewBooking = booking.getByRole('link', { name: bm ? 'Lihat tempahan' : 'View booking' });
+    await expect(viewBooking).toBeVisible();
+    const header = page.locator('.customer-page-header');
+    await expect.poll(async () => {
+      const [headerRect, welcomeRect] = await Promise.all([header.boundingBox(), welcome.boundingBox()]);
+      return Boolean(headerRect && welcomeRect && welcomeRect.y >= headerRect.y + headerRect.height - 1);
+    }).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    if (native) {
+      const shortcuts = page.getByRole('region', { name: bm ? 'Urus katering' : 'Manage catering' });
+      const dock = page.locator('#bottom-navigation');
+      await expect.poll(async () => {
+        const [action, actions, navigation] = await Promise.all([
+          viewBooking.boundingBox(), shortcuts.boundingBox(), dock.boundingBox(),
+        ]);
+        return Boolean(action && actions && navigation &&
+          action.y + action.height <= navigation.y && actions.y + actions.height <= navigation.y);
+      }).toBe(true);
+    }
+
+    await page.screenshot({ path: info.outputPath('customer-hub.png'), animations: 'disabled' });
+    await welcome.getByRole('link', { name: bm ? 'Maklumat akaun' : 'Account details' }).click();
+    await expect(page).toHaveURL(/#\/profile\?tab=profile$/);
+    await expect(page.getByRole('tab', { name: bm ? 'Profil' : 'Profile', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: bm ? 'Tempahan' : 'Orders', exact: true }).click();
+    const details = page.getByRole('button', { name: bm ? 'Lihat butiran' : 'View details', exact: true });
+    await expect(details).toBeVisible();
+    await page.screenshot({ path: info.outputPath('customer-orders.png'), animations: 'disabled' });
+    if (native) {
+      await expect.poll(async () => {
+        const [action, dock] = await Promise.all([details.boundingBox(), page.locator('#bottom-navigation').boundingBox()]);
+        return Boolean(action && dock && action.y + action.height <= dock.y);
+      }).toBe(true);
+    }
+  });
+}
+
+test('customer settings opens the existing preferences and saves notification fields only', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true });
+  await seedAppStorage(page, { language: 'en', theme: 'dark' });
+
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Account notification preferences', exact: true }).click();
+  await expect(page).toHaveURL(/#\/profile\?tab=preferences$/);
+  const preferences = page.getByRole('tab', { name: 'Preferences', exact: true });
+  await expect(preferences).toHaveAttribute('aria-selected', 'true');
+  const preferencesPanel = page.getByRole('tabpanel');
+  const switchControl = preferencesPanel.getByRole('switch').first();
+  await expect(switchControl).toHaveAttribute('aria-checked', 'true');
+  await expect(switchControl).toBeEnabled();
+  await switchControl.click();
+  await preferencesPanel.getByRole('button', { name: /save/i }).click();
+  await expect(page.getByText('Notification preferences saved', { exact: true })).toBeVisible();
+  const writes = await page.evaluate(() =>
+    (window as unknown as { __e2eProfileChanges: Array<{ path: string; fields: Record<string, unknown> }> }).__e2eProfileChanges
+  );
+  expect(writes).toEqual([{
+    path: 'users/cust_e2e_1',
+    fields: {
+      notifyOrderStatus: false,
+      notifyBilledUpdates: true,
+      notifyCancelApproval: true,
+      updatedAt: expect.any(String),
+    },
+  }]);
+
+  await page.getByRole('tab', { name: 'Locations', exact: true }).click();
+  await expect(page).toHaveURL(/#\/profile\?tab=locations$/);
+  await preferences.click();
+  await expect(preferences).toHaveAttribute('aria-selected', 'true');
+  await expect(preferencesPanel.getByRole('switch').first()).toHaveAttribute('aria-checked', 'false');
+  expect(await page.evaluate(() => (window as unknown as { __e2eOrderReads: number }).__e2eOrderReads)).toBe(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/settings$/);
 });

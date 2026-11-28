@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/firebaseConfig';
 import { sortOrdersByCreatedAt } from '@/lib/orderTimestamp';
@@ -15,6 +15,7 @@ const emptyOrders: Order[] = [];
 export function useCustomerOrders(userId: string | undefined) {
   const [snapshot, setSnapshot] = useState<CustomerOrdersSnapshot | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const retryOrders = useCallback(() => setAttempt(previous => previous + 1), []);
 
   useEffect(() => {
     if (!userId) {
@@ -60,6 +61,6 @@ export function useCustomerOrders(userId: string | undefined) {
     orders: current?.orders ?? emptyOrders,
     isLoadingOrders: Boolean(userId && (!current || current.status === 'loading')),
     ordersError: current?.status === 'error',
-    retryOrders: () => setAttempt((previous) => previous + 1),
+    retryOrders,
   };
 }

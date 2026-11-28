@@ -1,0 +1,27 @@
+import { getOrderStatus } from './orderStatus';
+import { malaysiaDate } from './otwSession';
+import { getOrderEventDate, sortOrdersByCreatedAt, type TimestampedOrder } from './orderTimestamp';
+
+type Booking = TimestampedOrder & { status?: string; deletedByUser?: boolean };
+export function isActiveCustomerBooking(booking: Booking): boolean {
+  return ['pending', 'approved', 'billed', 'in_transit', 'cancel_requested', 'unknown'].includes(getOrderStatus(booking.status, 'en').key);
+}
+
+/** Display priority only. Never changes stored status, eligibility or visibility permissions. */
+export function rankCustomerBookings<T extends Booking>(bookings: readonly T[], now = new Date()): T[] {
+  const today = malaysiaDate(now);
+  const sorted = sortOrdersByCreatedAt(bookings.filter(order => !order.deletedByUser));
+  const ranked = sorted.map(order => {
+    const status = getOrderStatus(order.status, 'en').key;
+    const date = getOrderEventDate(order);
+    const upcoming = date && date >= today ? date : null;
+    if (status === 'in_transit') return { order, priority: 0, upcoming: null };
+    if (status === 'cancel_requested') return { order, priority: 1, upcoming: null };
+    if (!isActiveCustomerBooking(order)) return { order, priority: 4, upcoming: null };
+    return { order, priority: upcoming ? 2 : 3, upcoming };
+  });
+
+  return ranked.sort((a, b) => a.priority - b.priority ||
+    (a.upcoming && b.upcoming ? a.upcoming.localeCompare(b.upcoming) : 0)
+  ).map(({ order }) => order);
+}

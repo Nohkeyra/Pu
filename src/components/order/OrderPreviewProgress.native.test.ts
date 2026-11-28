@@ -11,6 +11,7 @@ vi.mock('@capacitor/core', () => ({
 
 const props = {
   step: 1,
+  stepName: 'Event',
   language: 'en' as const,
   dishes: [],
   veggies: [],
@@ -44,6 +45,7 @@ describe('Order preview layout on native vs. web', () => {
     expect(html).toContain('data-preview-docked="true"');
     expect(html).toContain('lc-preview-mini-row');
     expect(html).toContain('50 pax');
+    expect(html).toContain('Event');
     expect(html).toContain('Step 1 of 4');
   });
 });

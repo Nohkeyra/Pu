@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 async function openCalendar(
   page: Page,
   theme: 'light' | 'dark',
-  scenario: { unavailable: boolean; eventDate?: string; language?: 'en' | 'bm'; ready?: Promise<void> } = { unavailable: false }
+  scenario: { unavailable: boolean; eventDate?: string; language?: 'en' | 'bm'; ready?: Promise<void>; busyDay?: string } = { unavailable: false }
 ) {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
@@ -14,7 +14,13 @@ async function openCalendar(
         contentType: 'application/json',
         body: JSON.stringify(scenario.unavailable
           ? { error: 'Simulated service unavailable' }
-          : { success: true, sessions: {}, orders: scenario.eventDate ? [{ id: 'fixture-calendar-event', eventDate: scenario.eventDate, status: 'approved', guests: 20 }] : [] }),
+          : { success: true, sessions: scenario.busyDay ? {
+              [scenario.busyDay]: {
+                breakfast: { count: 1, pax: 20 },
+                lunch: { count: 1, pax: 20 },
+                hi_tea: { count: 0, pax: 0 },
+              },
+            } : {}, orders: scenario.eventDate ? [{ id: 'fixture-calendar-event', eventDate: scenario.eventDate, status: 'approved', guests: 20 }] : [] }),
       });
     }
     if (!['127.0.0.1', 'localhost'].includes(url.hostname)) return route.abort();
@@ -157,4 +163,25 @@ test('selecting a day while the schedule loads waits for booking information', a
   await expect(toolbar.getByRole('status')).toContainText('No bookings found for this date.');
   await expect(book).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(322);
+});
+
+
+test('a future date with public session totals still opens a dated booking draft', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.clock.setFixedTime(new Date(2026, 10, 23, 12));
+  await openCalendar(page, 'dark', { unavailable: false, language: 'en', busyDay: '2026-11-26' });
+  await page.locator('.customer-calendar-day[aria-label*=", 26 "]').click();
+  const toolbar = page.locator('.customer-calendar-toolbar');
+  await expect(toolbar.getByRole('status')).toContainText('40 servings booked');
+  await expect(toolbar.getByRole('button', { name: 'View schedule', exact: true })).toBeVisible();
+  const book = toolbar.getByRole('button', { name: 'Book for this date', exact: true });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(book).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath('customer-calendar.png'), animations: 'disabled' });
+  await book.click();
+  await page.locator('[data-tour="step1-event-type"] button').first().click();
+  await page.locator('[data-tour="step1-meal-tengahari"]').click();
+  await page.locator('[data-tour="step1-next"]').click();
+  await page.locator('[data-tour="step2-next"]').click();
+  await expect(page.locator('#event-date')).toHaveValue('2026-11-26');
 });

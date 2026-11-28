@@ -12,8 +12,6 @@ import { auth, db } from '@/firebaseConfig';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/button';
-import WawasanLoader from '@/components/brand/WawasanLoader';
-import { usePullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { useCustomerOrders } from '@/hooks/ui/useCustomerOrders';
 import { User as UserIcon, X, LogOut } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -34,7 +32,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { getApiUrl } from '@/lib/api';
 
-import { ProfileNavigation } from '@/components/profile/ProfileNavigation';
+import { ProfileNavigation, type ProfileTab } from '@/components/profile/ProfileNavigation';
 import '@/components/profile/profile-dashboard.css';
 
 import { ProfileInfoTab } from '@/components/profile/ProfileInfoTab';
@@ -64,6 +62,8 @@ interface UserProfileDashboardProps {
   onReorder: (orderData: Order) => void;
   isEmbedded?: boolean;
   focusedBookingId?: string;
+  activeTab?: ProfileTab;
+  onTabChange?: (tab: ProfileTab) => void;
 }
 
 export default function UserProfileDashboard({
@@ -72,6 +72,8 @@ export default function UserProfileDashboard({
   onReorder,
   isEmbedded = false,
   focusedBookingId,
+  activeTab: routeTab,
+  onTabChange,
 }: UserProfileDashboardProps) {
   const { language, t: tGlobal } = useLanguage();
   const profileId = useId();
@@ -79,13 +81,12 @@ export default function UserProfileDashboard({
   const { toast } = useToast();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const { orders, isLoadingOrders, ordersError, retryOrders } = useCustomerOrders(currentUser?.uid);
+  const { orders, isLoadingOrders, ordersError, retryOrders } = useCustomerOrders(isOpen ? currentUser?.uid : undefined);
   const profileOwnerRef = useRef<string | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'orders' | 'locations' | 'preferences'>(
-    'orders'
-  );
+  const [drawerTab, setDrawerTab] = useState<ProfileTab>('orders');
+  const activeTab = routeTab ?? drawerTab;
 
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
@@ -168,6 +169,7 @@ export default function UserProfileDashboard({
   }, []);
 
   useEffect(() => {
+    if (!isOpen) return;
     return onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
       const userId = user?.uid ?? null;
@@ -178,61 +180,66 @@ export default function UserProfileDashboard({
       }
       if (user) void fetchUserProfile(user);
     });
-  }, [fetchUserProfile]);
+  }, [fetchUserProfile, isOpen]);
 
-  const { pullDistance, isRefreshing } = usePullToRefresh({
-    onRefresh: async () => {
-      if (currentUser) {
-        await fetchUserProfile(currentUser);
-      }
-    },
-  });
+  // AppContent owns the pull gesture and indicator. Only refresh visible data here.
+  useEffect(() => {
+    if (!isOpen || !currentUser) return;
+    const refresh = () => {
+      retryOrders();
+      if (!isEditingProfile && !isSaving) void fetchUserProfile(currentUser);
+    };
+    window.addEventListener('app:global-refresh', refresh);
+    return () => window.removeEventListener('app:global-refresh', refresh);
+  }, [isOpen, currentUser, retryOrders, fetchUserProfile, isEditingProfile, isSaving]);
 
-  const handleSaveProfile = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!currentUser) return;
+  const saveProfileFields = async (fields: Partial<UserProfile>, successTitle: string, failureDescription: string) => {
+    const userId = currentUser?.uid;
+    if (!userId || auth.currentUser?.uid !== userId) return false;
     setIsSaving(true);
     try {
-      const verifiedCode = resolveVerifiedPetronasCode(editTo).companyCode;
-      const updatedProfile: Partial<UserProfile> = {
-        name: editName,
-        contact: editContact,
-        to: editTo,
-        companyCode: verifiedCode,
-        attn: editAttn,
-        department: editDepartment,
-        division: editDepartment,
-        initials: editInitials,
-        initialIdentifier: editInitials,
-        notifyOrderStatus,
-        notifyBilledUpdates,
-        notifyCancelApproval,
-        updatedAt: new Date().toISOString(),
-      };
-      setEditCompanyCode(verifiedCode);
-      const docRef = doc(db, 'users', currentUser.uid);
-      await updateDoc(docRef, updatedProfile);
-      setProfile((prev) => ({ ...(prev || {}), ...updatedProfile }) as UserProfile);
-      setIsEditingProfile(false);
-      toast({
-        title: t('Profile Updated', 'Profil Dikemas Kini'),
-        description: t(
-          'Your profile details have been saved.',
-          'Butiran profil anda telah disimpan.'
-        ),
-        variant: 'success',
-      });
-    } catch (err) {
-      console.error('Error saving profile:', err);
-      toast({
-        title: t('Update Failed', 'Gagal Dikemas Kini'),
-        description: t('Could not update profile details.', 'Gagal mengemas kini profil.'),
-        variant: 'error',
-      });
+      const update = { ...fields, updatedAt: new Date().toISOString() };
+      await updateDoc(doc(db, 'users', userId), update);
+      if (auth.currentUser?.uid !== userId) return false;
+      setProfile(previous => ({ ...previous, ...update }) as UserProfile);
+      toast({ title: successTitle, variant: 'success' });
+      return true;
+    } catch (error) {
+      console.error('Error saving profile:', error);
+      if (auth.currentUser?.uid === userId) {
+        toast({ title: t('Update Failed', 'Gagal Dikemas Kini'), description: failureDescription, variant: 'error' });
+      }
+      return false;
     } finally {
       setIsSaving(false);
     }
   };
+
+  const handleSaveProfile = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    const verifiedCode = resolveVerifiedPetronasCode(editTo).companyCode;
+    const saved = await saveProfileFields({
+      name: editName,
+      contact: editContact,
+      to: editTo,
+      companyCode: verifiedCode,
+      attn: editAttn,
+      department: editDepartment,
+      division: editDepartment,
+      initials: editInitials,
+      initialIdentifier: editInitials,
+    }, t('Profile Updated', 'Profil Dikemas Kini'), t('Could not update profile details.', 'Gagal mengemas kini profil.'));
+    if (saved) {
+      setEditCompanyCode(verifiedCode);
+      setIsEditingProfile(false);
+    }
+  };
+
+  const handleSavePreferences = () => saveProfileFields(
+    { notifyOrderStatus, notifyBilledUpdates, notifyCancelApproval },
+    tGlobal('customer_preferences_saved'),
+    tGlobal('customer_preferences_save_failed'),
+  );
 
   const handleAddLocation = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -645,24 +652,6 @@ export default function UserProfileDashboard({
         isEmbedded ? 'h-auto' : 'h-full max-w-xl border-l border-border shadow-2xl'
       )}
     >
-      {/* Pull to Refresh Pak Usop Indicator */}
-      <motion.div
-        className="fixed top-0 left-0 right-0 z-[60] flex justify-center pointer-events-none"
-        animate={{
-          y: isRefreshing ? 20 : Math.max(0, Math.min(pullDistance - 100, 20)),
-          opacity: pullDistance > 20 || isRefreshing ? 1 : 0,
-        }}
-      >
-        <div className="relative overflow-hidden w-20 h-20 sm:w-24 sm:h-24 rounded-b-[2rem] bg-amber-500/10 shadow-lg border-b border-l border-r border-[var(--color-sunshine-cta)]/30 flex items-end justify-center backdrop-blur-md pb-2">
-          <WawasanLoader size={64} />
-          <span className="sr-only">
-            {isRefreshing
-              ? t('Refreshing', 'Memuat semula')
-              : t('Pull to refresh', 'Tarik untuk muat semula')}
-          </span>
-        </div>
-      </motion.div>
-
       {/* Header (Only shown when not embedded as a page) */}
       {!isEmbedded && (
         <div className="px-6 border-b border-border flex items-center justify-between pt-[var(--sat)] h-[calc(76px+var(--sat))] relative overflow-hidden bg-white dark:bg-card">
@@ -736,38 +725,15 @@ export default function UserProfileDashboard({
             </h2>
           </div>
         </div>
-        <section
-          className="profile-summary batik-header"
-          aria-label={t('Your account summary', 'Ringkasan akaun anda')}
-        >
-          <p>{t('YOUR SPACE WITH WAWASAN', 'RUANG ANDA BERSAMA WAWASAN')}</p>
-          <h3>
-            {t('Orders in order.', 'Tempahan teratur.')}
-            <br />
-            {t('The same Wawasan flavour.', 'Rasa tetap Wawasan.')}
-          </h3>
-          <dl className="profile-summary-counts">
-            <div>
-              <dt>{isLoadingOrders || ordersError ? '—' : orders.length}</dt>
-              <dd>{t('orders', 'tempahan')}</dd>
-            </div>
-            <div>
-              <dt>{isLoadingProfile ? '—' : savedLocations.length}</dt>
-              <dd>{t('saved locations', 'lokasi disimpan')}</dd>
-            </div>
-          </dl>
-        </section>
       </div>
-      <ProfileNavigation idPrefix={profileId} value={activeTab} onChange={setActiveTab} t={t} />
+      <ProfileNavigation idPrefix={profileId} value={activeTab} onChange={onTabChange ?? setDrawerTab} t={t} />
 
       {/* Content Scrollable Area */}
-      <motion.div
+      <div
         className={cn(
           'profile-tab-content flex-1 space-y-6 font-sans',
           isEmbedded ? 'overflow-y-visible' : 'overflow-y-auto pb-24'
         )}
-        animate={{ y: isRefreshing ? 60 : pullDistance * 0.5 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 40 }}
       >
         <motion.div
           key={activeTab}
@@ -862,13 +828,14 @@ export default function UserProfileDashboard({
               setNotifyBilledUpdates={setNotifyBilledUpdates}
               notifyCancelApproval={notifyCancelApproval}
               setNotifyCancelApproval={setNotifyCancelApproval}
-              handleSavePreferences={() => handleSaveProfile()}
+              handleSavePreferences={() => { void handleSavePreferences(); }}
+              isLoading={!currentUser || isLoadingProfile}
               isSaving={isSaving}
               t={t}
             />
           )}
         </motion.div>
-      </motion.div>
+      </div>
     </div>
   );
 
@@ -982,15 +949,14 @@ export default function UserProfileDashboard({
     </Dialog>
   );
 
-  if (isEmbedded) {
-    return (
-      <div className="w-full h-full relative">
-        {content}
-        {combineModal}
-        {confirmModal}
+  const overlays = (
+    <>
+      {combineModal}
+      {confirmModal}
+      <Suspense fallback={null}>
         {previewOrder && (
           <CustomerInvoicePreviewModal
-            isOpen={!!previewOrder}
+            isOpen={true}
             onClose={() => setPreviewOrder(null)}
             order={previewOrder}
             onDownload={() => handleDownloadPDF(previewOrder)}
@@ -1005,9 +971,11 @@ export default function UserProfileDashboard({
             onClose={() => openTrackingOrder(null)}
           />
         )}
-      </div>
-    );
-  }
+      </Suspense>
+    </>
+  );
+
+  if (isEmbedded) return <div className="w-full h-full relative">{content}{overlays}</div>;
 
   return (
     <>
@@ -1033,29 +1001,7 @@ export default function UserProfileDashboard({
           </div>
         )}
       </AnimatePresence>
-      {combineModal}
-      {confirmModal}
-      {previewOrder && (
-        <Suspense fallback={null}>
-          <CustomerInvoicePreviewModal
-            isOpen={!!previewOrder}
-            onClose={() => setPreviewOrder(null)}
-            order={previewOrder}
-            onDownload={() => handleDownloadPDF(previewOrder)}
-            language={language}
-          />
-        </Suspense>
-      )}
-      {trackingOrder && (
-        <Suspense fallback={null}>
-          <DeliveryMap
-            order={trackingOrder}
-            origin={trackingOrigin}
-            isAdmin={false}
-            onClose={() => openTrackingOrder(null)}
-          />
-        </Suspense>
-      )}
+      {overlays}
     </>
   );
 }
