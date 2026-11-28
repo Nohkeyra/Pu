@@ -640,8 +640,11 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await expect(page.getByText(/Failed to generate PDF from server/)).toBeVisible();
   unavailable = false;
   await preview.click();
-  await expect(page.getByRole('heading', { name: 'Invoice_RW00001.pdf' })).toBeVisible();
+  const pdfPreview = page.getByRole('dialog', { name: 'Invoice_RW00001.pdf' });
+  await expect(pdfPreview.getByLabel('PDF document dimensions')).toBeVisible();
+  await expect(pdfPreview.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
+  await expect(pdfPreview).toBeHidden();
   await page.getByRole('button', { name: 'View order', exact: true }).click();
   const detail = page.getByRole('dialog');
   await expect(detail.getByRole('heading', { name: 'Invoice summary' })).toBeVisible();
@@ -649,8 +652,10 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   const request = page.waitForRequest(req => new URL(req.url()).pathname === '/api/invoice/audit-invoice/pdf');
   await detail.getByRole('button', { name: 'Preview document' }).click();
   expect(new URL((await request).url()).searchParams.get('final')).toBe('true');
-  await expect(page.getByRole('heading', { name: 'Invoice_RW00001.pdf' })).toBeVisible();
+  await expect(pdfPreview.getByLabel('PDF document dimensions')).toBeVisible();
+  await expect(pdfPreview.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
+  await expect(pdfPreview).toBeHidden();
   const revisionId = '11111111-1111-4111-8111-111111111111';
   await page.route('**/api/admin/invoice/audit-invoice/revisions', route => route.fulfill({ json: { evidence: 'archived', revisions: [{ id: revisionId, issuedAt: '2026-11-23T04:00:00Z', totalCents: 20000 }] } }));
   await page.route(`**/api/admin/invoice/audit-invoice/revisions/${revisionId}/pdf`, route => route.fulfill({ contentType: 'application/pdf', body: Buffer.from(pdf.output('arraybuffer')) }));
@@ -658,7 +663,8 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await detail.getByRole('button', { name: 'Invoice history' }).click();
   await expect(detail.getByText(/Latest archived version/)).toBeVisible();
   await detail.getByRole('button', { name: 'Preview revision 1' }).click();
-  await expect(page.getByRole('heading', { name: `Invoice_RW00001_${revisionId}.pdf` })).toBeVisible();
+  const revisionPreview = page.getByRole('dialog', { name: `Invoice_RW00001_${revisionId}.pdf` });
+  await expect(revisionPreview.getByLabel('PDF document dimensions')).toBeVisible();
 });
 
 test('verified customer completes a simulated catering submission', async ({ page }) => {
