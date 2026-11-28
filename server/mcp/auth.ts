@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { getFirestore, verifyFirebaseIdToken } from '../firebaseAdmin.js';
+import { getFirestore, isFirebaseAdminIdentity, verifyFirebaseIdToken } from '../firebaseAdmin.js';
 import { fetchPublicJson } from '../services/remoteResource.js';
 
 // One vendor-neutral scope for this private admin connector. The OAuth login
@@ -55,10 +55,12 @@ export function getMcpIssuer(req: Request): string {
   const configured = process.env.MCP_OAUTH_ISSUER?.trim();
   if (configured) return normalizeIssuer(configured);
 
-  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
-  const host = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
+  const peer = req.socket.remoteAddress;
+  const trustProxy = req.app.get('trust proxy fn') as (address: string, hop: number) => boolean;
+  const forwardedHost = peer && trustProxy(peer, 0) ? req.get('x-forwarded-host') : undefined;
+  const host = (forwardedHost || req.get('host') || '').split(',')[0].trim();
   if (!host) throw new Error('MCP OAuth issuer cannot be determined. Set MCP_OAUTH_ISSUER.');
-  return normalizeIssuer(`${proto}://${host}`);
+  return normalizeIssuer(`${req.protocol}://${host}`);
 }
 
 export function protectedResourceMetadata(issuer: string) {
@@ -93,13 +95,7 @@ export function authorizationServerMetadata(issuer: string) {
 async function verifyAdminIdToken(idToken: string) {
   const decoded = await verifyFirebaseIdToken(idToken);
   if (!decoded) throw new Error('Invalid or revoked Firebase session.');
-  const email = decoded.email?.toLowerCase();
-  const allowed = (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')
-    .split(',')
-    .map(value => value.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (decoded.admin === true || (decoded.email_verified === true && !!email && allowed.includes(email))) return decoded;
+  if (isFirebaseAdminIdentity(decoded)) return decoded;
   throw new Error('This Firebase account is not authorized for Wawasan MCP.');
 }
 

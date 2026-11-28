@@ -4,7 +4,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getFirestore, getAdminApp, verifyFirebaseIdToken, hasAdminCredentials, isFirebaseAdminIdentity, firebaseTokenRevocationId, firebaseSessionRevocationId } from '../firebaseAdmin.js';
-import { verifyAdminToken, adminLoginLimiter, signAdminJwt, verifyAdminJwt } from '../adminAuth.js';
+import { verifyAdminToken, verifyWidgetRefreshToken, getWidgetParentRevocationId, adminLoginLimiter, signAdminJwt, verifyAdminJwt } from '../adminAuth.js';
 import { createDistributedRateLimiter } from '../distributedRateLimit.js';
 import { deleteCustomerData } from '../services/accountDeletion.js';
 
@@ -38,10 +38,7 @@ router.post('/admin/login', adminLoginLimiter, async (req, res) => {
 
     const expectedPassword = process.env.ADMIN_PASSWORD;
     if (!expectedPassword || !expectedPassword.trim()) {
-      // Never fall back to a fixed, publicly-known default password
-      // ("wawasan2026" previously shipped in source): that would let
-      // anyone who has read this file log in as admin on any deployment
-      // that forgot to set ADMIN_PASSWORD. Fail closed instead.
+      // Require an explicitly configured password on every deployment.
       console.error('[Admin Auth] ADMIN_PASSWORD is not configured. Refusing admin login.');
       return res.status(503).json({ success: false, error: 'Log masuk pentadbir tidak dikonfigurasi pada pelayan ini.' });
     }
@@ -113,7 +110,7 @@ router.get('/admin/verify', verifyAdminToken, async (req, res) => {
 
 // Mint a fresh 24h widget Admin JWT while the caller still presents an
 // unrevoked admin session (Admin JWT or Firebase Admin ID token).
-router.post('/admin/refresh-widget-token', verifyAdminToken, async (req, res) => {
+router.post('/admin/refresh-widget-token', verifyWidgetRefreshToken, async (req, res) => {
   try {
     const userPayload = (req as any).adminPayload || (req as any).user;
     const adminEmail =
@@ -122,12 +119,17 @@ router.post('/admin/refresh-widget-token', verifyAdminToken, async (req, res) =>
     const adminUid =
       userPayload?.uid ||
       'admin_' + createHash('sha256').update(adminEmail || 'admin@wawasan.local').digest('hex').slice(0, 12);
+    const parentRevocationId = getWidgetParentRevocationId(userPayload);
+    if (!parentRevocationId) {
+      return res.status(401).json({ success: false, error: 'Unable to verify the parent admin session.' });
+    }
     const expiresInSeconds = 24 * 60 * 60;
     const token = signAdminJwt(
       {
         uid: adminUid,
         ...(adminEmail ? { email: adminEmail } : {}),
-        admin: true,
+        purpose: 'widget',
+        parentRevocationId,
       },
       expiresInSeconds
     );
@@ -145,11 +147,12 @@ router.post('/admin/refresh-widget-token', verifyAdminToken, async (req, res) =>
 
 // Revoke the presented admin credential, including the Firebase ID tokens used
 // by normal admin sign-in. Store only its hash; other devices remain signed in.
-// Missing/expired/already-revoked credentials remain idempotent.
+// A signed, expired app JWT can still revoke its previously issued widget
+// descendants. Repeating logout only rewrites the same revocation record.
 router.post('/admin/logout', async (req, res) => {
   const authHeader = req.headers.authorization;
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
-  const payload = token ? verifyAdminJwt(token) : null;
+  const payload = token ? verifyAdminJwt(token, { allowExpired: true }) : null;
 
   // Logout may safely overwrite an existing hash record. Avoid a preliminary
   // Firestore lookup so a read failure cannot be mistaken for an expired token.

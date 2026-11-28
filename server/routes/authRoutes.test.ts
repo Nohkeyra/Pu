@@ -64,6 +64,17 @@ describe('Admin Authentication & Security', () => {
       expect(verifyAdminJwt(token)).toBeNull();
     });
 
+    it('rejects a session signed without an expiration', () => {
+      const token = signAdminJwt({ uid: 'admin_123', exp: undefined });
+      expect(verifyAdminJwt(token)).toBeNull();
+    });
+
+    it('rejects a session issued in the future', () => {
+      const now = Math.floor(Date.now() / 1000);
+      const token = signAdminJwt({ uid: 'admin_123', iat: now + 60, exp: now + 120 });
+      expect(verifyAdminJwt(token)).toBeNull();
+    });
+
     it('rejects tokens signed with a different secret', () => {
       const token = signAdminJwt({ uid: 'admin_123' });
       process.env.ADMIN_JWT_SECRET = 'different-secret-key';
@@ -269,6 +280,19 @@ describe('Admin Authentication & Security', () => {
       expect(decoded?.admin).toBe(true);
       expect(decoded?.uid).toBe('widget_refresh_admin');
 
+      expect(decoded?.purpose).toBe('widget');
+      const widgetHeaders = { Authorization: `Bearer ${refreshData.token}` };
+      const protectedRes = await fetch(`${baseUrl}/api/admin/protected-action`, {
+        method: 'POST', headers: widgetHeaders,
+      });
+      expect(protectedRes.status).toBe(401);
+      const rotationRes = await fetch(`${baseUrl}/api/admin/refresh-widget-token`, {
+        method: 'POST', headers: widgetHeaders,
+      });
+      expect(rotationRes.status).toBe(200);
+      expect(verifyAdminJwt((await rotationRes.json()).token)?.parentRevocationId)
+        .toBe(decoded?.parentRevocationId);
+
       const unauthRes = await fetch(`${baseUrl}/api/admin/refresh-widget-token`, { method: 'POST' });
       expect(unauthRes.status).toBe(401);
 
@@ -281,6 +305,10 @@ describe('Admin Authentication & Security', () => {
         headers: { Authorization: `Bearer ${initialToken}` },
       });
       expect(revokedRes.status).toBe(401);
+      const descendantRes = await fetch(`${baseUrl}/api/admin/refresh-widget-token`, {
+        method: 'POST', headers: widgetHeaders,
+      });
+      expect(descendantRes.status).toBe(401);
     });
 
   });

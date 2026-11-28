@@ -93,10 +93,53 @@ service cloud.firestore {
       allow write: if false; // Admin SDK only
     }
 
-    match /users/{userId} {
-      allow read, write: if isSelf(userId);
+    function validProfileString(data, changed, key, limit) {
+      return !(key in changed) || !(key in data)
+          || (data[key] is string && data[key].size() <= limit);
     }
-    
+
+    function validProfileFlag(data, changed, key) {
+      return !(key in changed) || !(key in data) || data[key] is bool;
+    }
+
+    function validProfileFields(data, changed) {
+      return changed.hasOnly([
+          'name', 'contact', 'to', 'companyCode', 'attn', 'department', 'division',
+          'initials', 'initialIdentifier', 'updatedAt', 'savedLocations',
+          'notifyOrderStatus', 'notifyBilledUpdates', 'notifyCancelApproval'
+        ])
+        && validProfileString(data, changed, 'name', 256)
+        && validProfileString(data, changed, 'contact', 64)
+        && validProfileString(data, changed, 'to', 512)
+        && validProfileString(data, changed, 'attn', 256)
+        && validProfileString(data, changed, 'department', 256)
+        && validProfileString(data, changed, 'division', 256)
+        && validProfileString(data, changed, 'initials', 64)
+        && validProfileString(data, changed, 'initialIdentifier', 64)
+        && validProfileString(data, changed, 'updatedAt', 40)
+        && (!('companyCode' in changed) || !('companyCode' in data)
+            || (data.companyCode is string && data.companyCode.matches('^([0-9]{4})?$')))
+        && (!('savedLocations' in changed) || !('savedLocations' in data)
+            || data.savedLocations is list)
+        && validProfileFlag(data, changed, 'notifyOrderStatus')
+        && validProfileFlag(data, changed, 'notifyBilledUpdates')
+        && validProfileFlag(data, changed, 'notifyCancelApproval');
+    }
+
+    match /users/{userId} {
+      allow read: if isSelf(userId);
+      allow create: if isSelf(userId)
+          && request.resource.data.keys().hasAll(['uid', 'name', 'email'])
+          && request.resource.data.uid == userId
+          && request.resource.data.email is string
+          && request.resource.data.email.size() <= 320
+          && request.resource.data.name is string
+          && validProfileFields(request.resource.data, request.resource.data.keys().toSet().difference(['uid', 'email'].toSet()));
+      allow update: if isSelf(userId)
+          && validProfileFields(request.resource.data, request.resource.data.diff(resource.data).affectedKeys());
+      allow delete: if false; // Account deletion goes through the authenticated server endpoint.
+    }
+
     match /calendar_notes/{noteId} {
       allow read: if isAuthenticated() && (isAdmin() || resource.data.userId == request.auth.uid);
       allow create: if isAuthenticated() && (isAdmin() || request.resource.data.userId == request.auth.uid);
