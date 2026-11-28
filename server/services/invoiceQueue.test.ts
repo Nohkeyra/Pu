@@ -151,6 +151,7 @@ const seed = (id: string, o: Record<string, any> = {}) => {
       ...baseJob(),
       kind: 'invoice',
       status: 'pending',
+      sendPhase: 'preparing',
       attempts: 0,
       maxRetries: 3,
       lockedBy: null,
@@ -359,7 +360,7 @@ describe('DurableInvoiceOutboxService', () => {
     });
 
     it('bounds send failures to maxRetries and keeps the failed job for diagnosis', async () => {
-      h.sendMail.mockRejectedValue(new Error('smtp down'));
+      h.sendMail.mockRejectedValue(Object.assign(new Error('smtp down'), { responseCode: 421 }));
       seed('job1');
 
       // Attempt 1
@@ -423,7 +424,7 @@ describe('DurableInvoiceOutboxService', () => {
     });
 
     it('persists nextRetryAt in Firestore so retry delay survives server restarts', async () => {
-      h.sendMail.mockRejectedValue(new Error('transient connection failure'));
+      h.sendMail.mockRejectedValue(Object.assign(new Error('transient connection failure'), { command: 'CONN' }));
       const jobId = await a.enqueue(baseJob());
 
       // Worker A attempts delivery and fails
@@ -545,67 +546,53 @@ describe('DurableInvoiceOutboxService', () => {
   });
 
   // ---------------------------------------------------------------- stale workers
-  describe('stale worker protection', () => {
-    const startStaleScenario = async () => {
-      const dA = deferred();
-      const dB = deferred();
-      h.sendMail.mockReset();
-      h.sendMail.mockImplementationOnce(() => dA.promise).mockImplementationOnce(() => dB.promise);
+  describe('SMTP acceptance fencing', () => {
+    it('does not auto-resend an expired SMTP send and ignores late stale acknowledgements', async () => {
+      const send = deferred();
+      h.sendMail.mockImplementationOnce(() => send.promise);
       seed('job1');
-
       const runA = a.processQueue();
       await vi.waitFor(() => expect(h.sendMail).toHaveBeenCalledTimes(1));
-      expect(doc('job1')!.status).toBe('processing');
-      expect(doc('job1')!.lockedBy).toBe((a as any).workerId);
-
-      vi.setSystemTime(T0 + 61_000); // A's 60s lease has now expired
-      const runB = b.processQueue();
-      await vi.waitFor(() => expect(h.sendMail).toHaveBeenCalledTimes(2));
-      expect(doc('job1')!.lockedBy).toBe((b as any).workerId);
-      return { dA, dB, runA, runB };
-    };
-
-    it('ignores a stale worker success after another worker delivered', async () => {
-      const { dA, dB, runA, runB } = await startStaleScenario();
-      dB.resolve({});
-      await runB;
-      expect(doc('job1')!.status).toBe('delivered');
-      expect(doc('job1')!.deliveredBy).toBe((b as any).workerId);
-
-      dA.resolve({});
+      expect(doc('job1')!.sendPhase).toBe('sending');
+      expect(doc('job1')!.smtpMessageId).toMatch(/^<wawasan-/);
+      vi.setSystemTime(norm(doc('job1')!.lockedUntil) + 1);
+      await b.processQueue();
+      expect(h.sendMail).toHaveBeenCalledTimes(1);
+      expect(doc('job1')!.status).toBe('uncertain');
+      expect(order('o1')!.invoiceDeliveryStatus).toBe('uncertain');
+      send.resolve({ messageId: 'late-provider-id' });
       await runA;
-      expect(doc('job1')!.status).toBe('delivered');
-      expect(doc('job1')!.deliveredBy).toBe((b as any).workerId); // not overwritten by A
-      expect(doc('job1')!.attempts).toBe(2);
+      expect(doc('job1')!.status).toBe('uncertain');
+      await b.processQueue();
+      expect(h.sendMail).toHaveBeenCalledTimes(1);
     });
 
-    it('ignores a stale worker failure after another worker delivered', async () => {
-      const { dA, dB, runA, runB } = await startStaleScenario();
-      dB.resolve({});
-      await runB;
-
-      dA.reject(new Error('late smtp error'));
-      await runA;
-      const d = doc('job1')!;
-      expect(d.status).toBe('delivered');
-      expect(d.lastError).toBeNull();
-      expect(order('o1')!.invoiceDeliveryStatus).toBe('delivered');
+    it('does not retry an ambiguous error after SMTP starts', async () => {
+      seed('job1');
+      h.sendMail.mockRejectedValueOnce(Object.assign(new Error('socket closed during DATA'), { command: 'DATA', code: 'ECONNECTION' }));
+      await a.processQueue();
+      expect(doc('job1')!.status).toBe('uncertain');
+      expect(doc('job1')!.smtpOutcome).toBe('unknown');
+      vi.setSystemTime(T0 + 3600_000);
+      await b.processQueue();
+      expect(h.sendMail).toHaveBeenCalledTimes(1);
     });
 
-    it('ignores a stale acknowledgement while the new owner still holds the lease', async () => {
-      const { dA, dB, runA, runB } = await startStaleScenario();
-      const tokenB = doc('job1')!.leaseToken;
-
-      dA.resolve({});
-      await runA; // A finishes first but no longer owns the job
-      expect(doc('job1')!.status).toBe('processing');
-      expect(doc('job1')!.lockedBy).toBe((b as any).workerId);
-      expect(doc('job1')!.leaseToken).toBe(tokenB);
-
-      dB.resolve({});
-      await runB;
+    it('records acceptance evidence, not confirmed inbox delivery', async () => {
+      seed('job1');
+      h.sendMail.mockResolvedValueOnce({ messageId: 'relay-accepted-id' });
+      await a.processQueue();
       expect(doc('job1')!.status).toBe('delivered');
-      expect(doc('job1')!.deliveredBy).toBe((b as any).workerId);
+      expect(doc('job1')!.smtpOutcome).toBe('provider_accepted');
+      expect(doc('job1')!.providerMessageId).toBe('relay-accepted-id');
+      expect(order('o1')!.invoiceSmtpOutcome).toBe('provider_accepted');
+    });
+
+    it('holds an expired legacy processing job with unknown acceptance for review', async () => {
+      seed('job1', { status: 'processing', sendPhase: undefined, lockedUntil: Timestamp.fromMillis(T0 - 1) });
+      await b.processQueue();
+      expect(doc('job1')!.status).toBe('uncertain');
+      expect(h.sendMail).not.toHaveBeenCalled();
     });
   });
 

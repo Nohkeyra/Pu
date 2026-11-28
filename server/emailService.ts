@@ -17,6 +17,9 @@ export function createBrevoTransporter(): Transporter {
       pass,
     },
     family: 4,
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 60_000,
   } as any);
 }
 

@@ -90,7 +90,7 @@ export function isPermanentEmailError(err: unknown, recipientEmail?: string): bo
 /**
  * Durable Firestore-backed Invoice Outbox Service.
  *
- * Job lifecycle: pending -> processing -> delivered | failed.
+ * Job lifecycle: pending -> processing -> delivered (SMTP accepted) | failed | uncertain.
  *  - Claiming is an atomic transaction that sets lockedBy, lockedUntil and a fresh
  *    per-claim `leaseToken`, and increments `attempts` (so crash loops are bounded too).
  *  - ATTEMPT-COUNT SEMANTICS: `maxRetries` (default 3) specifies the MAXIMUM TOTAL ATTEMPTS
@@ -112,17 +112,19 @@ export function isPermanentEmailError(err: unknown, recipientEmail?: string): bo
  *    attempts to 0, `isPermanent` to false, and `nextRetryAt` to null on that document.
  *
  * NOTE ON SMTP DELIVERY SEMANTICS:
- * SMTP providers do not guarantee exactly-once delivery. If a worker crashes after the SMTP
- * send but before acknowledgement, the job is retried after lease expiry (at-least-once).
- * Likewise a worker that outlives its lease may send once more before its acknowledgement is
- * rejected as stale.
+ * SMTP providers do not guarantee exactly-once delivery. A durable pre-send fence
+ * distinguishes recoverable preparation from ambiguous provider acceptance. Once
+ * SMTP starts, expired leases or unclear transport errors require reconciliation,
+ * not automatic resend. The legacy delivered status means accepted by the relay,
+ * never confirmed inbox delivery; smtpOutcome makes that distinction explicit.
  */
 export class DurableInvoiceOutboxService {
   private workerId = `worker_${randomUUID().slice(0, 8)}`;
   private isPolling = false;
   private queryCursors: Partial<Record<PollKind, FirebaseFirestore.QueryDocumentSnapshot>> = {};
   private pollIntervalMs = 5000;
-  private leaseDurationMs = 60_000; // 1 minute lease lock
+  private leaseDurationMs = 60_000; // preparation lease
+  private sendLeaseDurationMs = 5 * 60_000; // SMTP may take longer; expired send is uncertain
   private maxRetries = 3;
   private baseRetryDelayMs = 5_000; // 5 seconds base retry delay
   private maxRetryDelayMs = 300_000; // 5 minutes max retry delay
@@ -205,6 +207,7 @@ export class DurableInvoiceOutboxService {
       lang: job.lang || 'bm',
       ...(job.submissionMode ? { submissionMode: job.submissionMode } : {}),
       kind: 'invoice',
+      sendPhase: 'preparing',
       idempotencyKey: key,
       status: 'pending',
       attempts: 0,
@@ -478,6 +481,11 @@ export class DurableInvoiceOutboxService {
 
         if (d.status === 'processing') {
           if (toMillis(d.lockedUntil) > nowMs) return null; // live lease held by another worker
+          if (d.sendPhase !== 'preparing') {
+            // Includes legacy processing records with no phase: acceptance is unknown.
+            this.writeUncertain(tx, ref, orderRef, 'SMTP outcome unknown after worker lease expired');
+            return null;
+          }
           if (d.isPermanent || attempts >= maxRetries) {
             // Crashed/timed out on every allowed attempt or marked permanent: keep the job visible as failed.
             const lastError = d.isPermanent
@@ -515,6 +523,7 @@ export class DurableInvoiceOutboxService {
 
         tx.update(ref, {
           status: 'processing',
+          sendPhase: 'preparing',
           lockedBy: this.workerId,
           lockedUntil: Timestamp.fromMillis(nowMs + this.leaseDurationMs),
           leaseToken,
@@ -540,8 +549,49 @@ export class DurableInvoiceOutboxService {
     }
   }
 
+  private writeUncertain(
+    tx: FirebaseFirestore.Transaction,
+    ref: FirebaseFirestore.DocumentReference,
+    orderRef: FirebaseFirestore.DocumentReference,
+    reason: string
+  ): void {
+    tx.update(ref, {
+      status: 'uncertain', smtpOutcome: 'unknown', isPermanent: true,
+      lockedBy: null, lockedUntil: null, leaseToken: null, nextRetryAt: null,
+      lastError: reason, uncertainAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    });
+    tx.set(orderRef, {
+      invoiceDeliveryStatus: 'uncertain', invoiceDeliveryError: reason,
+      invoiceSmtpOutcome: 'unknown', updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  }
+
+  /** Fence the irreversible external call. A stale preparer cannot send. */
+  private async beginSend(jobId: string, claimed: ClaimedJob): Promise<boolean> {
+    const db = getFirestore();
+    const ref = db.collection('invoice_outbox').doc(jobId);
+    return firestoreQuota.run(() => db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!this.ownsLease(snap, claimed.leaseToken) || toMillis(snap.data()?.lockedUntil) <= Date.now())
+        return false;
+      tx.update(ref, {
+        sendPhase: 'sending',
+        smtpMessageId: this.messageId(jobId),
+        lockedUntil: Timestamp.fromMillis(Date.now() + this.sendLeaseDurationMs),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return true;
+    }));
+  }
+
+  private messageId(jobId: string): string {
+    return `<wawasan-${createHash('sha256').update(jobId).digest('hex')}@wawasanhub.vercel.app>`;
+  }
+
   private async executeJob(jobId: string, claimed: ClaimedJob): Promise<void> {
     const { data } = claimed;
+    let smtpStarted = false;
+    let providerMessageId: string | null = null;
 
     try {
       const preview = data.emailPreviewId
@@ -566,7 +616,10 @@ export class DurableInvoiceOutboxService {
         });
       const transporter = createBrevoTransporter(),
         senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER;
-      await transporter.sendMail({
+      if (!(await this.beginSend(jobId, claimed))) return;
+      smtpStarted = true;
+      const info = await transporter.sendMail({
+        messageId: this.messageId(jobId),
         from: `"Restoran Wawasan" <${senderEmail}>`,
         to: preview ? preview.email : data.recipientEmail.trim(),
         subject: envelope.subject,
@@ -574,6 +627,7 @@ export class DurableInvoiceOutboxService {
         html: envelope.html,
         attachments,
       });
+      providerMessageId = typeof info?.messageId === 'string' ? info.messageId : null;
     } catch (err: any) {
       const errorMsg = err instanceof Error ? err.message : String(err);
       console.error('[InvoiceOutbox] Job %s failed (attempt %s):', jobId, claimed.attempts, errorMsg);
@@ -582,12 +636,12 @@ export class DurableInvoiceOutboxService {
         metadata: { component: 'DurableInvoiceOutboxService', jobId, orderId: data.orderId },
       });
 
-      await this.acknowledgeFailure(jobId, claimed, err);
+      await this.acknowledgeFailure(jobId, claimed, err, smtpStarted);
       return;
     }
 
-    await this.acknowledgeDelivered(jobId, claimed);
-    telemetry.captureBreadcrumb('Durable invoice outbox job delivered', {
+    await this.acknowledgeDelivered(jobId, claimed, providerMessageId);
+    telemetry.captureBreadcrumb('Durable invoice outbox SMTP accepted', {
       jobId,
       orderId: data.orderId,
       invoiceNo: data.invoiceNo,
@@ -601,7 +655,7 @@ export class DurableInvoiceOutboxService {
     return d.status === 'processing' && d.leaseToken === leaseToken;
   }
 
-  private async acknowledgeDelivered(jobId: string, claimed: ClaimedJob): Promise<void> {
+  private async acknowledgeDelivered(jobId: string, claimed: ClaimedJob, providerMessageId: string | null): Promise<void> {
     const db = getFirestore();
     const ref = db.collection('invoice_outbox').doc(jobId);
     const orderRef = db
@@ -613,7 +667,10 @@ export class DurableInvoiceOutboxService {
           const snap = await tx.get(ref);
           if (!this.ownsLease(snap, claimed.leaseToken)) return false;
           tx.update(ref, {
-            status: 'delivered',
+            status: 'delivered', // legacy status: SMTP accepted, not confirmed delivery
+            smtpOutcome: 'provider_accepted',
+            providerMessageId,
+            acceptedAt: FieldValue.serverTimestamp(),
             lockedBy: null,
             lockedUntil: null,
             leaseToken: null,
@@ -627,6 +684,8 @@ export class DurableInvoiceOutboxService {
             {
               ...(claimed.data.emailPreviewId ? { status: 'delivered' } : {}),
               invoiceDeliveryStatus: 'delivered',
+              invoiceSmtpOutcome: 'provider_accepted',
+              invoiceSmtpAcceptedAt: deliveredIso,
               invoiceDeliveredAt: deliveredIso,
               updatedAt: FieldValue.serverTimestamp(),
             },
@@ -655,7 +714,7 @@ export class DurableInvoiceOutboxService {
         );
       }
     } catch (err) {
-      // Job stays 'processing'; the lease expires and recovery re-claims it (at-least-once).
+      // The send fence remains; recovery marks the outcome uncertain, never auto-resends.
       if (!isFirestoreQuotaError(err))
         console.error('[InvoiceOutbox] Failed to acknowledge delivery of job %s:', jobId, err);
     }
@@ -664,7 +723,8 @@ export class DurableInvoiceOutboxService {
   private async acknowledgeFailure(
     jobId: string,
     claimed: ClaimedJob,
-    rawError: unknown
+    rawError: unknown,
+    smtpStarted: boolean
   ): Promise<void> {
     const db = getFirestore();
     const ref = db.collection('invoice_outbox').doc(jobId);
@@ -676,6 +736,12 @@ export class DurableInvoiceOutboxService {
       claimed.attempts >= claimed.maxRetries ||
       isPermanentEmailError(rawError, claimed.data?.recipientEmail);
     const nowMs = Date.now();
+    const smtpError = rawError as { responseCode?: number; command?: string } | null;
+    const definiteRejection = isPermanentEmailError(rawError, claimed.data?.recipientEmail) ||
+      (Number(smtpError?.responseCode) >= 400 && Number(smtpError?.responseCode) < 600) ||
+      /^[45]\d\d(?: |$)/.test(errorMsg) ||
+      ['CONN', 'EHLO', 'HELO', 'AUTH', 'MAIL FROM', 'RCPT TO'].includes(String(smtpError?.command || '').toUpperCase());
+    const uncertain = smtpStarted && !definiteRejection;
 
     let nextRetryAt: Timestamp | null = null;
     if (!isPermanent) {
@@ -688,8 +754,14 @@ export class DurableInvoiceOutboxService {
         db.runTransaction(async (tx) => {
           const snap = await tx.get(ref);
           if (!this.ownsLease(snap, claimed.leaseToken)) return false;
+          if (uncertain) {
+            this.writeUncertain(tx, ref, orderRef, 'SMTP acceptance could not be determined; reconcile before resending');
+            return true;
+          }
           tx.update(ref, {
             status: 'failed',
+            smtpOutcome: 'not_accepted',
+            sendPhase: 'preparing',
             isPermanent,
             lockedBy: null,
             lockedUntil: null,
