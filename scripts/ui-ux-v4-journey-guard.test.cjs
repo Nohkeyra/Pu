@@ -19,10 +19,10 @@ function rgbHex(r, g, b) {
   return [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 }
 
-test('four approved base hues and unchanged brand font token ownership', () => {
+test('approved light and dark base hues and unchanged brand font token ownership', () => {
   const color = src('tokens/colors.css');
   const typography = src('tokens/typography.css');
-  for (const token of ['--ui-orange: #FF6B00;', '--ui-yellow: #FFC247;', '--ui-green: #268A38;', '--ui-canvas: #FFF8EC;', '--ui-orange: #E83D20;', '--ui-yellow: #FFB02E;', '--ui-green: #186B45;', '--ui-canvas: #211A19;']) {
+  for (const token of ['--ui-orange: #D96519;', '--ui-yellow: #DDB66C;', '--ui-green: #354A32;', '--ui-canvas: #FAF7F0;', '--ui-orange: #E83D20;', '--ui-yellow: #FFB02E;', '--ui-green: #186B45;', '--ui-canvas: #211A19;']) {
     assert.ok(color.includes(token), `Missing preserved brand palette value: ${token}`);
   }
   assert.ok(typography.includes('Uncial Antiqua') || src('src/index.css').includes('Uncial Antiqua'));
@@ -31,9 +31,13 @@ test('four approved base hues and unchanged brand font token ownership', () => {
 test('selected light yellow accent has >= 4.5:1 token-level normal-text contrast', () => {
   const theme = src('src/styles/wawasan-four-colour-theme.css');
   assert.match(theme, /data-wawasan-accent='yellow'\]\s*\{\s*--ui-action: rgb\(from var\(--ui-yellow\) calc\(r \* \.54\)/);
-  const yellowAccent = rgbHex(255 * .54, 194 * .54, 71 * .54);
-  assert.ok(contrast(yellowAccent, 'FFF8EC') >= 4.5);
+  const yellowAccent = rgbHex(221 * .54, 182 * .54, 108 * .54);
+  assert.ok(contrast(yellowAccent, 'FAF7F0') >= 4.5);
   assert.ok(contrast('FFB02E', '211A19') >= 4.5);
+  assert.match(src('tokens/colors.css'), /--ui-muted: #65645B;/);
+  for (const [foreground, background] of [['292C26', 'FAF7F0'], ['65645B', 'F3EBDD'], ['FAF7F0', 'A94A12'], ['354A32', 'FFFDF8']]) {
+    assert.ok(contrast(foreground, background) >= 4.5, `${foreground}/${background} contrast`);
+  }
 });
 
 test('marketing/customer surface text and CTAs inherit semantic ink instead of bright decorative hues', () => {

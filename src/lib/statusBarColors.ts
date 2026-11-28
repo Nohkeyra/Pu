@@ -2,7 +2,7 @@
 export type StatusBarPaletteMode = 'light' | 'dark';
 
 const PALETTES: Record<StatusBarPaletteMode, readonly string[]> = {
-  light: ['#FF6B00', '#FFC247', '#268A38', '#FFF8EC'],
+  light: ['#D96519', '#DDB66C', '#354A32', '#FAF7F0'],
   dark: ['#E83D20', '#FFB02E', '#186B45', '#211A19'],
 };
 
@@ -23,8 +23,12 @@ export function normalizeStatusBarColor(color: string, mode: StatusBarPaletteMod
   if (target.includes(normalized)) return normalized;
   if (!/^#[0-9A-F]{6}$/.test(normalized)) return target[3];
 
+  const legacyLight = ['#FF6B00', '#FFC247', '#268A38', '#FFF8EC'];
+  const legacyIndex = legacyLight.indexOf(normalized);
+  if (legacyIndex >= 0) return target[legacyIndex];
+
   const chosen = rgb(normalized);
-  const all = [...PALETTES.light, ...PALETTES.dark];
+  const all = [...(mode === 'dark' ? legacyLight : PALETTES.light), ...PALETTES.dark, ...PALETTES.light, ...legacyLight];
   const closest = all.reduce((best, candidate, index) => {
     const channels = rgb(candidate);
     const score = channels.reduce((sum, value, channel) => sum + (value - chosen[channel]) ** 2, 0);
