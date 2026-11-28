@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import {
   Star,
-  Eye,
   Send,
   Trash2,
-  CalendarDays,
-  Users,
   MoreHorizontal,
   ScanText,
 } from 'lucide-react';
@@ -85,22 +82,16 @@ export function AdminOrderRow({
       <div {...ariaAttributes} style={style} className="px-1.5 sm:px-2 py-1">
         <div
           {...longPressProps}
-          className={`relative flex h-full flex-col justify-between gap-2 overflow-hidden rounded-xl border border-stone-200 bg-white px-2.5 py-2 pl-3.5 transition-colors hover:border-amber-400/60 dark:border-white/10 dark:bg-card ${isSelected ? 'ring-2 ring-sunshine-cta' : ''} ${order.status === 'cancel_requested' ? 'ring-2 ring-amber-400/60' : ''}`}
+          className={`relative flex h-full flex-col justify-between gap-1 overflow-hidden rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 pl-3.5 transition-colors hover:border-amber-400/60 dark:border-white/10 dark:bg-card ${isSelected ? 'ring-2 ring-sunshine-cta' : ''} ${order.status === 'cancel_requested' ? 'ring-2 ring-amber-400/60' : ''}`}
         >
-          <div className={`absolute inset-y-0 left-0 w-1 ${stripColor}`} />
+          <div className={`absolute inset-y-0 left-0 w-0.5 ${stripColor}`} />
           <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <h3 className="truncate text-sm font-bold leading-snug text-deep-forest dark:text-stone-50">
+            <div className="min-w-0 flex-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" role="button" tabIndex={0} aria-label={`${language === 'bm' ? 'Lihat butiran' : 'View details'} ${clientName}`} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOrderDetail(order); } }} onClick={(e) => { if (e.detail === 0) openOrderDetail(order); }}>
+              <h3 className="truncate text-sm font-semibold leading-snug text-deep-forest dark:text-stone-50">
                 {clientName}
               </h3>
-              {order.email && (
-                <p className="mt-0.5 truncate text-xs text-stone-500 dark:text-stone-400">
-                  {order.email}
-                </p>
-              )}
-              <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 dark:text-stone-300">
-                  <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="min-w-0 break-words text-[11px] font-medium text-stone-600 dark:text-stone-300">
                   {formattedHeaderDate}
                 </span>
                 {getStatusBadge(order.status)}
@@ -109,6 +100,7 @@ export function AdminOrderRow({
             <div
               className="shrink-0"
               onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
             >
               {isSelectMode ? (
@@ -141,7 +133,7 @@ export function AdminOrderRow({
                         : 'Star order'
                   }
                   aria-pressed={isStarred}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-amber-500/10"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-amber-500/10"
                 >
                   <Star
                     className={`h-4 w-4 ${isStarred ? 'fill-amber-500 text-amber-500' : 'text-stone-400'}`}
@@ -153,37 +145,25 @@ export function AdminOrderRow({
           </div>
           <div
             className="flex min-w-0 items-center justify-between gap-2"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-stone-600 dark:text-stone-300">
-                <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-stone-600 dark:text-stone-300">
                 {pax || '–'} {language === 'bm' ? 'orang' : 'pax'}
               </span>
-              <span className="truncate text-xs font-bold text-deep-forest dark:text-emerald-400">
+              <span className="truncate text-xs font-semibold text-deep-forest dark:text-emerald-400">
                 {totalAmount}
               </span>
             </div>
-            <div className="flex shrink-0 items-center gap-0.5">
-              <Button
-                size="sm"
-                onClick={() => openOrderDetail(order)}
-                className="min-h-11 rounded-lg bg-[var(--ui-action)] px-2.5 text-xs font-bold text-[var(--ui-on-action)] hover:brightness-105"
-                aria-label={`${language === 'bm' ? 'Lihat butiran' : 'View details'} ${clientName}`}
-              >
-                <Eye className="mr-1 h-4 w-4" aria-hidden="true" />
-                <span>{language === 'bm' ? 'Lihat' : 'View'}</span>
-              </Button>
+            <div className="flex shrink-0 items-center gap-0.5" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
               <DialogTrigger asChild>
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="text-stone-600 dark:text-stone-300"
+                  className="h-11 w-11 text-stone-600 dark:text-stone-300"
                   aria-label={language === 'bm' ? 'Tindakan lain' : 'More actions'}
                   title={language === 'bm' ? 'Tindakan lain' : 'More actions'}
                 >
-                  <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </DialogTrigger>
             </div>
@@ -205,7 +185,7 @@ export function AdminOrderRow({
               }}
             >
               <ScanText className="h-4 w-4 mr-2" />
-              {language === 'bm' ? 'Kad Bacaan Besar' : 'Large Reading Card'}
+              {language === 'bm' ? 'Ringkasan pesanan' : 'Order summary'}
             </Button>
           )}
 

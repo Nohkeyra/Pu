@@ -68,17 +68,17 @@
 .customer-page .customer-header-icon:hover {background:var(--customer-soft);color:var(--customer-ink)}
 .customer-page .customer-theme-toggle {background:var(--customer-surface);border-color:var(--customer-line)}
 .customer-content {padding-top:calc(var(--customer-header-height) + 24px);padding-bottom:calc(100px + var(--sab,0px));min-width: 0}
-.customer-settings-content {max-width:1000px;padding-bottom:calc(100px + var(--sab,0px));display:flex;flex-direction:column;gap:24px}
+.customer-settings-content {max-width:1000px;padding-bottom:calc(100px + var(--sab,0px));display:flex;flex-direction:column;gap:16px}
 .customer-page :is(button,a,input):focus-visible {outline:3px solid var(--customer-accent);outline-offset:3px}
 .customer-page .settings-section {scroll-margin-top:calc(var(--customer-header-height) + 20px)}
 .customer-page .settings-section>h2 {font-size:.75rem;letter-spacing:1px;color:var(--customer-ink);font-weight:700;padding:12px 14px;border:1px solid var(--customer-line);border-radius:12px;background:var(--customer-surface)}
 .customer-page .settings-section-card {
   background: var(--customer-surface);
   border: 1px solid var(--customer-line);
-  border-radius: 18px;
+  border-radius: 15px;
   box-shadow: none;
 }
-.customer-page .settings-row {min-height:76px;border-color:var(--customer-line);padding:14px 18px;column-gap:12px}
+.customer-page .settings-row {min-height:64px;border-color:var(--customer-line);padding:10px 14px;column-gap:12px}
 .customer-page .settings-row-copy {flex:1 1 8rem;gap:11px}
 .customer-page .settings-row-copy>div:first-child {background:var(--customer-soft);color:var(--customer-ink);border:1px solid var(--customer-line);box-shadow:none}
 .customer-page .settings-row-title {color:var(--customer-ink);font-size:0.875rem;line-height:1.4}
@@ -149,10 +149,10 @@
 .customer-page .customer-form-panel {
   background: var(--customer-surface);
   border: 1px solid var(--customer-line);
-  border-radius: 20px;
+  border-radius: 15px;
   box-shadow: var(--rw-paper-shadow);
 }
-.customer-step-content {padding:18px}
+.customer-step-content {padding:15px}
 .customer-step-one {display:flex;flex-direction:column;gap:20px}
 .customer-step-heading {border:1px solid var(--customer-line);padding:14px;border-radius:14px;background:var(--customer-soft)}
 .customer-step-heading>span {font-size:0.6875rem;font-weight:700;letter-spacing:1px;color:color-mix(in srgb, var(--customer-accent) 60%, var(--customer-ink))}
@@ -394,9 +394,9 @@ html.wawasan-native .customer-page .customer-brand-logo { width: 34px; height: 3
 html.wawasan-native .customer-page .customer-brand-name { font-size: clamp(13px, 3.7vw, 17px); }
 html.wawasan-native .customer-page .customer-brand-caption { margin-top: 2px; }
 html.wawasan-native .customer-page .customer-header-frame,
-html.wawasan-native .customer-page .customer-content { padding-left: max(16px, var(--sal, 0px)); padding-right: max(16px, var(--sar, 0px)); }
+html.wawasan-native .customer-page .customer-content { padding-left: max(15px, var(--sal, 0px)); padding-right: max(15px, var(--sar, 0px)); }
 html.wawasan-native .customer-page .customer-content { padding-top: calc(var(--customer-header-height) + 12px); padding-bottom: calc(90px + var(--sab, 0px)); min-height: 0; }
-html.wawasan-native .customer-page .customer-step-content { padding: 16px; }
+html.wawasan-native .customer-page .customer-step-content { padding: 15px; }
 html.wawasan-native .customer-page .customer-order-form { gap: 10px; }
 html.wawasan-native .customer-page .customer-order-progress:not([data-preview-docked="true"]) { padding: 10px 12px; }
 html.wawasan-native .customer-page .customer-progress-track { margin-top: 8px; }
@@ -407,7 +407,7 @@ html.wawasan-native .customer-page .customer-step-one .customer-choice { min-hei
 html.wawasan-native .customer-page .customer-step-one .customer-meal-choice { min-height: 72px; padding: 8px 4px; }
 html.wawasan-native .customer-page .customer-step-one .customer-serving-choice { min-height: 56px; }
 html.wawasan-native .customer-page .customer-settings-content { gap: 16px; }
-html.wawasan-native .customer-page .settings-row { min-height: 64px; padding: 10px 14px; }
+html.wawasan-native .customer-page .settings-row { min-height: 60px; padding: 8px 13px; }
 .customer-settings-page .device-os-settings-card { padding: 18px; background: var(--customer-surface); border: 1px solid var(--customer-line); border-radius: 18px; }
 .customer-settings-page .device-os-settings-card > div:first-child { flex-wrap: wrap; }
 .customer-settings-page .device-os-settings-card p { overflow-wrap: anywhere; }
