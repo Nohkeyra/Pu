@@ -46,3 +46,28 @@ export async function readIssuedDocument(id: string, invoiceNo: string): Promise
   if (bytes.length !== meta.byteLength || sha(bytes) !== meta.sha256) throw new Error('Issued document integrity check failed.');
   return bytes;
 }
+
+/** Admin-only callers traverse the authoritative order pointer, never arbitrary archive IDs.
+ * Bound traversal and fail closed for damaged or cross-order lineage. */
+export async function readIndividualRevisionHistory(orderId: string, headId: string, invoiceNo: string) {
+  const db = getFirestore();
+  const revisions: Array<{ id: string; issuedAt: string; totalCents: number; sha256: string; byteLength: number }> = [];
+  const seen = new Set<string>();
+  let id: string | null = headId;
+  while (id) {
+    if (seen.size >= 100 || seen.has(id) || !/^[a-f0-9-]{36}$/.test(id))
+      throw new Error('Invalid or excessive invoice revision chain.');
+    seen.add(id);
+    const meta: FirebaseFirestore.DocumentData | undefined = (await db.collection('invoice_documents').doc(id).get()).data();
+    if (!meta || meta.kind !== 'individual' || meta.invoiceNo !== invoiceNo ||
+      !Array.isArray(meta.orderIds) || meta.orderIds.length !== 1 || meta.orderIds[0] !== orderId ||
+      typeof meta.sha256 !== 'string' || !Number.isSafeInteger(meta.totalCents) ||
+      !Number.isSafeInteger(meta.byteLength) || typeof meta.issuedAt !== 'string')
+      throw new Error('Invoice revision evidence unavailable.');
+    revisions.push({ id, issuedAt: meta.issuedAt, totalCents: meta.totalCents, sha256: meta.sha256, byteLength: meta.byteLength });
+    if (meta.previousDocumentId != null && typeof meta.previousDocumentId !== 'string')
+      throw new Error('Invalid invoice revision link.');
+    id = meta.previousDocumentId || null;
+  }
+  return revisions;
+}

@@ -485,4 +485,18 @@ it('retains individual issued bytes across edits and keeps correction revisions'
   const metadata = (await db.collection('invoice_documents').doc(corrected.invoiceDocumentId).get()).data()!;
   expect(metadata.previousDocumentId).toBe(issued.invoiceDocumentId);
   expect(metadata.totalCents).toBe(30000);
+  const url = `${base}/admin/invoice/${ref.id}/revisions`;
+  expect((await fetch(url)).status).toBe(401);
+  const list = await fetch(url, { headers: headers() });
+  expect(list.status).toBe(200);
+  const history = await list.json();
+  expect(history.revisions.map((revision: { id: string }) => revision.id)).toEqual([corrected.invoiceDocumentId, issued.invoiceDocumentId]);
+  expect(history.revisions[1].totalCents).toBe(25250);
+  expect(history.revisions[1]).not.toHaveProperty('snapshot');
+  const archived = await fetch(`${url}/${issued.invoiceDocumentId}/pdf`, { headers: headers() });
+  expect(archived.status).toBe(200);
+  expect(Buffer.compare(Buffer.from(await archived.arrayBuffer()), bytes)).toBe(0);
+  expect((await fetch(`${url}/00000000-0000-0000-0000-000000000000/pdf`, { headers: headers() })).status).toBe(404);
+  await db.collection('invoice_documents').doc(issued.invoiceDocumentId).update({ orderIds: ['different-order'] });
+  expect((await fetch(url, { headers: headers() })).status).toBe(503);
 }, 30_000);

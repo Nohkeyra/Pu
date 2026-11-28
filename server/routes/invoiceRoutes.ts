@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { verifyAdminToken, verifyAdminJwtWithRevocation } from '../adminAuth.js';
 import { invoiceQueue } from '../services/invoiceQueue.js';
+import { readIndividualRevisionHistory, readIssuedDocument } from '../services/invoiceDocuments.js';
 import {
   createInvoiceEmailPreview,
   readInvoicePreviewPdf,
@@ -248,6 +249,38 @@ router.post('/send-invoice', verifyAdminToken, async (req, res) => {
   } catch (error) {
     return invoiceError(res, error);
   }
+});
+
+// Archived revisions are deliberately admin-only; customer downloads keep the current document contract.
+router.get('/admin/invoice/:orderId/revisions', verifyAdminToken, async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(orderId)) return res.status(400).json({ error: 'Invalid order ID.' });
+    const order = (await getFirestore().collection('orders').doc(orderId).get()).data();
+    if (!order) return res.status(404).json({ error: 'Order not found.' });
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (!order.invoiceDocumentId) return res.json({ revisions: [], evidence: 'not_archived' });
+    const revisions = await readIndividualRevisionHistory(orderId, order.invoiceDocumentId, String(order.invoiceNo || order.officialInvoiceNo));
+    return res.json({ revisions, evidence: 'archived' });
+  } catch (error) { return invoiceError(res, error); }
+});
+
+router.get('/admin/invoice/:orderId/revisions/:revisionId/pdf', verifyAdminToken, async (req, res) => {
+  try {
+    const { orderId, revisionId } = req.params;
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(orderId) || !/^[a-f0-9-]{36}$/.test(revisionId))
+      return res.status(400).json({ error: 'Invalid document reference.' });
+    const order = (await getFirestore().collection('orders').doc(orderId).get()).data();
+    if (!order?.invoiceDocumentId) return res.status(404).json({ error: 'Archived document not found.' });
+    const number = String(order.invoiceNo || order.officialInvoiceNo);
+    const revisions = await readIndividualRevisionHistory(orderId, order.invoiceDocumentId, number);
+    if (!revisions.some(revision => revision.id === revisionId)) return res.status(404).json({ error: 'Archived document not found.' });
+    const bytes = await readIssuedDocument(revisionId, number);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="Invoice_${number.replace(/[^A-Za-z0-9_-]/g, '_')}_${revisionId}.pdf"`);
+    return res.send(bytes);
+  } catch (error) { return invoiceError(res, error); }
 });
 
 // GET Endpoint for Server-Generated Single Invoice PDF
