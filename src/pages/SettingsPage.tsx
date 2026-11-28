@@ -1435,10 +1435,10 @@ export default function SettingsPage() {
                       { name: 'Emerald', hex: '#186B45' },
                       { name: 'Espresso', hex: '#211A19' },
                     ] : [
-                      { name: 'Tangerine', hex: '#FF6B00' },
-                      { name: 'Sunshine', hex: '#FFC247' },
-                      { name: 'Pandan', hex: '#268A38' },
-                      { name: 'Ivory', hex: '#FFF8EC' },
+                      { name: 'Tangerine', hex: '#D96519' },
+                      { name: 'Muted Gold', hex: '#DDB66C' },
+                      { name: 'Deep Olive', hex: '#354A32' },
+                      { name: 'Ivory', hex: '#FAF7F0' },
                     ]).map((preset) => (
                       <ColorSwatch
                         key={preset.hex}
@@ -1684,9 +1684,9 @@ export default function SettingsPage() {
                     </span>
                     <div className="flex items-center gap-1.5">
                       {[
-                        { name: 'Tangerine / Vermilion', role: 'orange', hex: theme === 'dark' ? '#E83D20' : '#FF6B00' },
-                        { name: 'Sunshine / Amber', role: 'yellow', hex: theme === 'dark' ? '#FFB02E' : '#FFC247' },
-                        { name: 'Pandan / Emerald', role: 'green', hex: theme === 'dark' ? '#186B45' : '#268A38' },
+                        { name: 'Tangerine / Vermilion', role: 'orange', hex: theme === 'dark' ? '#E83D20' : '#D96519' },
+                        { name: 'Sunshine / Amber', role: 'yellow', hex: theme === 'dark' ? '#FFB02E' : '#DDB66C' },
+                        { name: 'Pandan / Emerald', role: 'green', hex: theme === 'dark' ? '#186B45' : '#354A32' },
                       ].map((preset) => (
                         <ColorSwatch
                           key={preset.hex}
