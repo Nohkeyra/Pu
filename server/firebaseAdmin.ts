@@ -11,7 +11,7 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { Firestore as CloudFirestore } from '@google-cloud/firestore';
 import { google } from 'googleapis';
 import { firebaseConfig, STRICT_FIREBASE_ADMIN } from './config.js';
-import { getOrderCalendarDate } from '../src/lib/orderTimestamp.js';
+import { getOrderCalendarDate, adminOrderSortKey } from '../src/lib/orderTimestamp.js';
 
 let adminApp: App | undefined;
 let productionFirestore: FirebaseFirestore.Firestore | undefined;
@@ -174,12 +174,15 @@ class MemoryFirestore {
               cursor && typeof cursor.data === 'function'
                 ? ordering.map(({ field }) => readField(cursor.data(), field))
                 : [cursor];
-            rows = rows.filter(({ data }) =>
-              ordering.some(({ field, direction }, i) => {
+            rows = rows.filter(({ data, id }) => {
+              for (let i = 0; i < ordering.length; i++) {
+                const { field, direction } = ordering[i];
                 const diff = compare(readField(data, field), values[i]);
-                return (direction === 'desc' ? -diff : diff) > 0;
-              })
-            );
+                if (diff) return (direction === 'desc' ? -diff : diff) > 0;
+              }
+              // Snapshot cursors include Firestore's implicit document-ID tie breaker.
+              return typeof cursor?.id === 'string' && id.localeCompare(cursor.id) > 0;
+            });
           }
           if (maxResults !== undefined) rows = rows.slice(0, maxResults);
           const docs = rows.map(({ id, data, ref }) => ({
@@ -443,6 +446,8 @@ export interface OrderData {
   quoteNo?: string;
   officialInvoiceNo?: string;
   invoiceLayoutVersion?: 4;
+  invoiceDocumentId?: string;
+  invoiceDocumentFingerprint?: string;
   companyCode?: string;
   collectorSubmittedAt?: string;
   name?: string;
@@ -473,6 +478,7 @@ export interface OrderData {
   contact?: string;
   phone?: string;
   calendarEventIds?: Record<string, string>;
+  calendarSyncVersion?: number;
   customerEmail?: string;
   customerName?: string;
   lang?: string;
@@ -700,14 +706,15 @@ export async function createOrder(
   const orderRef = db.collection('orders').doc();
   const eventTimestamp = toEventTimestamp(orderData);
 
+  const createdAt = Timestamp.now();
   const newOrderDoc = {
     ...orderData,
     deletedByAdmin: false,
     deletedByUser: false,
     status: (orderData.status || 'pending').toLowerCase(),
     eventTimestamp,
-    calendarDateKey: getOrderCalendarDate({ ...orderData, createdAt: new Date() }) ?? '',
-    createdAt: FieldValue.serverTimestamp(),
+    calendarDateKey: getOrderCalendarDate({ ...orderData, createdAt }) ?? '',
+    createdAt, adminSortKey: adminOrderSortKey(createdAt),
   };
 
   await orderRef.set(newOrderDoc);

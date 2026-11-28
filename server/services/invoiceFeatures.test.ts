@@ -13,6 +13,9 @@ import {
 } from './invoiceEmailPreviews';
 import { invoiceEmailTemplate, INVOICE_EMAIL_NOTE } from './invoiceEmailTemplate';
 import { invoiceQueue } from './invoiceQueue';
+import { generatePersistedConsolidatedInvoicePdf, generateServerInvoicePdf } from './serverPdfService';
+import { commitAdminOrderMutation } from './orderMutations';
+import { readIssuedDocument } from './invoiceDocuments';
 import invoiceRoutes from '../routes/invoiceRoutes';
 import { signAdminJwt } from '../adminAuth';
 const db = getFirestore();
@@ -93,6 +96,7 @@ describe('Invoice snapshots and page allocation', () => {
     expect(saved.pages.every(page => /^RW\d{5}$/.test(page.invoiceNo))).toBe(true);
     expect(saved.pages[0].invoiceNo).toBe(number);
     expect(saved.pages.reduce((sum, page) => sum + page.totalCents, 0)).toBe(26 * 25250);
+    const originalPdf = await generatePersistedConsolidatedInvoicePdf(saved);
     await db.collection('orders').doc(ids[0]).update({ totalAmount: 99999, menu: 'Changed later' });
     const again = await commitConsolidatedInvoice(ids.reverse(), number, 'feature-admin', {
       includeNotes: false,
@@ -101,11 +105,12 @@ describe('Invoice snapshots and page allocation', () => {
     expect(again.pages).toEqual(saved.pages);
     expect(again.orders).toEqual(saved.orders);
     expect(again.lang).toBe('bm');
+    expect(Buffer.compare(await generatePersistedConsolidatedInvoicePdf(again), originalPdf)).toBe(0);
     const different = await reserveConsolidatedNumber('feature-admin');
     await expect(commitConsolidatedInvoice(ids, different, 'feature-admin')).rejects.toThrow(
       /already belongs/
     );
-  });
+  }, 30_000);
   it('rejects mismatched identities without committing an invoice', async () => {
     for (const id of ['feature_match_a', 'feature_match_b'])
       await db
@@ -119,6 +124,27 @@ describe('Invoice snapshots and page allocation', () => {
     expect((await db.collection('consolidated_invoices').doc(number).get()).data()?.state).toBe(
       'reserved'
     );
+  });
+  it('rejects incomplete or inconsistent pricing before committing a new batch', async () => {
+    for (const [index, changes] of [
+      { prices: {}, totalAmount: 0 },
+      { meals: ['breakfast', 'lunch'] },
+      { totalAmount: 1 },
+      { prices: { lunch: -10.1 } },
+    ].entries()) {
+      const id = `feature_invalid_price_${index}`;
+      await db.collection('orders').doc(id).set({ ...fixture(id), ...changes });
+      const number = await reserveConsolidatedNumber('feature-admin');
+      await expect(commitConsolidatedInvoice([id, id], number, 'feature-admin')).rejects.toThrow(id);
+      expect((await db.collection('consolidated_invoices').doc(number).get()).data()?.state).toBe('reserved');
+      expect((await db.collection('orders').doc(id).get()).data()?.invoiceBatchNo).toBeUndefined();
+    }
+    const id = 'feature_duplicate_price';
+    await db.collection('orders').doc(id).set(fixture(id));
+    const number = await reserveConsolidatedNumber('feature-admin');
+    const batch = await commitConsolidatedInvoice([id, id], number, 'feature-admin');
+    expect(batch.orders).toHaveLength(1);
+    expect(batch.pages.reduce((sum, page) => sum + page.totalCents, 0)).toBe(25250);
   });
   it('does not issue the same orders twice under competing invoice numbers', async () => {
     const id = 'feature_race';
@@ -441,3 +467,52 @@ describe('Full email preview and exact attachment', () => {
     expect(updatedOrder?.collectorSubmittedAt).toBeTruthy();
   });
 });
+
+it('retains individual issued bytes across edits and keeps correction revisions', async () => {
+  const ref = db.collection('orders').doc('evidence_individual');
+  await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'RW98765', officialInvoiceNo: 'RW98765' });
+  const first = await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 252.5 });
+  expect(first).not.toHaveProperty('error');
+  const issued = (await ref.get()).data()!;
+  const bytes = await generateServerInvoicePdf(issued, true, 'invoice');
+  await ref.update({ menu: 'Edited later' });
+  expect(Buffer.compare(await generateServerInvoicePdf((await ref.get()).data()!, true, 'invoice'), bytes)).toBe(0);
+  const correction = await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 12 }, totalAmount: 300 });
+  expect(correction).not.toHaveProperty('error');
+  const corrected = (await ref.get()).data()!;
+  expect(corrected.invoiceDocumentId).not.toBe(issued.invoiceDocumentId);
+  expect(Buffer.compare(await readIssuedDocument(issued.invoiceDocumentId, 'RW98765'), bytes)).toBe(0);
+  const metadata = (await db.collection('invoice_documents').doc(corrected.invoiceDocumentId).get()).data()!;
+  expect(metadata.previousDocumentId).toBe(issued.invoiceDocumentId);
+  expect(metadata.totalCents).toBe(30000);
+  const url = `${base}/admin/invoice/${ref.id}/revisions`;
+  expect((await fetch(url)).status).toBe(401);
+  const list = await fetch(url, { headers: headers() });
+  expect(list.status).toBe(200);
+  const history = await list.json();
+  expect(history.revisions.map((revision: { id: string }) => revision.id)).toEqual([corrected.invoiceDocumentId, issued.invoiceDocumentId]);
+  expect(history.revisions[1].totalCents).toBe(25250);
+  expect(history.revisions[1]).not.toHaveProperty('snapshot');
+  const archived = await fetch(`${url}/${issued.invoiceDocumentId}/pdf`, { headers: headers() });
+  expect(archived.status).toBe(200);
+  expect(Buffer.compare(Buffer.from(await archived.arrayBuffer()), bytes)).toBe(0);
+  expect((await fetch(`${url}/00000000-0000-0000-0000-000000000000/pdf`, { headers: headers() })).status).toBe(404);
+  await db.collection('invoice_documents').doc(issued.invoiceDocumentId).update({ orderIds: ['different-order'] });
+  expect((await fetch(url, { headers: headers() })).status).toBe(503);
+}, 30_000);
+
+it('queues one exact archived PDF on first web billing but not on correction or replay', async () => {
+  const ref = db.collection('orders').doc('evidence_web_automatic');
+  await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'RW98764', officialInvoiceNo: 'RW98764' });
+  const initial = { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 252.5 };
+  expect(await commitAdminOrderMutation(ref, initial, { autoQueueInvoice: true, actor: 'feature-admin' })).not.toHaveProperty('error');
+  const order = (await ref.get()).data()!;
+  expect(order.invoiceDeliveryStatus).toBe('queued');
+  const jobs = () => db.collection('invoice_outbox').where('orderId', '==', ref.id).get();
+  expect((await jobs()).size).toBe(1);
+  expect((await jobs()).docs[0].data().orderForPdf.invoiceDocumentId).toBe(order.invoiceDocumentId);
+  expect((await db.collection('invoice_documents').doc(order.invoiceDocumentId).get()).data()?.actor).toBe('feature-admin');
+  expect(await commitAdminOrderMutation(ref, initial, { autoQueueInvoice: true })).not.toHaveProperty('error');
+  expect(await commitAdminOrderMutation(ref, { ...initial, prices: { lunch: 12 }, totalAmount: 300 }, { autoQueueInvoice: true })).not.toHaveProperty('error');
+  expect((await jobs()).size).toBe(1);
+}, 30_000);

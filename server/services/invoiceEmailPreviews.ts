@@ -1,3 +1,4 @@
+import { hasIssuedInvoice } from '../../src/lib/invoiceBatch.js';
 import { createHash, randomUUID } from 'crypto';
 import path from 'path';
 import { getFirestore } from '../firebaseAdmin.js';
@@ -158,7 +159,7 @@ export async function createInvoiceEmailPreview(
       );
       if (
         !validIndividualNo ||
-        order.totalAmount == null ||
+        !hasIssuedInvoice(order) ||
         !['billed', 'in_transit', 'delivered', 'completed'].includes(order.status)
       )
         throw new ConsolidatedInvoiceError('A final invoice with confirmed prices is required.');

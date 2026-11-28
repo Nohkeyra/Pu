@@ -3,12 +3,71 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getFirestore } from '../firebaseAdmin.js';
 import { verifyAdminToken } from '../adminAuth.js';
 import { createBrevoTransporter } from '../emailService.js';
+import { retryFailedBookingEffect } from '../services/bookingOutbox.js';
 
 const router = Router();
+
+router.post('/diagnostics/booking-jobs/:id/retry', verifyAdminToken, async (req, res) => {
+  const actor = (req as typeof req & { user?: { uid?: string } }).user?.uid;
+  const { reason, reconciled } = req.body || {};
+  if (!actor || reconciled !== true || typeof reason !== 'string' || !reason.trim() || reason.length > 500)
+    return res.status(400).json({ error: 'Confirm provider reconciliation and provide a retry reason.' });
+  try {
+    if (!(await retryFailedBookingEffect(req.params.id, actor, reason)))
+      return res.status(409).json({ error: 'Job is unavailable or cannot be retried.' });
+    return res.status(202).json({ status: 'queued' });
+  } catch {
+    return res.status(503).json({ error: 'Unable to queue retry.' });
+  }
+});
+
+router.get('/diagnostics/booking-jobs/failed', verifyAdminToken, async (_req, res) => {
+  try {
+    const snapshot = await getFirestore().collection('booking_outbox').where('status', '==', 'failed').limit(21).get();
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.json({
+      jobs: snapshot.docs.slice(0, 20).map(doc => {
+        const row = doc.data();
+        return { id: doc.id, orderId: String(row.orderId || ''), kind: String(row.kind || ''), attempts: Number(row.attempts || 0) };
+      }),
+      truncated: snapshot.size > 20,
+    });
+  } catch {
+    return res.status(503).json({ error: 'Unable to list failed jobs.' });
+  }
+});
 
 router.get('/diagnostics/:type', verifyAdminToken, async (req, res) => {
   const { type } = req.params;
   try {
+    if (type === 'queues') {
+      const db = getFirestore();
+      const groups = [
+        { name: 'invoice', collection: 'invoice_outbox', statuses: ['pending','processing','failed','uncertain'] },
+        { name: 'booking', collection: 'booking_outbox', statuses: ['pending','processing','failed'] },
+      ];
+      const queues = Object.fromEntries(await Promise.all(groups.map(async group => {
+        const counts = Object.fromEntries(await Promise.all(group.statuses.map(async status => {
+          const snapshot = await db.collection(group.collection).where('status', '==', status).limit(101).get();
+          const times = snapshot.docs.map(doc => {
+            const value = doc.data().createdAt;
+            if (typeof value === 'string') return Date.parse(value);
+            if (typeof value?.toMillis === 'function') return value.toMillis();
+            return NaN;
+          }).filter(Number.isFinite);
+          const truncated = snapshot.size > 100;
+          return [status, {
+            count: Math.min(snapshot.size, 100), truncated,
+            oldestObservedAgeMs: times.length ? Math.max(0, Date.now() - Math.min(...times)) : null,
+            ageComplete: !truncated && times.length === snapshot.size,
+          }];
+        })));
+        return [group.name, counts];
+      })));
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.json({ status: 'available', queues, checkedAt: new Date().toISOString(), note: 'Counts are capped at 100 per state. Provider acceptance is not handset or inbox delivery.' });
+    }
+
     if (type === 'firebase') {
       const db = getFirestore();
       await db.collection('meta').doc('health').set({ lastCheck: FieldValue.serverTimestamp() });
@@ -50,7 +109,7 @@ router.get('/diagnostics/:type', verifyAdminToken, async (req, res) => {
         service: 'Firebase Cloud Messaging (FCM)',
         app: app.name,
         channels: ['order_status', 'new_orders', 'promotions'],
-        message: 'FCM push notification infrastructure is active and operational.'
+        message: 'FCM SDK initialized; device receipt has not been tested.'
       });
     }
 

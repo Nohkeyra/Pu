@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateOrderCharges, initialOrderCharges, orderFoodSubtotal } from './orderCharges';
+import { calculateOrderCharges, initialOrderCharges, orderFoodSubtotal, calculateOrderPricing, verifyRecordedOrderPricing } from './orderCharges';
 
 describe('Wawasan invoice charges', () => {
   it('calculates service charge on food only, separately from delivery', () => {
@@ -25,5 +25,27 @@ describe('Wawasan invoice charges', () => {
   });
   it('rounds monetary amounts to cents', () => {
     expect(calculateOrderCharges(10.05, { preparationType: 'buffet', serviceChargeRate: 10 }).totalAmount).toBe(11.06);
+  });
+});
+
+describe('authoritative order pricing', () => {
+  const order = { quantity: 50, meals: ['breakfast', 'lunch', 'hi_tea'] };
+  const prices = { breakfast: 8, lunch: 15, hi_tea: 7 };
+  it('uses the same cent-based session calculation for every billing path', () => {
+    expect(calculateOrderPricing(order, prices).totalAmount).toBe(1500);
+    expect(calculateOrderPricing(order, { breakfast: 8, lunch: 15, hitea: 7 }).finalPrices).toEqual(prices);
+    expect(calculateOrderPricing({ ...order, preparationType: 'buffet', serviceChargeRate: 10, deliveryCharge: 12.35 }, prices).totalAmount).toBe(1662.35);
+  });
+  it.each([{ default: 8 }, { lunch: 15 }, { ...prices, hi_tea: 0 }, { ...prices, lunch: Infinity }, { ...prices, lunch: 12.345 }, { ...prices, extra: 2 }])('rejects incomplete or malformed prices: %j', input => {
+    expect(() => calculateOrderPricing(order, input)).toThrow();
+  });
+  it('supports only the existing legacy default when no sessions are stored', () => {
+    expect(calculateOrderPricing({ quantity: 10 }, { default: 5 }).totalAmount).toBe(50);
+    expect(calculateOrderPricing({ quantity: 10, meals: ['default'] }, { default: 5 }).totalAmount).toBe(50);
+  });
+  it('rejects a persisted total inconsistent with authoritative pricing', () => {
+    expect(verifyRecordedOrderPricing({ ...order, prices, totalAmount: 1500 }).totalAmount).toBe(1500);
+    expect(() => verifyRecordedOrderPricing({ ...order, prices, totalAmount: 1499 })).toThrow(/total does not match/);
+    expect(() => verifyRecordedOrderPricing({ ...order, prices: {}, totalAmount: 0 })).toThrow();
   });
 });

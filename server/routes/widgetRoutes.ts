@@ -1,4 +1,4 @@
-import { calculateOrderCharges, orderFoodSubtotal, validCharge } from '../../src/lib/orderCharges.js';
+import { calculateOrderPricing, validCharge } from '../../src/lib/orderCharges.js';
 import { Router } from 'express';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
 import { getFirestore, generateSequentialIndividualInvoiceNo, verifyFirebaseIdToken, sendNotificationToTopic } from '../firebaseAdmin.js';
@@ -6,10 +6,12 @@ import { verifyAdminJwtWithRevocation } from '../adminAuth.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { createDistributedRateLimiter } from '../distributedRateLimit.js';
 import { invoiceQueue } from '../services/invoiceQueue.js';
+import { prepareIndividualEvidence } from '../services/individualInvoiceEvidence.js';
+import { writeIssuedDocument } from '../services/invoiceDocuments.js';
 import { telemetry } from '../telemetry.js';
 import { getOrderEventDate } from '../../src/lib/orderTimestamp.js';
 import { publicCalendar } from '../services/publicCalendar.js';
-import { syncGoogleCalendarEvent } from '../calendarService.js';
+import { enqueueCalendarRevision } from '../services/bookingOutbox.js';
 
 const router = Router();
 
@@ -108,11 +110,13 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
 
     // Do not constrain this legacy-compatible read by eventDate: older documents
     // may only contain date/dateTime, and Firestore filters omit missing fields.
-    const snapshot = await db.collection('orders').get();
-
+    const collection = db.collection('orders');
+    // Only use the normalized date index after the existing verified migration.
+    // Legacy fallback remains complete until that operational gate is enabled.
+    const indexed = process.env.FIRESTORE_CALENDAR_INDEX_READY === 'true';
     const excludedStatuses = new Set(['cancelled', 'rejected', 'cancel_requested']);
 
-    const orders = snapshot.docs
+    const mapOrders = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => docs
       .map(doc => {
         const d = doc.data();
         const status = d.status || 'pending';
@@ -150,8 +154,22 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
         };
       })
       .filter((o): o is NonNullable<typeof o> => o !== null)
-      .sort((a, b) => String(a.eventDate || '').localeCompare(String(b.eventDate || '')))
-      .slice(0, limitNum);
+      .sort((a, b) => String(a.eventDate || '').localeCompare(String(b.eventDate || '')) || a.id.localeCompare(b.id));
+
+    let orders: ReturnType<typeof mapOrders> = [];
+    if (!indexed) {
+      orders = mapOrders((await collection.get()).docs);
+    } else {
+      const pageSize = 100;
+      let query = collection.where('calendarDateKey', '>=', todayStr).orderBy('calendarDateKey', 'asc').limit(pageSize);
+      while (orders.length < limitNum) {
+        const page = await query.get();
+        orders.push(...mapOrders(page.docs));
+        if (page.size < pageSize) break;
+        query = collection.where('calendarDateKey', '>=', todayStr).orderBy('calendarDateKey', 'asc').startAfter(page.docs[page.docs.length - 1]).limit(pageSize);
+      }
+    }
+    orders = orders.slice(0, limitNum);
 
     return res.json({ success: true, orders, date: todayStr, count: orders.length });
   } catch (err) {
@@ -459,41 +477,15 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
       });
     }
 
-    // Calculate totalAmount: sum of (price * quantity) for each meal in the order
-    const quantity = Number(order.quantity || order.guests || order.pax || 0);
-    const orderMeals: string[] = Array.isArray(order.meals) ? order.meals : (order.meals ? [String(order.meals)] : []);
-
-    if (!Number.isSafeInteger(quantity) || quantity <= 0 || orderMeals.length === 0 ||
-        orderMeals.some(meal => typeof meal !== 'string' || !meal.trim()) || new Set(orderMeals).size !== orderMeals.length) {
-      return res.status(400).json({ success: false, error: 'Order quantity or meal information is invalid.' });
+    const orderMeals = order.meals || [];
+    let pricing: ReturnType<typeof calculateOrderPricing>;
+    try {
+      pricing = calculateOrderPricing(order, prices);
+    } catch (error) {
+      return res.status(400).json({ success: false, error: error instanceof Error ? error.message : 'Invalid pricing.' });
     }
-
-    const finalPrices: Record<string, number> = {};
-
-    let missingMealPrice = false;
-    for (const meal of orderMeals) {
-      const priceForMeal = prices[meal] ?? prices[meal.replace('_', '')] ?? null;
-      if (priceForMeal === null || typeof priceForMeal !== 'number' || !Number.isFinite(priceForMeal) || priceForMeal <= 0) {
-        missingMealPrice = true;
-        continue;
-      }
-      finalPrices[meal] = priceForMeal;
-    }
-
-    // Preserve the existing single-default-price contract only when no individual
-    // meal price matched. Never partially bill an order with some meal prices missing.
-    if (missingMealPrice) {
-      if (Object.keys(finalPrices).length === 0 && typeof prices.default === 'number' && Number.isFinite(prices.default) && prices.default > 0) {
-        finalPrices.default = prices.default;
-      } else {
-        return res.status(400).json({ success: false, error: 'A valid price is required for every meal in the order.' });
-      }
-    }
-
-    let totalAmount = orderFoodSubtotal(finalPrices, quantity);
-    if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
-      return res.status(400).json({ success: false, error: 'Could not compute a valid total.' });
-    }
+    const quantity = pricing.quantity;
+    let totalAmount = pricing.totalAmount;
 
     // Generate sequential individual invoice number (RWxxxxx) when not already invoiced; preserve historical RW numbers and quoteNo
     const hasExistingInvoice = Boolean(order.invoiceNo && !String(order.invoiceNo).startsWith('QT'));
@@ -528,8 +520,8 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
         error.serverUpdatedAtMs = freshServerUpdatedAtMs;
         throw error;
       }
-      const freshQuantity = Number(freshOrder.quantity || freshOrder.guests || freshOrder.pax || 0);
-      const freshMeals: string[] = Array.isArray(freshOrder.meals) ? freshOrder.meals : (freshOrder.meals ? [String(freshOrder.meals)] : []);
+      const freshQuantity = Number(freshOrder.quantity ?? freshOrder.guests ?? freshOrder.pax ?? 0);
+      const freshMeals = freshOrder.meals || [];
       if (freshQuantity !== quantity || JSON.stringify(freshMeals) !== JSON.stringify(orderMeals)
         || freshOrder.invoiceNo !== order.invoiceNo) {
         const error: any = new Error('ORDER_CHANGED');
@@ -540,10 +532,10 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
       }
       const recipientEmail = typeof freshOrder.email === 'string' ? freshOrder.email.trim() : '';
       const deliveryStatus = recipientEmail.includes('@') ? 'queued' : 'skipped_no_email';
-      const charges = calculateOrderCharges(totalAmount, freshOrder);
+      const charges = calculateOrderPricing(freshOrder, prices);
       const updates = {
         status: 'billed',
-        prices: finalPrices,
+        prices: charges.finalPrices,
         deliveryCharge: charges.deliveryCharge,
         serviceChargeRate: charges.serviceChargeRate,
         serviceChargeAmount: charges.serviceChargeAmount,
@@ -559,6 +551,8 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
         invoiceDeliveryStatus: deliveryStatus,
         updatedAt: FieldValue.serverTimestamp(),
       };
+      const evidence = await prepareIndividualEvidence({ ...freshOrder, ...updates, id: orderId });
+      if (evidence) Object.assign(updates, { invoiceDocumentId: evidence.document.id, invoiceDocumentFingerprint: evidence.fingerprint });
       if (deliveryStatus === 'queued') {
         await invoiceQueue.service.enqueueInTransaction(tx, {
           orderId, orderForPdf: { ...freshOrder, ...updates, id: orderId }, invoiceNo,
@@ -566,16 +560,14 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
           lang: freshOrder.lang === 'en' ? 'en' : 'bm',
         });
       }
-      tx.update(orderRef, updates);
+      if (evidence) writeIssuedDocument(tx, evidence.document);
+      tx.update(orderRef, { ...updates, calendarSyncVersion: enqueueCalendarRevision(tx, orderId, freshOrder.calendarSyncVersion) });
       return { deliveryStatus, mergedOrder: { ...freshOrder, ...updates, id: orderId } };
     });
 
     const { deliveryStatus, mergedOrder } = txResult;
     totalAmount = mergedOrder.totalAmount;
     publicCalendar.invalidate();
-    void syncGoogleCalendarEvent(orderId, mergedOrder as any).catch((calErr) => {
-      console.error('[Widget] Calendar sync failed for %s:', orderId, calErr);
-    });
 
     telemetry.captureBreadcrumb('Pricing confirmed and invoice delivery queued', {
       orderId,

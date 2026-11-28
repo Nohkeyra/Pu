@@ -170,6 +170,28 @@ describe('Widget Routes Authorization & Pricing Security', () => {
     });
   });
 
+  it('indexed upcoming query skips past records and paginates same-day excluded records', async () => {
+    const previous = process.env.FIRESTORE_CALENDAR_INDEX_READY;
+    const db = getFirestore();
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
+    const ids = Array.from({ length: 102 }, (_, i) => `idx_widget_${String(i).padStart(3, '0')}`);
+    try {
+      process.env.FIRESTORE_CALENDAR_INDEX_READY = 'true';
+      for (let i = 0; i < ids.length; i++) await db.collection('orders').doc(ids[i]).set({
+        eventDate: today, calendarDateKey: today, status: i < 100 ? 'cancelled' : 'pending', quantity: 1,
+      });
+      const response = await fetch(`${baseUrl}/api/widget/upcoming-orders?limit=2`, {
+        headers: { Authorization: `Bearer ${signAdminJwt({ uid: 'admin_1', admin: true })}` },
+      });
+      expect(response.status).toBe(200);
+      expect((await response.json()).orders.map((order: { id: string }) => order.id)).toEqual(ids.slice(100));
+    } finally {
+      if (previous === undefined) delete process.env.FIRESTORE_CALENDAR_INDEX_READY;
+      else process.env.FIRESTORE_CALENDAR_INDEX_READY = previous;
+      for (const id of ids) await db.collection('orders').doc(id).delete();
+    }
+  });
+
   describe('GET /api/widget/today-pricing-orders', () => {
     it('filters out orders that are already billed and soft-deleted', async () => {
       const adminToken = signAdminJwt({ uid: 'admin_1', email: 'admin@wawasan.test', admin: true });
@@ -278,6 +300,18 @@ describe('Widget Routes Authorization & Pricing Security', () => {
       expect(res.status).toBe(400);
       const json = await res.json();
       expect(json.error).toMatch(/valid price is required for every meal/i);
+    });
+
+    it('does not substitute a default price for known sessions', async () => {
+      const ref = getFirestore().collection('orders').doc('ord_default_bypass');
+      await ref.set({ status: 'pending', quantity: 50, meals: ['breakfast', 'lunch'], totalAmount: 0 });
+      const response = await fetch(`${baseUrl}/api/widget/set-pricing`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: ref.id, prices: { default: 8 } }),
+      });
+      expect(response.status).toBe(400);
+      expect((await ref.get()).data()?.status).toBe('pending');
     });
 
     it('rejects already billed order with 409', async () => {

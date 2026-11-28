@@ -746,6 +746,11 @@ export default function AdminPanel({
                 setIsDetailOpen(false);
                 void handlePreviewPDF(order, true);
               }}
+              archiveAuthHeaders={authHeaders}
+              onPreviewRevision={(order, revisionId) => {
+                setIsDetailOpen(false);
+                void handlePreviewPDF(order, true, revisionId);
+              }}
             />
           )}
           {trackingOrder && (

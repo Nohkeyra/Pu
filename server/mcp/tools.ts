@@ -1,4 +1,5 @@
-import { calculateOrderCharges, orderFoodSubtotal, validCharge } from '../../src/lib/orderCharges.js';
+import { hasIssuedInvoice } from '../../src/lib/invoiceBatch.js';
+import { calculateOrderPricing } from '../../src/lib/orderCharges.js';
 import { z } from 'zod';
 import { getFirestore } from '../firebaseAdmin.js';
 import { createBrevoTransporter } from '../emailService.js';
@@ -121,36 +122,6 @@ function activeOrder(data: Record<string, any>): boolean {
   return data.deletedByAdmin !== true && !['cancelled', 'rejected'].includes(status);
 }
 
-function calculatePrices(order: Record<string, any>, prices: Record<string, number>) {
-  const quantity = Number(order.quantity || order.guests || order.pax || 0);
-  if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error('Order has an invalid quantity/pax value.');
-
-  const meals: string[] = Array.isArray(order.meals) ? order.meals : (order.meals ? [String(order.meals)] : []);
-  if (meals.some(meal => typeof meal !== 'string' || !meal.trim()) || new Set(meals).size !== meals.length)
-    throw new Error('Order has invalid or duplicate meal types.');
-  if (Object.values(prices).some(price => !validCharge(price) || price <= 0))
-    throw new Error('Each meal must have a valid positive MYR price in whole cents.');
-  const finalPrices: Record<string, number> = {};
-
-  if (meals.length === 0) {
-    const defaultPrice = prices.default;
-    if (!defaultPrice) throw new Error('No meal types are stored on this order. Provide a positive prices.default value.');
-    finalPrices.default = defaultPrice;
-  } else {
-    for (const meal of meals) {
-      const normalized = meal.replace('_', '');
-      const price = prices[meal] ?? prices[normalized];
-      if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) {
-        throw new Error(`Missing positive price for meal '${meal}'. Provide a price for every meal on the order.`);
-      }
-      finalPrices[meal] = price;
-    }
-  }
-
-  const charges = calculateOrderCharges(orderFoodSubtotal(finalPrices, quantity), order);
-  return { quantity, finalPrices, ...charges };
-}
-
 async function sendFinalInvoiceEmail(order: Record<string, any>, invoiceNo: string, totalAmount: number, pdfBuffer: Buffer, recipientEmail?: string) {
   const email = (recipientEmail || order.email || order.customerEmail || '').trim();
   if (!email || !email.includes('@')) throw new Error('Order has no valid customer email.');
@@ -266,7 +237,7 @@ export async function executeMcpTool(name: string, rawArgs: unknown, authInfo?: 
         const snap = await orderRef.get();
         if (!snap.exists) return errorResult(`Order not found: ${args.orderId}`);
         const order = snap.data()!;
-        const pricing = calculatePrices(order, args.prices);
+        const pricing = calculateOrderPricing(order, args.prices);
         const outcome = await commitAdminOrderMutation(orderRef, {
           status: 'billed', prices: pricing.finalPrices, totalAmount: pricing.totalAmount,
         }, { requiredStatuses: ['pending', 'approved'], expectedQuantity: pricing.quantity,
@@ -284,7 +255,7 @@ export async function executeMcpTool(name: string, rawArgs: unknown, authInfo?: 
         if (!activeOrder(order)) return errorResult(`Order '${args.orderId}' is not active and cannot receive an invoice.`);
         if (!['billed','in_transit','delivered','completed'].includes(String(order.status))) return errorResult('A final billed invoice is required.');
         const invoiceNo = String(order.invoiceBatchNo || order.invoiceNo || '');
-        if (!invoiceNo || invoiceNo.startsWith('QT')) return errorResult('Order has no official invoice number. Bill the order first.');
+        if (!invoiceNo || !hasIssuedInvoice(order)) return errorResult('Order has no official invoice number. Bill the order first.');
         if (order.invoiceBatchNo) {
           const batch = await readInvoiceBatch(order.invoiceBatchNo);
           const pdfBuffer = await generatePersistedConsolidatedInvoicePdf(batch);

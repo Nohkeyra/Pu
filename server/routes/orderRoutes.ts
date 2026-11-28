@@ -2,7 +2,7 @@ import { initialOrderCharges } from '../../src/lib/orderCharges.js';
 import riderRoutes from './riderRoutes.js';
 import { generateServerInvoicePdf } from '../services/serverPdfService.js';
 import { Router } from 'express';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import {
   getFirestore,
   type OrderData,
@@ -18,12 +18,13 @@ import {
   sendOrderStatusPush,
   createBrevoTransporter,
 } from '../emailService.js';
-import { syncGoogleCalendarEvent } from '../calendarService.js';
+import { enqueueBookingEffects, enqueueCalendarRevision } from '../services/bookingOutbox.js';
 import { generateOrdersWorkbook } from '../../src/lib/orderExportWorkbook.js';
 import { getSubmittedMeals, isValidStatusTransition, validateOrderPayload } from '../services/orderValidator.js';
 import { getBookingNoticeError, toISODateString, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
 import {
   getOrderEventDate,
+  adminOrderSortKey,
   paginateSortedOrders,
   sortOrdersByCreatedAt,
 } from '../../src/lib/orderTimestamp.js';
@@ -33,7 +34,7 @@ import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
 import { createDistributedRateLimiter } from '../distributedRateLimit.js';
 
 import { publicCalendar } from '../services/publicCalendar.js';
-import { activeAdminOrders } from '../services/orderVisibility.js';
+import { activeAdminOrders, readIndexedAdminPage } from '../services/orderVisibility.js';
 import { firestoreQuota, FirestoreQuotaPausedError, isFirestoreQuotaError } from '../services/firestoreQuota.js';
 import { commitAdminOrderMutation, validateAdminOrderUpdate } from '../services/orderMutations.js';
 export { validateAdminOrderUpdate } from '../services/orderMutations.js';
@@ -243,6 +244,7 @@ router.post(
         );
   
         // Whitelist allowed fields to prevent injection of sensitive attributes (e.g. invoiceNo, approvedAt, deletedByAdmin)
+        const createdAt = Timestamp.now();
         const sanitizedOrderDoc = {
           invoiceNo: '',
           deletedByAdmin: false,
@@ -314,13 +316,15 @@ router.post(
           customMenu: typeof rawBody.customMenu === 'string' ? rawBody.customMenu.slice(0, 1000) : '',
           userId: callerUid,
           delivery: sanitizeDelivery(rawBody.delivery),
-          createdAt: FieldValue.serverTimestamp(),
+          createdAt: createdAt,
+          adminSortKey: adminOrderSortKey(createdAt),
           updatedAt: FieldValue.serverTimestamp(),
         };
   
         const [reservedInvoiceNo] = await allocateInvoiceNumbers(transaction, 1, true, derivedDate);
         const saved = { ...sanitizedOrderDoc, invoiceNo: reservedInvoiceNo, quoteNo: reservedInvoiceNo };
         transaction.set(orderRef, saved);
+        enqueueBookingEffects(transaction, orderRef.id);
         if (idempRef) transaction.set(idempRef, {
           orderId: orderRef.id, invoiceNo: reservedInvoiceNo,
           createdAt: FieldValue.serverTimestamp(), totalAmount, prices,
@@ -334,37 +338,7 @@ router.post(
       const sanitizedOrderDoc = result.saved;
       const orderId = orderRef.id;
       const finalInvoiceNo = sanitizedOrderDoc.invoiceNo;
-      const initialOrderData: OrderData = {
-        ...sanitizedOrderDoc,
-        id: orderId,
-        invoiceNo: finalInvoiceNo,
-        status: 'pending',
-      };
-
-        invalidateCalendarSessionsCache();
-        syncGoogleCalendarEvent(orderId, initialOrderData).catch((err) => {
-          console.error('[Calendar] Auto-sync initial pending status failed:', err);
-        });
-
-        // FCM: Notify admin topic of new order
-        sendNotificationToTopic(
-          'new_orders',
-          '🍽️ Tempahan Baharu Diterima!',
-          `Tempahan daripada ${sanitizedOrderDoc.name || 'Pelanggan'} (${sanitizedOrderDoc.quantity} pax) untuk ${sanitizedOrderDoc.eventDate}. No. Invois: ${finalInvoiceNo}`,
-          {
-            type: 'new_order',
-            orderId: String(orderId),
-            invoiceNo: String(finalInvoiceNo),
-            customerName: String(sanitizedOrderDoc.name || ''),
-          }
-        ).catch((err) => {
-          console.error('[FCM] Failed to send new order push to admin topic:', err);
-        });
-
-        // FCM: Notify customer of pending confirmation if token available
-        sendOrderStatusPush(initialOrderData, 'pending').catch((err) => {
-          console.error('[FCM] Failed to send order received push to customer:', err);
-        });
+      invalidateCalendarSessionsCache();
 
       return res.json({
         id: orderId,
@@ -391,7 +365,18 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
     }
     const db = getFirestore();
     if (action === 'fetch') {
-      const pageSize = Math.max(1, Math.min(100, Number(req.body.pageSize) || 50));
+      const pageSize = Math.max(1, Math.min(100, Math.floor(Number(req.body.pageSize)) || 50));
+      if (req.body.includeAll !== true && process.env.FIRESTORE_ADMIN_SORT_READY === 'true' &&
+          process.env.FIRESTORE_ORDER_VISIBILITY_READY === 'true') {
+        if (req.body.lastCreatedAt !== undefined && !req.body.lastId)
+          return res.status(400).json({ success: false, error: 'Use lastId as the pagination cursor; timestamp-only cursors are ambiguous.' });
+        if (req.body.lastId !== undefined && (typeof req.body.lastId !== 'string' || !ORDER_ID_RE.test(req.body.lastId)))
+          return res.status(400).json({ success: false, error: 'Invalid pagination cursor.' });
+        const indexed = await firestoreQuota.run(() => readIndexedAdminPage(db, pageSize, req.body.lastId));
+        if (!indexed.cursorFound)
+          return res.status(409).json({ success: false, error: 'Pagination cursor is no longer available. Restart pagination from the first page.' });
+        return res.json({ success: true, orders: indexed.orders, hasMore: indexed.hasMore });
+      }
       // Filter hidden records before reading them after verified visibility migration.
       // Preserve complete active dataset for admin filtering and normalized sorting.
       const snapshot = await firestoreQuota.run(() => activeAdminOrders(db).get());
@@ -431,12 +416,15 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
       const validationError = validateAdminOrderUpdate(data);
       if (validationError) return res.status(400).json({ error: validationError });
       const orderRef = db.collection('orders').doc(orderId);
-      const result = await commitAdminOrderMutation(orderRef, data);
+      const result = await commitAdminOrderMutation(orderRef, data, { autoQueueInvoice: true, actor: (req as typeof req & { user?: { uid?: string } }).user?.uid });
       if ('error' in result)
         return res.status(result.httpStatus || 400).json({ error: result.error });
       const { oldData, updates } = result;
 
-      if (updates.status && updates.status !== oldData.status) {
+      if (updates.status === 'billed' && updates.invoiceDeliveryStatus === 'queued') {
+        // The durable invoice email includes the PDF. Retain the existing status push without a second email.
+        void sendOrderStatusPush({ ...oldData, ...updates, id: orderId }, 'billed').catch(err => console.error('[Push] Status notification failed:', err));
+      } else if (updates.status && updates.status !== oldData.status) {
         const transporter = createBrevoTransporter();
         const senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER || '';
         await notifyCustomerOfStatusChange(
@@ -449,11 +437,7 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
         ).catch((err) => console.error('[Email] Failed to notify status change:', err));
       }
 
-      const updatedOrderForCalendar = { ...oldData, ...updates, id: orderId };
       invalidateCalendarSessionsCache();
-      syncGoogleCalendarEvent(orderId, updatedOrderForCalendar).catch((err) => {
-        console.error('[Calendar] Auto-sync on order update failed:', err);
-      });
 
       return res.json({ success: true, invoiceNo: updates.invoiceNo });
     }
@@ -514,12 +498,15 @@ router.patch('/admin/orders/:orderId/status', verifyAdminToken, async (req, res)
   try {
     const db = getFirestore();
     const orderRef = db.collection('orders').doc(orderId);
-    const result = await commitAdminOrderMutation(orderRef, { status });
+    const result = await commitAdminOrderMutation(orderRef, { status }, { autoQueueInvoice: true, actor: (req as typeof req & { user?: { uid?: string } }).user?.uid });
     if ('error' in result)
       return res.status(result.httpStatus || 400).json({ error: result.error });
     const { oldData, updates } = result;
 
-    if (updates.status && updates.status !== oldData.status) {
+    if (updates.status === 'billed' && updates.invoiceDeliveryStatus === 'queued') {
+        // The durable invoice email includes the PDF. Retain the existing status push without a second email.
+        void sendOrderStatusPush({ ...oldData, ...updates, id: orderId }, 'billed').catch(err => console.error('[Push] Status notification failed:', err));
+      } else if (updates.status && updates.status !== oldData.status) {
       const transporter = createBrevoTransporter();
       const senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER || '';
       await notifyCustomerOfStatusChange(
@@ -532,11 +519,7 @@ router.patch('/admin/orders/:orderId/status', verifyAdminToken, async (req, res)
       ).catch((err) => console.error('[Email] Failed to notify status change:', err));
     }
 
-    const mergedOrderData = { ...oldData, ...updates, id: orderId };
     invalidateCalendarSessionsCache();
-    syncGoogleCalendarEvent(orderId, mergedOrderData).catch((err) => {
-      console.error('[Calendar] Failed to auto-sync calendar event on PATCH status:', err);
-    });
 
     return res.json({ success: true, invoiceNo: updates.invoiceNo });
   } catch (err) {
@@ -594,16 +577,13 @@ router.post('/orders/update', customerOrderActionLimiter, async (req, res) => {
         updates.dateTime = dateTime;
         updates.calendarDateKey = dateTime.slice(0, 10);
       }
+      updates.calendarSyncVersion = enqueueCalendarRevision(tx, orderId, oldData.calendarSyncVersion);
       tx.update(orderRef, updates);
       return { oldData, updates };
     });
     if ('error' in result)
       return res.status(result.httpStatus || 400).json({ error: result.error });
-    const { oldData, updates } = result;
     invalidateCalendarSessionsCache();
-    syncGoogleCalendarEvent(orderId, { ...oldData, ...updates, id: orderId }).catch((err) => {
-      console.error('[Calendar] Failed to auto-sync calendar event on update request:', err);
-    });
     return res.json({ success: true, message: 'Order updated successfully' });
   } catch (err) {
     console.error('[orderRoutes] /orders/update:', err);
@@ -644,6 +624,7 @@ router.post('/orders/cancel', customerOrderActionLimiter, async (req, res) => {
         cancelRequestedAt: new Date().toISOString(),
         updatedAt: FieldValue.serverTimestamp(),
       };
+      updates.calendarSyncVersion = enqueueCalendarRevision(tx, orderId, oldData.calendarSyncVersion);
       tx.update(orderRef, updates);
       return { oldData, updates };
     });
@@ -677,9 +658,6 @@ router.post('/orders/cancel', customerOrderActionLimiter, async (req, res) => {
     ).catch((err) =>
       console.error('[FCM] Failed to send cancel request push to admin topic:', err)
     );
-    syncGoogleCalendarEvent(orderId, mergedOrderData).catch((err) => {
-      console.error('[Calendar] Failed to auto-sync calendar event on cancel request:', err);
-    });
     return res.json({ success: true });
   } catch (err) {
     console.error('[orderRoutes] /orders/cancel:', err);

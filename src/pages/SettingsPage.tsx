@@ -1740,6 +1740,8 @@ export default function SettingsPage() {
               {adminSubTab === 'diagnostics' && (
                 <div className="pt-2 border-t border-amber-500/20">
                   <AdminDiagnosticsTab
+                    queueAuthHeaders={authHeaders}
+                    onQueueUnauthorized={handleUnauthorized}
                     diagFirebase={diagFirebase}
                     diagFcm={diagFcm}
                     diagCalendar={diagCalendar}

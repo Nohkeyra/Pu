@@ -1,5 +1,11 @@
 import { compareTimestampValues, toISODateString, toJSDate } from './dateUtils';
 
+/** Ascending index key matches newest-first legacy sorting, invalid timestamps last. */
+export function adminOrderSortKey(createdAt: unknown): number {
+  const date = toJSDate(createdAt);
+  return date ? -date.getTime() : Number.MAX_SAFE_INTEGER;
+}
+
 export interface TimestampedOrder {
   id?: string;
   createdAt?: unknown;

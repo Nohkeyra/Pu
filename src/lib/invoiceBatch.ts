@@ -1,4 +1,5 @@
 import { SAVED_COMPANIES } from '../constants/companies';
+import { verifyRecordedOrderPricing } from './orderCharges';
 /** Persisted layout for newly issued official invoices, never inferred from serial or date. */
 export const CURRENT_INVOICE_LAYOUT = 4 as const;
 export interface InvoiceRecord {
@@ -18,6 +19,8 @@ export interface InvoiceRecord {
   notes?: string;
   meals?: string[];
   prices?: Record<string, number>;
+  preparationType?: string;
+  delivery?: unknown;
   deliveryCharge?: number;
   serviceChargeRate?: number;
   serviceChargeAmount?: number;
@@ -80,8 +83,31 @@ export function validateInvoiceGroup(orders: InvoiceRecord[], address = ''): Inv
     throw new Error(
       'Pelanggan, alamat bil dan emel mesti sama / Customer, billing address and email must match.'
     );
+  // Consolidation is restricted to the same named person in charge.
+  const pic = invoiceMatchText(orders[0].name);
+  if (!pic || orders.some((order) => invoiceMatchText(order.name) !== pic))
+    throw new Error(
+      'Nama PIC diperlukan dan mesti sama / PIC name is required and must match.'
+    );
   return recipient;
 }
+/** A reserved RW number alone is not issuance evidence. Preserve legacy billed
+ * documents without requiring newly introduced fields on historical records. */
+export function hasIssuedInvoice(order: {
+  invoiceNo?: unknown; officialInvoiceNo?: unknown; invoiceBatchNo?: unknown;
+  consolidatedInvoiceNo?: unknown; totalAmount?: unknown; status?: unknown; billedAt?: unknown;
+}): boolean {
+  if (invoiceText(order.invoiceBatchNo)) return true;
+  // Older clients may retain consolidatedInvoiceNo as the page reference; do not
+  // treat it alone as a batch identifier without a valid individual record.
+  const number = invoiceText(order.officialInvoiceNo) || invoiceText(order.invoiceNo);
+  const total = order.totalAmount;
+  return /^RW(?:\d{5}$|[ _-].+)/i.test(number) &&
+    typeof total === 'number' && Number.isFinite(total) && total > 0 &&
+    (['billed', 'dibilkan', 'in_transit', 'delivered', 'completed'].includes(invoiceMatchText(order.status)) ||
+      Boolean(order.billedAt));
+}
+
 export function invoiceAmountCents(order: InvoiceRecord): number {
   if (
     order.totalAmount == null ||
@@ -129,5 +155,12 @@ export function invoiceSnapshot(order: InvoiceRecord): InvoiceRecord {
 
 /** Use identical normalization and stable ordering in review and server issuance. */
 export function prepareInvoiceOrders(orders: InvoiceRecord[]): InvoiceRecord[] {
-  return orders.map(invoiceSnapshot).sort((a,b) => String(a.date).localeCompare(String(b.date)) || a.id!.localeCompare(b.id!));
+  return orders.map(order => {
+    try {
+      const pricing = verifyRecordedOrderPricing(order);
+      return invoiceSnapshot({ ...order, prices: pricing.finalPrices, totalAmount: pricing.totalAmount });
+    } catch (error) {
+      throw new Error(`Order ${invoiceText(order.id) || invoiceText(order.name) || '(unknown)'}: ${error instanceof Error ? error.message : 'Invalid pricing'}`);
+    }
+  }).sort((a,b) => String(a.date).localeCompare(String(b.date)) || a.id!.localeCompare(b.id!));
 }

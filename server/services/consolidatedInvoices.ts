@@ -10,6 +10,8 @@ import {
   type InvoiceBatch,
 } from '../../src/lib/invoiceBatch.js';
 import { planInvoicePages } from '../../src/services/invoiceBatchPdf.js';
+import { generatePersistedConsolidatedInvoicePdf, getBankDetails } from './serverPdfService.js';
+import { prepareIssuedDocument, writeIssuedDocument } from './invoiceDocuments.js';
 export class ConsolidatedInvoiceError extends Error {
   status: number;
   constructor(message: string, status = 400) {
@@ -146,7 +148,14 @@ export async function commitConsolidatedInvoice(
       state: 'committed',
       committedAt: FieldValue.serverTimestamp(),
     };
-    tx.set(ref, saved);
+    const evidence = prepareIssuedDocument(await generatePersistedConsolidatedInvoicePdf(saved), {
+      kind: 'consolidated', invoiceNo, orderIds, actor, issuedAt: batch.issuedAt, layoutVersion: batch.layoutVersion,
+      bank: getBankDetails(), currency: 'MYR', totalCents: pages.reduce((sum, page) => sum + page.totalCents, 0),
+      pages,
+    });
+    writeIssuedDocument(tx, evidence);
+    const issued = { ...saved, documentId: evidence.id };
+    tx.set(ref, issued);
     numbers.forEach((number) =>
       tx.set(
         db.collection('invoice_numbers').doc(number),
@@ -161,6 +170,6 @@ export async function commitConsolidatedInvoice(
         updatedAt: FieldValue.serverTimestamp(),
       })
     );
-    return saved;
+    return issued;
   });
 }

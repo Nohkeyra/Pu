@@ -11,6 +11,7 @@ on:
       - master
       - main
       - develop
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
 
   workflow_dispatch:
     inputs:
@@ -43,7 +44,19 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  draft-notice:
+    name: Draft APK deferral
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain deferred validation
+        run: |
+          echo 'Draft only: APK packaging deferred, not verified. Mark ready for review to run the signed build.' >> "$GITHUB_STEP_SUMMARY"
+
   prepare:
+    # Draft PRs use the regular CI checks; signed packaging is deferred until ready.
+    # Push/release and explicit manual APK builds retain their existing behavior.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Resolve release commit
     runs-on: ubuntu-24.04
     timeout-minutes: 10

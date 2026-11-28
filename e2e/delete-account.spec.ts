@@ -619,8 +619,9 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await setupCommonRoutes(page, { adminVerified: true });
   await seedAppStorage(page, { language: 'en', theme: 'light', isAdmin: true });
   const fixture = {
-    id: 'audit-invoice', name: 'Invoice audit sample', status: 'approved', invoiceNo: 'RW00001',
-    date: '2026-11-23', guests: 20, quantity: 20, totalAmount: 200,
+    id: 'audit-invoice', name: 'Invoice audit sample', status: 'billed', invoiceNo: 'RW00001',
+    officialInvoiceNo: 'RW00001', billedAt: '2026-11-23T04:00:00Z',
+    date: '2026-11-23', guests: 20, quantity: 20, meals: ['lunch'], prices: { lunch: 10 }, totalAmount: 200,
   };
   await page.route('**/api/admin/orders', route => route.fulfill({ json: { success: true, orders: [fixture] } }));
   const pdf = new jsPDF();
@@ -649,6 +650,15 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await detail.getByRole('button', { name: 'Preview document' }).click();
   expect(new URL((await request).url()).searchParams.get('final')).toBe('true');
   await expect(page.getByRole('heading', { name: 'Invoice_RW00001.pdf' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  const revisionId = '11111111-1111-4111-8111-111111111111';
+  await page.route('**/api/admin/invoice/audit-invoice/revisions', route => route.fulfill({ json: { evidence: 'archived', revisions: [{ id: revisionId, issuedAt: '2026-11-23T04:00:00Z', totalCents: 20000 }] } }));
+  await page.route(`**/api/admin/invoice/audit-invoice/revisions/${revisionId}/pdf`, route => route.fulfill({ contentType: 'application/pdf', body: Buffer.from(pdf.output('arraybuffer')) }));
+  await page.getByRole('button', { name: 'View order', exact: true }).click();
+  await detail.getByRole('button', { name: 'Invoice history' }).click();
+  await expect(detail.getByText(/Latest archived version/)).toBeVisible();
+  await detail.getByRole('button', { name: 'Preview revision 1' }).click();
+  await expect(page.getByRole('heading', { name: `Invoice_RW00001_${revisionId}.pdf` })).toBeVisible();
 });
 
 test('verified customer completes a simulated catering submission', async ({ page }) => {
