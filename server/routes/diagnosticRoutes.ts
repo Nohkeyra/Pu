@@ -21,6 +21,22 @@ router.post('/diagnostics/booking-jobs/:id/retry', verifyAdminToken, async (req,
   }
 });
 
+router.get('/diagnostics/booking-jobs/failed', verifyAdminToken, async (_req, res) => {
+  try {
+    const snapshot = await getFirestore().collection('booking_outbox').where('status', '==', 'failed').limit(21).get();
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.json({
+      jobs: snapshot.docs.slice(0, 20).map(doc => {
+        const row = doc.data();
+        return { id: doc.id, orderId: String(row.orderId || ''), kind: String(row.kind || ''), attempts: Number(row.attempts || 0) };
+      }),
+      truncated: snapshot.size > 20,
+    });
+  } catch {
+    return res.status(503).json({ error: 'Unable to list failed jobs.' });
+  }
+});
+
 router.get('/diagnostics/:type', verifyAdminToken, async (req, res) => {
   const { type } = req.params;
   try {
@@ -48,6 +64,7 @@ router.get('/diagnostics/:type', verifyAdminToken, async (req, res) => {
         })));
         return [group.name, counts];
       })));
+      res.setHeader('Cache-Control', 'private, no-store');
       return res.json({ status: 'available', queues, checkedAt: new Date().toISOString(), note: 'Counts are capped at 100 per state. Provider acceptance is not handset or inbox delivery.' });
     }
 

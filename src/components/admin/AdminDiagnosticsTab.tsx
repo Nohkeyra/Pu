@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { getApiUrl } from '@/lib/api';
+import { useLanguage } from '@/context/LanguageContext';
 import { 
   Database, Calendar, FileText, Smartphone, Mail, Bell, Activity, 
   Terminal, ShieldCheck, AlertTriangle, Loader2, Play, Settings, Image
@@ -17,6 +19,8 @@ interface DiagState {
 }
 
 interface AdminDiagnosticsTabProps {
+  queueAuthHeaders?: () => HeadersInit;
+  onQueueUnauthorized?: (response: Response) => Promise<boolean>;
   diagFirebase: DiagState;
   diagFcm?: DiagState;
   diagCalendar: DiagState;
@@ -121,7 +125,135 @@ const DiagCard = ({
   </div>
 );
 
+interface QueueMetric { count: number; truncated: boolean; oldestObservedAgeMs: number | null; ageComplete: boolean }
+interface FailedBookingJob { id: string; orderId: string; kind: string; attempts: number }
+
+function QueueDiagnostics({ authHeaders, onUnauthorized }: {
+  authHeaders: () => HeadersInit;
+  onUnauthorized: (response: Response) => Promise<boolean>;
+}) {
+  const { t } = useLanguage();
+  const [metrics, setMetrics] = useState<Record<string, Record<string, QueueMetric>> | null>(null);
+  const [jobs, setJobs] = useState<FailedBookingJob[]>([]);
+  const [truncated, setTruncated] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [selected, setSelected] = useState('');
+  const [reason, setReason] = useState('');
+  const [reconciled, setReconciled] = useState(false);
+  const lock = useRef(false);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+  const load = async (signal: AbortSignal) => {
+    const [counts, failed] = await Promise.all([
+      fetch(getApiUrl('/api/diagnostics/queues'), { headers: authHeaders(), signal }),
+      fetch(getApiUrl('/api/diagnostics/booking-jobs/failed'), { headers: authHeaders(), signal }),
+    ]);
+    for (const response of [counts, failed]) {
+      if (!response.ok) {
+        await onUnauthorized(response);
+        throw new Error('Queue data unavailable');
+      }
+    }
+    const a = await counts.json();
+    const b = await failed.json();
+    if (!a.queues || !Array.isArray(b.jobs)) throw new Error('Invalid queue response');
+    if (signal.aborted) return;
+    setMetrics(a.queues);
+    setJobs(b.jobs);
+    setTruncated(Boolean(b.truncated));
+  };
+  const run = async (retry: boolean) => {
+    if (lock.current) return;
+    lock.current = true;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    setMessage('');
+    let queued = false;
+    try {
+      if (retry) {
+        const response = await fetch(getApiUrl(`/api/diagnostics/booking-jobs/${encodeURIComponent(selected)}/retry`), {
+          method: 'POST', headers: authHeaders(), signal: controller.signal,
+          body: JSON.stringify({ reason: reason.trim(), reconciled }),
+        });
+        if (!response.ok) {
+          await onUnauthorized(response);
+          throw new Error('Retry rejected');
+        }
+        queued = true;
+        setSelected('');
+        setReason('');
+        setReconciled(false);
+      }
+      await load(controller.signal);
+      if (!controller.signal.aborted && queued) setMessage(t('ops_retry_queued'));
+    } catch {
+      if (!controller.signal.aborted) {
+        setMetrics(null);
+        setJobs([]);
+        setSelected('');
+        setReason('');
+        setReconciled(false);
+        setMessage(t(queued ? 'ops_retry_refresh_error' : 'ops_queue_error'));
+      }
+    } finally {
+      lock.current = false;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  };
+  return (
+    <section className="bg-white dark:bg-card border border-current/10 rounded-2xl p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold">{t('ops_queue_title')}</h3>
+        <Button variant="outline" onClick={() => void run(false)} disabled={busy}>{t('ops_queue_check')}</Button>
+      </div>
+      <p className="text-sm">{t('ops_queue_note')}</p>
+      {busy && <p role="status">{t('loading')}</p>}
+      {message && <p role="status">{message}</p>}
+      {metrics && Object.entries(metrics).map(([group, states]) => (
+        <div key={group} className="space-y-1">
+          <h4 className="font-semibold">{t('ops_' + group)}</h4>
+          {Object.entries(states).map(([status, metric]) => (
+            <p key={status} className="text-sm">{t('ops_' + status)}: {metric.count}{metric.truncated ? '+' : ''}{metric.oldestObservedAgeMs !== null && (
+              <> · {t(metric.ageComplete ? 'ops_oldest' : 'ops_observed_age')}: {Math.floor(metric.oldestObservedAgeMs / 60_000)} {t('ops_minutes')}</>
+            )}</p>
+          ))}
+        </div>
+      ))}
+      {metrics && (
+        <div className="space-y-2 border-t border-current/10 pt-3">
+          <h4 className="font-semibold">{t('ops_failed_jobs')}</h4>
+          {!jobs.length && <p>{t('ops_no_failed_jobs')}</p>}
+          {truncated && <p>{t('ops_job_limit')}</p>}
+          {jobs.map(job => (
+            <div key={job.id} className="space-y-2 border-b border-current/10 pb-2">
+              <p className="text-sm break-all">{t('ops_' + job.kind)} · {job.orderId} · {t('ops_attempts')}: {job.attempts}</p>
+              <Button variant="outline" size="sm" disabled={busy} onClick={() => { setSelected(job.id); setReason(''); setReconciled(false); }}>{t('ops_review_retry')}</Button>
+              {selected === job.id && (
+                <div className="space-y-2">
+                  <Label htmlFor="ops-retry-reason">{t('ops_reason')}</Label>
+                  <Input id="ops-retry-reason" value={reason} maxLength={500} onChange={event => setReason(event.target.value)} disabled={busy} />
+                  <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" checked={reconciled} onChange={event => setReconciled(event.target.checked)} disabled={busy} />
+                    {t('ops_reconcile')}
+                  </label>
+                  <Button variant="outline" disabled={busy || !reconciled || !reason.trim()} onClick={() => void run(true)}>{t('ops_retry')}</Button>
+                  <Button variant="ghost" disabled={busy} onClick={() => setSelected('')}>{t('cancel')}</Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function AdminDiagnosticsTab({
+  queueAuthHeaders,
+  onQueueUnauthorized,
   diagFirebase,
   diagFcm,
   diagCalendar,
@@ -214,6 +346,8 @@ export function AdminDiagnosticsTab({
           onRun={runImageDiag}
         />
       </div>
+
+      {queueAuthHeaders && onQueueUnauthorized && <QueueDiagnostics authHeaders={queueAuthHeaders} onUnauthorized={onQueueUnauthorized} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
         {/* SMTP Test Card */}
