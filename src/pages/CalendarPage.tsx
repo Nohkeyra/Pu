@@ -754,7 +754,7 @@ export default function CalendarPage() {
           actions={[
             { label: tl('Go to today', 'Kembali ke hari ini'), onSelect: () => { void handleToday(); } },
             { label: currentUser ? tl('Your account', 'Akaun anda') : tl('Sign in', 'Log masuk'), onSelect: () => {
-              if (currentUser) navigate(isAdmin ? '/admin' : '/profile');
+              if (currentUser) navigate(isAdmin ? '/admin' : '/profile?tab=profile');
               else setAuthModalOpen(true);
             } },
             { label: tl('Settings', 'Tetapan'), onSelect: () => navigate('/settings') },

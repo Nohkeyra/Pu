@@ -19,6 +19,8 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const focusedBookingId = searchParams.get('booking') || undefined;
+  const requestedTab = searchParams.get('tab');
+  const initialTab = requestedTab === 'profile' || requestedTab === 'locations' || requestedTab === 'preferences' ? requestedTab : 'orders';
   const { t, language } = useLanguage();
   const [currentUser, setCurrentUser] = useState<User | null>(() => auth.currentUser);
   const [loading, setLoading] = useState(() => !auth.currentUser && !sessionStorage.getItem('wawasan_session_started'));
@@ -135,7 +137,8 @@ export default function ProfilePage() {
           <div className="customer-profile-member">
             <div className="relative">
               <UserProfileDashboard
-                key={focusedBookingId}
+                key={focusedBookingId || initialTab}
+                initialTab={initialTab}
                 isOpen={true}
                 isEmbedded={true}
                 focusedBookingId={focusedBookingId}

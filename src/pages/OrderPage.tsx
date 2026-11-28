@@ -102,13 +102,13 @@ export default function OrderPage() {
           onSuccess={() => setProfileDashboardOpen(true)}
         />
 
-        <UserProfileDashboard
-          isOpen={profileDashboardOpen}
+        {profileDashboardOpen && <UserProfileDashboard
+          isOpen={true}
           onClose={() => setProfileDashboardOpen(false)}
           onReorder={(orderData) => {
             navigate('/order', { state: { reorderData: orderData } });
           }}
-        />
+        />}
       </CustomerPageLayout>
     </ErrorBoundary>
   );

@@ -688,13 +688,14 @@ test('verified customer completes a simulated catering submission', async ({ pag
 });
 
 for (const [language, theme, width] of [['bm', 'dark', 320], ['en', 'light', 1280]] as const) {
-  test(`${language}: latest booking shows the most recently submitted visible order and opens it`, async ({ page }) => {
+  test(`${language}: priority booking shows the nearest upcoming visible order and opens it`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date('2026-11-28T08:00:00Z'));
     await setupCommonRoutes(page, {
       simulateCustomer: true,
       recoverProfileHistory: true,
       customerOrders: [
-        { id: 'older-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-01', date: '2026-12-30', status: 'pending' },
+        { id: 'older-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-23', date: '2026-12-30', status: 'pending' },
         { id: 'latest-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-21', date: '2026-12-15', status: 'approved' },
         { id: 'hidden-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-23', deletedByUser: true },
         { id: 'other-account-booking', userId: 'other-fixture-user', createdAt: '2026-11-24' },
@@ -703,7 +704,7 @@ for (const [language, theme, width] of [['bm', 'dark', 320], ['en', 'light', 128
     await seedAppStorage(page, { language, theme });
     await page.goto('/#/app');
     const bm = language === 'bm';
-    const card = page.getByRole('region', { name: bm ? 'Tempahan terkini' : 'Latest booking' });
+    const card = page.getByRole('region', { name: bm ? 'Tempahan anda' : 'Your booking' });
     await expect(card.getByRole('alert')).toBeVisible();
     await card.getByRole('button', { name: bm ? 'Cuba lagi' : 'Try again' }).click();
     await expect(card.getByText('latest-audit-booking', { exact: true })).toBeVisible();
@@ -884,4 +885,22 @@ test('local sign-in fixture covers reset, invalid credentials and successful ent
   await dialog.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/#\/app$/);
   await expect(page.getByText('Pelanggan Ujian', { exact: true })).toBeVisible();
+});
+
+
+test('customer booking filters separate active and history without changing invoice selection', async ({ page }) => {
+  await setupCommonRoutes(page, { simulateCustomer: true, customerOrders: [
+    { id: 'active-booking-fixture', userId: 'cust_e2e_1', status: 'pending', date: '2026-12-15' },
+    { id: 'history-booking-fixture', userId: 'cust_e2e_1', status: 'completed', date: '2026-11-20' },
+  ] });
+  await seedAppStorage(page, { language: 'en' });
+  await page.goto('/#/profile');
+  const filters = page.getByRole('group', { name: 'Filter bookings' });
+  await expect(page.locator('.profile-order-card')).toHaveCount(2);
+  await filters.getByRole('button', { name: 'Active 1' }).click();
+  await expect(page.locator('.profile-order-card')).toHaveCount(1);
+  await filters.getByRole('button', { name: 'History 1' }).click();
+  await expect(page.locator('.profile-order-card')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Combine Invoices' }).click();
+  await expect(page.locator('.profile-order-card')).toHaveCount(2);
 });

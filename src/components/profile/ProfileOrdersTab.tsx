@@ -1,4 +1,5 @@
 import { canViewRiderTracking } from '@/lib/riderTracking';
+import { isActiveCustomerBooking, rankCustomerBookings } from '@/lib/customerBookingFocus';
 import { useEffect, useRef, useState } from 'react';
 import type { TrackingMapOrigin } from '@/components/delivery/RiderMapReveal';
 import { Button } from '@/components/ui/button';
@@ -375,6 +376,10 @@ export function ProfileOrdersTab({
   const { toast } = useToast();
   const reduceMotion = useReducedMotion();
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [view, setView] = useState<'all' | 'active' | 'history'>('all');
+  const ranked = rankCustomerBookings(orders);
+  const activeCount = ranked.filter(isActiveCustomerBooking).length;
+  const visibleOrders = isSelectMode ? orders : ranked.filter(order => view === 'all' || (view === 'active' ? isActiveCustomerBooking(order) : !isActiveCustomerBooking(order)));
   const [editNotes, setEditNotes] = useState('');
   const [editTime, setEditTime] = useState('');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -456,7 +461,7 @@ export function ProfileOrdersTab({
             <span>{t('Your orders', 'Tempahan anda')}</span>
           </CardTitle>
           <CardDescription className="microcopy-12 font-normal mt-0.5">
-            {t('View past catering orders, request invoice PDFs, or reorder favorite menus.', 'Semak tempahan lalu, muat turun invois, atau hantar semula tempahan.')}
+            {t('Manage your active bookings, invoices and past orders.', 'Urus tempahan aktif, invois dan sejarah tempahan.')}
           </CardDescription>
         </div>
 
@@ -506,6 +511,9 @@ export function ProfileOrdersTab({
       </CardHeader>
 
       <CardContent className="p-0 pt-0 space-y-4">
+      {!isSelectMode && orders.length > 0 && <div className="profile-order-filters" role="group" aria-label={t('Filter bookings', 'Tapis tempahan')}>
+        {([{id:'all',label:t('All','Semua'),count:orders.length},{id:'active',label:t('Active','Aktif'),count:activeCount},{id:'history',label:t('History','Sejarah'),count:ranked.length-activeCount}] as const).map(item => <button key={item.id} type="button" aria-pressed={view===item.id} onClick={()=>setView(item.id)}>{item.label} <span>{item.count}</span></button>)}
+      </div>}
       {focusedBookingId && !isLoadingOrders && !ordersError && !orders.some((order) => order.id === focusedBookingId) && (
         <p role="status" className="text-sm text-[var(--ui-muted)]">
           {t('This booking is unavailable. Your booking history is shown below.', 'Tempahan ini tidak tersedia. Sejarah tempahan anda dipaparkan di bawah.')}
@@ -535,6 +543,8 @@ export function ProfileOrdersTab({
             'Tempahan katering yang dihantar akan dipaparkan di sini secara automatik.'
           )}
         />
+      ) : visibleOrders.length === 0 ? (
+        <p role="status" className="text-sm text-[var(--ui-muted)]">{t('No bookings in this view.', 'Tiada tempahan dalam paparan ini.')}</p>
       ) : (
         <motion.div 
           className="space-y-4"
@@ -542,7 +552,7 @@ export function ProfileOrdersTab({
           initial={reduceMotion ? false : "hidden"}
           animate="visible"
         >
-          {orders.map((order, idx) => {
+          {visibleOrders.map((order, idx) => {
             const isSelected = order.id ? selectedOrders.has(order.id) : false;
             return (
               <OrderItem 

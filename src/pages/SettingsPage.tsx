@@ -997,6 +997,14 @@ export default function SettingsPage() {
                   </span>
                 </div>
 
+                <SettingsRow
+                  icon={UserCircle}
+                  iconBg="bg-amber-500/10"
+                  iconColor="text-amber-600 dark:text-amber-400"
+                  title={language === 'bm' ? 'Maklumat profil & lokasi' : 'Profile details & locations'}
+                  description={language === 'bm' ? 'Urus maklumat untuk tempahan seterusnya.' : 'Manage details for your next booking.'}
+                  action={<Button type="button" variant="ghost" size="sm" onClick={() => navigate('/profile?tab=profile')}>{language === 'bm' ? 'Buka' : 'Open'}<ChevronRight className="h-4 w-4" aria-hidden="true" /></Button>}
+                />
                 {(
                   <SettingsRow
                     icon={ShieldCheck}
@@ -1220,7 +1228,7 @@ export default function SettingsPage() {
                 iconBg="bg-rose-500/10"
                 iconColor="text-rose-600 dark:text-rose-400"
                 title={language === 'bm' ? 'Notifikasi pada peranti ini' : 'Notifications on this device'}
-                isLast={true}
+                isLast={!currentUser || isAdmin || currentUser.uid === 'admin' || isUserAdmin(currentUser.email)}
                 action={
                   <Switch
                     checked={notificationsEnabled}
@@ -1229,6 +1237,17 @@ export default function SettingsPage() {
                   />
                 }
               />
+              {currentUser && !isAdmin && currentUser.uid !== 'admin' && !isUserAdmin(currentUser.email) && (
+                <SettingsRow
+                  icon={Bell}
+                  iconBg="bg-amber-500/10"
+                  iconColor="text-amber-600 dark:text-amber-400"
+                  title={language === 'bm' ? 'Pilihan notifikasi akaun' : 'Account notification preferences'}
+                  description={language === 'bm' ? 'Status tempahan, invois dan pembatalan.' : 'Order status, invoices and cancellations.'}
+                  isLast
+                  action={<Button type="button" variant="ghost" size="sm" onClick={() => navigate('/profile?tab=preferences')}>{language === 'bm' ? 'Buka' : 'Open'}<ChevronRight className="h-4 w-4" aria-hidden="true" /></Button>}
+                />
+              )}
             </SettingsSection>
             <DeviceOsSettingsCard />
           </div>

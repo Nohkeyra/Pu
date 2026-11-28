@@ -13,7 +13,6 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/button';
 import WawasanLoader from '@/components/brand/WawasanLoader';
-import { usePullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { useCustomerOrders } from '@/hooks/ui/useCustomerOrders';
 import { User as UserIcon, X, LogOut } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -64,6 +63,7 @@ interface UserProfileDashboardProps {
   onReorder: (orderData: Order) => void;
   isEmbedded?: boolean;
   focusedBookingId?: string;
+  initialTab?: 'profile' | 'orders' | 'locations' | 'preferences';
 }
 
 export default function UserProfileDashboard({
@@ -72,6 +72,7 @@ export default function UserProfileDashboard({
   onReorder,
   isEmbedded = false,
   focusedBookingId,
+  initialTab = 'orders',
 }: UserProfileDashboardProps) {
   const { language, t: tGlobal } = useLanguage();
   const profileId = useId();
@@ -79,12 +80,12 @@ export default function UserProfileDashboard({
   const { toast } = useToast();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const { orders, isLoadingOrders, ordersError, retryOrders } = useCustomerOrders(currentUser?.uid);
+  const { orders, isLoadingOrders, ordersError, retryOrders } = useCustomerOrders(isOpen ? currentUser?.uid : undefined);
   const profileOwnerRef = useRef<string | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
 
   const [activeTab, setActiveTab] = useState<'profile' | 'orders' | 'locations' | 'preferences'>(
-    'orders'
+    focusedBookingId ? 'orders' : initialTab
   );
 
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
@@ -168,6 +169,7 @@ export default function UserProfileDashboard({
   }, []);
 
   useEffect(() => {
+    if (!isOpen) return;
     return onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
       const userId = user?.uid ?? null;
@@ -178,15 +180,18 @@ export default function UserProfileDashboard({
       }
       if (user) void fetchUserProfile(user);
     });
-  }, [fetchUserProfile]);
+  }, [fetchUserProfile, isOpen]);
 
-  const { pullDistance, isRefreshing } = usePullToRefresh({
-    onRefresh: async () => {
-      if (currentUser) {
-        await fetchUserProfile(currentUser);
-      }
-    },
-  });
+  // AppContent owns the pull gesture and indicator. Only refresh visible data here.
+  useEffect(() => {
+    if (!isOpen || !currentUser) return;
+    const refresh = () => {
+      retryOrders();
+      void fetchUserProfile(currentUser);
+    };
+    window.addEventListener('app:global-refresh', refresh);
+    return () => window.removeEventListener('app:global-refresh', refresh);
+  }, [isOpen, currentUser, retryOrders, fetchUserProfile]);
 
   const handleSaveProfile = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -645,24 +650,6 @@ export default function UserProfileDashboard({
         isEmbedded ? 'h-auto' : 'h-full max-w-xl border-l border-border shadow-2xl'
       )}
     >
-      {/* Pull to Refresh Pak Usop Indicator */}
-      <motion.div
-        className="fixed top-0 left-0 right-0 z-[60] flex justify-center pointer-events-none"
-        animate={{
-          y: isRefreshing ? 20 : Math.max(0, Math.min(pullDistance - 100, 20)),
-          opacity: pullDistance > 20 || isRefreshing ? 1 : 0,
-        }}
-      >
-        <div className="relative overflow-hidden w-20 h-20 sm:w-24 sm:h-24 rounded-b-[2rem] bg-amber-500/10 shadow-lg border-b border-l border-r border-[var(--color-sunshine-cta)]/30 flex items-end justify-center backdrop-blur-md pb-2">
-          <WawasanLoader size={64} />
-          <span className="sr-only">
-            {isRefreshing
-              ? t('Refreshing', 'Memuat semula')
-              : t('Pull to refresh', 'Tarik untuk muat semula')}
-          </span>
-        </div>
-      </motion.div>
-
       {/* Header (Only shown when not embedded as a page) */}
       {!isEmbedded && (
         <div className="px-6 border-b border-border flex items-center justify-between pt-[var(--sat)] h-[calc(76px+var(--sat))] relative overflow-hidden bg-white dark:bg-card">
@@ -740,12 +727,7 @@ export default function UserProfileDashboard({
           className="profile-summary batik-header"
           aria-label={t('Your account summary', 'Ringkasan akaun anda')}
         >
-          <p>{t('YOUR SPACE WITH WAWASAN', 'RUANG ANDA BERSAMA WAWASAN')}</p>
-          <h3>
-            {t('Orders in order.', 'Tempahan teratur.')}
-            <br />
-            {t('The same Wawasan flavour.', 'Rasa tetap Wawasan.')}
-          </h3>
+          <h3>{t('Account overview', 'Ringkasan akaun')}</h3>
           <dl className="profile-summary-counts">
             <div>
               <dt>{isLoadingOrders || ordersError ? '—' : orders.length}</dt>
@@ -761,13 +743,11 @@ export default function UserProfileDashboard({
       <ProfileNavigation idPrefix={profileId} value={activeTab} onChange={setActiveTab} t={t} />
 
       {/* Content Scrollable Area */}
-      <motion.div
+      <div
         className={cn(
           'profile-tab-content flex-1 space-y-6 font-sans',
           isEmbedded ? 'overflow-y-visible' : 'overflow-y-auto pb-24'
         )}
-        animate={{ y: isRefreshing ? 60 : pullDistance * 0.5 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 40 }}
       >
         <motion.div
           key={activeTab}
@@ -868,7 +848,7 @@ export default function UserProfileDashboard({
             />
           )}
         </motion.div>
-      </motion.div>
+      </div>
     </div>
   );
 

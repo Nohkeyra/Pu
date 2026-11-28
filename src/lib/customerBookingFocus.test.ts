@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { isActiveCustomerBooking, rankCustomerBookings } from './customerBookingFocus';
+
+const now = new Date('2026-11-28T16:30:00Z'); // 29 November in Malaysia
+const fixture = (id: string, status: string, date: string, createdAt = '2026-11-25') => ({id,status,date,createdAt});
+describe('customer booking focus', () => {
+  it('puts delivery and cancellation review before upcoming bookings and completed history', () => {
+    const items = [fixture('history','completed','2026-11-28','2026-11-28'),fixture('later','pending','2026-12-03'),fixture('next','approved','2026-11-29'),fixture('old','pending','2026-11-28'),fixture('cancel','cancel_requested','2026-12-04'),fixture('rider','in_transit','2026-11-28')];
+    expect(rankCustomerBookings(items, now).map(o=>o.id)).toEqual(['rider','cancel','next','later','old','history']);
+    expect(items[0].id).toBe('history');
+  });
+  it('keeps newest visible history when no active bookings remain', () => {
+    const items = [fixture('old','delivered','2026-11-25','2026-11-25'),fixture('new','completed','2026-11-26','2026-11-26'),{...fixture('hidden','pending','2026-11-29'),deletedByUser:true}];
+    expect(rankCustomerBookings(items, now).map(o=>o.id)).toEqual(['new','old']);
+    expect(isActiveCustomerBooking(items[0])).toBe(false);
+  });
+  it('treats missing and unknown status conservatively and respects aliases', () => {
+    expect(isActiveCustomerBooking({})).toBe(true);
+    expect(isActiveCustomerBooking({status:'unexpected'})).toBe(true);
+    expect(isActiveCustomerBooking({status:'dibatalkan'})).toBe(false);
+    expect(isActiveCustomerBooking({status:'diluluskan'})).toBe(true);
+  });
+});
