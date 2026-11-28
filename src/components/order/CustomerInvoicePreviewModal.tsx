@@ -1,3 +1,4 @@
+import { hasIssuedInvoice } from '@/lib/invoiceBatch';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
@@ -43,7 +44,6 @@ export function CustomerInvoicePreviewModal({
   order,
   onDownload,
   language = 'bm',
-  isFinal = false,
   docType,
 }: CustomerInvoicePreviewModalProps) {
   const [copiedInvoiceNo, setCopiedInvoiceNo] = useState(false);
@@ -61,13 +61,8 @@ export function CustomerInvoicePreviewModal({
     containerRef: modalRef,
   });
 
-  const orderStatusLower = (order?.status || '').toLowerCase();
-  const isOrderFinal =
-    isFinal ||
-    docType === 'invoice' ||
-    ['approved', 'billed', 'in_transit', 'delivered', 'completed'].includes(orderStatusLower);
-
-  const effectiveDocType = docType || (isOrderFinal ? 'invoice' : 'quotation');
+  const isOrderFinal = Boolean(order && hasIssuedInvoice(order) && docType !== 'quotation');
+  const effectiveDocType = isOrderFinal ? 'invoice' : 'quotation';
   const invoiceNo =
     (effectiveDocType === 'quotation' ? order?.quoteNo : order?.invoiceBatchNo) ||
     (order ? getDisplayInvoiceNo(order) : '') ||
@@ -113,7 +108,7 @@ export function CustomerInvoicePreviewModal({
           final: String(isOrderFinal),
           lang: language,
         });
-        if (docType) params.set('docType', docType);
+        params.set('docType', effectiveDocType);
 
         const res = await fetch(
           getApiUrl(`/api/invoice/${encodeURIComponent(order.id!)}/pdf?${params.toString()}`),
@@ -154,7 +149,7 @@ export function CustomerInvoicePreviewModal({
         URL.revokeObjectURL(createdUrl);
       }
     };
-  }, [isOpen, order?.id, isOrderFinal, language, docType, reloadNonce]);
+  }, [isOpen, order?.id, isOrderFinal, language, effectiveDocType, reloadNonce]);
 
   const handleCopyInvoiceNo = useCallback(async () => {
     try {

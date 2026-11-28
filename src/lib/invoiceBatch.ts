@@ -91,6 +91,23 @@ export function validateInvoiceGroup(orders: InvoiceRecord[], address = ''): Inv
     );
   return recipient;
 }
+/** A reserved RW number alone is not issuance evidence. Preserve legacy billed
+ * documents without requiring newly introduced fields on historical records. */
+export function hasIssuedInvoice(order: {
+  invoiceNo?: unknown; officialInvoiceNo?: unknown; invoiceBatchNo?: unknown;
+  consolidatedInvoiceNo?: unknown; totalAmount?: unknown; status?: unknown; billedAt?: unknown;
+}): boolean {
+  if (invoiceText(order.invoiceBatchNo)) return true;
+  // Older clients may retain consolidatedInvoiceNo as the page reference; do not
+  // treat it alone as a batch identifier without a valid individual record.
+  const number = invoiceText(order.officialInvoiceNo) || invoiceText(order.invoiceNo);
+  const total = order.totalAmount;
+  return /^RW(?:\d{5}$|[ _-].+)/i.test(number) &&
+    typeof total === 'number' && Number.isFinite(total) && total > 0 &&
+    (['billed', 'dibilkan', 'in_transit', 'delivered', 'completed'].includes(invoiceMatchText(order.status)) ||
+      Boolean(order.billedAt));
+}
+
 export function invoiceAmountCents(order: InvoiceRecord): number {
   if (
     order.totalAmount == null ||

@@ -6,7 +6,7 @@ import {
   readInvoicePreviewPdf,
   cleanExpiredInvoicePreviews,
 } from '../services/invoiceEmailPreviews.js';
-import type { InvoiceBatch } from '../../src/lib/invoiceBatch.js';
+import { hasIssuedInvoice, type InvoiceBatch } from '../../src/lib/invoiceBatch.js';
 import { whatsappBusinessService } from '../services/whatsappBusinessService.js';
 import { getFirestore, verifyFirebaseIdToken } from '../firebaseAdmin.js';
 import {
@@ -294,13 +294,13 @@ router.get('/invoice/:orderId/pdf', async (req: Request, res: Response) => {
     if (req.query.lang && (req.query.lang === 'en' || req.query.lang === 'bm')) {
       orderData.lang = req.query.lang;
     }
-    const isFinal =
-      req.query.final === 'true' ||
-      (orderData.status !== 'pending' &&
-        orderData.status !== 'rejected' &&
-        orderData.status !== 'cancelled');
+    const issued = hasIssuedInvoice(orderData);
+    const requested = docTypeOverride || (req.query.final === 'false' ? 'quotation' :
+      req.query.final === 'true' ? 'invoice' : undefined);
+    if (requested === 'invoice' && !issued)
+      return res.status(409).json({ success: false, error: 'A final billed invoice is not available for this order.' });
+    const effectiveType = requested || (issued ? 'invoice' : 'quotation');
     let pdfBuffer: Buffer;
-    const effectiveType = docTypeOverride || (isFinal ? 'invoice' : 'quotation');
     if (orderData.invoiceBatchNo && effectiveType === 'invoice') {
       const saved = (await readInvoiceBatch(orderData.invoiceBatchNo)) as InvoiceBatch;
       // Return the original complete PDF: its column widths and page grouping remain fixed.
@@ -311,11 +311,11 @@ router.get('/invoice/:orderId/pdf', async (req: Request, res: Response) => {
         return res.status(403).json({ error: 'Forbidden invoice PDF.' });
       pdfBuffer = await generatePersistedConsolidatedInvoicePdf(saved);
     } else {
-      pdfBuffer = await generateServerInvoicePdf(orderData, isFinal, docTypeOverride);
+      pdfBuffer = await generateServerInvoicePdf(orderData, effectiveType === 'invoice', effectiveType);
     }
 
     const invoiceNo =
-      (effectiveType === 'quotation' ? orderData.quoteNo || orderData.invoiceNo : orderData.invoiceBatchNo || orderData.invoiceNo || orderData.officialInvoiceNo) ||
+      (effectiveType === 'quotation' ? orderData.quoteNo || orderData.invoiceNo : orderData.invoiceBatchNo || orderData.officialInvoiceNo || orderData.invoiceNo) ||
       `RW_${orderId.substring(0, 5).toUpperCase()}`;
     const filePrefix = effectiveType === 'quotation' ? 'Quotation' : 'Invoice';
     const filename = `${filePrefix}_${invoiceNo}.pdf`;

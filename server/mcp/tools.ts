@@ -1,3 +1,4 @@
+import { hasIssuedInvoice } from '../../src/lib/invoiceBatch.js';
 import { calculateOrderPricing } from '../../src/lib/orderCharges.js';
 import { z } from 'zod';
 import { getFirestore } from '../firebaseAdmin.js';
@@ -254,7 +255,7 @@ export async function executeMcpTool(name: string, rawArgs: unknown, authInfo?: 
         if (!activeOrder(order)) return errorResult(`Order '${args.orderId}' is not active and cannot receive an invoice.`);
         if (!['billed','in_transit','delivered','completed'].includes(String(order.status))) return errorResult('A final billed invoice is required.');
         const invoiceNo = String(order.invoiceBatchNo || order.invoiceNo || '');
-        if (!invoiceNo || invoiceNo.startsWith('QT')) return errorResult('Order has no official invoice number. Bill the order first.');
+        if (!invoiceNo || !hasIssuedInvoice(order)) return errorResult('Order has no official invoice number. Bill the order first.');
         if (order.invoiceBatchNo) {
           const batch = await readInvoiceBatch(order.invoiceBatchNo);
           const pdfBuffer = await generatePersistedConsolidatedInvoicePdf(batch);

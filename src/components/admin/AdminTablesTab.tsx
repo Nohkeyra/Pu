@@ -1,6 +1,6 @@
 import { InvoiceBatchDialog } from './InvoiceBatchDialog';
 import { useRememberedState } from '@/hooks/ui/useRememberedView';
-import { invoiceRecipient, invoiceMatchText } from '@/lib/invoiceBatch';
+import { invoiceRecipient, invoiceMatchText, hasIssuedInvoice } from '@/lib/invoiceBatch';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { getOrderStatus, VALID_STATUS_TRANSITIONS } from '@/lib/orderStatus';
 import { hasPositiveOrderPricing } from '@/lib/adminKpiStats';
@@ -610,9 +610,7 @@ export function AdminTablesTab({
               </label>
               <div className="space-y-3 p-3">
                 {paginatedOrders.map((order, index) => {
-                  const isFinal = ['approved', 'diluluskan', 'billed', 'dibilkan'].includes(
-                    order.status || ''
-                  );
+                  const isFinal = hasIssuedInvoice(order);
                   return (
                     <article
                       key={order.id || index}
@@ -1036,9 +1034,7 @@ export function AdminTablesTab({
               ) : (
                 paginatedOrders.map((order, index) => {
                   const isSelected = selectedIds.has(order.id!);
-                  const isFinal = ['approved', 'diluluskan', 'billed', 'dibilkan'].includes(
-                    order.status || ''
-                  );
+                  const isFinal = hasIssuedInvoice(order);
 
                   return (
                     <tr

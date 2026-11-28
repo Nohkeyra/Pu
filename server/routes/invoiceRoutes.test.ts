@@ -142,6 +142,32 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
       expect(json.error).toMatch(/Forbidden|permission/i);
     });
 
+    it('cannot turn an unbilled reservation into an official invoice using query parameters', async () => {
+      const id = 'unissued_pdf_guard';
+      await getFirestore().collection('orders').doc(id).set({
+        userId: 'pdf_guard_owner', status: 'approved', invoiceNo: 'RW56789',
+        quoteNo: 'QT 2026-56789', totalAmount: 0, quantity: 10, meals: ['lunch'],
+      });
+      vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({
+        uid: 'pdf_guard_owner', email: 'owner@example.invalid', admin: false,
+      });
+      for (const headers of [
+        { Authorization: 'Bearer valid_customer_token' },
+        { Authorization: `Bearer ${signAdminJwt({ uid: 'admin_root' })}` },
+      ]) {
+        const url = `${baseUrl}/api/invoice/${id}/pdf`;
+        for (const query of ['?docType=invoice', '?final=true', '?docType=invoice&final=false']) {
+          const response = await fetch(url + query, { headers });
+          expect(response.status).toBe(409);
+          expect(response.headers.get('content-type')).toContain('application/json');
+        }
+        const quotation = await fetch(url + '?docType=quotation', { headers });
+        expect(quotation.status).toBe(200);
+        expect(quotation.headers.get('content-disposition')).toContain('Quotation_QT 2026-56789.pdf');
+      }
+      expect((await getFirestore().collection('orders').doc(id).get()).data()?.status).toBe('approved');
+    });
+
     it('allows owner to download their own invoice PDF with 200', async () => {
       const db = getFirestore();
       await db.collection('orders').doc('customer_order_1').set({

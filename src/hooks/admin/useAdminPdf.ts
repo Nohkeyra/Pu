@@ -1,3 +1,4 @@
+import { hasIssuedInvoice } from '@/lib/invoiceBatch';
 import { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
@@ -24,6 +25,7 @@ export function useAdminPdf({ t, language, toast, authHeaders }: UseAdminPdfProp
   const [showConsolidateModal, setShowConsolidateModal] = useState(false);
 
   const handlePreviewPDF = async (order: Order, isFinal: boolean) => {
+    isFinal = isFinal && hasIssuedInvoice(order);
     if (!order.id) return;
     setGeneratingInvoice(order.id);
     try {
@@ -65,6 +67,7 @@ export function useAdminPdf({ t, language, toast, authHeaders }: UseAdminPdfProp
   };
 
   const handleDownloadPDF = async (order: Order, isFinal: boolean) => {
+    isFinal = isFinal && hasIssuedInvoice(order);
     if (!order.id) return;
     setGeneratingInvoice(order.id);
 

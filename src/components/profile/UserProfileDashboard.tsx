@@ -1,3 +1,4 @@
+import { hasIssuedInvoice } from '@/lib/invoiceBatch';
 import {
   useState,
   useEffect,
@@ -392,9 +393,7 @@ export default function UserProfileDashboard({
         variant: 'info',
       });
 
-      const isOrderFinal = ['approved', 'billed', 'delivered'].includes(
-        (order.status || '').toLowerCase()
-      );
+      const isOrderFinal = hasIssuedInvoice(order);
       const fileName = `${isOrderFinal ? 'Invoice' : 'Quotation'}_${getDisplayInvoiceNo(order)}.pdf`;
 
       const idToken = auth.currentUser
