@@ -2,25 +2,25 @@
    Artwork, photography, PDF content and maps are deliberately independent media. */
 :root {
   --ui-paper: #FFF8EC;
-  --ui-orange: #FF6B00;
-  --ui-yellow: #FFC247;
-  --ui-green: #268A38;
-  --ui-canvas: #FFF8EC;
-  --ui-ink: rgb(from var(--ui-green) calc(r * .67) calc(g * .67) calc(b * .67));
-  --ui-muted: color-mix(in srgb, var(--ui-ink) 87%, var(--ui-canvas));
-  --ui-surface: color-mix(in srgb, var(--ui-canvas) 94%, var(--ui-yellow));
-  --ui-raised: color-mix(in srgb, var(--ui-canvas) 84%, var(--ui-yellow));
-  --ui-border: color-mix(in srgb, var(--ui-green) 29%, var(--ui-canvas));
-  --ui-action: rgb(from var(--ui-orange) calc(r * .70) calc(g * .70) calc(b * .70));
+  --ui-orange: #D96519;
+  --ui-yellow: #DDB66C;
+  --ui-green: #354A32;
+  --ui-canvas: #FAF7F0;
+  --ui-ink: #292C26;
+  --ui-muted: #6D6C63;
+  --ui-surface: #FFFDF8;
+  --ui-raised: #F3EBDD;
+  --ui-border: #E5DED1;
+  --ui-action: #A94A12;
   --ui-on-action: var(--ui-canvas);
   --ui-on-accent: var(--ui-canvas);
   --ui-on-yellow: var(--ui-ink);
-  --ui-order-selection: var(--ui-green);
+  --ui-order-selection: var(--ui-action);
   --ui-order-status-pending: rgb(from var(--ui-yellow) calc(r * .56) calc(g * .56) calc(b * .56));
-  --ui-order-status-success: var(--ui-green);
+  --ui-order-status-success: var(--ui-success);
   --ui-order-status-danger: rgb(from var(--ui-orange) calc(r * .78) calc(g * .78) calc(b * .78));
   --ui-danger: var(--ui-action);
-  --ui-success: var(--ui-green);
+  --ui-success: #50794B;
   --ui-shadow-ink: var(--ui-ink);
   --ui-feature: var(--ui-action);
   --ui-on-feature: var(--ui-on-action);
