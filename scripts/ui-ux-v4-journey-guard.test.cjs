@@ -34,7 +34,8 @@ test('selected light yellow accent has >= 4.5:1 token-level normal-text contrast
   const yellowAccent = rgbHex(221 * .54, 182 * .54, 108 * .54);
   assert.ok(contrast(yellowAccent, 'FAF7F0') >= 4.5);
   assert.ok(contrast('FFB02E', '211A19') >= 4.5);
-  for (const [foreground, background] of [['292C26', 'FAF7F0'], ['6D6C63', 'F3EBDD'], ['FAF7F0', 'A94A12'], ['354A32', 'FFFDF8']]) {
+  assert.match(src('tokens/colors.css'), /--ui-muted: #65645B;/);
+  for (const [foreground, background] of [['292C26', 'FAF7F0'], ['65645B', 'F3EBDD'], ['FAF7F0', 'A94A12'], ['354A32', 'FFFDF8']]) {
     assert.ok(contrast(foreground, background) >= 4.5, `${foreground}/${background} contrast`);
   }
 });
