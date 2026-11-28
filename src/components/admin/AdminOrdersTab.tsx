@@ -135,7 +135,7 @@ export function AdminOrdersTab({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const rowHeight = windowWidth < 420 ? 116 : 108;
+  const rowHeight = windowWidth < 420 ? 120 : 116;
 
   return (
     <>
@@ -364,7 +364,7 @@ export function AdminOrdersTab({
               longPressedOrder?.status !== 'cancelled' && (
                 <Button
                   variant="outline"
-                  className="w-full justify-start py-6 text-[var(--ui-green)] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950 border-emerald-200 dark:border-emerald-900"
+                  className="w-full justify-start min-h-11 py-2 text-[var(--ui-green)] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950 border-emerald-200 dark:border-emerald-900"
                   onClick={() => {
                     if (longPressedOrder?.id && handleUpdateStatus) {
                       handleUpdateStatus(longPressedOrder.id, 'approved');
@@ -372,7 +372,7 @@ export function AdminOrdersTab({
                     }
                   }}
                 >
-                  <Check className="w-5 h-5 mr-3" />
+                  <Check className="w-4 h-4 mr-2" />
                   {language === 'bm' ? 'Luluskan Tempahan' : 'Approve Order'}
                 </Button>
               )}
@@ -380,7 +380,7 @@ export function AdminOrdersTab({
             {longPressedOrder?.status === 'approved' && (
               <Button
                 variant="outline"
-                className="w-full justify-start py-6 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 border-indigo-200 dark:border-indigo-900"
+                className="w-full justify-start min-h-11 py-2 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 border-indigo-200 dark:border-indigo-900"
                 onClick={() => {
                   if (!longPressedOrder?.id) return;
                   if (hasPositiveOrderPricing(longPressedOrder)) {
@@ -393,7 +393,7 @@ export function AdminOrdersTab({
                   setLongPressedOrder(null);
                 }}
               >
-                <FileSpreadsheet className="w-5 h-5 mr-3" />
+                <FileSpreadsheet className="w-4 h-4 mr-2" />
                 {hasPositiveOrderPricing(longPressedOrder)
                   ? language === 'bm'
                     ? 'Tandakan Sebagai Dibilkan'
@@ -406,7 +406,7 @@ export function AdminOrdersTab({
 
             <Button
               variant="outline"
-              className="w-full justify-start py-6 text-[var(--ui-yellow)] hover:bg-sunshine/10 dark:text-amber-500 dark:hover:bg-amber-950 border-sunshine/30 dark:border-amber-900/50"
+              className="w-full justify-start min-h-11 py-2 text-[var(--ui-yellow)] hover:bg-sunshine/10 dark:text-amber-500 dark:hover:bg-amber-950 border-sunshine/30 dark:border-amber-900/50"
               onClick={() => {
                 if (longPressedOrder) {
                   openSendDialog(longPressedOrder);
@@ -414,7 +414,7 @@ export function AdminOrdersTab({
                 }
               }}
             >
-              <Send className="w-5 h-5 mr-3" />
+              <Send className="w-4 h-4 mr-2" />
               {language === 'bm' ? 'Hantar Invois WhatsApp' : 'Send WhatsApp Invoice'}
             </Button>
 
@@ -422,7 +422,7 @@ export function AdminOrdersTab({
 
             <Button
               variant="outline"
-              className="w-full justify-start py-6 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950 border-rose-200 dark:border-rose-900"
+              className="w-full justify-start min-h-11 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950 border-rose-200 dark:border-rose-900"
               onClick={() => {
                 if (longPressedOrder?.id) {
                   handleDelete(longPressedOrder.id);
@@ -430,7 +430,7 @@ export function AdminOrdersTab({
                 }
               }}
             >
-              <Trash2 className="w-5 h-5 mr-3" />
+              <Trash2 className="w-4 h-4 mr-2" />
               {language === 'bm' ? 'Padam Tempahan' : 'Delete Order'}
             </Button>
           </div>
