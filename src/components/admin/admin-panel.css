@@ -230,7 +230,7 @@
 .admin-meal-grid div { padding-inline: .35rem; overflow-wrap: anywhere; }
 .admin-meal-grid dt { color: var(--ui-muted); font-size: .75rem; }
 .admin-meal-grid dd { margin-top: .3rem; }
-.admin-meal-grid small { font-size: .75rem; font-weight: 500; }
+.admin-meal-grid small { font-size: .65rem; font-weight: 500; }
 .admin-event-list li, .admin-action-list li, .admin-delivery-list li { border-top: 1px solid var(--ui-border); }
 .admin-event-row, .admin-action-row {
   display: grid;
@@ -361,20 +361,20 @@
   }
   .admin-bottom-nav button[aria-current='page'] { box-shadow: inset 0 2px var(--ui-action); }
   .admin-hero { min-height: 6.2rem; padding: .6rem .75rem; border-radius: .75rem; }
-  .admin-hero h1 { font-size: 1.55rem; }
+  .admin-hero h1 { font-size: 2.05rem; }
   .admin-hero p { font-size: .72rem; }
   .admin-hero-button { display: none; }
   .admin-metrics { gap: .3rem; margin-block: .4rem; }
   .admin-metric { grid-template-columns: auto minmax(0, 1fr); min-height: 3.45rem; gap: .3rem; padding: .3rem; }
   .admin-metric strong { font-size: 1.2rem; }
-  .admin-metric small { font-size: .75rem; overflow-wrap: anywhere; }
+  .admin-metric small { font-size: .68rem; overflow-wrap: anywhere; }
   .admin-metric-arrow, .admin-action-arrow { display: none; }
   .admin-tone-icon { width: 1.6rem; height: 1.6rem; }
   .admin-tone-icon svg { width: .95rem; height: .95rem; }
   .admin-workspace { display: flex; flex-direction: column; gap: .35rem; align-items: stretch; }
   .admin-panel-heading { padding: .35rem .58rem; }
   .admin-panel-heading h2 { font-size: 1rem; }
-  .admin-panel-heading p { font-size: .75rem; }
+  .admin-panel-heading p { font-size: .68rem; }
   .admin-panel-heading .admin-text-button { min-height: 2.25rem; padding-block: .12rem; }
   .admin-action-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-action-list li:nth-child(odd) { border-inline-end: 1px solid var(--ui-border); }
@@ -383,11 +383,11 @@
   .admin-event-row { grid-template-columns: 2.85rem minmax(0, 1fr) auto; }
   .admin-event-status { display: none; }
   .admin-event-row strong, .admin-action-row strong, .admin-action-row > span:nth-child(2) { font-size: .76rem; }
-  .admin-event-info small, .admin-event-time small { font-size: .75rem; }
+  .admin-event-info small, .admin-event-time small { font-size: .65rem; }
   .admin-today .admin-event-list li:not(.admin-mobile-lead), .admin-today .admin-delivery-list li:nth-child(n+2), .admin-today .admin-panel-footer { display: none; }
   .admin-meal-grid { margin: 0 .45rem .3rem; padding: .25rem; }
   .admin-meal-grid dd { font-size: 1rem; margin-top: .12rem; }
-  .admin-meal-grid dt { font-size: .75rem; }
+  .admin-meal-grid dt { font-size: .64rem; }
   .admin-range button { min-height: 1.8rem; padding-inline: .4rem; }
   .admin-more-card { grid-template-columns: auto minmax(0, 1fr); }
   .admin-more-card button { grid-column: 2; justify-self: start; }
@@ -408,7 +408,7 @@
   .admin-today .admin-panel-heading { padding-block: .28rem; }
   .admin-today .admin-workspace { gap: .25rem; }
   .admin-today .admin-metrics { margin-block: .3rem; }
-  .admin-hero h1 { font-size: 1.45rem; }
+  .admin-hero h1 { font-size: 1.85rem; }
   .admin-metric { min-height: 3.1rem; }
 }
 
