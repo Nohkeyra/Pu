@@ -3,8 +3,23 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getFirestore } from '../firebaseAdmin.js';
 import { verifyAdminToken } from '../adminAuth.js';
 import { createBrevoTransporter } from '../emailService.js';
+import { retryFailedBookingEffect } from '../services/bookingOutbox.js';
 
 const router = Router();
+
+router.post('/diagnostics/booking-jobs/:id/retry', verifyAdminToken, async (req, res) => {
+  const actor = (req as typeof req & { user?: { uid?: string } }).user?.uid;
+  const { reason, reconciled } = req.body || {};
+  if (!actor || reconciled !== true || typeof reason !== 'string' || !reason.trim() || reason.length > 500)
+    return res.status(400).json({ error: 'Confirm provider reconciliation and provide a retry reason.' });
+  try {
+    if (!(await retryFailedBookingEffect(req.params.id, actor, reason)))
+      return res.status(409).json({ error: 'Job is unavailable or cannot be retried.' });
+    return res.status(202).json({ status: 'queued' });
+  } catch {
+    return res.status(503).json({ error: 'Unable to queue retry.' });
+  }
+});
 
 router.get('/diagnostics/:type', verifyAdminToken, async (req, res) => {
   const { type } = req.params;

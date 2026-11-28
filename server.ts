@@ -26,6 +26,7 @@ import { telemetry } from './server/telemetry.js';
 
 import { startOtwWorker } from './server/services/otwOrders.js';
 import { startBookingOutboxWorker } from './server/services/bookingOutbox.js';
+import { startOwnerExceptionWorker } from './server/services/ownerExceptionAlerts.js';
 import { invoiceQueue } from './server/services/invoiceQueue.js';
 
 dotenv.config();
@@ -302,12 +303,14 @@ async function startServer() {
 
   const stopOtwWorker = startOtwWorker();
   const stopBookingWorker = startBookingOutboxWorker();
+  const stopOwnerAlerts = startOwnerExceptionWorker();
   let shuttingDown = false;
   const shutdown = () => {
     if (shuttingDown) return;
     shuttingDown = true;
     stopOtwWorker();
     stopBookingWorker();
+    stopOwnerAlerts();
     invoiceQueue.service.stopBackgroundWorker();
     const forceExitTimer = setTimeout(() => process.exit(0), 5000);
     forceExitTimer.unref?.();

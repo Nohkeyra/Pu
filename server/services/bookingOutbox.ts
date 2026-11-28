@@ -127,3 +127,21 @@ export function startBookingOutboxWorker(): () => void {
   timer.unref?.();
   return () => clearInterval(timer);
 }
+
+/** Explicit admin reconciliation only. Never resets completed or actively leased work. */
+export async function retryFailedBookingEffect(jobId: string, actor: string, reason: string) {
+  if (!/^[A-Za-z0-9_-]{1,160}$/.test(jobId) || !actor || !reason.trim() || reason.length > 500) return false;
+  const db = getFirestore(), ref = db.collection(COLLECTION).doc(jobId);
+  return db.runTransaction(async tx => {
+    const row = (await tx.get(ref)).data();
+    if (row?.status !== 'failed') return false;
+    const order = (await tx.get(db.collection('orders').doc(String(row.orderId)))).data();
+    if (!order || order.deletedByAdmin ||
+        (row.kind === 'calendar' && Number(order.calendarSyncVersion || 0) !== Number(row.version || 0)) ||
+        (row.kind === 'customer_push' && order.status !== 'pending')) return false;
+    tx.update(ref, { status: 'pending', attempts: 0, leaseToken: null, nextAttemptAt: Date.now(),
+      retryActor: actor, retryReason: reason.trim(), retryRequestedAt: new Date().toISOString(),
+      manualRetryCount: Number(row.manualRetryCount || 0) + 1 });
+    return true;
+  });
+}

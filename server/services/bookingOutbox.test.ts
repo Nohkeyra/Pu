@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { getFirestore } from '../firebaseAdmin.js';
-import { enqueueBookingEffects, enqueueCalendarRevision, processBookingEffects } from './bookingOutbox.js';
+import { enqueueBookingEffects, enqueueCalendarRevision, processBookingEffects, retryFailedBookingEffect } from './bookingOutbox.js';
 
 describe('booking outbox', () => {
   it('atomically records three effects, claims once, and retains failed work', async () => {
@@ -43,4 +43,18 @@ it('supersedes stale calendar jobs and retries only the latest persisted revisio
   expect(executor).toHaveBeenCalledTimes(1);
   expect(executor).toHaveBeenCalledWith('calendar', expect.objectContaining({ status: 'cancelled', calendarSyncVersion: 2 }));
   expect((await db.collection('booking_outbox').doc(order.id + '_calendar_v1').get()).data()?.outcome).toBe('superseded');
+});
+
+it('allows an audited retry only for a failed current revision', async () => {
+  const db = getFirestore();
+  const ref = db.collection('orders').doc('retry_calendar_order');
+  await ref.set({ status: 'approved', calendarSyncVersion: 2 });
+  const job = db.collection('booking_outbox').doc('retry_calendar_job');
+  await job.set({ orderId: ref.id, kind: 'calendar', version: 1, status: 'failed' });
+  expect(await retryFailedBookingEffect(job.id, 'admin', 'checked provider')).toBe(false);
+  await job.update({ version: 2 });
+  expect(await retryFailedBookingEffect(job.id, 'admin', 'checked provider')).toBe(true);
+  expect((await job.get()).data()).toMatchObject({ status: 'pending', attempts: 0, retryActor: 'admin', manualRetryCount: 1 });
+  expect(await retryFailedBookingEffect(job.id, 'admin', 'again')).toBe(false);
+  await job.delete();
 });
