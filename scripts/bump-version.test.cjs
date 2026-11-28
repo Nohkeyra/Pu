@@ -82,3 +82,17 @@ test('an explicit release downgrade fails before modifying source files', t => {
   assert.match(r.stderr, /Release version must exceed 1.3.177/);
   assert.equal(f.read('android/version.properties'), before);
 });
+
+test('version bump keeps lockfile root metadata synchronized without changing dependency entries', t => {
+  const f = fixture(t);
+  f.version('1.3.287', 419);
+  f.write('package.json', '{"version":"1.3.287"}');
+  const dependency = { version: '2.0.0', integrity: 'fixture' };
+  f.write('package-lock.json', JSON.stringify({ version: '1.3.268', lockfileVersion: 3, packages: { '': { version: '1.3.268' }, 'node_modules/example': dependency } }));
+  const r = f.run('patch');
+  assert.equal(r.status, 0, r.stderr);
+  const lock = JSON.parse(f.read('package-lock.json'));
+  assert.equal(lock.version, '1.3.288');
+  assert.equal(lock.packages[''].version, '1.3.288');
+  assert.deepEqual(lock.packages['node_modules/example'], dependency);
+});
