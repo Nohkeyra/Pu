@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import fs from 'fs';
 import { randomUUID } from 'crypto';
 import rateLimit from 'express-rate-limit';
+import { rateLimitKeyGenerator } from './server/distributedRateLimit.js';
 import { platformOptimizerMiddleware } from './server/platformDetector.js';
 import { checkReadiness } from './server/services/readiness.js';
 import { getFirestore } from './server/firebaseAdmin.js';
@@ -99,10 +100,18 @@ async function startServer() {
   });
 
   app.use(compression() as any);
-  // Render's public ingress is one hop. Direct and self-hosted listeners ignore
-  // forwarded addresses unless the operator names their trusted proxy peers.
+  // Render, Cloud Run (K_SERVICE), and AI Studio preview (APPLET_ID) sit behind
+  // a managed ingress proxy. Direct and self-hosted listeners ignore forwarded
+  // addresses unless TRUSTED_PROXY_ADDRESSES names their trusted proxy peers.
   const trustedProxyAddresses = process.env.TRUSTED_PROXY_ADDRESSES?.split(',').map(address => address.trim()).filter(Boolean);
-  app.set('trust proxy', trustedProxyAddresses?.length ? trustedProxyAddresses : process.env.RENDER === 'true' ? 1 : false);
+  const isManagedProxyHost =
+    process.env.RENDER === 'true' ||
+    Boolean(process.env.K_SERVICE) ||
+    Boolean(process.env.APPLET_ID);
+  app.set(
+    'trust proxy',
+    trustedProxyAddresses?.length ? trustedProxyAddresses : isManagedProxyHost ? 1 : false
+  );
 
   app.use(platformOptimizerMiddleware);
 
@@ -143,7 +152,11 @@ async function startServer() {
     })
   );
 
-  const apiLimiter = rateLimit({ windowMs: 60_000, max: 120 });
+  const apiLimiter = rateLimit({
+    windowMs: 60_000,
+    max: 120,
+    keyGenerator: rateLimitKeyGenerator,
+  });
   app.use('/api/', apiLimiter);
 
   const authLimiter = rateLimit({
@@ -151,6 +164,7 @@ async function startServer() {
     max: 20,
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: rateLimitKeyGenerator,
   });
   app.use(['/api/auth', '/api/admin/login'], authLimiter);
 
@@ -169,6 +183,7 @@ async function startServer() {
     max: 120,
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: rateLimitKeyGenerator,
   });
   app.use(['/mcp', '/oauth'], mcpLimiter);
   mountWawasanMcp(app);

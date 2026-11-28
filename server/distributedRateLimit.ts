@@ -1,7 +1,9 @@
 import { firestoreQuota, isFirestoreQuotaError } from './services/firestoreQuota.js';
 import crypto from 'crypto';
+import { isIP } from 'node:net';
+import type { Request } from 'express';
 import type { Store, Options, ClientRateLimitInfo } from 'express-rate-limit';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { Timestamp } from 'firebase-admin/firestore';
 import { getFirestore } from './firebaseAdmin.js';
 
@@ -279,6 +281,77 @@ export class FirestoreDistributedStore implements Store {
   }
 }
 
+function normalizeForwardedNode(rawValue: string): string | null {
+  let candidate = rawValue.trim();
+  if (candidate.startsWith('"') && candidate.endsWith('"') && candidate.length >= 2) {
+    candidate = candidate.slice(1, -1).trim();
+  }
+  if (!candidate || candidate.toLowerCase() === 'unknown' || candidate.startsWith('_')) {
+    return null;
+  }
+  if (candidate.startsWith('[')) {
+    const endBracket = candidate.indexOf(']');
+    if (endBracket === -1) return null;
+    candidate = candidate.slice(1, endBracket);
+  } else {
+    const colonIndex = candidate.indexOf(':');
+    // Strip IPv4 :port while leaving raw IPv6 addresses untouched.
+    if (colonIndex !== -1 && candidate.indexOf(':', colonIndex + 1) === -1) {
+      candidate = candidate.slice(0, colonIndex);
+    }
+  }
+  return isIP(candidate) !== 0 ? candidate : null;
+}
+
+export function parseForwardedForIp(headerValue: string | string[] | undefined): string | null {
+  if (!headerValue) return null;
+  const combined = Array.isArray(headerValue) ? headerValue.join(',') : headerValue;
+  const entries = combined.split(',');
+  for (let i = entries.length - 1; i >= 0; i -= 1) {
+    const params = entries[i].split(';');
+    for (const param of params) {
+      const eqIndex = param.indexOf('=');
+      if (eqIndex === -1) continue;
+      const key = param.slice(0, eqIndex).trim().toLowerCase();
+      if (key !== 'for') continue;
+      const ip = normalizeForwardedNode(param.slice(eqIndex + 1));
+      if (ip) return ip;
+    }
+  }
+  return null;
+}
+
+export function rateLimitKeyGenerator(req: Request): string {
+  const peer = req.socket?.remoteAddress;
+  const trustProxySetting = req.app?.get?.('trust proxy');
+  const trustProxyFn = req.app?.get?.('trust proxy fn') as
+    | ((address: string, hop: number) => boolean)
+    | undefined;
+  const trustsImmediatePeer = Boolean(
+    peer &&
+      trustProxySetting !== undefined &&
+      trustProxySetting !== false &&
+      typeof trustProxyFn === 'function' &&
+      trustProxyFn(peer, 0)
+  );
+
+  let clientIp: string | undefined;
+  if (trustsImmediatePeer) {
+    if (req.ip && req.ip !== peer && isIP(req.ip) !== 0) {
+      clientIp = req.ip;
+    } else {
+      clientIp = parseForwardedForIp(req.headers?.forwarded) ?? req.ip ?? peer;
+    }
+  } else {
+    clientIp = peer ?? (req.ip && isIP(req.ip) !== 0 ? req.ip : undefined);
+  }
+
+  if (clientIp && isIP(clientIp) !== 0) {
+    return ipKeyGenerator(clientIp, 56);
+  }
+  return clientIp || 'unknown';
+}
+
 /**
  * Creates a distributed rate limiter middleware backed by Firestore
  * with automatic memory fallback for high availability across multiple server instances.
@@ -292,6 +365,7 @@ export function createDistributedRateLimiter(options: Partial<Options> & { prefi
     limit: 30,
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: rateLimitKeyGenerator,
     store,
     message: { success: false, error: 'Too many requests. Please try again later.' },
     ...restOptions,
