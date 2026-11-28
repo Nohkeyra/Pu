@@ -145,9 +145,6 @@ export function AdminOrderRow({
           </div>
           <div
             className="flex min-w-0 items-center justify-between gap-2"
-            onPointerDown={(e) => e.stopPropagation()}
-            onPointerUp={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex min-w-0 items-center gap-2">
               <span className="inline-flex items-center gap-1 text-xs font-medium text-stone-600 dark:text-stone-300">
@@ -157,7 +154,7 @@ export function AdminOrderRow({
                 {totalAmount}
               </span>
             </div>
-            <div className="flex shrink-0 items-center gap-0.5">
+            <div className="flex shrink-0 items-center gap-0.5" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
               <DialogTrigger asChild>
                 <Button
                   size="icon"
