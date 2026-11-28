@@ -14,6 +14,7 @@ interface ProfilePreferencesTabProps {
   setNotifyCancelApproval: (val: boolean) => void;
   handleSavePreferences: () => void;
   isSaving?: boolean;
+  isLoading?: boolean;
   t: (en: string, bm: string) => string;
 }
 
@@ -26,9 +27,11 @@ export function ProfilePreferencesTab({
   setNotifyCancelApproval,
   handleSavePreferences,
   isSaving = false,
+  isLoading = false,
   t,
 }: ProfilePreferencesTabProps) {
   const navigate = useNavigate();
+  const isBusy = isLoading || isSaving;
   return (
     <Card className="profile-section profile-preferences-section bg-card dark:bg-card/40 border border-stone-200/80 dark:border-white/10 p-5 sm:p-6 shadow-sm space-y-5">
       <CardHeader className="profile-section-header batik-header pb-4 border-b border-stone-200/80 dark:border-white/10 font-sans p-0 space-y-0">
@@ -55,6 +58,7 @@ export function ProfilePreferencesTab({
           <Switch
             aria-label={t('Order status alerts', 'Notifikasi status tempahan')}
             checked={notifyOrderStatus}
+            disabled={isBusy}
             onCheckedChange={(checked) => {
               setNotifyOrderStatus(checked);
             }}
@@ -75,6 +79,7 @@ export function ProfilePreferencesTab({
           <Switch
             aria-label={t('Invoice email updates', 'Pemberitahuan emel invois')}
             checked={notifyBilledUpdates}
+            disabled={isBusy}
             onCheckedChange={(checked) => {
               setNotifyBilledUpdates(checked);
             }}
@@ -95,19 +100,16 @@ export function ProfilePreferencesTab({
           <Switch
             aria-label={t('Cancellation updates', 'Keputusan pembatalan')}
             checked={notifyCancelApproval}
+            disabled={isBusy}
             onCheckedChange={(checked) => {
               setNotifyCancelApproval(checked);
             }}
           />
         </Card>
 
-        <Button type="button" onClick={handleSavePreferences} isLoading={isSaving} className="w-full">
+        <Button type="button" onClick={handleSavePreferences} isLoading={isSaving} disabled={isBusy} className="w-full">
           {t('Save preferences', 'Simpan pilihan')}
         </Button>
-        <p className="text-xs text-stone-600 dark:text-stone-300">
-          {t('Changes are saved when you select Save preferences.', 'Tekan Simpan pilihan untuk menyimpan perubahan notifikasi.')}
-        </p>
-
         {/* Full Application Settings Button */}
         <div className="pt-2">
           <Button

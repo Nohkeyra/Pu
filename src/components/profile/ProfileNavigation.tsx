@@ -2,7 +2,7 @@ import type { KeyboardEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 
-type ProfileTab = 'orders' | 'profile' | 'locations' | 'preferences';
+export type ProfileTab = 'orders' | 'profile' | 'locations' | 'preferences';
 
 interface ProfileNavigationProps {
   idPrefix: string;

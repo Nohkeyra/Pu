@@ -154,7 +154,7 @@ function SettingsSection({
 }
 
 export default function SettingsPage() {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   const { theme, setTheme } = useTheme();
   const {
     notificationsEnabled,
@@ -341,6 +341,9 @@ export default function SettingsPage() {
   };
 
   // Handle Sign Out
+  const hasCustomerAccount = Boolean(currentUser && !isAdmin &&
+    currentUser.uid !== 'admin' && !isUserAdmin(currentUser.email));
+
   const handleSignOut = async () => {
     await triggerMediumImpact();
     setSignOutConfirmOpen(false);
@@ -1001,9 +1004,14 @@ export default function SettingsPage() {
                   icon={UserCircle}
                   iconBg="bg-amber-500/10"
                   iconColor="text-amber-600 dark:text-amber-400"
-                  title={language === 'bm' ? 'Maklumat profil & lokasi' : 'Profile details & locations'}
-                  description={language === 'bm' ? 'Urus maklumat untuk tempahan seterusnya.' : 'Manage details for your next booking.'}
-                  action={<Button type="button" variant="ghost" size="sm" onClick={() => navigate('/profile?tab=profile')}>{language === 'bm' ? 'Buka' : 'Open'}<ChevronRight className="h-4 w-4" aria-hidden="true" /></Button>}
+                  title={t('customer_profile_and_locations')}
+                  description={t('customer_manage_profile_details')}
+                  action={
+                    <Button type="button" variant="ghost" size="sm" aria-label={t('customer_profile_and_locations')}
+                      onClick={() => navigate('/profile?tab=profile')}>
+                      {t('customer_open')} <ChevronRight className="size-4" aria-hidden="true" />
+                    </Button>
+                  }
                 />
                 {(
                   <SettingsRow
@@ -1228,7 +1236,7 @@ export default function SettingsPage() {
                 iconBg="bg-rose-500/10"
                 iconColor="text-rose-600 dark:text-rose-400"
                 title={language === 'bm' ? 'Notifikasi pada peranti ini' : 'Notifications on this device'}
-                isLast={!currentUser || isAdmin || currentUser.uid === 'admin' || isUserAdmin(currentUser.email)}
+                isLast={!hasCustomerAccount}
                 action={
                   <Switch
                     checked={notificationsEnabled}
@@ -1237,15 +1245,20 @@ export default function SettingsPage() {
                   />
                 }
               />
-              {currentUser && !isAdmin && currentUser.uid !== 'admin' && !isUserAdmin(currentUser.email) && (
+              {hasCustomerAccount && (
                 <SettingsRow
                   icon={Bell}
                   iconBg="bg-amber-500/10"
                   iconColor="text-amber-600 dark:text-amber-400"
-                  title={language === 'bm' ? 'Pilihan notifikasi akaun' : 'Account notification preferences'}
-                  description={language === 'bm' ? 'Status tempahan, invois dan pembatalan.' : 'Order status, invoices and cancellations.'}
+                  title={t('customer_account_notifications')}
+                  description={t('customer_account_notifications_description')}
                   isLast
-                  action={<Button type="button" variant="ghost" size="sm" onClick={() => navigate('/profile?tab=preferences')}>{language === 'bm' ? 'Buka' : 'Open'}<ChevronRight className="h-4 w-4" aria-hidden="true" /></Button>}
+                  action={
+                    <Button type="button" variant="ghost" size="sm" aria-label={t('customer_account_notifications')}
+                      onClick={() => navigate('/profile?tab=preferences')}>
+                      {t('customer_open')} <ChevronRight className="size-4" aria-hidden="true" />
+                    </Button>
+                  }
                 />
               )}
             </SettingsSection>

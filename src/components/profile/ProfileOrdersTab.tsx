@@ -3,7 +3,7 @@ import { isActiveCustomerBooking, rankCustomerBookings } from '@/lib/customerBoo
 import { useEffect, useRef, useState } from 'react';
 import type { TrackingMapOrigin } from '@/components/delivery/RiderMapReveal';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -110,6 +110,7 @@ function OrderItem({
   const swipeScale = useTransform(x, [-100, -50, 0], [1, 0.8, 0.5]);
   const displayReference = getDisplayInvoiceNo(order);
   const bookingReferenceLabel = t('Booking reference', 'Nombor rujukan');
+  const menu = order.dishes?.length ? order.dishes.join(', ') : order.menu;
 
   useEffect(() => {
     if (!isFocusedBooking || !cardRef.current) return;
@@ -180,9 +181,7 @@ function OrderItem({
             <span><CalendarDays className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{formatDateDisplay(order.eventDate || order.dateTime || order.date || order.createdAt)}</span>
             <span><Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{order.guests} {t('guests', 'orang')}</span>
           </div>
-          <p className="profile-order-dishes line-clamp-2">
-            {order.dishes && order.dishes.length > 0 ? order.dishes.join(', ') : t('Standard Catering Package', 'Pakej Katering Standard')}
-          </p>
+          {menu && <p className="profile-order-dishes line-clamp-2">{menu}</p>}
         </div>
         {isSelectMode && order.id && (
           <label className="profile-order-select">
@@ -379,7 +378,10 @@ export function ProfileOrdersTab({
   const [view, setView] = useState<'all' | 'active' | 'history'>('all');
   const ranked = rankCustomerBookings(orders);
   const activeCount = ranked.filter(isActiveCustomerBooking).length;
-  const visibleOrders = isSelectMode ? orders : ranked.filter(order => view === 'all' || (view === 'active' ? isActiveCustomerBooking(order) : !isActiveCustomerBooking(order)));
+  const visibleOrders = isSelectMode ? orders : ranked.filter(order => {
+    if (view === 'all') return true;
+    return isActiveCustomerBooking(order) === (view === 'active');
+  });
   const [editNotes, setEditNotes] = useState('');
   const [editTime, setEditTime] = useState('');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -460,9 +462,6 @@ export function ProfileOrdersTab({
             <History className="w-5 h-5 text-primary" />
             <span>{t('Your orders', 'Tempahan anda')}</span>
           </CardTitle>
-          <CardDescription className="microcopy-12 font-normal mt-0.5">
-            {t('Manage your active bookings, invoices and past orders.', 'Urus tempahan aktif, invois dan sejarah tempahan.')}
-          </CardDescription>
         </div>
 
         {orders.length > 1 && (
@@ -511,9 +510,19 @@ export function ProfileOrdersTab({
       </CardHeader>
 
       <CardContent className="p-0 pt-0 space-y-4">
-      {!isSelectMode && orders.length > 0 && <div className="profile-order-filters" role="group" aria-label={t('Filter bookings', 'Tapis tempahan')}>
-        {([{id:'all',label:t('All','Semua'),count:orders.length},{id:'active',label:t('Active','Aktif'),count:activeCount},{id:'history',label:t('History','Sejarah'),count:ranked.length-activeCount}] as const).map(item => <button key={item.id} type="button" aria-pressed={view===item.id} onClick={()=>setView(item.id)}>{item.label} <span>{item.count}</span></button>)}
-      </div>}
+      {!isSelectMode && ranked.length > 0 && (
+        <div className="profile-order-filters" role="group" aria-label={t('Filter bookings', 'Tapis tempahan')}>
+          {([
+            { id: 'all', label: t('All', 'Semua'), count: ranked.length },
+            { id: 'active', label: t('Active', 'Aktif'), count: activeCount },
+            { id: 'history', label: t('History', 'Sejarah'), count: ranked.length - activeCount },
+          ] as const).map(({ id, label, count }) => (
+            <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
+              {label} <span>{count}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {focusedBookingId && !isLoadingOrders && !ordersError && !orders.some((order) => order.id === focusedBookingId) && (
         <p role="status" className="text-sm text-[var(--ui-muted)]">
           {t('This booking is unavailable. Your booking history is shown below.', 'Tempahan ini tidak tersedia. Sejarah tempahan anda dipaparkan di bawah.')}
@@ -530,8 +539,8 @@ export function ProfileOrdersTab({
           retryLabel={t('Try again', 'Cuba lagi')}
         />
       )}
-      {isLoadingOrders ? (
-        <div className="flex flex-col items-center justify-center py-10 space-y-2">
+      {isLoadingOrders && orders.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-10 space-y-2" role="status" aria-label={t('Loading bookings', 'Memuatkan tempahan')}>
           <WawasanLoader size={52} />
         </div>
       ) : ordersError && orders.length === 0 ? null : orders.length === 0 ? (

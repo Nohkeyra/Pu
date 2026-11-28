@@ -1512,7 +1512,7 @@ export default function OrderForm({ initialData }: OrderFormProps) {
               {tText('STEP', 'LANGKAH')} <strong>{effectiveStep} / 4</strong>
             </span>
             <span>
-              {stepName} · {tText('Event → Menu → Details → Review', 'Majlis → Menu → Butiran → Semak')}
+              {stepName}
             </span>
           </div>
           <div className="customer-progress-track" aria-hidden="true">

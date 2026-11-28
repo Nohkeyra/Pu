@@ -3,7 +3,6 @@
 .customer-dashboard-page .customer-dashboard-content { max-width: 1040px; display: flex; flex-direction: column; gap: 16px; }
 .customer-dashboard-welcome { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .customer-dashboard-welcome-copy { min-width: 0; }
-.customer-dashboard-eyebrow { color: var(--ui-muted); font-size: .6875rem; font-weight: 700; letter-spacing: .12em; }
 .customer-dashboard-welcome h2 { margin: 4px 0; font: 750 clamp(1.5rem, 3vw, 2rem)/1.2 var(--font-display); color: var(--ui-ink); }
 .customer-dashboard-identity { font-size: .8125rem; color: var(--ui-muted); overflow-wrap: anywhere; }
 .customer-dashboard-account { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border: 1px solid var(--ui-border); border-radius: 50%; background: var(--ui-surface); color: var(--ui-ink); }
@@ -13,7 +12,7 @@
 .customer-dashboard-page .customer-dashboard-latest { position: relative; min-width: 0; padding: 16px; background: var(--ui-surface); color: var(--ui-ink); border: 1px solid var(--ui-border); border-top: 3px solid var(--ui-action); border-radius: 20px 20px 12px 20px; box-shadow: var(--rw-paper-shadow); }
 .customer-dashboard-latest-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .customer-dashboard-latest-heading h2 { font: 700 1.125rem/1.3 var(--font-display); }
-.customer-dashboard-context { margin-top: 8px; color: var(--ui-muted); font-size: .75rem; }
+.customer-dashboard-context { color: var(--ui-muted); font-size: .75rem; }
 .customer-dashboard-latest-body { display: grid; gap: 12px; margin-top: 8px; }
 .customer-dashboard-booking-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .customer-dashboard-booking-facts dt { color: var(--ui-muted); font-size: .75rem; }
@@ -22,11 +21,9 @@
 .customer-dashboard-booking-message { color: var(--ui-muted); font-size: .8125rem; line-height: 1.5; overflow-wrap: anywhere; }
 .customer-dashboard-booking-retry { display: grid; gap: 8px; margin-top: 8px; }
 .customer-dashboard-page .customer-dashboard-primary { min-height: 48px; height: auto; padding: 10px 16px; border-radius: 12px; background: var(--ui-action); color: var(--ui-on-action); justify-content: space-between; white-space: normal; }
-.customer-dashboard-page .customer-dashboard-secondary { min-height: 48px; height: auto; padding: 10px 16px; border-radius: 12px; justify-content: space-between; color: var(--ui-ink); background: var(--ui-surface); border-color: var(--ui-border); }
 .customer-dashboard-empty { display: grid; gap: 8px; text-align: center; justify-items: center; }
 .customer-dashboard-empty-art { width: min(130px, 44%); height: auto; }
 .customer-dashboard-empty-art > svg { display: block; width: 100%; height: auto; }
-.customer-dashboard-empty > p:last-of-type { color: var(--ui-muted); font-size: .8125rem; }
 .customer-dashboard-empty > a { width: 100%; }
 .customer-dashboard-next { display: grid; align-content: start; gap: 8px; }
 .customer-dashboard-action { display: grid; grid-template-columns: 36px minmax(0, 1fr) 16px; align-items: center; gap: 10px; min-height: 60px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 14px; background: var(--ui-surface); color: var(--ui-ink); text-align: left; }
@@ -49,4 +46,23 @@
 html.wawasan-native .customer-dashboard-page .customer-dashboard-content { gap: 12px; }
 html.wawasan-native .customer-dashboard-page .customer-dashboard-latest { padding: 12px; }
 html.wawasan-native .customer-dashboard-next { gap: 6px; }
-@media (max-height: 680px) { html.wawasan-native .customer-dashboard-empty-art { width: 82px; } }
+@media (max-width: 767px) {
+  html.wawasan-native .customer-dashboard-next {
+    grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+  }
+  html.wawasan-native .customer-dashboard-action {
+    grid-template-columns: minmax(0, 1fr) 1rem;
+    gap: .4rem;
+    align-content: center;
+    padding: .6rem;
+  }
+  html.wawasan-native .customer-dashboard-action-icon {
+    width: 1.65rem;
+    height: 1.65rem;
+    grid-column: 1 / -1;
+  }
+}
+@media (max-height: 680px) {
+  html.wawasan-native .customer-dashboard-empty-art { width: 82px; }
+  html.wawasan-native .customer-dashboard-latest-body { gap: 8px; }
+}

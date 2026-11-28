@@ -4,6 +4,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
 import { Capacitor } from '@capacitor/core';
 import { getCustomerHomePath } from '@/lib/appEntryRoutes';
+import type { ProfileTab } from '@/components/profile/ProfileNavigation';
 import UserProfileDashboard from '@/components/profile/UserProfileDashboard';
 import { useLanguage } from '@/context/LanguageContext';
 import { Button } from '@/components/ui/button';
@@ -17,10 +18,22 @@ import AuthModal from '@/components/auth/AuthModal';
 
 export default function ProfilePage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const focusedBookingId = searchParams.get('booking') || undefined;
   const requestedTab = searchParams.get('tab');
-  const initialTab = requestedTab === 'profile' || requestedTab === 'locations' || requestedTab === 'preferences' ? requestedTab : 'orders';
+  const activeTab = !focusedBookingId && (requestedTab === 'profile' || requestedTab === 'locations' || requestedTab === 'preferences')
+    ? requestedTab
+    : 'orders';
+  const changeTab = (nextTab: ProfileTab) => {
+    if (nextTab === activeTab) return;
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete('booking');
+      if (nextTab === 'orders') next.delete('tab');
+      else next.set('tab', nextTab);
+      return next;
+    }, { replace: true });
+  };
   const { t, language } = useLanguage();
   const [currentUser, setCurrentUser] = useState<User | null>(() => auth.currentUser);
   const [loading, setLoading] = useState(() => !auth.currentUser && !sessionStorage.getItem('wawasan_session_started'));
@@ -135,17 +148,15 @@ export default function ProfilePage() {
           </Card>
         ) : (
           <div className="customer-profile-member">
-            <div className="relative">
-              <UserProfileDashboard
-                key={focusedBookingId || initialTab}
-                initialTab={initialTab}
-                isOpen={true}
-                isEmbedded={true}
-                focusedBookingId={focusedBookingId}
-                onClose={() => navigate(homePath)}
-                onReorder={(data) => navigate('/order', { state: { reorderData: data } })}
-              />
-            </div>
+            <UserProfileDashboard
+              activeTab={activeTab}
+              onTabChange={changeTab}
+              isOpen={true}
+              isEmbedded={true}
+              focusedBookingId={focusedBookingId}
+              onClose={() => navigate(homePath)}
+              onReorder={(data) => navigate('/order', { state: { reorderData: data } })}
+            />
           </div>
         )}
       </div>

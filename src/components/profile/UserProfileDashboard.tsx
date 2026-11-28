@@ -32,7 +32,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { getApiUrl } from '@/lib/api';
 
-import { ProfileNavigation } from '@/components/profile/ProfileNavigation';
+import { ProfileNavigation, type ProfileTab } from '@/components/profile/ProfileNavigation';
 import '@/components/profile/profile-dashboard.css';
 
 import { ProfileInfoTab } from '@/components/profile/ProfileInfoTab';
@@ -62,7 +62,8 @@ interface UserProfileDashboardProps {
   onReorder: (orderData: Order) => void;
   isEmbedded?: boolean;
   focusedBookingId?: string;
-  initialTab?: 'profile' | 'orders' | 'locations' | 'preferences';
+  activeTab?: ProfileTab;
+  onTabChange?: (tab: ProfileTab) => void;
 }
 
 export default function UserProfileDashboard({
@@ -71,7 +72,8 @@ export default function UserProfileDashboard({
   onReorder,
   isEmbedded = false,
   focusedBookingId,
-  initialTab = 'orders',
+  activeTab: routeTab,
+  onTabChange,
 }: UserProfileDashboardProps) {
   const { language, t: tGlobal } = useLanguage();
   const profileId = useId();
@@ -83,9 +85,8 @@ export default function UserProfileDashboard({
   const profileOwnerRef = useRef<string | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'orders' | 'locations' | 'preferences'>(
-    focusedBookingId ? 'orders' : initialTab
-  );
+  const [drawerTab, setDrawerTab] = useState<ProfileTab>('orders');
+  const activeTab = routeTab ?? drawerTab;
 
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
@@ -186,57 +187,59 @@ export default function UserProfileDashboard({
     if (!isOpen || !currentUser) return;
     const refresh = () => {
       retryOrders();
-      void fetchUserProfile(currentUser);
+      if (!isEditingProfile && !isSaving) void fetchUserProfile(currentUser);
     };
     window.addEventListener('app:global-refresh', refresh);
     return () => window.removeEventListener('app:global-refresh', refresh);
-  }, [isOpen, currentUser, retryOrders, fetchUserProfile]);
+  }, [isOpen, currentUser, retryOrders, fetchUserProfile, isEditingProfile, isSaving]);
 
-  const handleSaveProfile = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!currentUser) return;
+  const saveProfileFields = async (fields: Partial<UserProfile>, successTitle: string, failureDescription: string) => {
+    const userId = currentUser?.uid;
+    if (!userId || auth.currentUser?.uid !== userId) return false;
     setIsSaving(true);
     try {
-      const verifiedCode = resolveVerifiedPetronasCode(editTo).companyCode;
-      const updatedProfile: Partial<UserProfile> = {
-        name: editName,
-        contact: editContact,
-        to: editTo,
-        companyCode: verifiedCode,
-        attn: editAttn,
-        department: editDepartment,
-        division: editDepartment,
-        initials: editInitials,
-        initialIdentifier: editInitials,
-        notifyOrderStatus,
-        notifyBilledUpdates,
-        notifyCancelApproval,
-        updatedAt: new Date().toISOString(),
-      };
-      setEditCompanyCode(verifiedCode);
-      const docRef = doc(db, 'users', currentUser.uid);
-      await updateDoc(docRef, updatedProfile);
-      setProfile((prev) => ({ ...(prev || {}), ...updatedProfile }) as UserProfile);
-      setIsEditingProfile(false);
-      toast({
-        title: t('Profile Updated', 'Profil Dikemas Kini'),
-        description: t(
-          'Your profile details have been saved.',
-          'Butiran profil anda telah disimpan.'
-        ),
-        variant: 'success',
-      });
-    } catch (err) {
-      console.error('Error saving profile:', err);
-      toast({
-        title: t('Update Failed', 'Gagal Dikemas Kini'),
-        description: t('Could not update profile details.', 'Gagal mengemas kini profil.'),
-        variant: 'error',
-      });
+      const update = { ...fields, updatedAt: new Date().toISOString() };
+      await updateDoc(doc(db, 'users', userId), update);
+      if (auth.currentUser?.uid !== userId) return false;
+      setProfile(previous => ({ ...previous, ...update }) as UserProfile);
+      toast({ title: successTitle, variant: 'success' });
+      return true;
+    } catch (error) {
+      console.error('Error saving profile:', error);
+      if (auth.currentUser?.uid === userId) {
+        toast({ title: t('Update Failed', 'Gagal Dikemas Kini'), description: failureDescription, variant: 'error' });
+      }
+      return false;
     } finally {
       setIsSaving(false);
     }
   };
+
+  const handleSaveProfile = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    const verifiedCode = resolveVerifiedPetronasCode(editTo).companyCode;
+    const saved = await saveProfileFields({
+      name: editName,
+      contact: editContact,
+      to: editTo,
+      companyCode: verifiedCode,
+      attn: editAttn,
+      department: editDepartment,
+      division: editDepartment,
+      initials: editInitials,
+      initialIdentifier: editInitials,
+    }, t('Profile Updated', 'Profil Dikemas Kini'), t('Could not update profile details.', 'Gagal mengemas kini profil.'));
+    if (saved) {
+      setEditCompanyCode(verifiedCode);
+      setIsEditingProfile(false);
+    }
+  };
+
+  const handleSavePreferences = () => saveProfileFields(
+    { notifyOrderStatus, notifyBilledUpdates, notifyCancelApproval },
+    tGlobal('customer_preferences_saved'),
+    tGlobal('customer_preferences_save_failed'),
+  );
 
   const handleAddLocation = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -722,24 +725,8 @@ export default function UserProfileDashboard({
             </h2>
           </div>
         </div>
-        <section
-          className="profile-summary batik-header"
-          aria-label={t('Your account summary', 'Ringkasan akaun anda')}
-        >
-          <h3>{t('Account overview', 'Ringkasan akaun')}</h3>
-          <dl className="profile-summary-counts">
-            <div>
-              <dt>{isLoadingOrders || ordersError ? '—' : orders.length}</dt>
-              <dd>{t('orders', 'tempahan')}</dd>
-            </div>
-            <div>
-              <dt>{isLoadingProfile ? '—' : savedLocations.length}</dt>
-              <dd>{t('saved locations', 'lokasi disimpan')}</dd>
-            </div>
-          </dl>
-        </section>
       </div>
-      <ProfileNavigation idPrefix={profileId} value={activeTab} onChange={setActiveTab} t={t} />
+      <ProfileNavigation idPrefix={profileId} value={activeTab} onChange={onTabChange ?? setDrawerTab} t={t} />
 
       {/* Content Scrollable Area */}
       <div
@@ -841,7 +828,8 @@ export default function UserProfileDashboard({
               setNotifyBilledUpdates={setNotifyBilledUpdates}
               notifyCancelApproval={notifyCancelApproval}
               setNotifyCancelApproval={setNotifyCancelApproval}
-              handleSavePreferences={() => handleSaveProfile()}
+              handleSavePreferences={() => { void handleSavePreferences(); }}
+              isLoading={!currentUser || isLoadingProfile}
               isSaving={isSaving}
               t={t}
             />
@@ -961,15 +949,14 @@ export default function UserProfileDashboard({
     </Dialog>
   );
 
-  if (isEmbedded) {
-    return (
-      <div className="w-full h-full relative">
-        {content}
-        {combineModal}
-        {confirmModal}
+  const overlays = (
+    <>
+      {combineModal}
+      {confirmModal}
+      <Suspense fallback={null}>
         {previewOrder && (
           <CustomerInvoicePreviewModal
-            isOpen={!!previewOrder}
+            isOpen={true}
             onClose={() => setPreviewOrder(null)}
             order={previewOrder}
             onDownload={() => handleDownloadPDF(previewOrder)}
@@ -984,9 +971,11 @@ export default function UserProfileDashboard({
             onClose={() => openTrackingOrder(null)}
           />
         )}
-      </div>
-    );
-  }
+      </Suspense>
+    </>
+  );
+
+  if (isEmbedded) return <div className="w-full h-full relative">{content}{overlays}</div>;
 
   return (
     <>
@@ -1012,29 +1001,7 @@ export default function UserProfileDashboard({
           </div>
         )}
       </AnimatePresence>
-      {combineModal}
-      {confirmModal}
-      {previewOrder && (
-        <Suspense fallback={null}>
-          <CustomerInvoicePreviewModal
-            isOpen={!!previewOrder}
-            onClose={() => setPreviewOrder(null)}
-            order={previewOrder}
-            onDownload={() => handleDownloadPDF(previewOrder)}
-            language={language}
-          />
-        </Suspense>
-      )}
-      {trackingOrder && (
-        <Suspense fallback={null}>
-          <DeliveryMap
-            order={trackingOrder}
-            origin={trackingOrigin}
-            isAdmin={false}
-            onClose={() => openTrackingOrder(null)}
-          />
-        </Suspense>
-      )}
+      {overlays}
     </>
   );
 }

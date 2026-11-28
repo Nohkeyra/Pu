@@ -1,4 +1,4 @@
-# Personal Catering Hub — restoration increment 1
+# Personal Catering Hub — Customer Session Restoration
 Base: 32892fcc847703bc0110de11e35e58fec857447e. Admin restoration preserved.
 ## Design decision
 Compare: (1) conventional shortcut dashboard, (2) contextual booking workspace, (3) decorative story/feed. Choose (2): booking state drives information hierarchy; avoids duplicating bottom navigation and heavy media. Existing Wawasan themes, art, fonts, safe-area shell and core routes remain.
@@ -11,3 +11,10 @@ Unit priority sorting: OTW, cancellation review, nearest upcoming, stale/unresol
 
 ## Increment 2
 Restore shared header/dock clearance by removing home-specific padding overrides; add native compact/desktop browser geometry checks. Calendar links target a booking only when it is confirmed in the member's authorized order stream. Order progress identifies the current step; successful orders no longer repeat the draft summary. No changes to booking deadlines, pricing, admin workflow or database queries. Visual QA remains pending actual browser results and physical APK checks.
+
+## Increment 3
+
+- Home shows the priority booking and the two catering shortcuts before the dock on compact APK layouts. Profile keeps the primary order action in view and reuses the same account view for Settings links and booking deep links.
+- Profile tabs share the existing order subscription. Account details and notification preferences each save their own fields on the existing user document.
+- Calendar offers a dated draft alongside the public schedule when the date is eligible. A direct link to a booking requires a visible order that the member can also open in Profile.
+- Browser regression uses the shared navigation to reach Settings in English and Malay. The suite covers dated drafts, checkout confirmation, notification saves, and compact Home and Profile at 320px and 390px, alongside a 1280px desktop view. APK layout assertions use Capacitor simulation in Chromium. A physical Android walkthrough is still pending.
