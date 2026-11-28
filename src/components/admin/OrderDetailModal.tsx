@@ -185,19 +185,19 @@ export function OrderDetailModal({
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-5xl max-h-[92vh] bg-[var(--ui-surface)] dark:bg-[var(--ui-canvas)] border border-stone-200 dark:border-stone-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden relative text-stone-900 dark:text-stone-100"
+        className="w-full max-w-3xl max-h-[85dvh] bg-[var(--ui-surface)] dark:bg-[var(--ui-canvas)] border border-stone-200 dark:border-stone-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden relative text-stone-900 dark:text-stone-100"
         onClick={(e) => e.stopPropagation()}
         id="order-detail-dialog-container"
       >
         {/* Header */}
         <div
-          className="px-6 py-5 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between bg-white/60 dark:bg-stone-900/60 backdrop-blur-md shrink-0"
+          className="px-4 py-3 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between bg-white/60 dark:bg-stone-900/60 backdrop-blur-md shrink-0"
           id="order-detail-header"
         >
           <div className="flex-1 min-w-0 pr-4">
             <h2
               id="order-detail-title"
-              className="text-xl md:text-2xl font-display font-bold text-deep-forest dark:text-white truncate"
+              className="text-lg md:text-xl font-display font-bold text-deep-forest dark:text-white truncate"
             >
               {t('order_details')}
             </h2>
@@ -211,7 +211,7 @@ export function OrderDetailModal({
                   onReadOrder(selectedOrder);
                 }}
               >
-                {language === 'bm' ? 'Kad Bacaan Besar' : 'Large Reading Card'}
+                {language === 'bm' ? 'Ringkasan pesanan' : 'Order summary'}
               </Button>
             )}
             {selectedOrder && (
@@ -267,14 +267,14 @@ export function OrderDetailModal({
 
         {/* Body - Scrollable Area */}
         <div
-          className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-5 sm:p-8"
+          className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-4"
           id="order-detail-body"
         >
           {selectedOrder ? (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
               {/* Main section: All submission fields strictly aligned */}
-              <div className="lg:col-span-2 space-y-6">
-                <div className="bg-white dark:bg-[var(--ui-canvas)] p-6 sm:p-8 rounded-2xl border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-6">
+              <div className="min-w-0 space-y-3">
+                <div className="bg-white dark:bg-[var(--ui-canvas)] p-3 sm:p-4 rounded-xl border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-3">
                   {[
                     {
                       label: t('admin_event_date'),
@@ -363,12 +363,12 @@ export function OrderDetailModal({
                     .map((field, idx) => (
                       <div
                         key={idx}
-                        className="pb-5 border-b border-stone-100 dark:border-stone-800/80 last:border-0 last:pb-0"
+                        className="pb-3 border-b border-stone-100 dark:border-stone-800/80 last:border-0 last:pb-0"
                       >
                         <span className="text-xs sm:text-xs font-bold text-orange-600 dark:text-orange-400 uppercase tracking-widest block mb-1.5">
                           {field!.label}
                         </span>
-                        <p className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 leading-snug break-words max-w-[70ch] whitespace-pre-line">
+                        <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 leading-snug break-words max-w-[70ch] whitespace-pre-line">
                           {field!.value}
                         </p>
                       </div>
@@ -377,9 +377,9 @@ export function OrderDetailModal({
               </div>
 
               {/* Sidebar section: Status & Pricing */}
-              <div className="lg:col-span-1 space-y-6">
+              <div className="min-w-0 space-y-3">
                 {/* Status Banner */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[var(--ui-canvas)] border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-4">
+                <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[var(--ui-canvas)] border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-3">
                   <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-widest block">
                     Status
                   </span>
@@ -460,7 +460,7 @@ export function OrderDetailModal({
                 )}
 
                 {/* Pricing and Grand Total */}
-                <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[var(--ui-canvas)] border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-5">
+                <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[var(--ui-canvas)] border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-3">
                   <h4 className="font-bold text-stone-900 dark:text-white border-b border-stone-100 dark:border-stone-800/80 pb-3 uppercase tracking-wider text-xs">
                     {t('price_pax')}
                   </h4>
@@ -543,7 +543,7 @@ export function OrderDetailModal({
 
         {/* Footer Actions */}
         <div
-          className="px-6 py-4 border-t border-stone-200 dark:border-stone-800 bg-white/60 dark:bg-stone-900/60 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 shrink-0"
+          className="px-4 py-3 border-t border-stone-200 dark:border-stone-800 bg-white/60 dark:bg-stone-900/60 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 shrink-0"
           id="order-detail-footer"
         >
           {selectedOrder && (
