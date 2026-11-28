@@ -174,12 +174,15 @@ class MemoryFirestore {
               cursor && typeof cursor.data === 'function'
                 ? ordering.map(({ field }) => readField(cursor.data(), field))
                 : [cursor];
-            rows = rows.filter(({ data }) =>
-              ordering.some(({ field, direction }, i) => {
+            rows = rows.filter(({ data, id }) => {
+              for (let i = 0; i < ordering.length; i++) {
+                const { field, direction } = ordering[i];
                 const diff = compare(readField(data, field), values[i]);
-                return (direction === 'desc' ? -diff : diff) > 0;
-              })
-            );
+                if (diff) return (direction === 'desc' ? -diff : diff) > 0;
+              }
+              // Snapshot cursors include Firestore's implicit document-ID tie breaker.
+              return typeof cursor?.id === 'string' && id.localeCompare(cursor.id) > 0;
+            });
           }
           if (maxResults !== undefined) rows = rows.slice(0, maxResults);
           const docs = rows.map(({ id, data, ref }) => ({

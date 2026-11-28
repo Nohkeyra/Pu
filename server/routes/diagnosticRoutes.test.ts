@@ -29,6 +29,15 @@ describe('Non-destructive PDF & Calendar diagnostics', () => {
     await new Promise<void>(resolve => server.close(() => resolve()));
   });
 
+  it('protects queue diagnostics and reports bounded states', async () => {
+    expect((await fetch(`${baseUrl}/api/diagnostics/queues`)).status).toBe(401);
+    const res = await fetch(`${baseUrl}/api/diagnostics/queues`, { headers: { Authorization: `Bearer ${token}` } });
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.queues.invoice.uncertain).toHaveProperty('count');
+    expect(data.queues.booking.failed).toHaveProperty('truncated');
+  });
+
   it('refuses unauthenticated PDF diagnostics', async () => {
     const res = await fetch(`${baseUrl}/api/diagnostics/pdf`);
     expect(res.status).toBe(401);

@@ -110,11 +110,13 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
 
     // Do not constrain this legacy-compatible read by eventDate: older documents
     // may only contain date/dateTime, and Firestore filters omit missing fields.
-    const snapshot = await db.collection('orders').get();
-
+    const collection = db.collection('orders');
+    // Only use the normalized date index after the existing verified migration.
+    // Legacy fallback remains complete until that operational gate is enabled.
+    const indexed = process.env.FIRESTORE_CALENDAR_INDEX_READY === 'true';
     const excludedStatuses = new Set(['cancelled', 'rejected', 'cancel_requested']);
 
-    const orders = snapshot.docs
+    const mapOrders = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => docs
       .map(doc => {
         const d = doc.data();
         const status = d.status || 'pending';
@@ -152,8 +154,22 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
         };
       })
       .filter((o): o is NonNullable<typeof o> => o !== null)
-      .sort((a, b) => String(a.eventDate || '').localeCompare(String(b.eventDate || '')))
-      .slice(0, limitNum);
+      .sort((a, b) => String(a.eventDate || '').localeCompare(String(b.eventDate || '')) || a.id.localeCompare(b.id));
+
+    let orders: ReturnType<typeof mapOrders> = [];
+    if (!indexed) {
+      orders = mapOrders((await collection.get()).docs);
+    } else {
+      const pageSize = 100;
+      let query = collection.where('calendarDateKey', '>=', todayStr).orderBy('calendarDateKey', 'asc').limit(pageSize);
+      while (orders.length < limitNum) {
+        const page = await query.get();
+        orders.push(...mapOrders(page.docs));
+        if (page.size < pageSize) break;
+        query = collection.where('calendarDateKey', '>=', todayStr).orderBy('calendarDateKey', 'asc').startAfter(page.docs[page.docs.length - 1]).limit(pageSize);
+      }
+    }
+    orders = orders.slice(0, limitNum);
 
     return res.json({ success: true, orders, date: todayStr, count: orders.length });
   } catch (err) {

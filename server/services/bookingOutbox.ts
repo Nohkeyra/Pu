@@ -55,7 +55,7 @@ export async function processBookingEffects(
       const row = (await tx.get(item.ref)).data();
       if (!row || !['pending', 'processing'].includes(row.status) || typeof row.nextAttemptAt !== 'number' || row.nextAttemptAt > now) return null;
       if (row.attempts >= MAX_ATTEMPTS) {
-        tx.update(item.ref, { status: 'failed', nextAttemptAt: null, lastError: 'Attempt budget exhausted', leaseToken: null });
+        tx.update(item.ref, { status: 'failed', nextAttemptAt: Number.MAX_SAFE_INTEGER, lastError: 'Attempt budget exhausted', leaseToken: null });
         return null;
       }
       tx.update(item.ref, { status: 'processing', attempts: row.attempts + 1, nextAttemptAt: now + LEASE_MS, leaseToken: token });
@@ -77,7 +77,7 @@ export async function processBookingEffects(
       tx.update(item.ref, {
         status: failure ? (terminal ? 'failed' : 'pending') : 'completed',
         outcome: outcome || null, lastError: failure || null, leaseToken: null,
-        nextAttemptAt: terminal ? null : Date.now() + Math.min(30 * 60_000, 60_000 * 2 ** (claimed.attempts - 1)),
+        nextAttemptAt: terminal ? Number.MAX_SAFE_INTEGER : Date.now() + Math.min(30 * 60_000, 60_000 * 2 ** (claimed.attempts - 1)),
         updatedAt: new Date().toISOString(),
       });
     });

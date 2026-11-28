@@ -8,7 +8,8 @@ import helmet from 'helmet';
 import fs from 'fs';
 import { randomUUID } from 'crypto';
 import rateLimit from 'express-rate-limit';
-import { platformOptimizerMiddleware, detectServerPlatform } from './server/platformDetector.js';
+import { platformOptimizerMiddleware } from './server/platformDetector.js';
+import { checkReadiness } from './server/services/readiness.js';
 import { getFirestore } from './server/firebaseAdmin.js';
 
 import authRoutes from './server/routes/authRoutes.js';
@@ -168,78 +169,20 @@ async function startServer() {
   // Anti-hotlink protection for static images
   app.use(antiHotlinkGuard);
 
-  const healthCheckHandler = async (req: express.Request, res: express.Response) => {
-    const uptime = process.uptime();
-    const timestamp = new Date().toISOString();
-    const detectedPlatform = (req as any).detectedPlatform || detectServerPlatform(req);
-
-    let dbStatus: 'connected' | 'disconnected' | 'optional' = 'optional';
-    let dbError: string | undefined;
-    try {
-      const db = getFirestore();
-      if (db) {
-        await Promise.race([
-          db.collection('meta').limit(1).get(),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Database response timeout')), 2000))
-        ]);
-        dbStatus = 'connected';
-      }
-    } catch (err: any) {
-      dbStatus = 'disconnected';
-      dbError = err?.message || String(err);
-    }
-
-    function getDiskStatus() {
-      try {
-        if (process.platform === 'win32') {
-          return { status: 'unsupported', platform: 'win32' };
-        }
-        const stats = fs.statfsSync('/');
-        const total = Number(stats.blocks) * Number(stats.bsize);
-        const free  = Number(stats.bavail)  * Number(stats.bsize);
-        const used  = total - free;
-
-        if (!Number.isFinite(total) || total <= 0) {
-          return { status: 'unavailable' };
-        }
-
-        const usedPercentage = Number(((used / total) * 100).toFixed(1));
-
-        return {
-          status: usedPercentage > 98 ? 'critical' : usedPercentage > 85 ? 'warning' : 'ok',
-          totalBytes: total,
-          freeBytes: free,
-          usedBytes: used,
-          usedPercentage: usedPercentage,
-          error: undefined
-        };
-      } catch (err) {
-        return { status: 'error', error: (err as Error).message };
-      }
-    }
-    const diskStatus = getDiskStatus();
-
-    res.status(200).json({
-      status: 'ok',
-      platform: detectedPlatform,
-      service: {
-        name: 'restoran-wawasan-backend',
-        status: 'running',
-        uptime,
-        timestamp
-      },
-      database: {
-        status: dbStatus,
-        ...(dbError ? { error: dbError } : {})
-      },
-      disk: diskStatus
+  // Liveness for hosting probes; do not cause restarts during Firestore outages.
+  app.get(['/health', '/healthz'], (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ status: 'ok' });
+  });
+  // Readiness for clients and operators: verify the actual backing store.
+  app.get(['/readyz', '/api/health'], async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const ready = await checkReadiness(() => getFirestore().collection('meta').limit(1).get());
+    return res.status(ready ? 200 : 503).json({
+      status: ready ? 'ok' : 'unavailable',
+      database: { status: ready ? 'connected' : 'disconnected' },
     });
-  };
-
-  app.get('/health', healthCheckHandler);
-  // docker-compose and nginx/nginx.conf probe /healthz; keep both paths answering.
-  app.get('/healthz', healthCheckHandler);
-  app.get('/api/health', healthCheckHandler);
+  });
 
   // Digital Asset Links for Android App Links & Deep Linking verification
   app.get(['/.well-known/assetlinks.json', '/api/.well-known/assetlinks.json'], (_req: express.Request, res: express.Response) => {

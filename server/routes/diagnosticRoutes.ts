@@ -9,6 +9,22 @@ const router = Router();
 router.get('/diagnostics/:type', verifyAdminToken, async (req, res) => {
   const { type } = req.params;
   try {
+    if (type === 'queues') {
+      const db = getFirestore();
+      const groups = [
+        { name: 'invoice', collection: 'invoice_outbox', statuses: ['pending','processing','failed','uncertain'] },
+        { name: 'booking', collection: 'booking_outbox', statuses: ['pending','processing','failed'] },
+      ];
+      const queues = Object.fromEntries(await Promise.all(groups.map(async group => {
+        const counts = Object.fromEntries(await Promise.all(group.statuses.map(async status => {
+          const snapshot = await db.collection(group.collection).where('status', '==', status).limit(101).get();
+          return [status, { count: Math.min(snapshot.size, 100), truncated: snapshot.size > 100 }];
+        })));
+        return [group.name, counts];
+      })));
+      return res.json({ status: 'available', queues, checkedAt: new Date().toISOString(), note: 'Counts are capped at 100 per state. Provider acceptance is not handset or inbox delivery.' });
+    }
+
     if (type === 'firebase') {
       const db = getFirestore();
       await db.collection('meta').doc('health').set({ lastCheck: FieldValue.serverTimestamp() });
@@ -50,7 +66,7 @@ router.get('/diagnostics/:type', verifyAdminToken, async (req, res) => {
         service: 'Firebase Cloud Messaging (FCM)',
         app: app.name,
         channels: ['order_status', 'new_orders', 'promotions'],
-        message: 'FCM push notification infrastructure is active and operational.'
+        message: 'FCM SDK initialized; device receipt has not been tested.'
       });
     }
 
