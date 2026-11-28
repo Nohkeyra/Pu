@@ -650,6 +650,15 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await detail.getByRole('button', { name: 'Preview document' }).click();
   expect(new URL((await request).url()).searchParams.get('final')).toBe('true');
   await expect(page.getByRole('heading', { name: 'Invoice_RW00001.pdf' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  const revisionId = '11111111-1111-4111-8111-111111111111';
+  await page.route('**/api/admin/invoice/audit-invoice/revisions', route => route.fulfill({ json: { evidence: 'archived', revisions: [{ id: revisionId, issuedAt: '2026-11-23T04:00:00Z', totalCents: 20000 }] } }));
+  await page.route(`**/api/admin/invoice/audit-invoice/revisions/${revisionId}/pdf`, route => route.fulfill({ contentType: 'application/pdf', body: Buffer.from(pdf.output('arraybuffer')) }));
+  await page.getByRole('button', { name: 'View order', exact: true }).click();
+  await detail.getByRole('button', { name: 'Invoice history' }).click();
+  await expect(detail.getByText(/Latest archived version/)).toBeVisible();
+  await detail.getByRole('button', { name: 'Preview revision 1' }).click();
+  await expect(page.getByRole('heading', { name: `Invoice_RW00001_${revisionId}.pdf` })).toBeVisible();
 });
 
 test('verified customer completes a simulated catering submission', async ({ page }) => {

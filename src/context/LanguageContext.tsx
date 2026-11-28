@@ -12,6 +12,12 @@ interface Translation {
 
 // Comprehensive dictionary for Restoran Wawasan
 const translations: Translation = {
+  admin_invoice_history: { en: 'Invoice history', bm: 'Sejarah invois' },
+  admin_invoice_history_error: { en: 'Unable to load archived invoices. Select Invoice history to retry.', bm: 'Arkib invois tidak dapat dimuatkan. Pilih Sejarah invois untuk mencuba semula.' },
+  admin_invoice_history_empty: { en: 'No original PDF is archived for this order.', bm: 'Tiada PDF asal diarkibkan untuk pesanan ini.' },
+  admin_invoice_revision_latest: { en: 'Latest archived version', bm: 'Versi arkib terkini' },
+  admin_invoice_revision_older: { en: 'Earlier version', bm: 'Versi terdahulu' },
+  admin_invoice_revision_preview: { en: 'Preview revision', bm: 'Pratonton versi' },
   // Common
   submit: { en: 'Submit', bm: 'Hantar' },
   back: { en: 'Back', bm: 'Kembali' },

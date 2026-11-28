@@ -24,17 +24,20 @@ export function useAdminPdf({ t, language, toast, authHeaders }: UseAdminPdfProp
   const [consolidatedInvoiceNo, setConsolidatedInvoiceNo] = useState('');
   const [showConsolidateModal, setShowConsolidateModal] = useState(false);
 
-  const handlePreviewPDF = async (order: Order, isFinal: boolean) => {
-    isFinal = isFinal && hasIssuedInvoice(order);
+  const handlePreviewPDF = async (order: Order, isFinal: boolean, revisionId?: string) => {
+    isFinal = Boolean(revisionId) || (isFinal && hasIssuedInvoice(order));
     if (!order.id) return;
     setGeneratingInvoice(order.id);
     try {
       if (!order.id) throw new Error('Missing database ID');
-      const invoiceNo = (isFinal ? order.invoiceBatchNo : order.quoteNo) || getDisplayInvoiceNo(order);
-      const fileName = `${isFinal ? 'Invoice' : 'Quotation'}_${invoiceNo}.pdf`;
+      const invoiceNo = revisionId ? (order.invoiceNo || getDisplayInvoiceNo(order)) : (isFinal ? order.invoiceBatchNo : order.quoteNo) || getDisplayInvoiceNo(order);
+      const fileName = `${isFinal ? 'Invoice' : 'Quotation'}_${invoiceNo}${revisionId ? `_${revisionId}` : ''}.pdf`;
+      const path = revisionId
+        ? `/api/admin/invoice/${encodeURIComponent(order.id)}/revisions/${encodeURIComponent(revisionId)}/pdf`
+        : `/api/invoice/${order.id}/pdf?final=${isFinal}&lang=${language === 'en' ? 'en' : 'bm'}`;
 
       const serverRes = await fetch(
-        getApiUrl(`/api/invoice/${order.id}/pdf?final=${isFinal}&lang=${language === 'en' ? 'en' : 'bm'}`),
+        getApiUrl(path),
         { headers: authHeaders() }
       );
       if (!serverRes.ok) throw new Error('Failed to generate PDF from server');

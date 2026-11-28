@@ -1,6 +1,7 @@
 import { calculateOrderCharges, isSelfPickup, validCharge, validServiceRate } from '@/lib/orderCharges';
 import { canViewRiderTracking } from '@/lib/riderTracking';
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
+import { getApiUrl } from '@/lib/api';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { X, Loader2, CheckCircle, XCircle, Send, Copy, Trash2, Truck, MapPin, FileText } from 'lucide-react';
@@ -39,7 +40,67 @@ interface OrderDetailModalProps {
   openSendDialog: (order: Order) => void;
   handleTrack?: (order: Order) => void;
   onPreviewInvoice?: (order: Order) => void;
+  onPreviewRevision?: (order: Order, revisionId: string) => void;
+  archiveAuthHeaders?: () => HeadersInit;
   handleDeleteOrder?: (id: string) => void;
+}
+
+interface InvoiceRevision {
+  id: string;
+  issuedAt: string;
+  totalCents: number;
+}
+
+function InvoiceHistory({ order, t, language, authHeaders, onPreview }: {
+  order: Order;
+  t: (key: string) => string;
+  language: string;
+  authHeaders: () => HeadersInit;
+  onPreview: (order: Order, revisionId: string) => void;
+}) {
+  const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [revisions, setRevisions] = useState<InvoiceRevision[]>([]);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+  const load = async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setState('loading');
+    try {
+      const response = await fetch(getApiUrl(`/api/admin/invoice/${encodeURIComponent(order.id || '')}/revisions`), {
+        headers: authHeaders(), signal: controller.signal,
+      });
+      if (!response.ok) throw new Error('Archive unavailable');
+      const data = await response.json();
+      if (!Array.isArray(data.revisions)) throw new Error('Invalid archive response');
+      if (controller.signal.aborted) return;
+      setRevisions(data.revisions);
+      setState('ready');
+    } catch {
+      if (!controller.signal.aborted) setState('error');
+    }
+  };
+  return (
+    <div className="space-y-2">
+      <Button variant="outline" size="sm" onClick={() => void load()} disabled={state === 'loading'}>
+        {t('admin_invoice_history')}
+      </Button>
+      {state === 'loading' && <p role="status">{t('loading')}</p>}
+      {state === 'error' && <p role="alert">{t('admin_invoice_history_error')}</p>}
+      {state === 'ready' && !revisions.length && <p role="status">{t('admin_invoice_history_empty')}</p>}
+      {state === 'ready' && revisions.map((revision, index) => (
+        <div key={revision.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-current/10 pt-2">
+          <span className="text-sm">
+            {index === 0 ? t('admin_invoice_revision_latest') : t('admin_invoice_revision_older')} · {new Date(revision.issuedAt).toLocaleString(language === 'bm' ? 'ms-MY' : 'en-MY', { timeZone: 'Asia/Kuala_Lumpur' })} · RM {(revision.totalCents / 100).toFixed(2)}
+          </span>
+          <Button variant="outline" size="sm" onClick={() => onPreview(order, revision.id)}>
+            {t('admin_invoice_revision_preview')} {revisions.length - index}
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 const pricingMealLabels: Record<string, string> = {
@@ -70,6 +131,8 @@ export function OrderDetailModal({
   openSendDialog,
   handleTrack,
   onPreviewInvoice,
+  onPreviewRevision,
+  archiveAuthHeaders,
   handleDeleteOrder,
 }: OrderDetailModalProps) {
   const { toast } = useToast();
@@ -389,6 +452,9 @@ export function OrderDetailModal({
                       <Button variant="outline" onClick={() => onPreviewInvoice(selectedOrder)}>
                         <FileText size={16} aria-hidden="true" /> {t('admin_preview_invoice')}
                       </Button>
+                    )}
+                    {archiveAuthHeaders && onPreviewRevision && selectedOrder.id && getAdminOfficialInvoiceNo(selectedOrder) && (
+                      <InvoiceHistory key={selectedOrder.id} order={selectedOrder} t={t} language={language} authHeaders={archiveAuthHeaders} onPreview={onPreviewRevision} />
                     )}
                   </section>
                 )}
