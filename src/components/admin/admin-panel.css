@@ -136,8 +136,8 @@
 }
 .admin-hero p { display: flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 620; }
 .admin-hero h1 { margin-top: .35rem; }
-.admin-hero-button { background: #ffe0a5; color: #302014; }
-.admin-hero-button:hover { background: #ffeace; }
+.admin-hero-button { background: var(--ui-action); color: var(--ui-on-action); }
+.admin-hero-button:hover { filter: brightness(1.04); }
 
 .admin-metrics {
   display: grid;
