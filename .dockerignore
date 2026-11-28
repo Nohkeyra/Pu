@@ -23,3 +23,22 @@
 **/values.dev.yaml
 LICENSE
 README.md
+
+# Keep credentials and build artifacts out of the build context.
+**/.env.*
+!.env.production
+**/*.pem
+**/*.key
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pfx
+**/*service-account*.json
+**/*serviceAccount*.json
+nginx/certs
+dist
+server-dist
+coverage
+test-results
+playwright-report
+android

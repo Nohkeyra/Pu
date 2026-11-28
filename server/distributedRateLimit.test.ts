@@ -2,6 +2,7 @@ import express from 'express';
 import type { Server } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  cleanupExpiredRateLimits,
   createDistributedRateLimiter,
   FirestoreDistributedStore,
   parseForwardedForIp,
@@ -21,6 +22,24 @@ describe('distributed rate-limit counters', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     firestoreQuota.reset();
+  });
+  it('starts one explicit cleanup timer and does not start timers when constructing stores', () => {
+    FirestoreDistributedStore.stopPeriodicCleanup();
+    const interval = vi.spyOn(globalThis, 'setInterval');
+    try {
+      new FirestoreDistributedStore('lifecycle_a');
+      new FirestoreDistributedStore('lifecycle_b');
+      expect(interval).not.toHaveBeenCalled();
+      FirestoreDistributedStore.startPeriodicCleanup();
+      FirestoreDistributedStore.startPeriodicCleanup();
+      expect(interval).toHaveBeenCalledTimes(1);
+      FirestoreDistributedStore.stopPeriodicCleanup();
+      FirestoreDistributedStore.startPeriodicCleanup();
+      expect(interval).toHaveBeenCalledTimes(2);
+    } finally {
+      FirestoreDistributedStore.stopPeriodicCleanup();
+      interval.mockRestore();
+    }
   });
   it('preserves authoritative counts across concurrent instances', async () => {
     const a = new FirestoreDistributedStore('strict_counts'),
@@ -68,6 +87,48 @@ describe('distributed rate-limit counters', () => {
     expect((await store.increment('client')).totalHits).toBe(1);
     expect((await store.increment('client')).totalHits).toBe(2);
     expect(tx).not.toHaveBeenCalled();
+  });
+
+  it('bounds outage memory without evicting active counters and recovers capacity after expiry', async () => {
+    await expect(firestoreQuota.run(async () => { throw { code: 8 }; }))
+      .rejects.toBeInstanceOf(FirestoreQuotaPausedError);
+    const store = new FirestoreDistributedStore('bounded_fallback');
+    store.windowMs = 60_000;
+    expect((await store.increment('existing')).totalHits).toBe(1);
+    for (let index = 0; index < 4095; index += 1) {
+      expect((await store.increment(`new-${index}`)).totalHits).toBe(1);
+    }
+    expect((await store.increment('overflow')).totalHits).toBe(Number.MAX_SAFE_INTEGER);
+    expect((await store.increment('existing')).totalHits).toBe(2);
+
+    vi.setSystemTime(Date.now() + 60_001);
+    // Re-establish an outage after the original pause expires.
+    firestoreQuota.reset();
+    await expect(firestoreQuota.run(async () => { throw { code: 8 }; }))
+      .rejects.toBeInstanceOf(FirestoreQuotaPausedError);
+    expect((await store.increment('overflow')).totalHits).toBe(1);
+    expect(await store.get('existing')).toBeUndefined();
+  });
+
+  it('does not delete a rate limit renewed after the expiry query', async () => {
+    const now = Date.now();
+    const expired = db.collection('rate_limits').doc('cleanup_expired_fixture');
+    const renewed = db.collection('rate_limits').doc('cleanup_renewed_fixture');
+    await expired.set({ resetTimeMs: now - 3_600_001 });
+    await renewed.set({ resetTimeMs: now - 3_600_001 });
+    const original = db.runTransaction.bind(db);
+    vi.spyOn(db, 'runTransaction').mockImplementationOnce(async (callback) => {
+      await renewed.update({ resetTimeMs: now + 60_000 });
+      return original(callback);
+    });
+    try {
+      await cleanupExpiredRateLimits(now);
+      expect((await expired.get()).exists).toBe(false);
+      expect((await renewed.get()).exists).toBe(true);
+    } finally {
+      await expired.delete();
+      await renewed.delete();
+    }
   });
 });
 

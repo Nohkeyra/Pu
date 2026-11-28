@@ -201,6 +201,23 @@ describe('DurableInvoiceOutboxService', () => {
     warnSpy.mockRestore();
   });
 
+  it('constructs services without starting timers and starts at most one explicit worker', () => {
+    const interval = vi.spyOn(globalThis, 'setInterval');
+    const service = new DurableInvoiceOutboxService();
+    try {
+      expect(interval).not.toHaveBeenCalled();
+      service.startBackgroundWorker();
+      service.startBackgroundWorker();
+      expect(interval).toHaveBeenCalledTimes(1);
+      service.stopBackgroundWorker();
+      service.startBackgroundWorker();
+      expect(interval).toHaveBeenCalledTimes(2);
+    } finally {
+      service.stopBackgroundWorker();
+      interval.mockRestore();
+    }
+  });
+
   // ------------------------------------------------------------------ queries
   describe('queries and index-error backoff', () => {
     it('uses single-field queries on status (built-in index)', async () => {

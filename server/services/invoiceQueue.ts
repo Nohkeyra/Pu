@@ -150,10 +150,6 @@ export class DurableInvoiceOutboxService {
     recovery: { blockedUntilMs: 0, backoffMs: DurableInvoiceOutboxService.BLOCK_BASE_MS },
   };
 
-  constructor() {
-    this.startBackgroundWorker();
-  }
-
   public setBackoffDelays(baseMs: number, maxMs: number): void {
     this.baseRetryDelayMs = baseMs;
     this.maxRetryDelayMs = maxMs;
@@ -806,8 +802,8 @@ export class DurableInvoiceOutboxService {
   }
 }
 
-// Single shared service: constructing one starts a polling timer, so enqueue()
-// must reuse this instance rather than creating a new worker per call.
+// Single shared service. The server entrypoint owns the polling lifecycle;
+// importing a route or constructing a service does not start a worker.
 const sharedService = new DurableInvoiceOutboxService();
 
 export const invoiceQueue = {

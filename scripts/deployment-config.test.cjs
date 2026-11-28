@@ -1,0 +1,44 @@
+/**
+ * Guard the deployment contracts without requiring Docker or provider credentials.
+ * These checks do not substitute for a real image build.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+
+test('one canonical Compose entrypoint targets a real production image stage', () => {
+  for (const obsolete of ['compose.yaml', 'compose.yml', 'compose.debug.yaml']) {
+    assert.equal(fs.existsSync(path.join(root, obsolete)), false, `Conflicting Compose file: ${obsolete}`);
+  }
+  const compose = read('docker-compose.yml');
+  const dockerfile = read('Dockerfile');
+  const target = compose.match(/^\s+target:\s+([\w-]+)\s*$/m)?.[1];
+  assert.ok(target, 'Expected an explicit Compose build target');
+  const stages = [...dockerfile.matchAll(/^FROM\s+\S+\s+AS\s+([\w-]+)\s*$/gim)].map((match) => match[1]);
+  assert.ok(stages.includes(target), `Unknown Docker build stage: ${target}`);
+  assert.match(dockerfile, /^CMD\s+\["node",\s*"server-dist\/server\.cjs"\]\s*$/m);
+  assert.match(dockerfile, /^USER node\s*$/m);
+});
+
+test('frontend-only hosting does not redundantly bundle the backend', () => {
+  const { scripts } = JSON.parse(read('package.json'));
+  const vercel = JSON.parse(read('vercel.json'));
+  assert.equal(vercel.buildCommand.split(';').at(-1).trim(), 'npm run build:web');
+  assert.equal(scripts['build:web'], 'vite build');
+  assert.match(scripts['build:server'], /--outfile=server-dist\/server\.cjs/);
+  assert.equal(scripts.build, 'npm run build:web && npm run build:server');
+  assert.equal(scripts['build:prod'], 'npm run build');
+});
+
+test('Nginx invoice preview limit matches the dedicated Express JSON parser', () => {
+  const nginx = read('nginx/nginx.conf');
+  const server = read('server.ts');
+  const proxyLimit = nginx.match(/location\s+=\s+\/api\/admin\/invoice-email-preview\s*\{[^}]*client_max_body_size\s+(\d+)m;/s)?.[1];
+  const parserLimit = server.match(/app\.use\('\/api\/admin\/invoice-email-preview',\s*express\.json\(\{\s*limit:\s*'(\d+)mb'/)?.[1];
+  assert.ok(proxyLimit && parserLimit, 'Missing dedicated invoice preview limit');
+  assert.equal(Number(proxyLimit), Number(parserLimit));
+});

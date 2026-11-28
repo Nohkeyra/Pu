@@ -16,18 +16,48 @@ export interface DistributedRateLimitDoc {
   updatedAt?: FirebaseFirestore.Timestamp;
 }
 
+// Never evict a live counter to make room for a new identity during an outage.
+const MAX_LOCAL_FALLBACK_KEYS = 4096;
+const FALLBACK_SWEEP_INTERVAL_MS = 60_000;
+
+/** Re-read candidates inside the transaction: a request may renew a window
+ * between the expiry query and the deletion. Read all documents before writing.
+ */
+export async function cleanupExpiredRateLimits(now = Date.now()): Promise<number> {
+  return firestoreQuota.run(async () => {
+    const db = getFirestore();
+    const cutoff = now - 60 * 60 * 1000;
+    const candidates = await db
+      .collection('rate_limits')
+      .where('resetTimeMs', '<', cutoff)
+      .limit(100)
+      .get();
+    if (candidates.empty) return 0;
+
+    return db.runTransaction(async (transaction) => {
+      const current = await Promise.all(
+        candidates.docs.map((candidate) => transaction.get(candidate.ref))
+      );
+      const expired = current.filter((snapshot) => {
+        const reset = snapshot.data()?.resetTimeMs;
+        return snapshot.exists && typeof reset === 'number' && reset < cutoff;
+      });
+      for (const snapshot of expired) transaction.delete(snapshot.ref);
+      return expired.length;
+    });
+  });
+}
+
 export class FirestoreDistributedStore implements Store {
   prefix: string;
   windowMs: number = 15 * 60 * 1000;
-  private localFallback = new Map<
-    string,
-    { totalHits: number; resetTimeMs: number; syncedAt: number }
-  >();
-  private static cleanupRegistered = false;
+  private localFallback = new Map<string, { totalHits: number; resetTimeMs: number }>();
+  private nextFallbackSweepAt = 0;
+  private static cleanupTimer: ReturnType<typeof setInterval> | null = null;
+  private static cleanupRunning = false;
 
   constructor(prefix = 'rl') {
     this.prefix = prefix;
-    FirestoreDistributedStore.registerPeriodicCleanup();
   }
 
   init(options: Options): void {
@@ -42,25 +72,50 @@ export class FirestoreDistributedStore implements Store {
     return `${sanitizedPrefix}_${hash}`;
   }
 
+  private pruneFallback(now: number): void {
+    if (now < this.nextFallbackSweepAt) return;
+    this.nextFallbackSweepAt = now + FALLBACK_SWEEP_INTERVAL_MS;
+    for (const [key, entry] of this.localFallback) {
+      if (entry.resetTimeMs <= now) this.localFallback.delete(key);
+    }
+  }
+
+  private rememberFallback(
+    key: string,
+    entry: { totalHits: number; resetTimeMs: number },
+    now: number
+  ): boolean {
+    this.pruneFallback(now);
+    if (!this.localFallback.has(key) && this.localFallback.size >= MAX_LOCAL_FALLBACK_KEYS) {
+      return false;
+    }
+    this.localFallback.set(key, entry);
+    return true;
+  }
+
   private fallbackIncrement(key: string): ClientRateLimitInfo {
     const now = Date.now();
+    this.pruneFallback(now);
     const existing = this.localFallback.get(key);
 
     if (existing && existing.resetTimeMs > now) {
       existing.totalHits += 1;
-      existing.syncedAt = now;
       return { totalHits: existing.totalHits, resetTime: new Date(existing.resetTimeMs) };
     }
 
     const resetTimeMs = now + this.windowMs;
-    const entry = { totalHits: 1, resetTimeMs, syncedAt: now };
-    this.localFallback.set(key, entry);
+    const entry = { totalHits: 1, resetTimeMs };
+    if (!this.rememberFallback(key, entry, now)) {
+      // The backing store is unavailable and the bounded cache is full.
+      // Fail closed for new identities instead of resetting live rate limits.
+      return { totalHits: Number.MAX_SAFE_INTEGER, resetTime: new Date(resetTimeMs) };
+    }
     return { totalHits: 1, resetTime: new Date(resetTimeMs) };
   }
 
   private fallbackDecrement(key: string): void {
     const existing = this.localFallback.get(key);
-    if (existing && existing.totalHits > 0) {
+    if (existing && existing.resetTimeMs > Date.now() && existing.totalHits > 0) {
       existing.totalHits -= 1;
     }
   }
@@ -124,11 +179,10 @@ export class FirestoreDistributedStore implements Store {
       });
 
       // Keep the last authoritative count for the existing outage fallback.
-      this.localFallback.set(key, {
+      this.rememberFallback(key, {
         totalHits: result.totalHits,
         resetTimeMs: result.resetTime.getTime(),
-        syncedAt: now,
-      });
+      }, Date.now());
 
       return result;
     } catch (err) {
@@ -193,6 +247,7 @@ export class FirestoreDistributedStore implements Store {
 
   async resetAll(): Promise<void> {
     this.localFallback.clear();
+    this.nextFallbackSweepAt = 0;
     try {
       await firestoreQuota.run(async () => {
         const db = getFirestore();
@@ -236,6 +291,7 @@ export class FirestoreDistributedStore implements Store {
         );
     }
 
+    this.pruneFallback(now);
     const local = this.localFallback.get(key);
     if (local && local.resetTimeMs > now) {
       return { totalHits: local.totalHits, resetTime: new Date(local.resetTimeMs) };
@@ -244,40 +300,36 @@ export class FirestoreDistributedStore implements Store {
     return undefined;
   }
 
-  private static registerPeriodicCleanup(): void {
-    if (this.cleanupRegistered) return;
-    this.cleanupRegistered = true;
+  static startPeriodicCleanup(): void {
+    if (this.cleanupTimer) return;
 
-    // Run cleanup every 30 minutes in background
-    setInterval(
+    // The server entrypoint owns the timer, not middleware construction.
+    this.cleanupTimer = setInterval(
       async () => {
+        if (this.cleanupRunning) return;
+        this.cleanupRunning = true;
         try {
-          await firestoreQuota.run(async () => {
-            const now = Date.now();
-            const db = getFirestore();
-            // Delete records expired more than 1 hour ago
-            const cutoff = now - 60 * 60 * 1000;
-            const expiredSnap = await db
-              .collection('rate_limits')
-              .where('resetTimeMs', '<', cutoff)
-              .limit(100)
-              .get();
-
-            if (!expiredSnap.empty) {
-              const batch = db.batch();
-              expiredSnap.docs.forEach((d) => batch.delete(d.ref));
-              await batch.commit();
-              console.log(
-                `[DistributedRateLimit] Cleaned up ${expiredSnap.size} expired rate limit entries.`
-              );
-            }
-          });
-        } catch {
-          // Silent cleanup error
+          const deleted = await cleanupExpiredRateLimits();
+          if (deleted > 0) {
+            console.log(`[DistributedRateLimit] Cleaned up ${deleted} expired rate limit entries.`);
+          }
+        } catch (error) {
+          if (!isFirestoreQuotaError(error)) {
+            console.warn('[DistributedRateLimit] Expired counter cleanup failed.');
+          }
+        } finally {
+          this.cleanupRunning = false;
         }
       },
       30 * 60 * 1000
-    ).unref();
+    );
+    this.cleanupTimer.unref?.();
+  }
+
+  static stopPeriodicCleanup(): void {
+    if (!this.cleanupTimer) return;
+    clearInterval(this.cleanupTimer);
+    this.cleanupTimer = null;
   }
 }
 

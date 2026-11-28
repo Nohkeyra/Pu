@@ -73,3 +73,22 @@ npm run build
 ## Shared connectivity ownership
 
 `src/lib/networkStatusStore.ts` owns the single native or browser connectivity subscription. React consumers read it through `useNetworkStatus`; `NativeAppListeners` owns connection toasts and explicit pending-order review, while the background worker subscribes to the same state. Do not add another network-change listener for a consumer. One-off network type checks (e.g. Wi-Fi update policy) are independent and may remain.
+
+
+## Build and optional container deployment
+
+- `npm run build:web` builds the Vite frontend. Vercel uses this command and its existing API rewrites.
+- `npm run build:server` bundles the Express backend.
+- `npm run build` (and `build:prod`) still builds both, preserving the Render, CI and Android build contracts.
+- `docker-compose.yml` is the single optional self-hosted Compose entrypoint. The obsolete identical `compose.yaml` and `compose.debug.yaml` must be removed when applying a changes-only update; otherwise Compose may select the wrong file by default.
+- The container build uses the lockfile, runs as a non-root user, and requires existing Firebase credentials at runtime. Never place private credentials in the build context or image. Supply credentials through the deployment environment or a read-only runtime mount.
+- Nginx HTTPS requires locally supplied certificates under `nginx/certs/`. For deployments behind the proxy, configure `TRUSTED_PROXY_ADDRESSES` with the actual trusted proxy peers; do not trust arbitrary forwarded headers. The existing direct app port remains available for the operator to restrict as appropriate.
+- Run `docker compose config`, `docker compose build`, then verify `/healthz` and `/readyz` in an isolated environment before using this optional deployment. These changes do not require or activate container hosting.
+
+## Rate-limit fallback
+
+Each limiter store retains at most 4,096 local counters, with an opportunistic expiry sweep. During a Firestore outage, a new identity is rejected when the cache has no available capacity rather than evicting active counters and weakening protection. The Firestore expiry cleanup rechecks candidate records in a transaction and skips overlapping cleanup executions in the same process. The authoritative per-request Firestore increment is unchanged; no production read savings are claimed.
+
+## Background worker ownership
+
+The Express entrypoint explicitly starts and stops invoice polling and distributed rate-limit cleanup alongside existing booking, OTW and owner-alert workers. Importing a service or constructing a limiter must not start a timer. The invoice and cleanup start methods are idempotent; persisted job recovery and existing polling intervals remain unchanged.

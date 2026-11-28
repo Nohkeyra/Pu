@@ -16,10 +16,12 @@ services:
     environment:
       NODE_ENV: production
       PORT: 8080
+      STRICT_FIREBASE_ADMIN: "true"
+      ENABLE_LOCAL_FALLBACK: "false"
     networks:
       - pu-net
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8080/healthz"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3

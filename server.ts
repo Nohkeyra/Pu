@@ -8,7 +8,7 @@ import helmet from 'helmet';
 import fs from 'fs';
 import { randomUUID } from 'crypto';
 import rateLimit from 'express-rate-limit';
-import { rateLimitKeyGenerator } from './server/distributedRateLimit.js';
+import { FirestoreDistributedStore, rateLimitKeyGenerator } from './server/distributedRateLimit.js';
 import { platformOptimizerMiddleware } from './server/platformDetector.js';
 import { checkReadiness } from './server/services/readiness.js';
 import { getFirestore } from './server/firebaseAdmin.js';
@@ -322,6 +322,8 @@ async function startServer() {
     console.log(`Server running at http://0.0.0.0:${PORT}`);
   });
 
+  invoiceQueue.service.startBackgroundWorker();
+  FirestoreDistributedStore.startPeriodicCleanup();
   const stopOtwWorker = startOtwWorker();
   const stopBookingWorker = startBookingOutboxWorker();
   const stopOwnerAlerts = startOwnerExceptionWorker();
@@ -333,6 +335,7 @@ async function startServer() {
     stopBookingWorker();
     stopOwnerAlerts();
     invoiceQueue.service.stopBackgroundWorker();
+    FirestoreDistributedStore.stopPeriodicCleanup();
     const forceExitTimer = setTimeout(() => process.exit(0), 5000);
     forceExitTimer.unref?.();
     server.close(() => process.exit(0));
