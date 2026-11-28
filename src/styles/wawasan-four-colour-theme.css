@@ -411,25 +411,25 @@
   --color-danger: var(--ui-danger);
   --color-error: var(--ui-danger);
   /* HSL numeric triples are reserved for Radix/shadcn hsl(var(...)) consumers. */
-  --background: 38 100% 96%;
-  --foreground: 138 56% 21%;
-  --card: 38 100% 96%;
-  --card-foreground: 138 56% 21%;
-  --popover: 38 100% 96%;
-  --popover-foreground: 138 56% 21%;
-  --secondary: 39 100% 87%;
-  --secondary-foreground: 138 56% 21%;
-  --muted: 39 100% 87%;
-  --muted-foreground: 138 56% 21%;
-  --primary: 25 100% 36%;
-  --primary-foreground: 38 100% 96%;
-  --accent: 25 100% 36%;
-  --accent-foreground: 38 100% 96%;
-  --destructive: 25 100% 36%;
-  --destructive-foreground: 38 100% 96%;
-  --border: 138 30% 76%;
-  --input: 138 30% 76%;
-  --ring: 25 100% 36%;
+  --background: 43 50% 96%;
+  --foreground: 90 7% 16%;
+  --card: 43 100% 99%;
+  --card-foreground: 90 7% 16%;
+  --popover: 43 100% 99%;
+  --popover-foreground: 90 7% 16%;
+  --secondary: 38 48% 91%;
+  --secondary-foreground: 90 7% 16%;
+  --muted: 38 48% 91%;
+  --muted-foreground: 54 5% 41%;
+  --primary: 22 81% 37%;
+  --primary-foreground: 43 50% 96%;
+  --accent: 22 81% 37%;
+  --accent-foreground: 43 50% 96%;
+  --destructive: 22 81% 37%;
+  --destructive-foreground: 43 50% 96%;
+  --border: 39 28% 86%;
+  --input: 39 28% 86%;
+  --ring: 22 81% 37%;
 }
 .dark {
   --background: 5 14% 11%;
