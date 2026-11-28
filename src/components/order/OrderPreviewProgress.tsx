@@ -8,6 +8,7 @@ import { LivingPaperOrderScene } from './LivingPaperOrderScene';
 
 interface OrderPreviewProgressProps {
   step: number;
+  stepName?: string;
   language: 'bm' | 'en';
   dishes: MenuItem[];
   veggies: MenuItem[];
@@ -21,7 +22,7 @@ interface OrderPreviewProgressProps {
 
 /** The large scene, sticky progress and sheet all read the same order/preview state. */
 export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: OrderPreviewProgressProps) {
-  const { step, language, dishes, veggies, customMenu, preparationType, guests, isDemo } = props;
+  const { step, stepName, language, dishes, veggies, customMenu, preparationType, guests, isDemo } = props;
   const bm = language === 'bm';
   // The APK uses a stable compact progress bar rather than a tall preview
   // followed by a scroll-triggered resize. This avoids visual jumping and
@@ -105,8 +106,8 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
                 <button type="button" className="lc-preview-trigger" aria-label={bm ? 'Buka pratonton tempahan' : 'Open order preview'}>
                   <span className="lc-preview-mini-art" aria-hidden="true"><KraftLunchboxArtwork key={`${step}-${guests}-${preparationType}-${selectedNames.join('|')}`} closed={closed} servingStyle={preparationType} /></span>
                   <span className="lc-preview-mini-copy">
-                    <strong>{bm ? 'Langkah' : 'Step'} {step}/4 <span>· {preparationType === 'buffet' ? 'Buffet' : 'Pre-Pack'}</span></strong>
-                    <span key={`${guests}-${selectedNames.length}`} className="lc-preview-live-count">{guests} pax · {selectedNames.length} {bm ? 'pilihan' : 'selections'}{isDemo ? ' · DEMO' : ''}</span>
+                    <strong>{bm ? 'Langkah' : 'Step'} {step}/4 <span>· {stepName || (preparationType === 'buffet' ? 'Buffet' : 'Pre-Pack')}</span></strong>
+                    <span key={`${guests}-${selectedNames.length}`} className="lc-preview-live-count">{guests} pax · {selectedNames.length} {bm ? 'pilihan' : 'selections'}{stepName ? (preparationType === 'buffet' ? ' · Buffet' : ' · Pre-Pack') : ''}{isDemo ? ' · DEMO' : ''}</span>
                   </span>
                   <ChevronUp aria-hidden="true" />
                 </button>

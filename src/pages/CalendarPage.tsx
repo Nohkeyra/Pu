@@ -7,7 +7,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { db, auth } from '@/firebaseConfig';
 import { Capacitor } from '@capacitor/core';
-import { getCustomerHomePath } from '@/lib/appEntryRoutes';
+import { getCustomerHomePath, getCustomerBookingPath } from '@/lib/appEntryRoutes';
 import { useLanguage } from '@/context/LanguageContext';
 import { getApiUrl } from '@/lib/api';
 import { sortOrdersByCreatedAt } from '@/lib/orderTimestamp';
@@ -154,6 +154,8 @@ export default function CalendarPage() {
   }, [calendarMonth, currentUser, isAdmin]);
   const authorizedScope = isAdmin ? 'admin' : currentUser?.uid ?? null;
   const ownOrders = authorizedScope && authorizedOrders?.scope === authorizedScope ? authorizedOrders.items : null;
+  // Never route a public calendar placeholder as if it were a private booking.
+  const memberBookingPath = (id?: string) => getCustomerBookingPath(!isAdmin && id && ownOrders?.some(order => order.id === id && !order.deletedByUser) ? id : undefined);
   const orders = useMemo(() => {
     // Admin stream is authoritative after its first snapshot. Members and guests
     // retain public (PII-stripped) events; only owned records gain extra details.
@@ -1417,7 +1419,7 @@ export default function CalendarPage() {
                       if (isAdmin) {
                         navigate('/admin', { state: { highlightOrderId: selectedOrder.id } });
                       } else {
-                        navigate('/profile');
+                        navigate(memberBookingPath(selectedOrder.id));
                       }
                     }}
                     className="text-xs font-semibold rounded-lg shadow-xs"
@@ -1562,8 +1564,9 @@ export default function CalendarPage() {
                     variant="outline"
                     className="w-full justify-start py-5 text-deep-forest dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
                     onClick={() => {
+                      const path = memberBookingPath(quickActionEvent?.id);
                       setQuickActionEvent(null);
-                      navigate('/profile');
+                      navigate(path);
                     }}
                   >
                     <UserIcon className="w-4 h-4 mr-3 text-stone-500" />

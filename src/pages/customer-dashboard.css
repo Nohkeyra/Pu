@@ -1,6 +1,6 @@
 /* Customer hub: a compact member identity, priority booking and two task shortcuts.
    Use existing semantic theme tokens; no new palette or global overrides. */
-.customer-dashboard-page .customer-dashboard-content { max-width: 1040px; display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 24px; }
+.customer-dashboard-page .customer-dashboard-content { max-width: 1040px; display: flex; flex-direction: column; gap: 16px; }
 .customer-dashboard-welcome { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .customer-dashboard-welcome-copy { min-width: 0; }
 .customer-dashboard-eyebrow { color: var(--ui-muted); font-size: .6875rem; font-weight: 700; letter-spacing: .12em; }
@@ -39,14 +39,14 @@
 .customer-dashboard-action:focus-visible, .customer-dashboard-account:focus-visible { outline: 3px solid var(--ui-action); outline-offset: 2px; }
 @media (hover: hover) { .customer-dashboard-action:hover, .customer-dashboard-account:hover { background: var(--ui-raised); border-color: var(--ui-action); } }
 @media (min-width: 768px) {
-  .customer-dashboard-page .customer-dashboard-content { gap: 24px; padding: 24px 24px 32px; }
+  .customer-dashboard-page .customer-dashboard-content { gap: 24px; }
   .customer-dashboard-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; }
   .customer-dashboard-page .customer-dashboard-latest { padding: 24px; }
   .customer-dashboard-booking-facts { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
   .customer-dashboard-action { min-height: 76px; padding: 14px; }
   .customer-dashboard-empty-art { width: 160px; }
 }
-html.wawasan-native .customer-dashboard-page .customer-dashboard-content { gap: 12px; padding: 12px 16px 16px; }
+html.wawasan-native .customer-dashboard-page .customer-dashboard-content { gap: 12px; }
 html.wawasan-native .customer-dashboard-page .customer-dashboard-latest { padding: 12px; }
 html.wawasan-native .customer-dashboard-next { gap: 6px; }
 @media (max-height: 680px) { html.wawasan-native .customer-dashboard-empty-art { width: 82px; } }

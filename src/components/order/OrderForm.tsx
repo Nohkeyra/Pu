@@ -1305,6 +1305,7 @@ export default function OrderForm({ initialData }: OrderFormProps) {
   };
 
   const isDishStep = effectiveStep === 2;
+  const stepName = [tText('Event', 'Majlis'), tText('Menu', 'Menu'), tText('Details', 'Butiran'), tText('Review', 'Semak')][effectiveStep - 1] || '';
   const selectedItems = [
     ...effectiveState.dishes.map((item) => ({ item, isVeggie: false })),
     ...effectiveState.veggies.map((item) => ({ item, isVeggie: true })),
@@ -1496,6 +1497,7 @@ export default function OrderForm({ initialData }: OrderFormProps) {
       >
         <OrderPreviewProgress
           step={effectiveStep}
+          stepName={stepName}
           language={language}
           dishes={effectiveState.dishes}
           veggies={effectiveState.veggies}
@@ -1510,7 +1512,7 @@ export default function OrderForm({ initialData }: OrderFormProps) {
               {tText('STEP', 'LANGKAH')} <strong>{effectiveStep} / 4</strong>
             </span>
             <span>
-              {tText('Event → Menu → Details → Review', 'Majlis → Menu → Butiran → Semak')}
+              {stepName} · {tText('Event → Menu → Details → Review', 'Majlis → Menu → Butiran → Semak')}
             </span>
           </div>
           <div className="customer-progress-track" aria-hidden="true">
@@ -1605,7 +1607,7 @@ export default function OrderForm({ initialData }: OrderFormProps) {
         {/* Responsive Grid: Steps Form on Left + Live Order Summary Sidebar on Right */}
         <div className="customer-order-layout grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: Stepper Wizard & Inputs Panel */}
-          <div className="customer-form-panel lg:col-span-7 xl:col-span-8 overflow-hidden">
+          <div className={`customer-form-panel overflow-hidden ${effectiveStep === 5 ? 'lg:col-span-12' : 'lg:col-span-7 xl:col-span-8'}`}>
             {/* Form Steps Container */}
             <div
               className="customer-step-content overflow-hidden"
@@ -1715,7 +1717,7 @@ export default function OrderForm({ initialData }: OrderFormProps) {
             </div>
           </div>
 
-          {orderSummary}
+          {effectiveStep < 5 && orderSummary}
         </div>{' '}
         {/* End of Responsive Grid */}
       </div>{' '}

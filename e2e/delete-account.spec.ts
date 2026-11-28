@@ -904,3 +904,22 @@ test('customer booking filters separate active and history without changing invo
   await page.getByRole('button', { name: 'Combine Invoices' }).click();
   await expect(page.locator('.profile-order-card')).toHaveCount(2);
 });
+
+for (const [language, theme, width, native] of [['bm','dark',320,true], ['en','light',1280,false]] as const) {
+  test(`customer hub ${language} ${width}px: identity clears fixed header and account opens directly`, async ({ page }) => {
+    await page.setViewportSize({width,height:844});
+    await setupCommonRoutes(page,{simulateCustomer:true,verifiedCustomer:true});
+    await seedAppStorage(page,{language,theme});
+    if(native) await seedNativeLaunch(page,{completed:true});
+    await page.goto('/#/app');
+    const welcome=page.locator('.customer-dashboard-welcome');
+    await expect(welcome).toBeVisible();
+    const header=page.locator('.customer-page-header');
+    await expect.poll(async()=>{ const h=await header.boundingBox(); const w=await welcome.boundingBox(); return Boolean(h && w && w.y>=h.y+h.height-1); }).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+    await page.screenshot({path:test.info().outputPath('customer-hub.png')});
+    await welcome.getByRole('link',{name:language==='bm'?'Maklumat akaun':'Account details'}).click();
+    await expect(page).toHaveURL(/#\/profile\?tab=profile$/);
+    await expect(page.getByRole('tab',{name:language==='bm'?'Profil':'Profile',exact:true})).toHaveAttribute('aria-selected','true');
+  });
+}
