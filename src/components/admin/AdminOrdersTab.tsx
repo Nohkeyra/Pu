@@ -135,7 +135,7 @@ export function AdminOrdersTab({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const rowHeight = windowWidth < 420 ? 120 : 116;
+  const rowHeight = windowWidth < 420 ? 136 : 128;
 
   return (
     <>
