@@ -34,14 +34,19 @@ test('portal primitives expose stable semantic slots for visual QA', () => {
 test('redesign preserves original branding and business boundaries', () => {
   assert.match(read('src/components/layout/CustomerPageHeader.tsx'), /font-artistic customer-brand-name/);
   assert.match(read('src/pages/CustomerDashboard.tsx'), /customer-dashboard-welcome/);
-  assert.match(read('src/components/admin/AdminPanel.tsx'), /wawasan-admin-heading/);
+  assert.match(read('src/components/admin/AdminPanel.tsx'), /font-artistic">Restoran Wawasan/);
+  assert.match(read('src/components/admin/AdminHeader.tsx'), /font-artistic">Restoran Wawasan/);
+  assert.match(read('src/components/admin/AdminOverview.tsx'), /<h1>\{t\('admin_today'\)\}<\/h1>/);
   assert.match(read('src/main.tsx'), /components\/ui\/shared-interface\.css/);
   assert.match(read('src/wawasan-page-backgrounds.css'), /batik_vector_pattern\.jpg/);
 });
 
 test('responsive and reduced motion controls remain explicit', () => {
   assert.match(read('src/components/customer-pages.css'), /max-width:359px/);
-  assert.match(read('src/components/admin/admin-panel.css'), /min-width: 1024px/);
+  const admin = read('src/components/admin/admin-panel.css');
+  assert.match(admin, /\.wawasan-admin-shell\s*\{[^}]*grid-template: "rail header" auto "rail content"/);
+  assert.match(admin, /@media \(max-width: 767px\)\s*\{\s*\.wawasan-admin-shell\s*\{\s*display: block;/);
+  assert.match(admin, /\.admin-bottom-nav\s*\{[^}]*position: fixed;[^}]*var\(--sab,/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(read('src/pages/customer-dashboard.css'), /customer-dashboard-action:focus-visible/);
 });

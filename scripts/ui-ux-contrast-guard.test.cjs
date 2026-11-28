@@ -12,7 +12,6 @@ const actionSurfaces = [
   'src/components/layout/Header.tsx',
   'src/components/layout/Footer.tsx',
   'src/components/layout/PageShell.tsx',
-  'src/components/admin/AdminPanel.tsx',
   'src/components/admin/AdminPdfShareModal.tsx',
   'src/components/profile/UserProfileDashboard.tsx',
   'src/pages/AdminPage.tsx',
@@ -36,6 +35,9 @@ test('primary-action labels use semantic on-action ink in both Wawasan themes', 
       }
     }
   }
+  assert.match(read('src/components/admin/AdminOverview.tsx'), /className="admin-hero-button"/);
+  assert.match(read('src/components/admin/admin-panel.css'),
+    /\.admin-hero-button\s*\{[^}]*background:\s*var\(--ui-action\);[^}]*color:\s*var\(--ui-on-action\)/);
 });
 
 test('toast stack stays inside small mobile viewport and accounts for native bottom inset', () => {
