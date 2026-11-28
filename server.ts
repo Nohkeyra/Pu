@@ -99,7 +99,10 @@ async function startServer() {
   });
 
   app.use(compression() as any);
-  app.set('trust proxy', 1);
+  // Render's public ingress is one hop. Direct and self-hosted listeners ignore
+  // forwarded addresses unless the operator names their trusted proxy peers.
+  const trustedProxyAddresses = process.env.TRUSTED_PROXY_ADDRESSES?.split(',').map(address => address.trim()).filter(Boolean);
+  app.set('trust proxy', trustedProxyAddresses?.length ? trustedProxyAddresses : process.env.RENDER === 'true' ? 1 : false);
 
   app.use(platformOptimizerMiddleware);
 
@@ -153,6 +156,9 @@ async function startServer() {
 
   // Allow up to 20MB base64 PDF supporting attachments for PETRONAS collector previews.
   app.use('/api/admin/invoice-email-preview', express.json({ limit: '30mb' }));
+  // Booking metadata carries text and meal selections only. Preserve the
+  // larger parser for routes with different request contracts.
+  app.post('/api/orders', express.json({ limit: '128kb' }));
   // SECURITY FIX: Reduced from 50mb to 5mb general limit.
   app.use(express.json({ limit: '5mb' }));
   // OAuth token requests from MCP clients use application/x-www-form-urlencoded.

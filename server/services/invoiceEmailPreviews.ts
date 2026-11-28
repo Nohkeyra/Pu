@@ -403,26 +403,62 @@ export async function readInvoicePreviewAttachments(
   return ordered;
 }
 
-export async function cleanExpiredInvoicePreviews(): Promise<void> {
-  const db = getFirestore(),
-    snaps = await db.collection(PREVIEWS).where('expiresAt', '<', Date.now()).limit(10).get();
-  for (const snap of snaps.docs) {
-    const data = snap.data();
-    if (!['draft', 'delivered'].includes(data.status)) continue;
-    const ops: Array<(batch: FirebaseFirestore.WriteBatch) => void> = [
-      (batch) => batch.delete(snap.ref),
-    ];
-    if (Array.isArray(data.attachmentsMeta) && data.attachmentsMeta.length > 0) {
-      for (const meta of data.attachmentsMeta as PreviewAttachmentMeta[]) {
-        for (let i = 0; i < meta.chunkCount; i++) {
-          ops.push((batch) => batch.delete(db.collection(CHUNKS).doc(`${meta.chunkPrefix}_${i}`)));
-        }
+function expiredPreviewParts(snapshot: FirebaseFirestore.DocumentSnapshot, now: number) {
+  const data = snapshot.data();
+  if (!data || typeof data.expiresAt !== 'number' || data.expiresAt >= now ||
+      !['draft', 'delivered', 'cleanup_pending'].includes(data.status)) return null;
+
+  const parts = Array.isArray(data.attachmentsMeta) && data.attachmentsMeta.length > 0
+    ? data.attachmentsMeta as PreviewAttachmentMeta[]
+    : [{ chunkPrefix: snapshot.id, chunkCount: data.chunkCount }];
+  if (parts.length > MAX_SUPPORTING_FILES + 1) return null;
+  let chunkCount = 0;
+  for (const [index, attachment] of parts.entries()) {
+    const expectedPrefix = index === 0 ? snapshot.id : `${snapshot.id}_att_${index - 1}`;
+    if (attachment?.chunkPrefix !== expectedPrefix ||
+        !Number.isSafeInteger(attachment.chunkCount) || attachment.chunkCount < 1) return null;
+    chunkCount += attachment.chunkCount;
+  }
+  const maxChunks = Math.ceil(MAX_COLLECTOR_TOTAL_BYTES / CHUNK_SIZE) + MAX_SUPPORTING_FILES + 1;
+  return chunkCount <= maxChunks ? { parts, chunkCount, status: data.status } : null;
+}
+
+export async function cleanExpiredInvoicePreviews({ dryRun = true } = {}) {
+  const db = getFirestore();
+  const now = Date.now();
+  const snapshots = await db.collection(PREVIEWS).where('expiresAt', '<', now).limit(10).get();
+  const counts = { previews: 0, chunkReferences: 0 };
+
+  for (const snap of snapshots.docs) {
+    const candidate = expiredPreviewParts(snap, now);
+    if (!candidate) continue;
+    if (dryRun) {
+      counts.previews++;
+      counts.chunkReferences += candidate.chunkCount;
+      continue;
+    }
+    const eligible = await db.runTransaction(async (tx) => {
+      const current = expiredPreviewParts(await tx.get(snap.ref), now);
+      if (current && current.status !== 'cleanup_pending') {
+        tx.update(snap.ref, { status: 'cleanup_pending' });
       }
-    } else {
-      for (let i = 0; i < data.chunkCount; i++) {
-        ops.push((batch) => batch.delete(db.collection(CHUNKS).doc(`${snap.id}_${i}`)));
+      return current;
+    });
+    if (!eligible) continue;
+
+    // Preserve the metadata until every bounded chunk batch commits. The next
+    // run can resume a partial cleanup, including already deleted chunks.
+    const deletes: Array<(batch: FirebaseFirestore.WriteBatch) => void> = [];
+    for (const attachment of eligible.parts) {
+      for (let index = 0; index < attachment.chunkCount; index++) {
+        const chunk = db.collection(CHUNKS).doc(`${attachment.chunkPrefix}_${index}`);
+        deletes.push((batch) => batch.delete(chunk));
       }
     }
-    await commitWriteOps(db, ops);
+    await commitWriteOps(db, deletes);
+    await snap.ref.delete();
+    counts.previews++;
+    counts.chunkReferences += eligible.chunkCount;
   }
+  return counts;
 }

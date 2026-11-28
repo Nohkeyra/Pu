@@ -597,6 +597,18 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     expect(saved.data()?.invoiceNo).toBe('RW 991');
   });
 
+  it('treats a repeated administrator hide as a successful no-op', async () => {
+    const order = getFirestore().collection('orders').doc('already_hidden');
+    await order.set({ userId: 'owner', status: 'billed', deletedByAdmin: true, deletedByAdminAt: 'original-hide' });
+    const response = await fetch(`${baseUrl}/api/admin/orders`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete', orderId: order.id }),
+    });
+    expect(response.status).toBe(200);
+    expect((await order.get()).data()?.deletedByAdminAt).toBe('original-hide');
+  });
+
   describe('Customer poke ownership', () => {
     it('rejects unauthenticated access to guest orders', async () => {
       const db = getFirestore();

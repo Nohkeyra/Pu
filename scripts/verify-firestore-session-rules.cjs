@@ -13,7 +13,9 @@ const order = 'orders/session-rules-audit-order';
 const settings = 'settings/session-rules-audit';
 const profile = `users/${uid}`;
 const ownOrder = 'orders/session-rules-admin-owned';
-const paths = [record, order, settings, profile, ownOrder];
+const customerUid = 'session-rules-profile-owner';
+const customerProfile = `users/${customerUid}`;
+const paths = [record, order, settings, profile, ownOrder, customerProfile];
 let checks = 0;
 
 function token(userId, admin = null, session = authTime) {
@@ -59,6 +61,30 @@ async function main() {
     await expectStatus(order, token(uid, true), 403, 'PATCH', { status: { stringValue: 'billed' } });
     await expectStatus(order, token('session-rules-owner'), 403, 'PATCH', { totalAmount: { integerValue: '1' } });
     await expectStatus(settings, token(uid, true), 200, 'PATCH', { value: { stringValue: 'before-logout' } });
+
+    const customer = token(customerUid);
+    const profileFields = {
+      uid: { stringValue: customerUid },
+      name: { stringValue: 'Synthetic customer' },
+      email: { stringValue: 'customer@example.invalid' },
+    };
+    await expectStatus(customerProfile, customer, 403, 'PATCH', { ...profileFields, role: { stringValue: 'admin' } });
+    await expectStatus(customerProfile, customer, 403, 'PATCH', { ...profileFields, uid: { stringValue: uid } });
+    await expectStatus(customerProfile, customer, 200, 'PATCH', profileFields);
+    await expectStatus(customerProfile, null, 403);
+    await expectStatus(customerProfile, token(uid, true), 403);
+    await expectStatus(customerProfile, customer, 403, 'DELETE');
+    const legacy = { ...profileFields, fcmToken: { stringValue: 'synthetic-device' }, legacyFlag: { booleanValue: true } };
+    await expectStatus(customerProfile, 'owner', 200, 'PATCH', legacy);
+    await expectStatus(customerProfile, customer, 200, 'PATCH', {
+      ...legacy, name: { stringValue: 'Updated customer' }, notifyOrderStatus: { booleanValue: false },
+    });
+    await expectStatus(customerProfile, customer, 403, 'PATCH', {
+      ...legacy, notifyOrderStatus: { stringValue: 'false' },
+    });
+    await expectStatus(customerProfile, customer, 403, 'PATCH', {
+      ...legacy, fcmToken: { stringValue: 'another-device' },
+    });
 
     await expectStatus(record, 'owner', 200, 'PATCH', { uid: { stringValue: uid } });
     await expectStatus(order, token(uid, true), 403);

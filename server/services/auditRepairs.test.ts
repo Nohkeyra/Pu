@@ -30,6 +30,7 @@ beforeAll(async () => {
   process.env.ADMIN_JWT_SECRET = 'isolated-audit-secret';
   const app = express();
   app.use(express.json());
+  mountMcpOAuth(app);
   for (const routes of [orderRoutes, invoiceRoutes, widgetRoutes]) app.use('/api', routes);
   server = app.listen(0);
   await new Promise<void>((resolve) => server.once('listening', resolve));
@@ -374,6 +375,20 @@ it('returns orders beyond the first 100 to the virtualized admin dataset', async
   expect(data.orders.some((order: any) => order.id === 'repair_list_0')).toBe(true);
 });
 
+it('ignores forwarded issuer headers received from a direct peer', async () => {
+  vi.stubEnv('MCP_OAUTH_ISSUER', undefined);
+  try {
+    const origin = new URL(base).origin;
+    const response = await fetch(`${origin}/.well-known/oauth-authorization-server`, {
+      headers: { 'X-Forwarded-Host': 'synthetic.example.invalid', 'X-Forwarded-Proto': 'https' },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ issuer: origin });
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 it('returns 400 invalid_request on Host-less MCP OAuth metadata and bearer checks', async () => {
   const prevIssuer = process.env.MCP_OAUTH_ISSUER;
   delete process.env.MCP_OAUTH_ISSUER;
@@ -390,7 +405,11 @@ it('returns 400 invalid_request on Host-less MCP OAuth metadata and bearer check
 
     const makeReq = () => ({
       protocol: 'http',
+      socket: {},
+      get: () => undefined,
       header: () => undefined,
+      app: express(),
+      headers: {},
     });
     const makeRes = () => {
       const state: { statusCode: number; body: any } = { statusCode: 200, body: null };

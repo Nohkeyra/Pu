@@ -9,7 +9,7 @@ import {
 } from '../services/invoiceEmailPreviews.js';
 import { hasIssuedInvoice, type InvoiceBatch } from '../../src/lib/invoiceBatch.js';
 import { whatsappBusinessService } from '../services/whatsappBusinessService.js';
-import { getFirestore, verifyFirebaseIdToken } from '../firebaseAdmin.js';
+import { getFirestore, isFirebaseAdminIdentity, verifyFirebaseIdToken } from '../firebaseAdmin.js';
 import {
   generateServerInvoicePdf,
   generatePersistedConsolidatedInvoicePdf,
@@ -68,17 +68,9 @@ export async function getInvoiceCallerAuth(req: Request): Promise<InvoiceCallerA
   // 2. Check Firebase ID Token (for Admin or Customer)
   const decoded = await verifyFirebaseIdToken(token);
   if (decoded) {
-    const adminEmails = (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')
-      .split(',')
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean);
-    // An email claim is not proof of ownership until Firebase verifies it.
-    const userEmail = decoded.email_verified === true ? decoded.email?.toLowerCase() || null : null;
-    const isAdmin =
-      decoded.admin === true || (userEmail !== null && adminEmails.includes(userEmail));
-
+    const userEmail = decoded.email_verified === true ? decoded.email?.trim().toLowerCase() || null : null;
     return {
-      isAdmin,
+      isAdmin: isFirebaseAdminIdentity(decoded),
       uid: decoded.uid || null,
       email: userEmail,
     };
@@ -182,7 +174,8 @@ router.post('/admin/invoice-email-preview', verifyAdminToken, async (req, res) =
   res.setHeader('Cache-Control', 'private, no-store');
   try {
     const preview = await createInvoiceEmailPreview(req.body || {}, actorId(req));
-    void cleanExpiredInvoicePreviews().catch((error) =>
+    // Retain the existing expired-preview cleanup on successful preview creation.
+    void cleanExpiredInvoicePreviews({ dryRun: false }).catch((error) =>
       console.error('[Invoice preview cleanup]', error)
     );
     return res.json({

@@ -1,7 +1,7 @@
 import { calculateOrderPricing, validCharge } from '../../src/lib/orderCharges.js';
 import { Router } from 'express';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
-import { getFirestore, generateSequentialIndividualInvoiceNo, verifyFirebaseIdToken, sendNotificationToTopic } from '../firebaseAdmin.js';
+import { getFirestore, generateSequentialIndividualInvoiceNo, verifyFirebaseIdToken, isFirebaseAdminIdentity, sendNotificationToTopic } from '../firebaseAdmin.js';
 import { verifyAdminJwtWithRevocation } from '../adminAuth.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { createDistributedRateLimiter } from '../distributedRateLimit.js';
@@ -14,6 +14,7 @@ import { publicCalendar } from '../services/publicCalendar.js';
 import { enqueueCalendarRevision } from '../services/bookingOutbox.js';
 
 const router = Router();
+let upcomingFallbackRead: Promise<FirebaseFirestore.QuerySnapshot> | undefined;
 
 // Consistent with the rest of the codebase's distributed rate limiting
 // (orderRoutes.ts, authRoutes.ts, invoiceRoutes.ts all use this pattern).
@@ -36,13 +37,13 @@ const widgetUpcomingLimiter = createDistributedRateLimiter({
 // ─── Admin authentication for privileged widget endpoints ─────────────────────
 // Requires verified Admin credentials (server-signed admin JWT or Firebase ID token).
 // A key embedded in a distributed APK is not an authentication factor.
-export async function verifyAdminAuth(req: any, res: any): Promise<boolean> {
+export async function verifyAdminAuth(req: any, res: any, allowWidget = false): Promise<boolean> {
   const authHeader = req.headers.authorization;
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
 
   // 1. Verify via server-signed Admin JWT (with revocation check — S-1 fix)
   if (token) {
-    const jwtPayload = await verifyAdminJwtWithRevocation(token);
+    const jwtPayload = await verifyAdminJwtWithRevocation(token, allowWidget);
     if (jwtPayload && jwtPayload.admin === true) {
       req.user = jwtPayload;
       return true;
@@ -51,19 +52,9 @@ export async function verifyAdminAuth(req: any, res: any): Promise<boolean> {
     // 2. Verify via Firebase ID token
     try {
       const decoded = await verifyFirebaseIdToken(token);
-      if (decoded) {
-        const adminEmails = (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')
-          .split(',')
-          .map(e => e.trim().toLowerCase())
-          .filter(Boolean);
-        // Only a verified Firebase email can satisfy the admin email allowlist.
-        // An unverified email claim is not proof that the caller owns the address.
-        const userEmail = decoded.email_verified === true ? decoded.email?.toLowerCase() : undefined;
-        const isAdmin = decoded.admin === true || (Boolean(userEmail) && adminEmails.includes(userEmail!));
-        if (isAdmin) {
-          req.user = decoded;
-          return true;
-        }
+      if (decoded && isFirebaseAdminIdentity(decoded)) {
+        req.user = decoded;
+        return true;
       }
     } catch {
       // Invalid or expired Firebase token: reject below.
@@ -101,7 +92,7 @@ function formatMealTypeBM(meals: any): string {
 // Operational order data is restricted to authenticated administrators.
 // Enables scroll with configurable limit (default 50)
 router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) => {
-  if (!(await verifyAdminAuth(req, res))) return;
+  if (!(await verifyAdminAuth(req, res, true))) return;
 
   try {
     const db = getFirestore();
@@ -158,7 +149,10 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
 
     let orders: ReturnType<typeof mapOrders> = [];
     if (!indexed) {
-      orders = mapOrders((await collection.get()).docs);
+      upcomingFallbackRead ??= collection.get().finally(() => {
+        upcomingFallbackRead = undefined;
+      });
+      orders = mapOrders((await upcomingFallbackRead).docs);
     } else {
       const pageSize = 100;
       let query = collection.where('calendarDateKey', '>=', todayStr).orderBy('calendarDateKey', 'asc').limit(pageSize);
@@ -182,7 +176,7 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
 // Returns orders (both past and new/upcoming) that have not had their prices keyed in yet.
 // Query checks status in ['pending', 'approved'] and filters out any already billed.
 router.get(['/widget/today-pricing-orders', '/widget/unpriced-orders'], widgetPricingLimiter, async (req, res) => {
-  if (!(await verifyAdminAuth(req, res))) return;
+  if (!(await verifyAdminAuth(req, res, true))) return;
 
   try {
     const db = getFirestore();
@@ -376,7 +370,7 @@ async function recordPricingConflictNotification(params: {
 //   6. Email PDF to customer
 //   7. Update Firestore order to status: 'billed'
 router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
-  if (!(await verifyAdminAuth(req, res))) return;
+  if (!(await verifyAdminAuth(req, res, true))) return;
 
   const { orderId, prices, clientTimestamp } = req.body as {
     orderId: string;

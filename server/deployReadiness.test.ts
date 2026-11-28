@@ -10,6 +10,7 @@ describe('Cloud Run startup and strict credential readiness', () => {
     vi.doUnmock('firebase-admin/app');
     vi.doUnmock('@google-cloud/firestore');
     vi.doUnmock('googleapis');
+    vi.doUnmock('./services/serverPdfService.js');
     vi.resetModules();
     vi.restoreAllMocks();
   });
@@ -25,6 +26,13 @@ describe('Cloud Run startup and strict credential readiness', () => {
       verifyFirebaseIdToken: vi.fn(async () => null),
     }));
 
+    // Mount the real OAuth and MCP handlers without loading provider and PDF
+    // engines used only when a tool executes.
+    vi.doMock('googleapis', () => ({ google: {} }));
+    vi.doMock('./services/serverPdfService.js', () => ({
+      generateServerInvoicePdf: vi.fn(),
+      generatePersistedConsolidatedInvoicePdf: vi.fn(),
+    }));
     const { mountWawasanMcp } = await import('./mcp/index.js');
     const app = express();
     expect(() => mountWawasanMcp(app)).not.toThrow();

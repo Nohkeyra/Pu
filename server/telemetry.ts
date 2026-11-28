@@ -33,7 +33,7 @@ class TelemetryService {
       service: this.serviceName,
       environment: this.environment,
       requestId: typeof requestId === 'string' ? requestId : undefined,
-      path: context.req?.originalUrl || context.req?.url,
+      path: (context.req?.originalUrl || context.req?.url)?.split('?', 1)[0],
       method: context.req?.method,
       error: {
         name: errObj.name,
@@ -81,12 +81,15 @@ class TelemetryService {
       const requestId = (req as any).requestId || req.headers['x-request-id'];
       const statusCode = typeof err?.status === 'number' && err.status >= 400 ? err.status : 500;
 
-      this.captureException(err, { req });
+      // JSON parser errors can quote the rejected body, so drop their original
+      // message and stack before either logging or responding.
+      const safeError = err?.type === 'entity.parse.failed' ? new Error('Malformed JSON request.') : err;
+      this.captureException(safeError, { req });
 
       return res.status(statusCode).json({
         success: false,
         // 5xx messages can carry Firestore paths / SMTP / config detail: keep them server-side.
-        error: statusCode >= 500 ? 'Internal Server Error' : (err?.message || 'Bad Request'),
+        error: statusCode >= 500 ? 'Internal Server Error' : (safeError?.message || 'Bad Request'),
         requestId,
       });
     };

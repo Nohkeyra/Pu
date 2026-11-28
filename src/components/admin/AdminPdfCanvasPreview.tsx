@@ -183,10 +183,21 @@ export default function AdminPdfCanvasPreview({ pdfUrl, language, fetchHeaders }
         const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
         if (cancelled) return;
         pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-        const headers = fetchHeadersRef.current;
-        const response = await fetch(pdfUrl, headers ? { headers } : undefined);
-        if (!response.ok) throw new Error(`PDF request failed (${response.status})`);
-        const bytes = new Uint8Array(await response.arrayBuffer());
+        let bytes: Uint8Array;
+        if (pdfUrl.startsWith('data:')) {
+          // The admin preview already loaded these bytes. Decode the FileReader
+          // result locally so the page's connect-src policy stays in force.
+          const separator = pdfUrl.indexOf(',');
+          if (separator === -1 || !pdfUrl.slice(0, separator).endsWith(';base64')) {
+            throw new Error('Invalid PDF data URL');
+          }
+          bytes = Uint8Array.from(atob(pdfUrl.slice(separator + 1)), character => character.charCodeAt(0));
+        } else {
+          const headers = fetchHeadersRef.current;
+          const response = await fetch(pdfUrl, headers ? { headers } : undefined);
+          if (!response.ok) throw new Error(`PDF request failed (${response.status})`);
+          bytes = new Uint8Array(await response.arrayBuffer());
+        }
         if (cancelled) return;
         loadingTask = pdfjs.getDocument({ data: bytes, isEvalSupported: false });
         const loaded = await loadingTask.promise;
