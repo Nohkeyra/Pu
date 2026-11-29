@@ -661,7 +661,6 @@
   max-width: 1184px;
 }
 .landing-heritage-rule.batik-container {
-  will-change: background-position;
   background-position: center calc(50% + var(--batik-parallax-y, 0px) * 0.25);
   transition: opacity 0.3s ease;
 }
@@ -710,8 +709,7 @@
   mask-image: linear-gradient(90deg, transparent 35%, black);
 }
 .landing-footer-batik.batik-container {
-  will-change: background-position;
-  background-position: center calc(50% + var(--batik-parallax-y, 0px) * 0.2);
+  background-position: center;
 }
 @media (prefers-reduced-motion: reduce) {
   .landing-footer-batik.batik-container {
@@ -1062,7 +1060,7 @@
 }
 
 /* V9 — single full-bleed heritage artwork, not a tiled wallpaper.
-   Opacity and scroll fade are controlled only by Footer.tsx (Motion),
+   Opacity is fixed by Footer.tsx,
    avoiding the old V7 fixed-opacity CSS overrides. */
 .landing-page #app-footer .landing-footer-batik {
   position: absolute;
@@ -1084,4 +1082,12 @@
   object-position: center center;
   filter: contrast(1.06) saturate(1.02);
   user-select: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-highlight { animation: wawasan-content-reveal var(--motion-moderate, 220ms) ease-out both; }
+  .landing-highlight:nth-child(2) { animation-delay: 45ms; }
+  .landing-highlight:nth-child(3) { animation-delay: 90ms; }
+  .heritage-hero-action { transition: transform var(--motion-fast, 120ms) ease-out; }
+  .heritage-hero-action:active { transform: translateY(1px); }
 }
