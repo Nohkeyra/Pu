@@ -167,14 +167,24 @@ async function setupCommonRoutes(
               const simulateError = ${options.recoverProfileHistory === true} && historyRequests === 1;
               const fixtures = ${JSON.stringify(options.customerOrders ?? [])};
               const ownedOrders = fixtures.filter(order => order.userId === source.clause.val);
+              const fromCache = ${options.recoverCachedHistory === true} && historyRequests === 1;
+              const docs = ownedOrders.map(order => ({ id: order.id, data: () => order }));
+              const emit = fromCache => next({ docs, metadata: { fromCache }, forEach: callback => docs.forEach(callback) });
+              const confirm = () => emit(false);
               const timer = setTimeout(() => {
                 if (simulateError) fail(new Error('Simulated profile history outage'));
                 else {
-                  const docs = ownedOrders.map(order => ({ id: order.id, data: () => order }));
-                  next({ docs, metadata: { fromCache: ${options.recoverCachedHistory === true} && historyRequests === 1 }, forEach: callback => docs.forEach(callback) });
+                  emit(fromCache);
+                  if (fromCache) {
+                    window.__e2eCachedOrdersSeen = true;
+                    window.addEventListener('e2e-confirm-orders', confirm, { once: true });
+                  }
                 }
               }, 250);
-              return () => clearTimeout(timer);
+              return () => {
+                clearTimeout(timer);
+                window.removeEventListener('e2e-confirm-orders', confirm);
+              };
             }
           `,
         });
@@ -894,16 +904,36 @@ test('signed-in profile distinguishes history failure from an empty result', asy
   await expect(page.getByText('No Past Orders Found', { exact: true })).toBeVisible();
 });
 
-test('cached empty history is only final after server confirmation', async ({ page }) => {
+test('cached empty history waits for server confirmation without showing an error', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupCommonRoutes(page, { simulateCustomer: true, recoverCachedHistory: true });
   await seedAppStorage(page, { language: 'en' });
   await page.goto('/#/profile');
-  await expect(page.getByText('Could not load orders', { exact: true })).toBeVisible();
+  await page.waitForFunction(() => Boolean(Reflect.get(window, '__e2eCachedOrdersSeen')));
+  await expect(page.getByRole('status', { name: 'Loading bookings' })).toBeVisible();
+  await expect(page.getByText('Could not load orders', { exact: true })).toHaveCount(0);
   await expect(page.getByText('No Past Orders Found', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event('e2e-confirm-orders')));
   await expect(page.getByText('No Past Orders Found', { exact: true })).toBeVisible();
 });
+
+for (const failure of ['offline', 'timeout']) {
+  test(`unconfirmed cached history can be retried after ${failure}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install();
+    await setupCommonRoutes(page, { simulateCustomer: true, recoverCachedHistory: true });
+    await seedAppStorage(page, { language: 'en' });
+    await page.goto('/#/profile');
+    await page.waitForFunction(() => Boolean(Reflect.get(window, '__e2eCachedOrdersSeen')));
+    if (failure === 'offline') await page.context().setOffline(true);
+    else await page.clock.fastForward(8_100);
+    await expect(page.getByText('Could not load orders', { exact: true })).toBeVisible();
+    await expect(page.getByText('No Past Orders Found', { exact: true })).toHaveCount(0);
+    if (failure === 'offline') await page.context().setOffline(false);
+    await page.getByRole('button', { name: 'Try again', exact: true }).click();
+    await expect(page.getByText('No Past Orders Found', { exact: true })).toBeVisible();
+  });
+}
 
 for (const width of [320, 390]) {
   test(`customer invoice retries downloads and renders with CSP at ${width}px`, async ({ page }) => {

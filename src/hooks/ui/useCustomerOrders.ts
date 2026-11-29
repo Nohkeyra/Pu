@@ -11,6 +11,7 @@ interface CustomerOrdersSnapshot {
 }
 
 const emptyOrders: Order[] = [];
+const SERVER_CONFIRMATION_TIMEOUT_MS = 8_000;
 
 export function useCustomerOrders(userId: string | undefined) {
   const [snapshot, setSnapshot] = useState<CustomerOrdersSnapshot | null>(null);
@@ -23,11 +24,32 @@ export function useCustomerOrders(userId: string | undefined) {
       return;
     }
     let active = true;
-    setSnapshot((previous) => ({
+    let status: CustomerOrdersSnapshot['status'] = 'loading';
+    let confirmationTimer: ReturnType<typeof setTimeout> | undefined;
+    const markUnavailable = () => {
+      clearTimeout(confirmationTimer);
+      status = 'error';
+      setSnapshot(previous => ({
+        userId,
+        orders: previous?.userId === userId ? previous.orders : emptyOrders,
+        status: 'error',
+      }));
+    };
+    const waitForServer = () => {
+      if (!navigator.onLine) markUnavailable();
+      else confirmationTimer ??= setTimeout(markUnavailable, SERVER_CONFIRMATION_TIMEOUT_MS);
+    };
+    const onOffline = () => {
+      if (status === 'loading') markUnavailable();
+    };
+
+    setSnapshot(previous => ({
       userId,
       orders: previous?.userId === userId ? previous.orders : emptyOrders,
       status: 'loading',
     }));
+    waitForServer();
+    window.addEventListener('offline', onOffline);
     const ref = collection(db, 'orders');
     const owner = where('userId', '==', userId);
     const customerOrders = import.meta.env.VITE_FIRESTORE_ORDER_VISIBILITY_READY === 'true'
@@ -40,18 +62,24 @@ export function useCustomerOrders(userId: string | undefined) {
         const order = document.data() as Order;
         if (!order.deletedByUser) orders.push({ ...order, id: document.id });
       });
-      setSnapshot({ userId, orders: sortOrdersByCreatedAt(orders), status: result.metadata?.fromCache ? 'error' : 'ready' });
+      if (result.metadata?.fromCache) {
+        if (status === 'ready') status = 'loading';
+        if (status === 'loading') waitForServer();
+      } else {
+        clearTimeout(confirmationTimer);
+        confirmationTimer = undefined;
+        status = 'ready';
+      }
+      setSnapshot({ userId, orders: sortOrdersByCreatedAt(orders), status });
     }, (error) => {
       if (!active) return;
       console.error('Error fetching customer orders:', error);
-      setSnapshot((previous) => ({
-        userId,
-        orders: previous?.userId === userId ? previous.orders : emptyOrders,
-        status: 'error',
-      }));
+      markUnavailable();
     });
     return () => {
       active = false;
+      clearTimeout(confirmationTimer);
+      window.removeEventListener('offline', onOffline);
       unsubscribe();
     };
   }, [userId, attempt]);
