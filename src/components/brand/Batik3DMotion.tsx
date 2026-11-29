@@ -34,17 +34,13 @@ export const Batik3DMotion: React.FC<Batik3DMotionProps> = ({
   const batikUrl = src || getAssetUrl('/assets/heritage/batik_pattern_hd.jpg');
 
   return (
-    <div 
-      
+    <div
       className={`absolute inset-0 overflow-hidden pointer-events-none z-0 ${className}`}
-
     >
       {mode === 'img' ? (
         <img
           src={batikUrl}
           alt={alt}
-          // @ts-expect-error React 18 types fetchPriority as camelCase or lowercase depending on exact DOM definition
-          fetchpriority="high"
           decoding="async"
           style={{
             maskImage,
