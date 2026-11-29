@@ -46,6 +46,32 @@ test('mini artwork responds to the system motion preference', async ({ page }) =
   expect(await art.evaluate(el => getComputedStyle(el).animationName)).toBe('none');
 });
 
+for (const width of [320, 390]) {
+  test(`a late mobile keyboard keeps the focused notes visible at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await openOrder(page, 'dark', false);
+    await page.locator('[data-tour="step1-event-type"] button').last().click();
+    await page.locator('[data-tour="step1-meal-tengahari"]').click();
+    await page.locator('[data-tour="step1-next"]').click();
+    await page.locator('[data-tour="step2-next"]').click();
+    const notes = page.locator('#contact-notes');
+    await page.clock.install();
+    await notes.evaluate(el => {
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    await page.clock.fastForward(700);
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperty(viewport, 'height', { value: 375, configurable: true });
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    await page.clock.fastForward(100);
+    await expect(notes).toBeFocused();
+    await expect.poll(() => notes.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(352);
+  });
+}
+
 for (const theme of ['light', 'dark']) {
   test(`${theme}: keyboard compacts the preview and keeps the focused field clear`, async ({ page }, info) => {
     await page.setViewportSize({ width: 320, height: 844 });

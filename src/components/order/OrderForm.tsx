@@ -177,38 +177,47 @@ export default function OrderForm({ initialData }: OrderFormProps) {
   const { isKeyboardVisible } = useMobileKeyboard();
   const reduceMotion = useReducedMotion();
 
-  // Only scroll when a focused field would actually be obscured by the IME.
+  // The keyboard can resize the visual viewport after the initial focus check.
   useEffect(() => {
-    let focusTimer: ReturnType<typeof setTimeout> | undefined;
-    const handleFocusIn = (e: FocusEvent) => {
-      const target = e.target as HTMLElement;
+    const viewport = window.visualViewport;
+    let visibilityTimer: ReturnType<typeof setTimeout>;
+    const keepFieldVisible = () => {
+      const target = document.activeElement;
       if (!target?.matches('input, textarea, select, [contenteditable="true"]')) return;
-      if (focusTimer) clearTimeout(focusTimer);
-      focusTimer = setTimeout(() => {
-        if (!target.isConnected || document.activeElement !== target) return;
-        const viewport = window.visualViewport;
-        const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-        const rect = target.getBoundingClientRect();
-        const lowerLimit = visibleBottom - 24;
-        const header = document.querySelector('.customer-page-header');
-        const progress = document.querySelector('.customer-order-progress');
-        const upperLimit =
-          (header?.getBoundingClientRect().bottom || 0) +
-          (progress?.getBoundingClientRect().height || 0) +
-          20;
-        if (rect.bottom > lowerLimit) {
-          window.scrollBy({ top: rect.bottom - lowerLimit, behavior: 'smooth' });
-        } else if (rect.top < upperLimit) {
-          window.scrollBy({ top: rect.top - upperLimit, behavior: 'smooth' });
-        }
-      }, 320);
+      const form = target.closest('.customer-order-form');
+      if (!form) return;
+
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const lowerLimit = viewportTop + (viewport?.height ?? window.innerHeight) - 24;
+      const headerBottom = document.querySelector('.customer-page-header')?.getBoundingClientRect().bottom ?? 0;
+      const progressHeight = form.querySelector('.customer-order-progress')?.getBoundingClientRect().height ?? 0;
+      const upperLimit = Math.max(viewportTop, headerBottom) + progressHeight + 20;
+      const rect = target.getBoundingClientRect();
+      // For a field taller than the available space, keep its start reachable.
+      const scroll = rect.top < upperLimit || rect.height > lowerLimit - upperLimit
+        ? rect.top - upperLimit
+        : Math.max(0, rect.bottom - lowerLimit);
+      if (Math.abs(scroll) > 1) {
+        window.scrollBy({ top: scroll, behavior: reduceMotion ? 'instant' : 'smooth' });
+      }
     };
-    document.addEventListener('focusin', handleFocusIn);
+    const scheduleCheck = (delay: number) => {
+      clearTimeout(visibilityTimer);
+      visibilityTimer = setTimeout(keepFieldVisible, delay);
+    };
+    const onFocus = () => scheduleCheck(320);
+    const onResize = () => scheduleCheck(80);
+
+    document.addEventListener('focusin', onFocus);
+    viewport?.addEventListener('resize', onResize);
+    window.addEventListener('resize', onResize);
     return () => {
-      document.removeEventListener('focusin', handleFocusIn);
-      if (focusTimer) clearTimeout(focusTimer);
+      document.removeEventListener('focusin', onFocus);
+      viewport?.removeEventListener('resize', onResize);
+      window.removeEventListener('resize', onResize);
+      clearTimeout(visibilityTimer);
     };
-  }, []);
+  }, [reduceMotion]);
 
   // Multi-step State with localStorage draft support
   const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
