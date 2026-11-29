@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.util.Log
+import com.wawasanpakusop.app.BuildConfig
 import com.wawasanpakusop.app.security.SecureStorage
 import com.wawasanpakusop.app.telemetry.NativeCrashReporter
 import com.wawasanpakusop.app.widgets.PricingWidgetUpdater
@@ -26,7 +27,6 @@ import java.util.concurrent.Executors
 object OfflinePricingQueue {
 
     private const val TAG = "OfflinePricingQueue"
-    private const val API_BASE_URL = "https://restoran-wawasan-bio.onrender.com"
     private const val ENDPOINT = "/api/widget/set-pricing"
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -193,7 +193,7 @@ object OfflinePricingQueue {
 
     private fun sendPriceUpdate(requestBody: String, adminToken: String): SyncOutcome {
         return try {
-            val url = URL(API_BASE_URL + ENDPOINT)
+            val url = URL(BuildConfig.API_BASE_URL + ENDPOINT)
             val conn = url.openConnection() as HttpURLConnection
             conn.requestMethod = "POST"
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")

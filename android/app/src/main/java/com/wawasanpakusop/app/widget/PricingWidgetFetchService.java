@@ -5,6 +5,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.wawasanpakusop.app.BuildConfig;
 import com.wawasanpakusop.app.security.SecureStorage;
 import com.wawasanpakusop.app.telemetry.NativeCrashReporter;
 
@@ -23,7 +24,6 @@ import java.util.concurrent.Executors;
  */
 public class PricingWidgetFetchService {
 
-    private static final String API_BASE_URL = "https://restoran-wawasan-bio.onrender.com";
     private static final String ENDPOINT = "/api/widget/today-pricing-orders";
     private static final int TIMEOUT_MS = 15000;
 
@@ -51,7 +51,7 @@ public class PricingWidgetFetchService {
                     throw new SecurityException("Missing admin session token");
                 }
 
-                URL url = new URL(API_BASE_URL + ENDPOINT);
+                URL url = new URL(BuildConfig.API_BASE_URL + ENDPOINT);
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setRequestProperty("Authorization", "Bearer " + adminToken);

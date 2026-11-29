@@ -4,6 +4,7 @@ services:
     runtime: node
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
+    healthCheckPath: /healthz
     envVars:
       # Node and Environment Configuration
       - key: NODE_ENV

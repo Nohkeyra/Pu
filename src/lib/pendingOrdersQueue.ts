@@ -2,21 +2,20 @@ import { Preferences } from '@capacitor/preferences';
 import { safeJsonStringify } from '@/lib/utils';
 import { auth } from '@/firebaseConfig';
 
-/** Offline sends require an email-verified session; preserve original ownership when present. */
+/** Offline sends require an email-verified session; require the original owner. */
 export async function getOrderSubmissionHeaders(payload: Record<string, unknown>): Promise<Record<string, string>> {
   await auth.authStateReady();
   const user = auth.currentUser;
   if (!user) throw new Error('Sign in to send your saved order.');
   const owner = payload.userId;
-  if (typeof owner === 'string' && owner && user.uid !== owner) {
+  if (user.uid !== owner) {
     throw new Error('Sign in to the original account to send this order.');
   }
   await user.reload();
   if (!user.emailVerified) throw new Error('Verify your email address before sending this order.');
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${await user.getIdToken(true)}`,
-  };
+  const token = await user.getIdToken(true);
+  if (auth.currentUser?.uid !== owner) throw new Error('Sign in to the original account to send this order.');
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 }
 
 const PENDING_ORDERS_STORAGE_KEY = 'wawasan_pending_orders';
@@ -34,6 +33,10 @@ let nativeWrites: Promise<void> = Promise.resolve();
 let clearGeneration = 0;
 const removedKeys = new Set<string>();
 
+function queueEntryKey(item: PendingOrder): string {
+  return JSON.stringify([item.orderPayload.userId, item.idempotencyKey]);
+}
+
 function persistNative(operation: () => Promise<unknown>): void {
   // A slow older native write must never overwrite a newer discard/clear.
   nativeWrites = nativeWrites.then(operation).then(() => undefined).catch(() => {});
@@ -47,17 +50,33 @@ function isPendingOrder(item: unknown): item is PendingOrder {
     && !Array.isArray(row.orderPayload);
 }
 
-function readQueue(): PendingOrder[] {
+function parseQueue(raw: string | null): PendingOrder[] {
   try {
-    const raw = localStorage.getItem(PENDING_ORDERS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isPendingOrder);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter(isPendingOrder) : [];
   } catch {
-    // Corrupt or unavailable storage — treat as empty rather than throwing.
     return [];
   }
+}
+
+function readQueue(): PendingOrder[] {
+  try {
+    return parseQueue(localStorage.getItem(PENDING_ORDERS_STORAGE_KEY));
+  } catch {
+    return [];
+  }
+}
+
+function updateNativeQueue(update: (queue: PendingOrder[]) => PendingOrder[]): void {
+  persistNative(async () => {
+    const { value } = await Preferences.get({ key: PENDING_ORDERS_STORAGE_KEY });
+    const queue = update(parseQueue(value));
+    if (queue.length) {
+      await Preferences.set({ key: PENDING_ORDERS_STORAGE_KEY, value: safeJsonStringify(queue) });
+    } else {
+      await Preferences.remove({ key: PENDING_ORDERS_STORAGE_KEY });
+    }
+  });
 }
 
 export const MAX_PENDING_ORDERS = 20;
@@ -66,8 +85,6 @@ function writeQueue(queue: PendingOrder[]): boolean {
   try {
     const jsonStr = safeJsonStringify(queue);
     localStorage.setItem(PENDING_ORDERS_STORAGE_KEY, jsonStr);
-    // Persist asynchronously to Capacitor Preferences for Android native storage resilience
-    persistNative(() => Preferences.set({ key: PENDING_ORDERS_STORAGE_KEY, value: jsonStr }));
     return true;
   } catch {
     return false;
@@ -76,79 +93,81 @@ function writeQueue(queue: PendingOrder[]): boolean {
 
 /** Rehydrates queue from native Capacitor Preferences into localStorage if needed. */
 export async function rehydrateQueueFromNative(): Promise<PendingOrder[]> {
+  await auth.authStateReady();
+  const uid = auth.currentUser?.uid;
+  if (!uid) return [];
   const startedBeforeClear = clearGeneration;
   try {
     await nativeWrites;
     const { value } = await Preferences.get({ key: PENDING_ORDERS_STORAGE_KEY });
     // A snapshot requested before Clear belongs to the previous local queue.
-    if (startedBeforeClear !== clearGeneration) return readQueue();
-    if (value) {
-      const parsed = JSON.parse(value);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        const currentLocal = readQueue();
-        const existingKeys = new Set(currentLocal.map((item) => item.idempotencyKey));
-        let updated = false;
-
-        for (const item of parsed) {
-          if (
-            isPendingOrder(item) &&
-            !removedKeys.has(item.idempotencyKey) &&
-            !existingKeys.has(item.idempotencyKey)
-          ) {
-            currentLocal.push(item);
-            existingKeys.add(item.idempotencyKey);
-            updated = true;
-          }
-        }
-
-        if (updated) {
-          writeQueue(currentLocal);
-        }
-        return currentLocal;
-      }
-    }
+    if (startedBeforeClear !== clearGeneration || auth.currentUser?.uid !== uid) return [];
+    const currentLocal = readQueue();
+    const existingKeys = new Set(currentLocal.map(queueEntryKey));
+    const missing = parseQueue(value).filter(item => {
+      const key = queueEntryKey(item);
+      if (item.orderPayload.userId !== uid || existingKeys.has(key) || removedKeys.has(key)) return false;
+      existingKeys.add(key);
+      return true;
+    });
+    if (missing.length) writeQueue([...currentLocal, ...missing]);
   } catch {
     /* ignore */
   }
-  return readQueue();
+  return auth.currentUser?.uid === uid ? getPendingOrders() : [];
 }
 
 export function getPendingOrders(): PendingOrder[] {
-  return readQueue();
+  const uid = auth.currentUser?.uid;
+  return uid ? readQueue().filter(item => item.orderPayload.userId === uid) : [];
 }
 
 export function getPendingOrdersCount(): number {
-  return readQueue().length;
+  return getPendingOrders().length;
 }
 
 /** Returns whether the order is available in the local queue for retry. */
 export function addPendingOrder(orderPayload: Record<string, unknown>, idempotencyKey: string): boolean {
-  if (!idempotencyKey) return false;
+  const uid = auth.currentUser?.uid;
+  if (!uid || orderPayload.userId !== uid || !idempotencyKey) return false;
   const queue = readQueue();
-  if (queue.some((item) => item.idempotencyKey === idempotencyKey)) return true;
+  const owned = queue.filter(item => item.orderPayload.userId === uid);
+  if (owned.some((item) => item.idempotencyKey === idempotencyKey)) return true;
   // A full queue rejects the new save; it never silently evicts a customer's request.
-  if (queue.length >= MAX_PENDING_ORDERS) return false;
-  queue.push({ idempotencyKey, orderPayload, queuedAt: Date.now() });
+  if (owned.length >= MAX_PENDING_ORDERS) return false;
+  const item = { idempotencyKey, orderPayload, queuedAt: Date.now() };
+  queue.push(item);
   const saved = writeQueue(queue);
-  if (saved) removedKeys.delete(idempotencyKey);
+  if (saved) {
+    const key = queueEntryKey(item);
+    removedKeys.delete(key);
+    updateNativeQueue(queue => [...queue.filter(row => queueEntryKey(row) !== key), item]);
+  }
   return saved;
 }
 
 export function removePendingOrder(idempotencyKey: string): void {
-  removedKeys.add(idempotencyKey);
-  const queue = readQueue().filter((item) => item.idempotencyKey !== idempotencyKey);
-  writeQueue(queue);
+  const item = getPendingOrders().find(row => row.idempotencyKey === idempotencyKey);
+  if (!item) return;
+  const key = queueEntryKey(item);
+  removedKeys.add(key);
+  const keep = (row: PendingOrder) => queueEntryKey(row) !== key;
+  writeQueue(readQueue().filter(keep));
+  updateNativeQueue(queue => queue.filter(keep));
 }
 
-export function clearPendingOrders(): void {
+export function clearPendingOrders(uid: string): void {
+  if (!uid) return;
   clearGeneration++;
-  removedKeys.clear();
+  const belongsToAnotherAccount = (item: PendingOrder) => item.orderPayload.userId !== uid;
   try {
-    localStorage.removeItem(PENDING_ORDERS_STORAGE_KEY);
-    persistNative(() => Preferences.remove({ key: PENDING_ORDERS_STORAGE_KEY }));
+    const remaining = readQueue().filter(belongsToAnotherAccount);
+    if (remaining.length) localStorage.setItem(PENDING_ORDERS_STORAGE_KEY, safeJsonStringify(remaining));
+    else localStorage.removeItem(PENDING_ORDERS_STORAGE_KEY);
   } catch {
-    /* ignore */
+    // Native cleanup can still run when browser storage is unavailable.
   }
+  updateNativeQueue(queue => queue.filter(belongsToAnotherAccount));
 }
 
 // Offline catering requests must be reviewed individually by the customer.

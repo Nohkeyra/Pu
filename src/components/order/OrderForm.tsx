@@ -28,6 +28,7 @@ import { Geolocation } from '@capacitor/geolocation';
 import { buildShareableUrl } from '@/lib/share';
 import { triggerNotification, NotificationType, triggerLightImpact } from '@/lib/haptics';
 import { addPendingOrder, removePendingOrder } from '@/lib/pendingOrdersQueue';
+import { RetryableOrderSubmissionError, submitOrderRequest } from '@/lib/orderSubmissionRequest';
 import { logOrderStep, logOrderSubmitted } from '@/services/analyticsService';
 import { recordException } from '@/services/crashlyticsService';
 import { SET_BOX_MENU_TITLE } from '@/services/orderCalculation';
@@ -1085,52 +1086,13 @@ export default function OrderForm({ initialData }: OrderFormProps) {
       };
       orderDataForQueue = orderData;
 
-      // Submit to Backend Server API
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-      let response;
-      let authorization: string;
-      try {
-        authorization = `Bearer ${await signedInUser.getIdToken(true)}`;
-        response = await fetch(getApiUrl('/api/orders'), {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: authorization,
-          },
-          body: safeJsonStringify(orderData),
-          signal: controller.signal,
-        });
-      } catch (err: any) {
-        // F-OFFLINE (audit 2026-08-11): both branches here mean the request
-        // never reached the server at all (abort/timeout or a raw network
-        // failure like DNS/offline) — as opposed to the `!response.ok`
-        // branch below, where the server *did* receive and reject the
-        // request. Tagging with a distinct error name lets the outer catch
-        // decide whether this order is safe to queue for retry, without
-        // guessing from the error message text.
-        const networkErr = new Error(
-          err?.name === 'AbortError'
-            ? tText(
-                'Connection timed out. Please try again.',
-                'Sambungan tamat masa (network slow). Sila cuba lagi.'
-              )
-            : err instanceof Error
-              ? err.message
-              : String(err)
-        );
-        networkErr.name = 'OrderNetworkError';
-        throw networkErr;
-      } finally {
-        clearTimeout(timeoutId);
-      }
-
-      if (!response.ok) {
-        throw new Error(`Submission failed with status: ${response.status}`);
-      }
-
-      const resData = await response.json();
+      const authorization = `Bearer ${await signedInUser.getIdToken(true)}`;
+      if (auth.currentUser?.uid !== signedInUser.uid) return;
+      const resData = await submitOrderRequest(orderData, {
+        'Content-Type': 'application/json',
+        Authorization: authorization,
+      });
+      if (auth.currentUser?.uid !== signedInUser.uid) return;
       const generatedOrderId = resData.id;
       // F-INV (audit 2026-08-06): invoiceNo is only ever assigned server-side
       // when an admin approves/bills an order (see server.ts, generateSequentialInvoiceNo).
@@ -1191,21 +1153,10 @@ export default function OrderForm({ initialData }: OrderFormProps) {
       console.error('Catering submission error:', err);
       triggerNotification(NotificationType.Error);
 
-      // F-OFFLINE (audit 2026-08-11): only queue when the request never
-      // reached the server (see OrderNetworkError tagging above). A
-      // server-rejected request (validation, 500, etc.) would just fail the
-      // same way again on retry, so those are NOT queued — only genuine
-      // "couldn't send it at all" failures are.
-      //
-      // BUGFIX (2026-08-13): recordException used to fire unconditionally
-      // right here, before this check — so every offline order (an expected,
-      // handled path with its own "saved for later" UX below) was also
-      // reported to Crashlytics as a crash. That's a false positive: nothing
-      // crashed, the app did exactly what it's supposed to do when offline.
-      // Left unfixed, it drowns out real crash signal in noise every time a
-      // customer orders from a weak-signal spot. Only the else branch below
-      // (a genuine, unhandled submission error) is now reported.
-      if (err instanceof Error && err.name === 'OrderNetworkError' && orderDataForQueue) {
+      // An interrupted confirmation can follow a committed booking. Retry with
+      // the original idempotency key, including after a transient gateway error.
+      if ((err instanceof RetryableOrderSubmissionError ||
+        (err as { code?: string } | null)?.code === 'auth/network-request-failed') && orderDataForQueue) {
         if (!addPendingOrder(orderDataForQueue, submissionKey)) {
           toast({
             title: tText('Could not save order', 'Tempahan gagal disimpan'),
@@ -1221,8 +1172,8 @@ export default function OrderForm({ initialData }: OrderFormProps) {
         toast({
           title: tText('Order Saved for Later', 'Tempahan Disimpan'),
           description: tText(
-            "No connection right now. Your order is saved on this device and you'll be asked to send it once you're back online.",
-            'Tiada sambungan sekarang. Tempahan anda disimpan dalam peranti ini dan anda akan diminta menghantarnya semula bila online.'
+            "Confirmation was unavailable. Your order is saved on this device so you can retry safely.",
+            'Pengesahan tidak tersedia. Tempahan disimpan pada peranti ini supaya anda boleh mencuba semula dengan selamat.'
           ),
           variant: 'warning',
           duration: 8000,

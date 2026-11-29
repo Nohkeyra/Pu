@@ -245,7 +245,7 @@ public class RiderLocationService extends Service implements LocationListener {
 
     private String post(String id, JSONObject body, String token) throws Exception {
         if (token == null || token.isEmpty()) return "auth_required";
-        URL origin = new URL(BuildConfig.RIDER_API_BASE_URL);
+        URL origin = new URL(BuildConfig.API_BASE_URL);
         if (!"https".equals(origin.getProtocol()) || origin.getUserInfo() != null) return "ended";
         HttpURLConnection connection = (HttpURLConnection) new URL(origin, "/api/orders/" + id + "/rider-location").openConnection();
         try {
@@ -263,7 +263,7 @@ public class RiderLocationService extends Service implements LocationListener {
     private String checkSession(String id, String session) throws Exception {
         String token = SecureStorage.getAdminToken(this);
         if (token == null || token.isEmpty()) return "auth_required";
-        URL origin = new URL(BuildConfig.RIDER_API_BASE_URL);
+        URL origin = new URL(BuildConfig.API_BASE_URL);
         if (!"https".equals(origin.getProtocol()) || origin.getUserInfo() != null) return "ended";
         HttpURLConnection connection = (HttpURLConnection) new URL(origin, "/api/orders/" + id + "/rider-location").openConnection();
         try {

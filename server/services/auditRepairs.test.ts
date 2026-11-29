@@ -132,7 +132,9 @@ it('pins a valid JSON metadata connection to its checked address and bounds resp
 });
 
 async function authorization() {
-  const helpers = createMcpOAuthHelpers(),
+  const authTime = Math.floor(Date.now() / 1000);
+  const getFirebaseUser = vi.fn().mockResolvedValue({ customClaims: { admin: true } });
+  const helpers = createMcpOAuthHelpers(getFirebaseUser),
     issuer = 'https://wawasan.example',
     redirect = 'https://example.org/callback';
   const verifier = 'a'.repeat(43);
@@ -146,11 +148,12 @@ async function authorization() {
   const auth = await helpers.completeAuthorization(
     transaction.id,
     'audit@example.invalid',
-    'audit'
+    'audit',
+    authTime
   );
   const exchange = (value = verifier) =>
     helpers.exchangeCode(auth.code, client.client_id, redirect, value, `${issuer}/mcp`, issuer);
-  return { helpers, issuer, client, transaction, exchange };
+  return { helpers, issuer, client, transaction, exchange, authTime, getFirebaseUser };
 }
 
 it('allows exactly one of two concurrent authorization-code redemptions', async () => {
@@ -167,9 +170,9 @@ it('does not burn an authorization code on a wrong PKCE verifier', async () => {
 });
 
 it('rotates a refresh token atomically and consumes login authorization once', async () => {
-  const { helpers, exchange, issuer, client, transaction } = await authorization();
+  const { helpers, exchange, issuer, client, transaction, authTime } = await authorization();
   await expect(
-    helpers.completeAuthorization(transaction.id, 'audit@example.invalid', 'audit')
+    helpers.completeAuthorization(transaction.id, 'audit@example.invalid', 'audit', authTime)
   ).rejects.toThrow('expired');
   const token = await exchange();
   const refresh = () =>
@@ -177,6 +180,30 @@ it('rotates a refresh token atomically and consumes login authorization once', a
   const results = await Promise.allSettled([refresh(), refresh()]);
   expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
   expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+});
+
+it('withdraws connector read and refresh access when the Firebase admin role is removed', async () => {
+  const { helpers, exchange, issuer, client, getFirebaseUser } = await authorization();
+  const token = await exchange();
+  expect(await helpers.verifyAccessToken(token.access_token, issuer)).toMatchObject({ uid: 'audit' });
+  getFirebaseUser.mockResolvedValue({ customClaims: {}, emailVerified: false });
+  await expect(helpers.verifyAccessToken(token.access_token, issuer)).resolves.toBeNull();
+  await expect(helpers.refresh(token.refresh_token, client.client_id, `${issuer}/mcp`, issuer))
+    .rejects.toThrow('no longer authorized');
+});
+
+it('honors Firebase admin logout for connector access and refresh', async () => {
+  const { helpers, exchange, issuer, client, authTime } = await authorization();
+  const token = await exchange();
+  const revocation = db.collection('admin_revocations').doc(`firebase_session_audit_${authTime}`);
+  await revocation.set({ uid: 'audit' });
+  try {
+    await expect(helpers.verifyAccessToken(token.access_token, issuer)).resolves.toBeNull();
+    await expect(helpers.refresh(token.refresh_token, client.client_id, `${issuer}/mcp`, issuer))
+      .rejects.toThrow('no longer authorized');
+  } finally {
+    await revocation.delete();
+  }
 });
 
 it('rejects one of two conflicting MCP terminal-status changes', async () => {

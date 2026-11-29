@@ -28,8 +28,14 @@ vi.mock('@capacitor/preferences', () => ({
 describe('pendingOrdersQueue', () => {
   const mockStorage: Record<string, string> = {};
 
-  beforeEach(() => {
-    firebaseMock.auth.currentUser = null;
+  const setUser = (uid: string) => {
+    firebaseMock.auth.currentUser = { uid, emailVerified: true, reload: async () => {}, getIdToken: async () => 'token' };
+  };
+  const own = (payload: Record<string, unknown>) => ({ ...payload, userId: 'owner' });
+
+  beforeEach(async () => {
+    if (firebaseMock.auth.currentUser) await rehydrateQueueFromNative();
+    setUser('owner');
     for (const key in mockStorage) {
       delete mockStorage[key];
     }
@@ -49,16 +55,15 @@ describe('pendingOrdersQueue', () => {
       },
     });
 
-    clearPendingOrders();
   });
 
   it('requires sign-in even for a legacy guest draft', async () => {
+    firebaseMock.auth.currentUser = null;
     await expect(getOrderSubmissionHeaders({ userId: null })).rejects.toThrow(/Sign in/);
   });
 
-  it('lets a verified member explicitly send a legacy guest draft', async () => {
-    firebaseMock.auth.currentUser = { uid: 'other', emailVerified: true, reload: async () => {}, getIdToken: async () => 'token' };
-    expect(await getOrderSubmissionHeaders({ userId: null })).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer token' });
+  it('does not assign a legacy guest draft to the signed-in account', async () => {
+    await expect(getOrderSubmissionHeaders({ userId: null })).rejects.toThrow(/original account/);
   });
 
   it('blocks unverified members from sending a queued order', async () => {
@@ -84,7 +89,8 @@ describe('pendingOrdersQueue', () => {
   });
 
   it('does not resurrect a discarded order when native hydration finishes late', async () => {
-    addPendingOrder({ name: 'Saved request' }, 'discard-race');
+    addPendingOrder(own({ name: 'Saved request' }), 'discard-race');
+    await rehydrateQueueFromNative();
     const snapshot = JSON.stringify(getPendingOrders());
     let finish!: (result: { value: string }) => void;
     vi.mocked(Preferences.get).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
@@ -101,8 +107,8 @@ describe('pendingOrdersQueue', () => {
     vi.mocked(Preferences.get).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const hydration = rehydrateQueueFromNative();
     await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
-    clearPendingOrders();
-    finish({ value: JSON.stringify([{ idempotencyKey: 'cleared-native', orderPayload: { name: 'Old request' }, queuedAt: 1 }]) });
+    clearPendingOrders('owner');
+    finish({ value: JSON.stringify([{ idempotencyKey: 'cleared-native', orderPayload: own({ name: 'Old request' }), queuedAt: 1 }]) });
     await hydration;
     expect(getPendingOrders()).toEqual([]);
   });
@@ -112,8 +118,8 @@ describe('pendingOrdersQueue', () => {
     vi.mocked(Preferences.get).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const hydration = rehydrateQueueFromNative();
     await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
-    addPendingOrder({ name: 'New request' }, 'new-local');
-    finish({ value: JSON.stringify([{ idempotencyKey: 'old-native', orderPayload: { name: 'Saved request' }, queuedAt: 1 }]) });
+    addPendingOrder(own({ name: 'New request' }), 'new-local');
+    finish({ value: JSON.stringify([{ idempotencyKey: 'old-native', orderPayload: own({ name: 'Saved request' }), queuedAt: 1 }]) });
     await hydration;
     expect(getPendingOrders().map(item => item.idempotencyKey).sort()).toEqual(['new-local', 'old-native']);
   });
@@ -122,7 +128,7 @@ describe('pendingOrdersQueue', () => {
     vi.mocked(Preferences.get).mockResolvedValueOnce({ value: JSON.stringify([
       { idempotencyKey: 'missing-payload', queuedAt: 1 },
       { idempotencyKey: 'array-payload', orderPayload: [], queuedAt: 1 },
-      { idempotencyKey: 'valid-native', orderPayload: { name: 'Saved request' }, queuedAt: 1 },
+      { idempotencyKey: 'valid-native', orderPayload: own({ name: 'Saved request' }), queuedAt: 1 },
     ]) });
     await rehydrateQueueFromNative();
     expect(getPendingOrders().map(item => item.idempotencyKey)).toEqual(['valid-native']);
@@ -130,25 +136,25 @@ describe('pendingOrdersQueue', () => {
 
   it('adds an order with idempotencyKey', () => {
     const payload = { to: 'Jabatan Perdana Menteri', quantity: 50 };
-    expect(addPendingOrder(payload, 'idemp-123')).toBe(true);
+    expect(addPendingOrder(own(payload), 'idemp-123')).toBe(true);
 
     const queue = getPendingOrders();
     expect(queue.length).toBe(1);
     expect(queue[0].idempotencyKey).toBe('idemp-123');
-    expect(queue[0].orderPayload).toEqual(payload);
+    expect(queue[0].orderPayload).toEqual(own(payload));
     expect(typeof queue[0].queuedAt).toBe('number');
   });
 
   it('does not add duplicate orders with the same idempotencyKey', () => {
     const payload = { to: 'Kementerian Kewangan', quantity: 30 };
-    addPendingOrder(payload, 'idemp-duplicate');
-    expect(addPendingOrder(payload, 'idemp-duplicate')).toBe(true);
+    addPendingOrder(own(payload), 'idemp-duplicate');
+    expect(addPendingOrder(own(payload), 'idemp-duplicate')).toBe(true);
 
     expect(getPendingOrdersCount()).toBe(1);
   });
 
   it('skips adding if idempotencyKey is empty string', () => {
-    expect(addPendingOrder({ to: 'Test' }, '')).toBe(false);
+    expect(addPendingOrder(own({ to: 'Test' }), '')).toBe(false);
     expect(getPendingOrdersCount()).toBe(0);
   });
 
@@ -157,7 +163,7 @@ describe('pendingOrdersQueue', () => {
       throw new DOMException('Storage is full', 'QuotaExceededError');
     });
     try {
-      expect(addPendingOrder({ to: 'Test' }, 'key-unsaved')).toBe(false);
+      expect(addPendingOrder(own({ to: 'Test' }), 'key-unsaved')).toBe(false);
       expect(getPendingOrdersCount()).toBe(0);
     } finally {
       write.mockRestore();
@@ -165,8 +171,8 @@ describe('pendingOrdersQueue', () => {
   });
 
   it('removes a specific pending order by idempotencyKey', () => {
-    addPendingOrder({ to: 'Order 1' }, 'key-1');
-    addPendingOrder({ to: 'Order 2' }, 'key-2');
+    addPendingOrder(own({ to: 'Order 1' }), 'key-1');
+    addPendingOrder(own({ to: 'Order 2' }), 'key-2');
     expect(getPendingOrdersCount()).toBe(2);
 
     removePendingOrder('key-1');
@@ -175,18 +181,33 @@ describe('pendingOrdersQueue', () => {
     expect(remaining[0].idempotencyKey).toBe('key-2');
   });
 
-  it('clears all pending orders', () => {
-    addPendingOrder({ to: 'Order A' }, 'key-a');
-    addPendingOrder({ to: 'Order B' }, 'key-b');
+  it('clears only the specified account’s pending orders', () => {
+    addPendingOrder(own({ to: 'Order A' }), 'key-a');
+    addPendingOrder(own({ to: 'Order B' }), 'key-b');
     expect(getPendingOrdersCount()).toBe(2);
 
-    clearPendingOrders();
+    setUser('other');
+    addPendingOrder({ userId: 'other', name: 'Other account' }, 'key-a');
+    clearPendingOrders('owner');
+    expect(getPendingOrders().map(item => item.orderPayload.name)).toEqual(['Other account']);
+    setUser('owner');
     expect(getPendingOrdersCount()).toBe(0);
+  });
+
+  it('keeps another account’s pending orders hidden and prevents discarding them', () => {
+    addPendingOrder(own({ name: 'Original booking' }), 'shared-reference');
+    setUser('other');
+    expect(getPendingOrders()).toEqual([]);
+    removePendingOrder('shared-reference');
+    firebaseMock.auth.currentUser = null;
+    expect(getPendingOrders()).toEqual([]);
+    setUser('owner');
+    expect(getPendingOrders().map(item => item.orderPayload.name)).toEqual(['Original booking']);
   });
 
   it('rejects overflow without silently dropping previously saved requests', () => {
     for (let i = 0; i < MAX_PENDING_ORDERS + 5; i++) {
-      expect(addPendingOrder({ to: `Order ${i}` }, `key-${i}`)).toBe(i < MAX_PENDING_ORDERS);
+      expect(addPendingOrder(own({ to: `Order ${i}` }), `key-${i}`)).toBe(i < MAX_PENDING_ORDERS);
     }
 
     const queue = getPendingOrders();

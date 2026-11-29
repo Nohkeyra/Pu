@@ -39,6 +39,8 @@ const ALLOWED_ORIGINS = [
   'https://restoran-wawasan-bio.onrender.com',
   'https://restoran-wawasan.pxxl.click',
   'https://wawasanhub.vercel.app',
+  'https://restoran-wawasan.web.app',
+  'https://restoran-wawasan.firebaseapp.com',
   'http://localhost:3000',
   'http://localhost:5173',
   'capacitor://localhost',

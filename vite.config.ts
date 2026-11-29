@@ -10,9 +10,6 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: '/',
-    define: {
-      'process.env.GOOGLE_MAPS_PLATFORM_KEY': JSON.stringify(process.env.GOOGLE_MAPS_PLATFORM_KEY || '')
-    },
   plugins: [
     react({
       jsxRuntime: 'automatic'

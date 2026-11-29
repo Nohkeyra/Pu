@@ -1,6 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { getFirestore, isFirebaseAdminIdentity, verifyFirebaseIdToken } from '../firebaseAdmin.js';
+import { getAuth } from 'firebase-admin/auth';
+import {
+  firebaseSessionRevocationId, getAdminApp, getFirestore, isFirebaseAdminIdentity,
+  verifyFirebaseIdToken,
+} from '../firebaseAdmin.js';
 import { fetchPublicJson } from '../services/remoteResource.js';
 
 // One vendor-neutral scope for this private admin connector. The OAuth login
@@ -11,6 +15,8 @@ export const MCP_ACCESS_TOKEN_TTL_SECONDS = 3600;
 export const MCP_REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
 const OAUTH_TRANSACTION_TTL_MS = 10 * 60_000;
 const OAUTH_CODE_TTL_MS = 5 * 60_000;
+
+class McpSessionUnavailableError extends Error {}
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
@@ -174,9 +180,39 @@ function describeScope(scope: string): string {
     : 'access to your Wawasan data';
 }
 
-export function createMcpOAuthHelpers() {
+export function createMcpOAuthHelpers(
+  getFirebaseUser = (uid: string) => getAuth(getAdminApp()).getUser(uid),
+) {
   const getDb = () => getFirestore();
   const now = () => Date.now();
+
+  async function isActiveAdminSession(
+    data: Record<string, unknown>,
+    wasRevoked: (ref: FirebaseFirestore.DocumentReference) => Promise<boolean>,
+  ): Promise<boolean> {
+    const { uid, authTime } = data;
+    if (typeof uid !== 'string' || !uid || typeof authTime !== 'number') return false;
+    const sessionId = firebaseSessionRevocationId({ uid, auth_time: authTime });
+    if (!sessionId) return false;
+    const revocation = getDb().collection('admin_revocations').doc(sessionId);
+    if (await wasRevoked(revocation)) return false;
+
+    let user;
+    try {
+      user = await getFirebaseUser(uid);
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'auth/user-not-found') return false;
+      throw new McpSessionUnavailableError('Unable to verify admin session.');
+    }
+    if (!user || user.disabled || !isFirebaseAdminIdentity({
+      admin: user.customClaims?.admin === true,
+      email: user.email,
+      email_verified: user.emailVerified,
+    })) return false;
+
+    const validAfter = user.tokensValidAfterTime ? Date.parse(user.tokensValidAfterTime) : 0;
+    return Number.isFinite(validAfter) && authTime * 1000 >= validAfter;
+  }
 
   async function resolveClient(clientId: string): Promise<ClientMetadata> {
     if (clientId.startsWith('https://')) return fetchClientMetadata(clientId);
@@ -235,7 +271,8 @@ export function createMcpOAuthHelpers() {
     return { id, clientName: client.client_name || 'MCP client', scope };
   }
 
-  async function completeAuthorization(id: string, email: string, uid: string) {
+  async function completeAuthorization(id: string, email: string, uid: string, authTime: number) {
+    if (!firebaseSessionRevocationId({ uid, auth_time: authTime })) throw new Error('Invalid admin session.');
     const db = getDb();
     const ref = db.collection('mcp_oauth_transactions').doc(sha256(id));
     const code = randomToken();
@@ -248,7 +285,7 @@ export function createMcpOAuthHelpers() {
       tx.delete(ref);
       tx.set(db.collection('mcp_oauth_codes').doc(sha256(code)), {
         clientId: data.clientId, redirectUri: data.redirectUri, codeChallenge: data.codeChallenge,
-        scope: data.scope || MCP_SCOPE, resource: data.resource, uid, email,
+        scope: data.scope || MCP_SCOPE, resource: data.resource, uid, email, authTime,
         createdAt: new Date(), expiresAt: new Date(now() + OAUTH_CODE_TTL_MS),
       });
       return { code, redirectUri: String(data.redirectUri), state: String(data.state || '') };
@@ -260,7 +297,7 @@ export function createMcpOAuthHelpers() {
   function issueTokens(tx: FirebaseFirestore.Transaction, data: Record<string, any>) {
     const db = getDb();
     const accessToken = randomToken(), refreshToken = randomToken();
-    const base = { uid: data.uid, email: data.email, clientId: data.clientId,
+    const base = { uid: data.uid, email: data.email, authTime: data.authTime, clientId: data.clientId,
       scope: data.scope || MCP_SCOPE, resource: data.resource, createdAt: new Date() };
     tx.set(db.collection('mcp_oauth_access_tokens').doc(sha256(accessToken)), {
       ...base, expiresAt: new Date(now() + MCP_ACCESS_TOKEN_TTL_SECONDS * 1000),
@@ -288,6 +325,9 @@ export function createMcpOAuthHelpers() {
       const expected = createHash('sha256').update(verifier).digest('base64url');
       if (!constantTimeEqual(expected, data.codeChallenge)) throw new Error('PKCE verification failed.');
       if (data.resource !== expectedResource) throw new Error('Invalid resource.');
+      if (!await isActiveAdminSession(data, async revocation => (await tx.get(revocation)).exists)) {
+        throw new Error('Admin session is no longer authorized.');
+      }
       tx.delete(ref);
       return issueTokens(tx, data);
     });
@@ -306,6 +346,9 @@ export function createMcpOAuthHelpers() {
       if (!Number.isFinite(expiresAt) || expiresAt <= now() || data.clientId !== clientId || data.resource !== expectedResource) {
         throw new Error('Invalid refresh token.');
       }
+      if (!await isActiveAdminSession(data, async revocation => (await tx.get(revocation)).exists)) {
+        throw new Error('Admin session is no longer authorized.');
+      }
       tx.delete(ref);
       return issueTokens(tx, data);
     });
@@ -321,6 +364,7 @@ export function createMcpOAuthHelpers() {
     if (!Number.isFinite(expiresAt) || expiresAt < now()) return null;
     if (data.resource !== expectedResource) return null;
     if (!isAllowedScope(String(data.scope || ''))) return null;
+    if (!await isActiveAdminSession(data, async revocation => (await revocation.get()).exists)) return null;
     return data;
   }
 
@@ -420,7 +464,8 @@ export function mountMcpOAuth(app: import('express').Express): void {
 
       const idToken = await helpers.firebasePasswordLogin(email, password);
       const decoded = await helpers.verifyAdminIdToken(idToken);
-      const completed = await helpers.completeAuthorization(tx, decoded.email || email, decoded.uid);
+      if (typeof decoded.auth_time !== 'number') throw new Error('Invalid admin session.');
+      const completed = await helpers.completeAuthorization(tx, decoded.email || email, decoded.uid, decoded.auth_time);
       const url = new URL(completed.redirectUri);
       url.searchParams.set('code', completed.code);
       if (completed.state) url.searchParams.set('state', completed.state);
@@ -450,6 +495,9 @@ export function mountMcpOAuth(app: import('express').Express): void {
       }
       return res.status(400).json({ error: 'unsupported_grant_type' });
     } catch (err) {
+      if (err instanceof McpSessionUnavailableError) {
+        return res.status(503).json({ error: 'temporarily_unavailable', error_description: err.message });
+      }
       return res.status(400).json({ error: 'invalid_grant', error_description: err instanceof Error ? err.message : 'Invalid OAuth request.' });
     }
   });
@@ -511,7 +559,13 @@ export async function mcpBearerAuth(req: Request, res: Response, next: NextFunct
     return;
   }
 
-  const data = await createMcpOAuthHelpers().verifyAccessToken(supplied, issuer);
+  let data;
+  try {
+    data = await createMcpOAuthHelpers().verifyAccessToken(supplied, issuer);
+  } catch {
+    res.status(503).json({ error: 'temporarily_unavailable', error_description: 'Unable to verify admin session.' });
+    return;
+  }
   if (!data) {
     res.setHeader('WWW-Authenticate', `Bearer realm="Wawasan MCP", resource_metadata="${metadataUrl}", scope="${MCP_SCOPE}", error="invalid_token"`);
     res.status(401).json({ error: 'invalid_token', error_description: 'The access token is invalid or expired.' });

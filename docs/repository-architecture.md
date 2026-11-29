@@ -77,7 +77,9 @@ npm run build
 
 ## Build and optional container deployment
 
-- `npm run build:web` builds the Vite frontend. Vercel uses this command and its existing API rewrites.
+- `npm run build:web` builds the Vite frontend. Vercel forwards same-origin API requests to Render. The configured Firebase Hosting project calls the HTTPS backend directly using `VITE_API_URL`.
+- In APK CI, `VITE_API_URL_ANDROID` sets the HTTPS API origin for both the web bundle and native clients. Render uses `/healthz` for liveness, while `/api/health` and `/readyz` include Firestore readiness.
+- After deploying the MCP session checks, reconnect existing MCP integrations once to obtain tokens tied to a verified Firebase session.
 - `npm run build:server` bundles the Express backend.
 - `npm run build` (and `build:prod`) still builds both, preserving the Render, CI and Android build contracts.
 - `docker-compose.yml` is the single optional self-hosted Compose entrypoint. The obsolete identical `compose.yaml` and `compose.debug.yaml` must be removed when applying a changes-only update; otherwise Compose may select the wrong file by default.

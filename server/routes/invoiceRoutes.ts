@@ -39,6 +39,10 @@ function invoiceError(res: Response, error: unknown) {
   });
 }
 
+function pdfNotFound(res: Response) {
+  return res.status(404).json({ success: false, error: 'Invoice PDF not found.' });
+}
+
 export interface InvoiceCallerAuth {
   isAdmin: boolean;
   uid: string | null;
@@ -278,6 +282,7 @@ router.get('/admin/invoice/:orderId/revisions/:revisionId/pdf', verifyAdminToken
 
 // GET Endpoint for Server-Generated Single Invoice PDF
 router.get('/invoice/:orderId/pdf', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'private, no-store');
   try {
     const { orderId } = req.params;
     if (!orderId || typeof orderId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(orderId)) {
@@ -295,18 +300,11 @@ router.get('/invoice/:orderId/pdf', async (req: Request, res: Response) => {
     const db = getFirestore();
     const docSnap = await db.collection('orders').doc(orderId).get();
 
-    if (!docSnap.exists) {
-      return res.status(404).json({ success: false, error: 'Order document not found' });
-    }
+    if (!docSnap.exists) return pdfNotFound(res);
 
     const orderData = { id: docSnap.id, ...docSnap.data() } as Record<string, any>;
 
-    if (!isOrderOwnedByCaller(orderData, callerAuth)) {
-      return res.status(403).json({
-        success: false,
-        error: 'Forbidden: You do not have permission to access this invoice.',
-      });
-    }
+    if (!isOrderOwnedByCaller(orderData, callerAuth)) return pdfNotFound(res);
 
     const rawDocType = typeof req.query.docType === 'string' ? req.query.docType.trim().toLowerCase() : '';
     let docTypeOverride: 'invoice' | 'quotation' | undefined;
@@ -334,7 +332,7 @@ router.get('/invoice/:orderId/pdf', async (req: Request, res: Response) => {
         ...saved.orders.map((order) => db.collection('orders').doc(order.id!))
       );
       if (snaps.some((snap) => !snap.exists || !isOrderOwnedByCaller(snap.data()!, callerAuth)))
-        return res.status(403).json({ error: 'Forbidden invoice PDF.' });
+        return pdfNotFound(res);
       pdfBuffer = await generatePersistedConsolidatedInvoicePdf(saved);
     } else {
       pdfBuffer = await generateServerInvoicePdf(orderData, effectiveType === 'invoice', effectiveType);
@@ -346,13 +344,11 @@ router.get('/invoice/:orderId/pdf', async (req: Request, res: Response) => {
     const filePrefix = effectiveType === 'quotation' ? 'Quotation' : 'Invoice';
     const filename = `${filePrefix}_${invoiceNo}.pdf`;
 
-    res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
     return res.send(pdfBuffer);
   } catch (err) {
     console.error('[Invoice API] Failed to render server invoice PDF:', err);
-    console.error('[invoiceRoutes] /invoice/:orderId/pdf:', err);
     return res.status(500).json({ success: false, error: 'Internal server error' });
   }
 });
@@ -422,6 +418,7 @@ router.post('/admin/consolidated-invoice/pdf', verifyAdminToken, async (req, res
 });
 
 router.post('/invoice/combined/pdf', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'private, no-store');
   try {
     const { orderIds } = req.body || {};
     if (!Array.isArray(orderIds) || orderIds.length === 0) {
@@ -440,26 +437,21 @@ router.post('/invoice/combined/pdf', async (req: Request, res: Response) => {
 
     // Single batched round-trip via db.getAll() instead of one sequential
     // .get() per orderId.
-    const validIds = consolidatedOrderIds(orderIds);
+    let validIds: string[];
+    try {
+      validIds = consolidatedOrderIds(orderIds);
+    } catch (error) {
+      if (error instanceof ConsolidatedInvoiceError) return res.status(400).json({ success: false, error: error.message });
+      throw error;
+    }
     const refs = validIds.map((id: string) => db.collection('orders').doc(id));
     const snaps = refs.length > 0 ? await db.getAll(...refs) : [];
     const orderDocs: Record<string, any>[] = snaps
       .filter((snap) => snap.exists)
       .map((snap) => ({ id: snap.id, ...snap.data() }));
 
-    if (orderDocs.length !== validIds.length) {
-      return res.status(404).json({ success: false, error: 'No matching order documents found' });
-    }
-
-    // Ownership check: Caller must be admin or own ALL requested orders
-    const hasUnauthorizedOrder = orderDocs.some(
-      (order) => !isOrderOwnedByCaller(order, callerAuth)
-    );
-    if (hasUnauthorizedOrder) {
-      return res.status(403).json({
-        success: false,
-        error: 'Forbidden: One or more requested orders do not belong to your account.',
-      });
+    if (orderDocs.length !== validIds.length || orderDocs.some(order => !isOrderOwnedByCaller(order, callerAuth))) {
+      return pdfNotFound(res);
     }
 
     const batchNo = orderDocs[0].invoiceBatchNo;
@@ -473,17 +465,15 @@ router.post('/invoice/combined/pdf', async (req: Request, res: Response) => {
       ...saved.orderIds.map((id: string) => db.collection('orders').doc(id))
     );
     if (allSnaps.some((snap) => !snap.exists || !isOrderOwnedByCaller(snap.data()!, callerAuth)))
-      return res.status(403).json({ error: 'Forbidden invoice selection.' });
+      return pdfNotFound(res);
     const pdfBuffer = await generatePersistedConsolidatedInvoicePdf(saved);
 
-    res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="Combined_Invoice.pdf"`);
     return res.end(pdfBuffer);
   } catch (err) {
     console.error('[Invoice API] Combined PDF generation error:', err);
-    const errMsg = err instanceof Error ? err.message : String(err);
-    return res.status(500).json({ success: false, error: errMsg });
+    return res.status(500).json({ success: false, error: 'Unable to prepare invoice. Please retry.' });
   }
 });
 

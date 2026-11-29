@@ -11,6 +11,7 @@ import android.os.Looper;
 import android.widget.RemoteViews;
 import android.view.View;
 
+import com.wawasanpakusop.app.BuildConfig;
 import com.wawasanpakusop.app.MainActivity;
 import com.wawasanpakusop.app.R;
 
@@ -35,7 +36,6 @@ import java.util.concurrent.Executors;
  */
 public class WidgetUpdateService {
 
-    private static final String API_BASE_URL = "https://restoran-wawasan-bio.onrender.com";
     private static final String ENDPOINT = "/api/widget/upcoming-orders?limit=50";
     private static final int TIMEOUT_MS = 15000;
 
@@ -67,7 +67,7 @@ public class WidgetUpdateService {
                     authRejected = true;
                     throw new SecurityException("Missing admin session token");
                 }
-                URL url = new URL(API_BASE_URL + ENDPOINT);
+                URL url = new URL(BuildConfig.API_BASE_URL + ENDPOINT);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setRequestProperty("Authorization", "Bearer " + adminToken);

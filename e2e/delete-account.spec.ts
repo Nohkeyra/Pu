@@ -46,6 +46,7 @@ async function setupCommonRoutes(
             export const analytics = null;
             export const auth = {
               currentUser: ${options.startSignedOut === true} ? null : mockUser,
+              authStateReady: async () => {},
               __mockUser: mockUser,
               __listeners: listeners,
               __setUser(next) {
@@ -688,12 +689,12 @@ test('verified customer completes a simulated catering submission', async ({ pag
     { id: 'audit-booking-ref', userId: 'cust_e2e_1', status: 'pending', date: '2026-12-15' },
   ] });
   await seedAppStorage(page, { language: 'bm', theme: 'dark' });
-  let attempts = 0;
+  const submissionKeys: string[] = [];
   await page.route('**/api/orders', route => {
     if (route.request().method() !== 'POST') return route.fallback();
-    attempts += 1;
-    if (attempts === 1) return route.fulfill({ status: 503, json: { error: 'Simulated outage' } });
-    if (attempts === 2) return route.abort('internetdisconnected');
+    submissionKeys.push(route.request().postDataJSON().idempotencyKey);
+    if (submissionKeys.length === 1) return route.fulfill({ status: 400, json: { error: 'Invalid booking' } });
+    if (submissionKeys.length === 2) return route.fulfill({ status: 503, json: { error: 'Simulated outage' } });
     return route.fulfill({ json: { success: true, id: 'audit-booking-ref' } });
   });
   await page.goto('/#/order');
@@ -713,7 +714,7 @@ test('verified customer completes a simulated catering submission', async ({ pag
   const submit = page.locator('[data-tour="step4-submit"]');
   await submit.click();
   await expect(page.getByText('Tempahan tidak dapat dihantar', { exact: true })).toBeVisible();
-  expect(attempts).toBe(1);
+  expect(submissionKeys).toHaveLength(1);
   await expect(submit).toBeEnabled();
   await submit.click();
   await expect(page.getByText('Tempahan Disimpan', { exact: true })).toBeVisible();
@@ -725,7 +726,9 @@ test('verified customer completes a simulated catering submission', async ({ pag
   await expect(page.locator('#booking-summary').getByText('audit-booking-ref', { exact: true })).toBeVisible();
   await expect(page.locator('.customer-order-summary')).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Kemajuan tempahan' })).toHaveCount(0);
-  expect(attempts).toBe(3);
+  expect(submissionKeys).toHaveLength(3);
+  expect(submissionKeys[1]).toBeTruthy();
+  expect(submissionKeys[2]).toBe(submissionKeys[1]);
   await page.getByRole('link', { name: 'Lihat tempahan ini' }).click();
   await expect(page).toHaveURL(/#\/profile\?booking=audit-booking-ref$/);
   await expect(page.getByRole('group', { name: 'Nombor rujukan audit-booking-ref' })).toBeFocused();

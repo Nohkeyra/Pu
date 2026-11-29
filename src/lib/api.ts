@@ -2,44 +2,32 @@ import { getAppEnvironment, getPlatformHeaders } from './platform';
 
 export { getAppEnvironment, getPlatformHeaders };
 
+const DEFAULT_API_ORIGIN = 'https://restoran-wawasan-bio.onrender.com';
+const FIREBASE_HOSTING_ORIGINS = new Set([
+  'https://restoran-wawasan.web.app',
+  'https://restoran-wawasan.firebaseapp.com',
+]);
+
+function getConfiguredApiOrigin(configured?: string): string {
+  const url = new URL(configured?.trim() || DEFAULT_API_ORIGIN);
+  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('The API URL must be an HTTPS origin.');
+  }
+  return url.origin;
+}
+
 export const getApiUrl = (path: string) => {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
-  const env = getAppEnvironment();
-
-  // 1. Android APK native environment
-  if (env === 'android_apk') {
-    let baseUrl = (import.meta.env.VITE_API_URL_ANDROID || import.meta.env.VITE_API_URL || '').trim();
-    if (baseUrl.endsWith('/')) {
-      baseUrl = baseUrl.slice(0, -1);
-    }
-    
-    // If no base URL is configured for native, attempt to use current origin if valid remote URL
-    if (!baseUrl && typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost') && !window.location.origin.startsWith('file://')) {
-       return `${window.location.origin.replace(/\/$/, '')}${cleanPath}`;
-    }
-
-    // Default fallback to production Render URL on native APK
-    if (!baseUrl) {
-      baseUrl = 'https://restoran-wawasan-bio.onrender.com';
-    }
-
-    return `${baseUrl}${cleanPath}`;
+  if (cleanPath.startsWith('//') || cleanPath.includes('\\')) throw new Error('Expected a relative API path.');
+  const webApiUrl = import.meta.env.VITE_API_URL;
+  if (getAppEnvironment() === 'android_apk') {
+    const androidApiUrl = import.meta.env.VITE_API_URL_ANDROID?.trim() || webApiUrl;
+    return `${getConfiguredApiOrigin(androidApiUrl)}${cleanPath}`;
   }
 
-  // 2. Web App or AI Studio Preview: Use relative paths by default to avoid CORS and domain mismatch errors
-  if (typeof window !== 'undefined' && window.location.origin && !window.location.origin.startsWith('file://')) {
-    return cleanPath;
-  }
-  
-  // 3. Fallback for other cases (like local file access without Capacitor)
-  let baseUrl = (import.meta.env.VITE_API_URL || '').trim();
-  if (!baseUrl) {
-    baseUrl = 'https://restoran-wawasan-bio.onrender.com';
-  }
-  if (baseUrl.endsWith('/')) {
-    baseUrl = baseUrl.slice(0, -1);
-  }
-  return `${baseUrl}${cleanPath}`;
+  const origin = typeof window !== 'undefined' ? window.location.origin : undefined;
+  if (origin && origin !== 'null' && !FIREBASE_HOSTING_ORIGINS.has(origin)) return cleanPath;
+  return `${getConfiguredApiOrigin(webApiUrl)}${cleanPath}`;
 };
 
 interface CacheEntry<T> {

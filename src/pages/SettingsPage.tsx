@@ -241,6 +241,7 @@ export default function SettingsPage() {
     // A provider can be linked without a sign-in state transition.
     const unsub = onIdTokenChanged(auth, (user) => {
       setCurrentUser(user);
+      setOfflinePendingCount(getPendingOrdersCount());
       setGoogleLinked(isGoogleLinked(user));
     });
     calculateCacheSize();
