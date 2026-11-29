@@ -38,7 +38,7 @@ export function useAdminPdf({ t, language, toast, authHeaders }: UseAdminPdfProp
 
       const serverRes = await fetch(
         getApiUrl(path),
-        { headers: authHeaders() }
+        { headers: authHeaders(), signal: AbortSignal.timeout(30_000) }
       );
       if (!serverRes.ok) throw new Error('Failed to generate PDF from server');
 
@@ -80,7 +80,7 @@ export function useAdminPdf({ t, language, toast, authHeaders }: UseAdminPdfProp
 
       const serverRes = await fetch(
         getApiUrl(`/api/invoice/${order.id}/pdf?final=${isFinal}&lang=${language === 'en' ? 'en' : 'bm'}`),
-        { headers: authHeaders() }
+        { headers: authHeaders(), signal: AbortSignal.timeout(30_000) }
       );
       if (!serverRes.ok) throw new Error('Failed to download PDF from server');
       const pdfBlob = await serverRes.blob();
@@ -188,6 +188,7 @@ export function useAdminPdf({ t, language, toast, authHeaders }: UseAdminPdfProp
           ...authHeaders(),
         },
         body: JSON.stringify({ invoiceNo: finalInvoiceNo }),
+        signal: AbortSignal.timeout(30_000),
       });
 
       if (!pdfRes.ok) throw new Error('Failed to generate consolidated PDF from server');

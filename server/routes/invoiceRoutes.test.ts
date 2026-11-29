@@ -114,7 +114,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
       expect(res.status).toBe(401);
     });
 
-    it('rejects foreign user attempting to download another user order with 403 (IDOR attempt)', async () => {
+    it('uses the same response for missing and inaccessible invoice PDFs', async () => {
       const db = getFirestore();
       await db.collection('orders').doc('victim_order_1').set({
         customerName: 'Victim User',
@@ -136,10 +136,13 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
         headers: { Authorization: 'Bearer fake_customer_id_token' },
       });
 
-      expect(res.status).toBe(403);
-      const json = await res.json();
-      expect(json.success).toBe(false);
-      expect(json.error).toMatch(/Forbidden|permission/i);
+      const missing = await fetch(`${baseUrl}/api/invoice/missing_order/pdf`, {
+        headers: { Authorization: 'Bearer fake_customer_id_token' },
+      });
+      expect(res.status).toBe(404);
+      expect(missing.status).toBe(404);
+      expect(res.headers.get('cache-control')).toBe('private, no-store');
+      expect(await res.json()).toEqual(await missing.json());
     });
 
     it('cannot turn an unbilled reservation into an official invoice using query parameters', async () => {
@@ -263,7 +266,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
       expect(res.status).toBe(401);
     });
 
-    it('rejects customer combining orders that include orders owned by someone else with 403', async () => {
+    it('hides inaccessible orders from the combined PDF endpoint', async () => {
       const db = getFirestore();
       await db.collection('orders').doc('cust_own_order').set({
         customerName: 'Customer Me',
@@ -293,10 +296,8 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
         body: JSON.stringify({ orderIds: ['cust_own_order', 'foreign_order'] }),
       });
 
-      expect(res.status).toBe(403);
-      const json = await res.json();
-      expect(json.success).toBe(false);
-      expect(json.error).toMatch(/Forbidden|belong to your account/i);
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ success: false, error: 'Invoice PDF not found.' });
     });
 
     it('allows customer to generate combined PDF when all orders belong to them', async () => {

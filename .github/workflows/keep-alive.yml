@@ -13,4 +13,4 @@ jobs:
     steps:
       - name: Ping Render service
         run: |
-          curl --fail --silent --show-error --max-time 30 -o /dev/null -w "Status: %{http_code}\n" https://restoran-wawasan-bio.onrender.com
+          curl --fail --silent --show-error --max-time 30 -o /dev/null -w "Status: %{http_code}\n" https://restoran-wawasan-bio.onrender.com/healthz

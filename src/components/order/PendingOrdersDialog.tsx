@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '@/firebaseConfig';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Loader2, Send, Trash2, AlertTriangle, WifiOff } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
-import { getApiUrl } from '@/lib/api';
-import { safeJsonStringify, cn } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { submitOrderRequest } from '@/lib/orderSubmissionRequest';
 import { triggerNotification, NotificationType } from '@/lib/haptics';
 import {
   getPendingOrders,
@@ -39,8 +41,12 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
   const { toast } = useToast();
   const tText = (en: string, bm: string) => (language === 'bm' ? bm : en);
 
+  const [uid, setUid] = useState(() => auth.currentUser?.uid);
   const [items, setItems] = useState<PendingOrder[]>([]);
+  const visibleItems = uid ? items.filter(item => item.orderPayload.userId === uid) : [];
   const [statusByKey, setStatusByKey] = useState<Record<string, ItemStatus>>({});
+
+  useEffect(() => onAuthStateChanged(auth, user => setUid(user?.uid)), []);
 
   // Refresh the list every time the dialog is opened — the queue can only
   // change via this dialog or a fresh submit failure, so re-reading on open
@@ -50,31 +56,17 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
       setItems(getPendingOrders());
       setStatusByKey({});
     }
-  }, [open]);
+  }, [open, uid]);
 
   const handleSend = async (item: PendingOrder) => {
     setStatusByKey((prev) => ({ ...prev, [item.idempotencyKey]: 'sending' }));
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
-      let response: Response;
-      try {
-        response = await fetch(getApiUrl('/api/orders'), {
-          method: 'POST',
-          headers: await getOrderSubmissionHeaders(item.orderPayload),
-          body: safeJsonStringify(item.orderPayload),
-          signal: controller.signal,
-        });
-      } finally {
-        clearTimeout(timeoutId);
-      }
-
-      if (!response.ok) {
-        throw new Error(`Submission failed with status: ${response.status}`);
-      }
+      const headers = await getOrderSubmissionHeaders(item.orderPayload);
+      await submitOrderRequest({ ...item.orderPayload, idempotencyKey: item.idempotencyKey }, headers);
 
       // Success — the server's idempotencyKey handling means this is safe
       // even if an earlier attempt had actually landed.
+      if (auth.currentUser?.uid !== item.orderPayload.userId) return;
       removePendingOrder(item.idempotencyKey);
       setItems((prev) => prev.filter((i) => i.idempotencyKey !== item.idempotencyKey));
       setStatusByKey((prev) => ({ ...prev, [item.idempotencyKey]: 'sent' }));
@@ -88,6 +80,7 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
         variant: 'success',
       });
     } catch (err) {
+      if (auth.currentUser?.uid !== item.orderPayload.userId) return;
       console.error('Failed to send queued order:', err);
       setStatusByKey((prev) => ({ ...prev, [item.idempotencyKey]: 'failed' }));
       triggerNotification(NotificationType.Error);
@@ -107,6 +100,7 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
   };
 
   const handleDiscard = (item: PendingOrder) => {
+    if (auth.currentUser?.uid !== item.orderPayload.userId) return;
     removePendingOrder(item.idempotencyKey);
     setItems((prev) => prev.filter((i) => i.idempotencyKey !== item.idempotencyKey));
   };
@@ -128,13 +122,13 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
         </DialogHeader>
 
         <div className="space-y-3">
-          {items.length === 0 && (
+          {visibleItems.length === 0 && (
             <p className="text-sm text-stone text-center py-4">
               {tText('Nothing pending.', 'Tiada tempahan tertangguh.')}
             </p>
           )}
 
-          {items.map((item) => {
+          {visibleItems.map((item) => {
             const status = statusByKey[item.idempotencyKey] || 'idle';
             const stale = isEventInPast(item.orderPayload);
             const company = String(item.orderPayload.to || '');

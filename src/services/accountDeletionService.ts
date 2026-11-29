@@ -127,7 +127,7 @@ function mapFirebaseErrorToCode(error: unknown): AccountDeletionErrorCode {
   }
 }
 
-function clearLocalCustomerStorage(clearQueuedOrders: typeof clearPendingOrders): void {
+function clearLocalCustomerStorage(uid: string, clearQueuedOrders: typeof clearPendingOrders): void {
   try {
     sessionStorage.removeItem('wawasan_session_started');
     sessionStorage.removeItem('wawasan_guest_allowed');
@@ -145,7 +145,7 @@ function clearLocalCustomerStorage(clearQueuedOrders: typeof clearPendingOrders)
     // Local storage may be unavailable in restricted contexts
   }
   try {
-    clearQueuedOrders();
+    clearQueuedOrders(uid);
   } catch {
     // Pending order storage may be unavailable in restricted contexts
   }
@@ -260,7 +260,7 @@ export async function deleteCustomerAccountAndData(
 
   // Best-effort device cleanup after permanent server/auth deletion succeeds.
   await deps.clearBiometrics().catch(() => false);
-  clearLocalCustomerStorage(deps.clearQueuedOrders);
+  clearLocalCustomerStorage(user.uid, deps.clearQueuedOrders);
   deps.clearFetchCache();
   await clearAppCachesBestEffort();
   if (options.onCleanupLocalCache) {

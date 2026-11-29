@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.wawasanpakusop.app.BuildConfig;
 import com.wawasanpakusop.app.R;
 import com.wawasanpakusop.app.widgets.PricingWidgetUpdater;
 
@@ -207,7 +208,6 @@ public class PricingInputActivity extends Activity {
 
     private class SubmitPricingTask extends AsyncTask<String, Void, TaskResult> {
 
-        static final String API_BASE_URL = "https://restoran-wawasan-bio.onrender.com";
         static final String ENDPOINT = "/api/widget/set-pricing";
         private final java.util.Map<String, Double> fallbackPrices;
 
@@ -224,7 +224,7 @@ public class PricingInputActivity extends Activity {
                     return new TaskResult(false, "Sila buka aplikasi dan log masuk sebagai admin sebelum menetapkan harga.", null, false, false);
                 }
 
-                URL url = new URL(API_BASE_URL + ENDPOINT);
+                URL url = new URL(BuildConfig.API_BASE_URL + ENDPOINT);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");
                 conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");

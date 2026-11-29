@@ -53,7 +53,7 @@ class WidgetTokenRefreshWorker(
 
         var conn: HttpURLConnection? = null
         try {
-            val baseUrl = BuildConfig.RIDER_API_BASE_URL.ifBlank { DEFAULT_API_BASE_URL }
+            val baseUrl = BuildConfig.API_BASE_URL
             val url = URL(URL(baseUrl), REFRESH_ENDPOINT)
             conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -123,7 +123,6 @@ class WidgetTokenRefreshWorker(
 
     companion object {
         private const val TAG = "WidgetTokenRefreshWorker"
-        private const val DEFAULT_API_BASE_URL = "https://restoran-wawasan-bio.onrender.com"
         private const val REFRESH_ENDPOINT = "/api/admin/refresh-widget-token"
         private const val PERIODIC_WORK_NAME = "wawasan_widget_token_refresh_periodic"
         private const val IMMEDIATE_WORK_NAME = "wawasan_widget_token_refresh_immediate"
