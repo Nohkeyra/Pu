@@ -55,7 +55,7 @@ export function ProfileNavigation({ idPrefix, value, onChange, t }: ProfileNavig
               layoutId={`${idPrefix}-tab-accent`}
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-[20%] bottom-[2px] h-[2px] rounded-full bg-[var(--color-sunshine-cta)]"
-              transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 40 }}
+              transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }}
             />
           )}
         </Button>
