@@ -5,7 +5,7 @@ import AuthModal from '../components/auth/AuthModal';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { LogIn, Compass, ShoppingBag, Shield, Sun, Moon, ArrowDown, Sparkles, Fingerprint } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Batik3DMotion } from '../components/brand/Batik3DMotion';
 import { KraftLunchboxArtwork } from '../components/brand/KraftLunchboxArtwork';
 import { getAssetUrl } from '../lib/utils';
@@ -16,6 +16,7 @@ import './login-page.css';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
   const [authOpen, setAuthOpen] = useState(false);
   const { language } = useLanguage();
   const { theme, toggleTheme } = useTheme();
@@ -101,9 +102,9 @@ export default function LoginPage() {
       <AnimatePresence mode="wait">
         <motion.div
           key="login-content"
-          initial={{ opacity: 0, scale: 0.97, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.55, ease: 'easeOut' }}
+          initial={reduceMotion ? false : { opacity: 0, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.22, ease: 'easeOut' }}
           className="login-stage relative z-10 w-full"
         >
           <div className="login-art" aria-hidden="true">
