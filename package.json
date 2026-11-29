@@ -8,7 +8,7 @@
     "build:prod": "npm run build",
     "build": "npm run build:web && npm run build:server",
     "build:web": "vite build",
-    "build:server": "esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=server-dist/server.cjs",
+    "build:server": "esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=server-dist/server.cjs && node -e \"require('node:fs').cpSync('server/assets/invoices', 'server-dist/assets/invoices', { recursive: true })\"",
     "start": "node server-dist/server.cjs",
     "lint": "eslint .",
     "lint:visual": "node scripts/check-visual-architecture.cjs",

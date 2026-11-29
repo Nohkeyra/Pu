@@ -1,9 +1,9 @@
 # Invoice integration reference
 
 ## Canonical assets
-- `public/assets/invoices/Wawasan_Master_Individu_Refined_Final.pdf` and `public/assets/invoices/Wawasan_Master_Konsolidasi_Final_Border.pdf`: official version 4 invoice masters. See `docs/APPROVED_INVOICE_MASTERS.md`.
-- `public/assets/invoices/Restoran_Wawasan_Template_Invois_Individu_Final.pdf`: quotation master only. Retain for quotations.
-- `public/assets/invoices/Tandatangan_Asal_Restoran_Wawasan.png`: original signature asset, not AI-redrawn. The master already contains this signature; do not stamp it twice.
+- `server/assets/invoices/Wawasan_Master_Individu_Refined_Final.pdf` and `server/assets/invoices/Wawasan_Master_Konsolidasi_Final_Border.pdf`: official version 4 invoice masters. See `docs/APPROVED_INVOICE_MASTERS.md`.
+- `server/assets/invoices/Restoran_Wawasan_Template_Invois_Individu_Final.pdf`: quotation master only. Retain for quotations.
+- `server/assets/invoices/Tandatangan_Asal_Restoran_Wawasan.png`: original signature asset, not AI-redrawn. The master already contains this signature; do not stamp it twice.
 - `docs/List of Company Code for PETRONAS Entities.pdf`: owner-supplied source (135 listed entities; list numbering omits 41 and 45).
 - `src/constants/petronasCompanyCodes.ts`: shared lookup, codes as four-character strings, strict matching with normalized legal names and registration-number conflict checking.
 

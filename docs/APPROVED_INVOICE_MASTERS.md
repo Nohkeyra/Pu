@@ -1,8 +1,8 @@
 # Approved invoice masters (2026-11-28)
 
 These exact PDFs are the approved visual references:
-- public/assets/invoices/Wawasan_Master_Individu_Refined_Final.pdf (A4 portrait)
-- public/assets/invoices/Wawasan_Master_Konsolidasi_Final_Border.pdf (A4 landscape)
+- server/assets/invoices/Wawasan_Master_Individu_Refined_Final.pdf (A4 portrait)
+- server/assets/invoices/Wawasan_Master_Konsolidasi_Final_Border.pdf (A4 landscape)
 
 Do not change the approved artwork, Uncial Antiqua title, gold/brown palette, original signature, bank details, SSM or footer without approval. The master PDFs are visual references, not fixed-slot forms.
 

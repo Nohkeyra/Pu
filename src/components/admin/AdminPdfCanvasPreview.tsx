@@ -13,11 +13,12 @@ interface PdfPageDimensions {
   height: number;
 }
 
-interface AdminPdfCanvasPreviewProps {
-  pdfUrl: string;
+type AdminPdfCanvasPreviewProps = {
   language: string;
   fetchHeaders?: HeadersInit;
-}
+  onLoad?: () => void;
+  onLoadError?: () => void;
+} & ({ pdfUrl: string; pdfBlob?: never } | { pdfBlob: Blob; pdfUrl?: never });
 
 const PAGE_GAP = 16;
 const MIN_ZOOM = 0.75;
@@ -138,7 +139,7 @@ function PdfCanvasPage({
 }
 
 /** A true PDF render, fitted inside the available modal space at its original aspect ratio. */
-export default function AdminPdfCanvasPreview({ pdfUrl, language, fetchHeaders }: AdminPdfCanvasPreviewProps) {
+export default function AdminPdfCanvasPreview({ pdfUrl, pdfBlob, language, fetchHeaders, onLoad, onLoadError }: AdminPdfCanvasPreviewProps) {
   const scrollRoot = useRef<HTMLDivElement>(null);
   const fetchHeadersRef = useRef(fetchHeaders);
   useEffect(() => {
@@ -184,7 +185,10 @@ export default function AdminPdfCanvasPreview({ pdfUrl, language, fetchHeaders }
         if (cancelled) return;
         pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
         let bytes: Uint8Array;
-        if (pdfUrl.startsWith('data:')) {
+        if (pdfBlob) {
+          // PDF.js transfers its byte buffer to the worker. Keep the original Blob for download.
+          bytes = new Uint8Array(await pdfBlob.arrayBuffer());
+        } else if (pdfUrl.startsWith('data:')) {
           // The admin preview already loaded these bytes. Decode the FileReader
           // result locally so the page's connect-src policy stays in force.
           const separator = pdfUrl.indexOf(',');
@@ -212,10 +216,12 @@ export default function AdminPdfCanvasPreview({ pdfUrl, language, fetchHeaders }
         setDocument(loaded);
         setPages(sizes);
         setStatus('ready');
+        onLoad?.();
       } catch (error) {
         if (!cancelled) {
           console.error('Unable to load invoice PDF preview', error);
           setStatus('error');
+          onLoadError?.();
         }
       }
     };
@@ -225,7 +231,7 @@ export default function AdminPdfCanvasPreview({ pdfUrl, language, fetchHeaders }
       // Destroy the worker as well as the PDF when this modal closes/changes.
       void loadingTask?.destroy();
     };
-  }, [pdfUrl]);
+  }, [pdfUrl, pdfBlob, onLoad, onLoadError]);
 
   const resetZoom = () => {
     setZoom(1);

@@ -22,6 +22,9 @@ export default defineConfig(({ mode }) => {
   publicDir: 'public',
   server: {
     port: 3000,
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/server/assets/invoices/**', '**/server-dist/assets/invoices/**'],
+    },
     allowedHosts: ['.run.app', 'localhost', '127.0.0.1'],
     hmr: process.env.DISABLE_HMR === 'true' ? false : { overlay: false },
   },

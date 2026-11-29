@@ -1,4 +1,3 @@
-import { hasIssuedInvoice } from '@/lib/invoiceBatch';
 import {
   useState,
   useEffect,
@@ -19,7 +18,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { format } from 'date-fns';
 import type { Order, UserProfile, SavedLocation } from '@/types';
-import { cn, getDisplayInvoiceNo } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -382,74 +381,6 @@ export default function UserProfileDashboard({
       });
     } finally {
       setPokingOrderId(null);
-    }
-  };
-
-  const handleDownloadPDF = async (order: Order) => {
-    try {
-      toast({
-        title: t('Generating PDF...', 'Menjana PDF...'),
-        description: t('Preparing invoice document.', 'Menyediakan dokumen invois.'),
-        variant: 'info',
-      });
-
-      const isOrderFinal = hasIssuedInvoice(order);
-      const fileName = `${isOrderFinal ? 'Invoice' : 'Quotation'}_${getDisplayInvoiceNo(order)}.pdf`;
-
-      const idToken = auth.currentUser
-        ? await auth.currentUser.getIdToken().catch(() => null)
-        : null;
-      const headers: Record<string, string> = idToken ? { Authorization: `Bearer ${idToken}` } : {};
-
-      const res = await fetch(
-        getApiUrl(`/api/invoice/${order.id}/pdf?final=${isOrderFinal}&lang=${language}`),
-        { headers }
-      );
-      if (!res.ok) throw new Error('Failed to fetch invoice');
-      const blob = await res.blob();
-
-      if (Capacitor.isNativePlatform()) {
-        try {
-          const base64Data = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              const res = reader.result;
-              if (typeof res === 'string') {
-                resolve(res.split(',')[1]);
-              } else {
-                reject(new Error('Failed to read file as data URL'));
-              }
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-          });
-          const savedFile = await Filesystem.writeFile({
-            path: fileName,
-            data: base64Data,
-            directory: Directory.Cache,
-          });
-          await Share.share({
-            title: fileName,
-            url: savedFile.uri,
-          });
-        } catch (shareErr) {
-          console.error('Error sharing PDF on mobile:', shareErr);
-        }
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
-    } catch (err) {
-      console.error('Failed to generate PDF:', err);
-      toast({
-        title: t('Download Failed', 'Muat Turun Gagal'),
-        description: t('Could not generate PDF document.', 'Gagal menjana dokumen PDF.'),
-        variant: 'error',
-      });
     }
   };
 
@@ -958,7 +889,6 @@ export default function UserProfileDashboard({
             isOpen={true}
             onClose={() => setPreviewOrder(null)}
             order={previewOrder}
-            onDownload={() => handleDownloadPDF(previewOrder)}
             language={language}
           />
         )}

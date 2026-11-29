@@ -9,6 +9,7 @@ async function setupCommonRoutes(
     simulateCustomer?: boolean;
     verifiedCustomer?: boolean;
     recoverProfileHistory?: boolean;
+    recoverCachedHistory?: boolean;
     customerOrders?: Array<Partial<Order> & { id: string; userId: string }>;
     startSignedOut?: boolean;
     adminVerified?: boolean;
@@ -17,6 +18,7 @@ async function setupCommonRoutes(
   page.on('pageerror', error => console.error('Account fixture:', error.message));
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
+    if (url.protocol === 'blob:' && url.origin === 'http://localhost:3000') return route.continue();
     // Native API URLs are absolute. Let them reach the fixture responses below,
     // while continuing to abort external assets. Every /api/ request is fulfilled
     // locally; no request is continued to a real backend.
@@ -153,7 +155,8 @@ async function setupCommonRoutes(
               window.__e2eProfileChanges.push({ path: ref.path, fields });
             }
             let historyRequests = 0;
-            export function onSnapshot(source, next, fail) {
+            export function onSnapshot(source, ...args) {
+              const [next, fail] = typeof args[0] === 'function' ? args : args.slice(1);
               if (source?.col?.col !== 'orders') return () => {};
               if (!source.clause && ${options.adminVerified === true}) {
                 const timer = setTimeout(() => next({ forEach() {} }), 0);
@@ -168,7 +171,7 @@ async function setupCommonRoutes(
                 if (simulateError) fail(new Error('Simulated profile history outage'));
                 else {
                   const docs = ownedOrders.map(order => ({ id: order.id, data: () => order }));
-                  next({ docs, forEach: callback => docs.forEach(callback) });
+                  next({ docs, metadata: { fromCache: ${options.recoverCachedHistory === true} && historyRequests === 1 }, forEach: callback => docs.forEach(callback) });
                 }
               }, 250);
               return () => clearTimeout(timer);
@@ -679,9 +682,9 @@ test('verified customer completes a simulated catering submission', async ({ pag
   await page.route('**/api/orders', route => {
     if (route.request().method() !== 'POST') return route.fallback();
     attempts += 1;
-    return attempts === 1
-      ? route.fulfill({ status: 503, json: { error: 'Simulated outage' } })
-      : route.fulfill({ json: { success: true, id: 'audit-booking-ref' } });
+    if (attempts === 1) return route.fulfill({ status: 503, json: { error: 'Simulated outage' } });
+    if (attempts === 2) return route.abort('internetdisconnected');
+    return route.fulfill({ json: { success: true, id: 'audit-booking-ref' } });
   });
   await page.goto('/#/order');
   await page.locator('[data-tour="step1-event-type"] button').last().click();
@@ -703,11 +706,16 @@ test('verified customer completes a simulated catering submission', async ({ pag
   expect(attempts).toBe(1);
   await expect(submit).toBeEnabled();
   await submit.click();
+  await expect(page.getByText('Tempahan Disimpan', { exact: true })).toBeVisible();
+  const pendingCount = () => page.evaluate(() => JSON.parse(localStorage.getItem('wawasan_pending_orders') || '[]').length);
+  await expect.poll(pendingCount).toBe(1);
+  await submit.click();
   await expect(page.locator('#booking-sent-heading')).toBeVisible();
+  await expect.poll(pendingCount).toBe(0);
   await expect(page.locator('#booking-summary').getByText('audit-booking-ref', { exact: true })).toBeVisible();
   await expect(page.locator('.customer-order-summary')).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Kemajuan tempahan' })).toHaveCount(0);
-  expect(attempts).toBe(2);
+  expect(attempts).toBe(3);
   await page.getByRole('link', { name: 'Lihat tempahan ini' }).click();
   await expect(page).toHaveURL(/#\/profile\?booking=audit-booking-ref$/);
   await expect(page.getByRole('group', { name: 'Nombor rujukan audit-booking-ref' })).toBeFocused();
@@ -885,6 +893,58 @@ test('signed-in profile distinguishes history failure from an empty result', asy
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(page.getByText('No Past Orders Found', { exact: true })).toBeVisible();
 });
+
+test('cached empty history is only final after server confirmation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setupCommonRoutes(page, { simulateCustomer: true, recoverCachedHistory: true });
+  await seedAppStorage(page, { language: 'en' });
+  await page.goto('/#/profile');
+  await expect(page.getByText('Could not load orders', { exact: true })).toBeVisible();
+  await expect(page.getByText('No Past Orders Found', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.getByText('No Past Orders Found', { exact: true })).toBeVisible();
+});
+
+for (const width of [320, 390]) {
+  test(`customer invoice retries downloads and renders with CSP at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
+    await setupCommonRoutes(page, { simulateCustomer: true, customerOrders: [
+      { id: 'audit-mobile', userId: 'cust_e2e_1', invoiceNo: 'RW00001', status: 'completed', date: '2026-11-20', totalAmount: 100, guests: 40 },
+    ] });
+    await seedAppStorage(page, { language: 'en' });
+    const pdf = new jsPDF();
+    pdf.text('Synthetic invoice', 20, 20);
+    let requests = 0;
+    await page.route('**/api/invoice/audit-mobile/pdf?*', route => {
+      requests += 1;
+      if (requests === 1) return route.abort('internetdisconnected');
+      return route.fulfill({
+        contentType: 'application/pdf',
+        body: requests === 2 ? 'Invalid PDF content' : Buffer.from(pdf.output('arraybuffer')),
+      });
+    });
+    const response = await page.goto('/#/profile');
+    expect(response?.headers()['content-security-policy']).toContain("connect-src 'self' https: wss: ws:");
+    await page.locator('.profile-order-card').getByRole('button', { name: 'View details' }).click();
+    const modal = page.getByRole('dialog', { name: 'Official Invoice' });
+    const retry = modal.getByRole('button', { name: 'Retry' });
+    const download = modal.getByRole('button', { name: 'Download PDF' });
+    await expect(retry).toBeVisible();
+    await expect(download).toBeDisabled();
+    await retry.click();
+    await expect(retry).toBeVisible();
+    await expect(download).toBeDisabled();
+    await retry.click();
+    await expect(modal.locator('canvas').first()).toBeVisible();
+    const downloadLink = modal.getByRole('link', { name: 'Download PDF' });
+    await expect(downloadLink).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    const downloadEvent = page.waitForEvent('download');
+    await downloadLink.click();
+    expect((await downloadEvent).suggestedFilename()).toBe('Invoice_RW00001.pdf');
+    expect(requests).toBe(3);
+  });
+}
 
 test('local sign-in fixture covers reset, invalid credentials and successful entry', async ({ page }) => {
   test.setTimeout(75_000);
