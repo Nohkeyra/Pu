@@ -637,3 +637,8 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
 html.wawasan-native .settings-app-info { flex-direction: row; justify-content: space-between; text-align: left; padding-block: 12px; gap: 12px; }
 html.wawasan-native .settings-app-info > * { margin-top: 0; }
 html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-app-info-name, .settings-app-info-copyright) { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .customer-choice-check { animation: wawasan-content-reveal var(--motion-fast, 120ms) ease-out both; }
+  .customer-order-summary[open] .customer-order-summary-content { animation: wawasan-content-reveal var(--motion-standard, 180ms) ease-out both; }
+}
