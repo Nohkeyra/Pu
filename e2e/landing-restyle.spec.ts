@@ -146,3 +146,22 @@ for (const width of [320, 390, 1280, 1440]) {
     await expect(page).toHaveURL(/#\/$/);
   });
 }
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`static batik is full width and does not move with scroll or pointer: ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await openLanding(page, theme);
+    const art = page.locator('.heritage-hero-artwork');
+    const image = art.locator('img');
+    await expect(image).toBeVisible();
+    await expect.poll(async () => image.evaluate(el => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
+    const before = await art.evaluate(el => ({ transform: getComputedStyle(el).transform, opacity: getComputedStyle(el).opacity, width: el.getBoundingClientRect().width }));
+    const width = await page.locator('.heritage-hero-scene').evaluate(el => el.getBoundingClientRect().width);
+    expect(before.width).toBeCloseTo(width, 0);
+    await page.mouse.move(10, 10);
+    await page.evaluate(() => window.scrollTo({ top: 240, behavior: 'instant' }));
+    await expect.poll(async () => art.evaluate(el => ({ transform: getComputedStyle(el).transform, opacity: getComputedStyle(el).opacity, width: el.getBoundingClientRect().width }))).toEqual(before);
+    await expect(image).toHaveCSS('transform', 'none');
+    await expect(page.locator('#app-footer .landing-footer-batik')).toHaveCSS('transform', 'none');
+  });
+}
