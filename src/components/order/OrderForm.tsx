@@ -27,7 +27,7 @@ import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { buildShareableUrl } from '@/lib/share';
 import { triggerNotification, NotificationType, triggerLightImpact } from '@/lib/haptics';
-import { addPendingOrder } from '@/lib/pendingOrdersQueue';
+import { addPendingOrder, removePendingOrder } from '@/lib/pendingOrdersQueue';
 import { logOrderStep, logOrderSubmitted } from '@/services/analyticsService';
 import { recordException } from '@/services/crashlyticsService';
 import { SET_BOX_MENU_TITLE } from '@/services/orderCalculation';
@@ -1155,6 +1155,7 @@ export default function OrderForm({ initialData }: OrderFormProps) {
         totalAmount:
           resData.totalAmount !== undefined ? resData.totalAmount : orderData.totalAmount,
       };
+      removePendingOrder(submissionKey);
       setSubmittedOrder(createdOrder);
 
       setEmailStatus('sending');

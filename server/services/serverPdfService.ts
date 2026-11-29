@@ -221,7 +221,7 @@ const mealLabels: Record<string, string> = {
 async function renderRefinedConsolidatedInvoice(batch: InvoiceBatch): Promise<Buffer> {
   if(!batch.pages.length || !batch.orders.length || new Set(batch.pages.map(p=>p.invoiceNo)).size!==batch.pages.length)
     throw new Error('Saved invoice page numbers are required and must be distinct.');
-  const bytes=loadAssetBuffer(['assets/invoices/Wawasan_Master_Konsolidasi_Final_Border.pdf']);
+  const bytes=loadAssetBuffer('Wawasan_Master_Konsolidasi_Final_Border.pdf');
   if(!bytes)throw new Error('Approved consolidated invoice master is missing.');
   const master=await PDFDocument.load(bytes),source=master.getPage(0),{width:W,height:H}=source.getSize();
   if(Math.abs(W-841.89)>.1||Math.abs(H-595.28)>.1)throw new Error('Unexpected consolidated master size.');
@@ -276,31 +276,16 @@ export async function generatePersistedConsolidatedInvoicePdf(
 // ─── Master PDF Template Loader & Vector Engine ──────────────────────────────
 let cachedMasterTemplateBytes: Uint8Array | null = null;
 
-function loadAssetBuffer(relativePaths: string[]): Buffer | null {
-  const cwd = process.cwd();
-  const moduleDir = typeof __dirname === 'string' ? __dirname : cwd;
-  const bases = [
-    path.join(cwd, 'dist'),
-    path.join(cwd, 'public'),
-    cwd,
-    path.join(moduleDir, '..', 'public'),
-    path.join(moduleDir, '..', 'dist'),
-    path.join(moduleDir, '..', '..', 'public'),
-    path.join(moduleDir, '..', '..', 'dist'),
-    path.join(moduleDir, 'public'),
-    path.join(moduleDir, 'dist'),
-    moduleDir,
-  ];
-  for (const relPath of relativePaths) {
-    for (const base of bases) {
-      const full = path.join(base, relPath);
-      try {
-        if (fs.existsSync(full)) {
-          return fs.readFileSync(full);
-        }
-      } catch {
-        /* try next */
-      }
+function loadAssetBuffer(fileName: string): Buffer | null {
+  const bundledAssets = typeof __dirname === 'string'
+    ? path.join(__dirname, 'assets', 'invoices')
+    : path.join(process.cwd(), 'server-dist', 'assets', 'invoices');
+  const sourceAssets = path.join(process.cwd(), 'server', 'assets', 'invoices');
+  for (const directory of [bundledAssets, sourceAssets]) {
+    try {
+      return fs.readFileSync(path.join(directory, fileName));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
   return null;
@@ -308,9 +293,7 @@ function loadAssetBuffer(relativePaths: string[]): Buffer | null {
 
 function getMasterTemplateBytes(): Uint8Array {
   if (!cachedMasterTemplateBytes) {
-    const buf = loadAssetBuffer([
-      'assets/invoices/Restoran_Wawasan_Template_Invois_Individu_Final.pdf',
-    ]);
+    const buf = loadAssetBuffer('Restoran_Wawasan_Template_Invois_Individu_Final.pdf');
     if (!buf) {
       throw new Error(
         'Master individual invoice PDF template (Restoran_Wawasan_Template_Invois_Individu_Final.pdf) not found.'
@@ -768,7 +751,7 @@ async function renderRefinedIndividualInvoice(
     rows: TableRowItem[]; total: number;
   }
 ): Promise<Buffer> {
-  const bytes = loadAssetBuffer(['assets/invoices/Wawasan_Master_Individu_Refined_Final.pdf']);
+  const bytes = loadAssetBuffer('Wawasan_Master_Individu_Refined_Final.pdf');
   if (!bytes) throw new Error('Approved refined individual invoice master is missing.');
   const master = await PDFDocument.load(bytes);
   const source = master.getPage(0), { width: W, height: H } = source.getSize();

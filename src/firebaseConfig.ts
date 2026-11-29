@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase/app";
 import {
   initializeFirestore,
+  connectFirestoreEmulator,
   getFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
@@ -10,6 +11,7 @@ import {
 } from "firebase/firestore";
 import {
   initializeAuth,
+  connectAuthEmulator,
   getAuth,
   indexedDBLocalPersistence,
   browserLocalPersistence,
@@ -26,9 +28,6 @@ import { Capacitor } from '@capacitor/core';
 // and web bundle), and access is enforced by firestore.rules / storage.rules, not by hiding it.
 // Do not rely on this file to guarantee that production env vars were set.
 //
-// NOTE: the "sandbox" config below currently resolves to the same Firebase project as
-// production, so a local/AI-Studio preview reads and writes real data.
-
 import firebaseAppletConfig from "../firebase-applet-config.json";
 
 function requireEnv(key: string, fallbackKey?: keyof typeof firebaseAppletConfig): string {
@@ -50,19 +49,6 @@ const prodConfig = {
   messagingSenderId: requireEnv("VITE_FIREBASE_MESSAGING_SENDER_ID", "messagingSenderId"),
   appId:            requireEnv("VITE_FIREBASE_APP_ID", "appId"),
   measurementId:    requireEnv("VITE_FIREBASE_MEASUREMENT_ID", "measurementId"),
-  firestoreDatabaseId: undefined as string | undefined,
-};
-
-// Sandbox configuration for the Google AI Studio workspace environment
-const sandboxConfig = {
-  apiKey: firebaseAppletConfig.apiKey || prodConfig.apiKey,
-  authDomain: firebaseAppletConfig.authDomain || prodConfig.authDomain,
-  projectId: firebaseAppletConfig.projectId || prodConfig.projectId,
-  storageBucket: firebaseAppletConfig.storageBucket || prodConfig.storageBucket,
-  messagingSenderId: firebaseAppletConfig.messagingSenderId || prodConfig.messagingSenderId,
-  appId: firebaseAppletConfig.appId || prodConfig.appId,
-  measurementId: (firebaseAppletConfig as Record<string, string | undefined>).measurementId || prodConfig.measurementId,
-  firestoreDatabaseId: (firebaseAppletConfig as Record<string, string | undefined>).firestoreDatabaseId
 };
 
 // Determine if we are running inside the Google AI Studio workspace preview or on a native mobile device.
@@ -74,9 +60,24 @@ export const isWorkspace = typeof window !== "undefined" && (
   (window.location.hostname === "127.0.0.1" && window.location.port === "3000")
 );
 
-// We use sandboxConfig for the workspace preview, but native (APK) and other environments
-// should always connect directly to the production project.
-const firebaseConfig = (isWorkspace && !isNative) ? sandboxConfig : prodConfig;
+const isPreview = !isNative && (
+  import.meta.env.DEV || import.meta.env.VITE_FIREBASE_PREVIEW === 'true' ||
+  (typeof window !== 'undefined' && window.location.hostname.includes('aistudio'))
+);
+const previewProjectId = requireEnv('VITE_PREVIEW_FIREBASE_PROJECT_ID');
+const previewApiKey = requireEnv('VITE_PREVIEW_FIREBASE_API_KEY');
+const previewAuthDomain = requireEnv('VITE_PREVIEW_FIREBASE_AUTH_DOMAIN');
+const useStaging = Boolean(
+  previewProjectId && previewApiKey && previewAuthDomain &&
+  previewProjectId !== prodConfig.projectId &&
+  previewProjectId !== firebaseAppletConfig.projectId &&
+  previewApiKey !== prodConfig.apiKey && previewApiKey !== firebaseAppletConfig.apiKey &&
+  previewAuthDomain !== prodConfig.authDomain && previewAuthDomain !== firebaseAppletConfig.authDomain
+);
+const firebaseConfig = !isPreview ? prodConfig : useStaging
+  ? { projectId: previewProjectId, apiKey: previewApiKey, authDomain: previewAuthDomain }
+  : { projectId: 'demo-wawasan', apiKey: 'demo-wawasan' };
+const useEmulators = isPreview && !useStaging;
 
 // Initialize Firebase App
 export const app = initializeApp(firebaseConfig);
@@ -89,42 +90,20 @@ try {
 }
 
 // Initialize Firestore DB with modern persistent cache configuration
-const dbId = firebaseConfig.firestoreDatabaseId;
 let dbInstance: Firestore;
-
 try {
-  const localCacheConfig = typeof window !== 'undefined'
-    ? persistentLocalCache({
-        tabManager: isNative
-          ? persistentSingleTabManager({})
-          : persistentMultipleTabManager()
-      })
-    : undefined;
-
-  if (dbId && dbId !== "(default)") {
-    dbInstance = initializeFirestore(app, {
-      localCache: localCacheConfig,
-      experimentalForceLongPolling: isWorkspace,
-      experimentalAutoDetectLongPolling: true,
-    }, dbId);
-  } else {
-    dbInstance = initializeFirestore(app, {
-      localCache: localCacheConfig,
-      experimentalForceLongPolling: isWorkspace,
-      experimentalAutoDetectLongPolling: true,
-    });
-  }
+  dbInstance = initializeFirestore(app, {
+    localCache: typeof window !== 'undefined'
+      ? persistentLocalCache({
+          tabManager: isNative ? persistentSingleTabManager({}) : persistentMultipleTabManager(),
+        })
+      : undefined,
+    experimentalAutoDetectLongPolling: true,
+  });
 } catch {
-  if (dbId && dbId !== "(default)") {
-    try {
-      dbInstance = getFirestore(app, dbId);
-    } catch {
-      dbInstance = getFirestore(app);
-    }
-  } else {
-    dbInstance = getFirestore(app);
-  }
+  dbInstance = getFirestore(app);
 }
+if (useEmulators) connectFirestoreEmulator(dbInstance, '127.0.0.1', 8080);
 
 export const db = dbInstance;
 
@@ -144,6 +123,7 @@ try {
 } catch {
   authInstance = getAuth(app);
 }
+if (useEmulators) connectAuthEmulator(authInstance, 'http://127.0.0.1:9099', { disableWarnings: true });
 export const auth = authInstance;
 
 // Initialize Analytics (disabled to prevent CSP and network Failed to fetch errors)

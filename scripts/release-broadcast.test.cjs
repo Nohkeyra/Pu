@@ -29,10 +29,12 @@ const body = bodyLines.join('\n');
 assert.ok(body.includes('synced=true'), 'Expected successful sync output');
 assert.ok(!body.includes('gh api'), 'Release retention must not execute in broadcast tests');
 
-for (const [status, success, expected] of [[401, false, false], [200, false, false], [200, true, true]]) {
+for (const [status, success, expected] of [[401, false, false], [200, false, false], [200, true, true], [503, true, true]]) {
   test(`release broadcast: HTTP ${status}, success=${success} produces the correct result`, async () => {
+    let requests = 0;
     const server = http.createServer((_request, response) => {
-      response.writeHead(status, { 'Content-Type': 'application/json' });
+      requests += 1;
+      response.writeHead(status === 503 && requests > 1 ? 200 : status, { 'Content-Type': 'application/json' });
       response.end(JSON.stringify({ success }));
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -52,6 +54,7 @@ for (const [status, success, expected] of [[401, false, false], [200, false, fal
         child.on('error', reject);
         child.on('close', code => resolve({ code, output }));
       });
+      assert.equal(requests, status === 503 ? 2 : 1);
       assert.equal(result.code === 0, expected, result.output);
       assert.equal(result.output.includes('Broadcast request completed successfully!'), expected);
       assert.equal(fs.readFileSync(githubOutput, 'utf8').trim(), expected ? 'synced=true' : '');

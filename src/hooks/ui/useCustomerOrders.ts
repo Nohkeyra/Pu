@@ -33,14 +33,14 @@ export function useCustomerOrders(userId: string | undefined) {
     const customerOrders = import.meta.env.VITE_FIRESTORE_ORDER_VISIBILITY_READY === 'true'
       ? query(ref, owner, where('deletedByUser', '==', false))
       : query(ref, owner);
-    const unsubscribe = onSnapshot(customerOrders, (result) => {
+    const unsubscribe = onSnapshot(customerOrders, { includeMetadataChanges: true }, (result) => {
       if (!active) return;
       const orders: Order[] = [];
       result.forEach((document) => {
         const order = document.data() as Order;
         if (!order.deletedByUser) orders.push({ ...order, id: document.id });
       });
-      setSnapshot({ userId, orders: sortOrdersByCreatedAt(orders), status: 'ready' });
+      setSnapshot({ userId, orders: sortOrdersByCreatedAt(orders), status: result.metadata?.fromCache ? 'error' : 'ready' });
     }, (error) => {
       if (!active) return;
       console.error('Error fetching customer orders:', error);

@@ -42,6 +42,9 @@ describe('Cloud Run startup and strict credential readiness', () => {
   it('allows GOOGLE_APPLICATION_CREDENTIALS when STRICT_FIREBASE_ADMIN is true', async () => {
     vi.doUnmock('./firebaseAdmin.js');
     vi.resetModules();
+    process.env.NODE_ENV = 'production';
+    delete process.env.APPLET_ID;
+    delete process.env.FIREBASE_PROJECT_ID;
     process.env.STRICT_FIREBASE_ADMIN = 'true';
     process.env.GOOGLE_APPLICATION_CREDENTIALS = ' /var/secrets/firebase-sa.json ';
     delete process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
@@ -65,6 +68,7 @@ describe('Cloud Run startup and strict credential readiness', () => {
     vi.doUnmock('./firebaseAdmin.js');
     vi.resetModules();
     process.env.NODE_ENV = 'development';
+    process.env.FIREBASE_PROJECT_ID = 'wawasan-staging-test';
     delete process.env.CI;
     delete process.env.VITEST;
     delete process.env.USE_MEMORY_FIRESTORE;
@@ -98,7 +102,7 @@ describe('Cloud Run startup and strict credential readiness', () => {
     const instance = getFirestore();
     expect(getFirestore()).toBe(instance); // Reuse one connection pool.
     expect(firestoreOptions).toMatchObject({
-      projectId: 'restoran-wawasan',
+      projectId: 'wawasan-staging-test',
       databaseId: '(default)',
       auth: expect.any(FakeGoogleAuth),
     });
@@ -113,9 +117,23 @@ describe('Cloud Run startup and strict credential readiness', () => {
     expect(certMock).toHaveBeenCalledOnce(); // Keep Firebase Auth initialization intact.
   });
 
+  it('isolates local preview even when a production project is supplied', async () => {
+    vi.resetModules();
+    process.env.NODE_ENV = 'development';
+    process.env.FIREBASE_PROJECT_ID = 'restoran-wawasan';
+    process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
+    process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
+    const { firebaseConfig, usesLocalFirebaseEmulators } = await import('./config.js');
+    expect(firebaseConfig.projectId).toBe('demo-wawasan');
+    expect(usesLocalFirebaseEmulators).toBe(true);
+  });
+
   it('rejects blank GOOGLE_APPLICATION_CREDENTIALS in hasAdminCredentials and throws in strict mode', async () => {
     vi.doUnmock('./firebaseAdmin.js');
     vi.resetModules();
+    process.env.NODE_ENV = 'production';
+    delete process.env.APPLET_ID;
+    delete process.env.FIREBASE_PROJECT_ID;
     process.env.STRICT_FIREBASE_ADMIN = 'true';
     process.env.GOOGLE_APPLICATION_CREDENTIALS = '   ';
     delete process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;

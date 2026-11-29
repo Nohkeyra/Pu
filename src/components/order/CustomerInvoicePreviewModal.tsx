@@ -1,6 +1,7 @@
 import { hasIssuedInvoice } from '@/lib/invoiceBatch';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
@@ -19,7 +20,7 @@ import type { Order } from '@/types';
 import { auth } from '@/firebaseConfig';
 import { getApiUrl } from '@/lib/api';
 import { formatDateDisplay, getDisplayInvoiceNo } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import WawasanLoader from '@/components/brand/WawasanLoader';
 import { NotificationType, triggerLightImpact, triggerNotification } from '@/lib/haptics';
 import { launchWhatsApp } from '@/lib/nativeService';
@@ -32,7 +33,6 @@ export interface CustomerInvoicePreviewModalProps {
   isOpen: boolean;
   onClose?: () => void;
   order?: Order;
-  onDownload?: () => void;
   language?: 'en' | 'bm';
   isFinal?: boolean;
   docType?: 'invoice' | 'quotation';
@@ -42,7 +42,6 @@ export function CustomerInvoicePreviewModal({
   isOpen,
   onClose,
   order,
-  onDownload,
   language = 'bm',
   docType,
 }: CustomerInvoicePreviewModalProps) {
@@ -50,7 +49,9 @@ export function CustomerInvoicePreviewModal({
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [previewReady, setPreviewReady] = useState(false);
+  const handlePreviewReady = useCallback(() => setPreviewReady(true), []);
+  const handlePreviewError = useCallback(() => setStatus('error'), []);
   const [reloadNonce, setReloadNonce] = useState(0);
   const reduceMotion = Boolean(useReducedMotion());
   const modalRef = useRef<HTMLDivElement>(null);
@@ -91,10 +92,14 @@ export function CustomerInvoicePreviewModal({
     let cancelled = false;
     let createdUrl: string | null = null;
     const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+      setStatus('error');
+    }, 30_000);
 
     const loadPdf = async () => {
       setStatus('loading');
-      setErrorMessage('');
+      setPreviewReady(false);
       setPdfBlob(null);
       setBlobUrl(null);
 
@@ -102,7 +107,7 @@ export function CustomerInvoicePreviewModal({
         const idToken = auth.currentUser
           ? await auth.currentUser.getIdToken().catch(() => null)
           : null;
-        if (cancelled) return;
+        if (cancelled || controller.signal.aborted) return;
 
         const params = new URLSearchParams({
           final: String(isOrderFinal),
@@ -123,7 +128,8 @@ export function CustomerInvoicePreviewModal({
         }
 
         const blob = await res.blob();
-        if (cancelled) return;
+        if (cancelled || controller.signal.aborted) return;
+        if (!blob.size) throw new Error('Empty PDF response');
         createdUrl = URL.createObjectURL(blob);
         setPdfBlob(blob);
         setBlobUrl(createdUrl);
@@ -131,12 +137,9 @@ export function CustomerInvoicePreviewModal({
       } catch (err) {
         if (cancelled || (err instanceof Error && err.name === 'AbortError')) return;
         console.error('[CustomerInvoicePreviewModal] PDF fetch failed:', err);
-        setErrorMessage(
-          language === 'bm'
-            ? 'Dokumen PDF tidak dapat dimuatkan buat masa ini.'
-            : 'Unable to load the PDF document right now.'
-        );
         setStatus('error');
+      } finally {
+        window.clearTimeout(timeout);
       }
     };
 
@@ -144,6 +147,7 @@ export function CustomerInvoicePreviewModal({
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
       controller.abort();
       if (createdUrl) {
         URL.revokeObjectURL(createdUrl);
@@ -164,52 +168,28 @@ export function CustomerInvoicePreviewModal({
 
   const handleDownloadPdf = useCallback(async () => {
     triggerLightImpact();
-    if (onDownload) {
-      onDownload();
-      onClose?.();
-      return;
-    }
-
-    if (!pdfBlob && !blobUrl) return;
+    if (!previewReady || !pdfBlob) return;
     try {
-      let blobToSave = pdfBlob;
-      if (!blobToSave && blobUrl) {
-        const resp = await fetch(blobUrl);
-        blobToSave = await resp.blob();
-      }
-      if (!blobToSave) return;
-
-      if (Capacitor.isNativePlatform()) {
-        const base64Data = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            if (typeof reader.result === 'string') resolve(reader.result.split(',')[1]);
-            else reject(new Error('Failed to encode PDF'));
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(blobToSave);
-        });
-        const savedFile = await Filesystem.writeFile({
-          path: safeFileName,
-          data: base64Data,
-          directory: Directory.Cache,
-        });
-        await Share.share({ title: safeFileName, url: savedFile.uri });
-      } else {
-        const downloadUrl = blobUrl || URL.createObjectURL(blobToSave);
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.download = safeFileName;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        if (!blobUrl) URL.revokeObjectURL(downloadUrl);
-      }
+      const base64Data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          if (typeof reader.result === 'string') resolve(reader.result.split(',')[1]);
+          else reject(new Error('Failed to encode PDF'));
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(pdfBlob);
+      });
+      const savedFile = await Filesystem.writeFile({
+        path: safeFileName,
+        data: base64Data,
+        directory: Directory.Cache,
+      });
+      await Share.share({ title: safeFileName, url: savedFile.uri });
       triggerNotification(NotificationType.Success);
     } catch (err) {
       console.error('[CustomerInvoicePreviewModal] Download failed:', err);
     }
-  }, [onDownload, onClose, pdfBlob, blobUrl, safeFileName]);
+  }, [previewReady, pdfBlob, safeFileName]);
 
   const handlePrint = useCallback(() => {
     triggerLightImpact();
@@ -270,7 +250,16 @@ export function CustomerInvoicePreviewModal({
         ? 'Invois Rasmi'
         : 'Official Invoice';
 
-  return (
+  const canDownload = status === 'ready' && previewReady && Boolean(blobUrl);
+  const downloadClass = 'inline-flex min-h-[44px] h-auto items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 shadow-sm';
+  const downloadLabel = (
+    <>
+      <Download className="w-4 h-4" />
+      <span>{language === 'bm' ? 'Muat Turun PDF' : 'Download PDF'}</span>
+    </>
+  );
+
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -344,13 +333,12 @@ export function CustomerInvoicePreviewModal({
                 {language === 'bm' ? 'Memuatkan dokumen PDF…' : 'Loading official PDF document…'}
               </span>
             </div>
-          ) : status === 'error' || !blobUrl ? (
+          ) : status === 'error' || !pdfBlob ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center gap-4">
               <p className="text-sm text-stone-600 dark:text-stone-300 max-w-md">
-                {errorMessage ||
-                  (language === 'bm'
-                    ? 'Pratonton PDF tidak dapat dibuka.'
-                    : 'PDF preview could not be opened.')}
+                {language === 'bm'
+                  ? 'Dokumen PDF tidak dapat dimuatkan atau dibuka buat masa ini.'
+                  : 'Unable to load or open the PDF document right now.'}
               </p>
               <Button
                 type="button"
@@ -371,7 +359,12 @@ export function CustomerInvoicePreviewModal({
                 </div>
               }
             >
-              <AdminPdfCanvasPreview pdfUrl={blobUrl} language={language} />
+              <AdminPdfCanvasPreview
+                pdfBlob={pdfBlob}
+                language={language}
+                onLoad={handlePreviewReady}
+                onLoadError={handlePreviewError}
+              />
             </Suspense>
           )}
         </div>
@@ -383,7 +376,7 @@ export function CustomerInvoicePreviewModal({
               <Button
                 variant="outline"
                 type="button"
-                disabled={!blobUrl}
+                disabled={status !== 'ready' || !previewReady}
                 onClick={handlePrint}
                 className="inline-flex min-h-[44px] h-auto items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold"
               >
@@ -404,15 +397,15 @@ export function CustomerInvoicePreviewModal({
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              disabled={!onDownload && !pdfBlob}
-              onClick={handleDownloadPdf}
-              className="inline-flex min-h-[44px] h-auto items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 shadow-sm"
-            >
-              <Download className="w-4 h-4" />
-              <span>{language === 'bm' ? 'Muat Turun PDF' : 'Download PDF'}</span>
-            </Button>
+            {canDownload && blobUrl && !Capacitor.isNativePlatform() ? (
+              <a className={buttonVariants({ className: downloadClass })} href={blobUrl} download={safeFileName}>
+                {downloadLabel}
+              </a>
+            ) : (
+              <Button type="button" disabled={!canDownload} onClick={handleDownloadPdf} className={downloadClass}>
+                {downloadLabel}
+              </Button>
+            )}
 
             <Button
               variant="ghost"
@@ -425,6 +418,7 @@ export function CustomerInvoicePreviewModal({
           </div>
         </div>
       </motion.div>
-    </div>
+    </div>,
+    document.body,
   );
 }

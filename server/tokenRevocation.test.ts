@@ -6,6 +6,10 @@ import { verifyAdminToken } from './adminAuth.js';
 import { createMcpOAuthHelpers } from './mcp/auth.js';
 
 const h = vi.hoisted(() => ({ verify: vi.fn() }));
+vi.mock('./config.js', async importOriginal => {
+  const config = await importOriginal<typeof import('./config.js')>();
+  return { ...config, firebaseConfig: { ...config.firebaseConfig, projectId: 'wawasan-staging-test' } };
+});
 vi.mock('firebase-admin/auth', () => ({ getAuth: () => ({ verifyIdToken: h.verify }) }));
 vi.mock('firebase-admin/app', async importOriginal => ({
   ...await importOriginal<typeof import('firebase-admin/app')>(),

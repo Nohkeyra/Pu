@@ -10,7 +10,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 import { Firestore as CloudFirestore } from '@google-cloud/firestore';
 import { google } from 'googleapis';
-import { firebaseConfig, STRICT_FIREBASE_ADMIN } from './config.js';
+import { firebaseConfig, STRICT_FIREBASE_ADMIN, usesLocalFirebaseEmulators } from './config.js';
 import { getOrderCalendarDate, adminOrderSortKey } from '../src/lib/orderTimestamp.js';
 
 let adminApp: App | undefined;
@@ -272,6 +272,7 @@ class MemoryFirestore {
 
 /** Read server-controlled service account secrets; never expose these in logs. */
 function serviceAccountFromEnv(): { email: string; privateKey: string } | null {
+  if (firebaseConfig.projectId === 'demo-wawasan') return null;
   const unwrap = (value: string | undefined): string => {
     const trimmed = value?.trim() || '';
     if ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
@@ -286,6 +287,7 @@ function serviceAccountFromEnv(): { email: string; privateKey: string } | null {
 }
 
 export function hasAdminCredentials(): boolean {
+  if (firebaseConfig.projectId === 'demo-wawasan') return usesLocalFirebaseEmulators;
   return Boolean(serviceAccountFromEnv() || process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim());
 }
 
@@ -294,7 +296,9 @@ export function getAdminApp(): App {
     const apps = getApps();
     if (apps.length === 0) {
       const serviceAccount = serviceAccountFromEnv();
-      if (serviceAccount) {
+      if (usesLocalFirebaseEmulators) {
+        adminApp = initializeApp({ projectId: firebaseConfig.projectId });
+      } else if (serviceAccount) {
         adminApp = initializeApp({
           credential: cert({
             projectId: firebaseConfig.projectId,
@@ -303,7 +307,7 @@ export function getAdminApp(): App {
           }),
           projectId: firebaseConfig.projectId,
         });
-      } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim()) {
+      } else if (hasAdminCredentials()) {
         adminApp = initializeApp({ projectId: firebaseConfig.projectId });
       } else {
         const msg =
