@@ -135,8 +135,11 @@
 .customer-progress-copy {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--customer-muted);font-size:0.6875rem;position:relative;z-index:1}
 .customer-progress-copy strong {color:var(--customer-accent)}
 .customer-progress-track {display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;position:relative;z-index:1}
-.customer-progress-track span {height:5px;border-radius:99px;background:var(--customer-line)}
-.customer-progress-track span[data-complete=true] {background:linear-gradient(90deg, var(--ui-orange), var(--ui-yellow));box-shadow:0 1px 6px color-mix(in srgb, var(--ui-shadow-ink) 40.0%, transparent)}
+.customer-progress-track span {height:5px;border-radius:99px;background:var(--customer-line);position:relative;overflow:hidden}
+.customer-progress-track span::after {content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--ui-orange),var(--ui-yellow));transform:scaleX(0);transform-origin:left;transition:transform var(--motion-progress,250ms) ease-out}
+.customer-progress-track span[data-complete=true]::after {transform:scaleX(1)}
+@media(prefers-reduced-motion:reduce){.customer-progress-track span::after{transition:none}}
+.customer-progress-track span[data-complete=true] {box-shadow:0 1px 6px color-mix(in srgb, var(--ui-shadow-ink) 40.0%, transparent)}
 .customer-progress-extras {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;color:var(--customer-muted);font-size:0.6875rem;position:relative;z-index:1}
 .customer-progress-extras > span { flex: 1 1 120px; }
 .customer-page .customer-progress-extras button {min-height:44px;color:var(--customer-accent);font-size:0.6875rem;padding:5px 8px;background:transparent}
@@ -634,3 +637,8 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
 html.wawasan-native .settings-app-info { flex-direction: row; justify-content: space-between; text-align: left; padding-block: 12px; gap: 12px; }
 html.wawasan-native .settings-app-info > * { margin-top: 0; }
 html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-app-info-name, .settings-app-info-copyright) { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .customer-choice-check { animation: wawasan-content-reveal var(--motion-fast, 120ms) ease-out both; }
+  .customer-order-summary[open] .customer-order-summary-content { animation: wawasan-content-reveal var(--motion-standard, 180ms) ease-out both; }
+}

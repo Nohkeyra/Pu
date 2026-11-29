@@ -155,13 +155,13 @@ export default function BottomNavigation() {
                   <motion.div
                     layoutId="activeTabPill"
                     className="absolute inset-0 rounded-full border border-amber-500/35 bg-amber-500/15 dark:bg-amber-500/20 shadow-[0_2px_14px_rgba(246,153,19,0.25)]"
-                    transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 450, damping: 32 }}
+                    transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }}
                   />
                 )}
                 <motion.div
                   initial={false}
-                  animate={reduceMotion ? { scale: 1, y: 0 } : isActive ? { scale: 1.1, y: -0.5 } : { scale: 1, y: 0 }}
-                  transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 26 }}
+                  animate={reduceMotion ? { scale: 1, y: 0 } : isActive ? { scale: 1, y: 0 } : { scale: 1, y: 0 }}
+                  transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }}
                   className="relative z-10 flex items-center justify-center"
                 >
                   <Icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />

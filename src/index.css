@@ -508,12 +508,8 @@
 
   .batik-parallax-layer {
     position: absolute;
-    inset: -32px;
+    inset: 0;
     pointer-events: none;
-    will-change: transform;
-    transform: translate3d(0, var(--batik-parallax-y, 0px), 0);
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1242,3 +1238,6 @@ html.theme-transitioning *::after {
 
 
 
+
+:root { --motion-instant: 80ms; --motion-fast: 120ms; --motion-standard: 180ms; --motion-moderate: 220ms; --motion-progress: 250ms; --motion-expressive: 400ms; }
+@keyframes wawasan-content-reveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }

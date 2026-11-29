@@ -419,3 +419,7 @@
   .admin-metric .admin-tone-icon { display: none; }
   .admin-today .admin-deliveries .admin-panel-heading .admin-text-button { min-height: 1.7rem; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-destinations button, .admin-metric, .admin-event-row, .admin-action-row { transition: background-color var(--motion-standard, 180ms) ease-out, color var(--motion-standard, 180ms) ease-out, border-color var(--motion-standard, 180ms) ease-out; }
+}

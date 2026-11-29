@@ -17,7 +17,7 @@ export function OrderStatusBadge({ status, language, className }: OrderStatusBad
       className={cn(
         // Smooth only a genuine Firestore-driven status/color change. No
         // entrance animation, duplicate popup or fabricated progress state.
-        'text-xs font-semibold motion-safe:transition-colors motion-safe:duration-200',
+        'text-xs font-semibold motion-safe:transition-colors motion-safe:duration-[180ms]',
         presentation.className,
         className,
       )}

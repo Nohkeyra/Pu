@@ -101,7 +101,7 @@ export function Step1EventMeal({
             tabIndex={orderState.eventType === 'lain' ? -1 : 0}
             onClick={() => { setOrderState((prev: any) => ({ ...prev, eventType: 'pejabat' })); setFieldErrors((e) => ({ ...e, eventType: undefined })); }}
             className={cn(
-              "customer-choice p-3 h-auto rounded-2xl border text-center transition-all duration-200 flex flex-col items-center justify-between min-h-[110px] cursor-pointer relative select-none active:scale-[0.99]",
+              "customer-choice p-3 h-auto rounded-2xl border text-center transition-colors duration-[180ms] flex flex-col items-center justify-between min-h-[110px] cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
               orderState.eventType === 'pejabat' 
                 ? "bg-crisp-carrot/10 border-crisp-carrot text-crisp-carrot shadow-sm ring-1 ring-crisp-carrot/30" 
                 : "bg-muted/70 hover:bg-muted border-stone/15 text-stone dark:bg-stone-800/50"
@@ -132,7 +132,7 @@ export function Step1EventMeal({
             tabIndex={orderState.eventType === 'lain' ? 0 : -1}
             onClick={() => { setOrderState((prev: any) => ({ ...prev, eventType: 'lain' })); setFieldErrors((e) => ({ ...e, eventType: undefined })); }}
             className={cn(
-              "customer-choice p-3 h-auto rounded-2xl border text-center transition-all duration-200 flex flex-col items-center justify-between min-h-[110px] cursor-pointer relative select-none active:scale-[0.99]",
+              "customer-choice p-3 h-auto rounded-2xl border text-center transition-colors duration-[180ms] flex flex-col items-center justify-between min-h-[110px] cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
               orderState.eventType === 'lain' 
                 ? "bg-crisp-carrot/10 border-crisp-carrot text-crisp-carrot shadow-sm ring-1 ring-crisp-carrot/30" 
                 : "bg-muted/70 hover:bg-muted border-stone/15 text-stone dark:bg-stone-800/50"
@@ -186,7 +186,7 @@ export function Step1EventMeal({
                 aria-pressed={isSelected}
                 onClick={() => { handleToggleMeal(mealId); setFieldErrors((e) => ({ ...e, mealTypes: undefined })); }}
                 className={cn(
-                  "customer-choice customer-meal-choice p-2.5 rounded-2xl border text-center transition-all duration-200 flex flex-col items-center justify-between min-h-[96px] cursor-pointer relative select-none active:scale-[0.99]",
+                  "customer-choice customer-meal-choice p-2.5 rounded-2xl border text-center transition-colors duration-[180ms] flex flex-col items-center justify-between min-h-[96px] cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
                   isSelected 
                     ? "bg-crisp-carrot/12 border-crisp-carrot text-crisp-carrot shadow-sm ring-1 ring-crisp-carrot/20" 
                     : "bg-muted/70 hover:bg-muted border-stone/15 text-stone dark:bg-stone-800/50"
@@ -290,7 +290,7 @@ export function Step1EventMeal({
             tabIndex={orderState.preparationType === 'buffet' ? 0 : -1}
             onClick={() => setOrderState((prev: any) => ({ ...prev, preparationType: 'buffet' }))}
             className={cn(
-              "customer-choice customer-serving-choice p-3 rounded-2xl border transition-all duration-200 flex items-center gap-2.5 text-left cursor-pointer relative select-none active:scale-[0.99]",
+              "customer-choice customer-serving-choice p-3 rounded-2xl border transition-colors duration-[180ms] flex items-center gap-2.5 text-left cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
               orderState.preparationType === 'buffet'
                 ? "bg-crisp-carrot/12 border-crisp-carrot text-crisp-carrot shadow-sm ring-1 ring-crisp-carrot/20"
                 : "bg-muted/70 hover:bg-muted border-stone/15 text-stone dark:bg-stone-800/50"
@@ -321,7 +321,7 @@ export function Step1EventMeal({
             tabIndex={orderState.preparationType === 'meal_box' ? 0 : -1}
             onClick={() => setOrderState((prev: any) => ({ ...prev, preparationType: 'meal_box' }))}
             className={cn(
-              "customer-choice customer-serving-choice p-3 rounded-2xl border transition-all duration-200 flex items-center gap-2.5 text-left cursor-pointer relative select-none active:scale-[0.99]",
+              "customer-choice customer-serving-choice p-3 rounded-2xl border transition-colors duration-[180ms] flex items-center gap-2.5 text-left cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
               orderState.preparationType === 'meal_box'
                 ? "bg-crisp-carrot/12 border-crisp-carrot text-crisp-carrot shadow-sm ring-1 ring-crisp-carrot/20"
                 : "bg-muted/70 hover:bg-muted border-stone/15 text-stone dark:bg-stone-800/50"
@@ -350,7 +350,7 @@ export function Step1EventMeal({
       <Button
         onClick={validateAndNext}
         data-tour="step1-next"
-        className="customer-next-button customer-step-next w-full bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] h-12 rounded-2xl font-bold text-sm tracking-wide shadow-crisp cursor-pointer transition-all active:scale-[0.99]"
+        className="customer-next-button customer-step-next w-full bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] h-12 rounded-2xl font-bold text-sm tracking-wide shadow-crisp cursor-pointer transition-all motion-safe:active:scale-[0.99]"
       >
         {tText('Next: Choose Menu', 'Seterusnya: Pilih Menu')}
         <ArrowRight className="w-4 h-4 ml-1.5" />

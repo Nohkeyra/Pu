@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { animate, useReducedMotion } from 'motion/react';
 import { ArrowRight, CalendarDays, ChevronRight, CirclePlus, FileWarning, MapPin, RefreshCw, Truck, Users, XCircle } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import {
@@ -19,6 +20,19 @@ interface AdminOverviewProps {
   onOpenDelivery: (order: Order) => void;
   onOpenSchedule: () => void;
   compact?: boolean;
+}
+
+/** Count only actual data changes; expose the authoritative value to assistive tech. */
+function MetricNumber({ value }: { value: number }) {
+  const reduced = useReducedMotion();
+  const [display, setDisplay] = useState(value);
+  const current = useRef(value);
+  useEffect(() => {
+    if (reduced || current.current === value) { current.current = value; setDisplay(value); return; }
+    const animation = animate(current.current, value, { duration: 0.3, ease: 'easeOut', onUpdate: next => { current.current = next; setDisplay(Math.round(next)); } });
+    return () => animation.stop();
+  }, [value, reduced]);
+  return <strong><span className="sr-only">{value}</span><span aria-hidden="true">{reduced ? value : display}</span></strong>;
 }
 
 const actionFilters = [
@@ -135,7 +149,7 @@ export function AdminOverview({
         ].map(({ value, label, icon: Icon, filter, tone }) => (
           <button key={label} type="button" className="admin-metric" onClick={() => onOpenOrders(filter)}>
             <span className="admin-tone-icon" data-tone={tone}><Icon size={19} aria-hidden="true" /></span>
-            <span><strong>{value}</strong><small>{t(label)}</small></span>
+            <span><MetricNumber value={value} /><small>{t(label)}</small></span>
             <ChevronRight className="admin-metric-arrow" size={16} aria-hidden="true" />
           </button>
         ))}

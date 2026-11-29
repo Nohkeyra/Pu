@@ -1358,9 +1358,9 @@ export default function OrderForm({ initialData }: OrderFormProps) {
                 <motion.span
                   key={selectionCount}
                   className="inline-block"
-                  initial={reduceMotion ? false : { opacity: 0.65, scale: 0.82, y: 3 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 30 }}
+                  initial={reduceMotion ? false : { opacity: 0.65, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={reduceMotion ? { duration: 0 } : { duration: 0.12, ease: 'easeOut' }}
                 >{selectionCount}</motion.span>{' '}
                 {tText(selectionCount === 1 ? 'selection' : 'selections', 'pilihan')}
               </span>
