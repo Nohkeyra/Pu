@@ -66,3 +66,9 @@ html.wawasan-native .customer-dashboard-next { gap: 6px; }
   html.wawasan-native .customer-dashboard-empty-art { width: 82px; }
   html.wawasan-native .customer-dashboard-latest-body { gap: 8px; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .customer-dashboard-welcome, .customer-dashboard-latest, .customer-dashboard-next { animation: wawasan-content-reveal var(--motion-moderate, 220ms) ease-out both; }
+  .customer-dashboard-latest { animation-delay: 40ms; }
+  .customer-dashboard-next { animation-delay: 80ms; }
+}
