@@ -27,8 +27,8 @@ export const MenuItemCard = React.memo(
     return (
       <motion.button
         type="button"
-        whileTap={reduceMotion ? undefined : { scale: 0.972 }}
-        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 540, damping: 38 }}
+        whileTap={reduceMotion ? undefined : { scale: 0.99 }}
+        transition={reduceMotion ? { duration: 0 } : { duration: 0.12, ease: 'easeOut' }}
         data-tour={dataTour}
         aria-pressed={isSelected}
         aria-label={tText(item.nameEn, item.nameBm) || item.name}
@@ -63,7 +63,7 @@ export const MenuItemCard = React.memo(
             animate={reduceMotion ? { scale: 1, rotate: 0 } : isSelected
               ? { scale: [1, 1.2, 1], rotate: [-9, 5, 0] }
               : { scale: 1, rotate: 0 }}
-            transition={reduceMotion ? { duration: 0 } : { duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
           >
             {isSelected ? <Check size={16} /> : <Plus size={16} />}
           </motion.span>
