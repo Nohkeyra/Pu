@@ -1,80 +1,49 @@
-import React, { useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import React from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, UtensilsCrossed } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { Batik3DMotion } from '@/components/brand/Batik3DMotion';
 import { getAssetUrl } from '@/lib/utils';
 
-/**
- * Restores the original full-bleed heritage hero without a photograph or outer card.
- * Reuses the exact legacy batik and its existing device-motion renderer.
- * The header sits above this section as a transparent, fixed overlay.
- */
+/** Static full-bleed batik with one-time editorial content reveal. */
 const HeroSection = React.memo(() => {
   const { t, language } = useLanguage();
-  const heroRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-
-  const batikY = useTransform(
-    scrollYProgress,
-    [0, 1],
-    reduceMotion ? [0, 0] : [0, 150]
-  );
-  const batikOpacity = useTransform(
-    scrollYProgress,
-    [0, 0.6, 1],
-    reduceMotion ? [1, 1, 1] : [1, 0.7, 0]
-  );
-  const batikScale = useTransform(
-    scrollYProgress,
-    [0, 1],
-    reduceMotion ? [1, 1] : [1, 1.04]
-  );
-
   return (
     <section
-      ref={heroRef}
       className="landing-hero heritage-hero"
       aria-labelledby="landing-brand-title"
     >
-      {/* Authentic Wawasan image, same file and 3D-motion component as the old hero. */}
       <div className="heritage-hero-scene" aria-hidden="true">
-        <motion.div
-          className="heritage-hero-artwork"
-          style={reduceMotion ? { opacity: 1, transform: 'none' } : { y: batikY, opacity: batikOpacity, scale: batikScale }}
-        >
+        <div className="heritage-hero-artwork">
           <Batik3DMotion
             mode="img"
             src={getAssetUrl('/assets/heritage/batik_vector_pattern.jpg')}
             alt=""
-            maxRotation={12}
             imgClassName="heritage-hero-batik-image"
           />
-        </motion.div>
+        </div>
         <div className="heritage-hero-dissolve" />
       </div>
 
       <motion.div
         className="content-container heritage-hero-content"
-        initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={reduceMotion ? { duration: 0 } : { duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+        initial={false}
       >
         <p className="heritage-hero-eyebrow">{language === 'bm' ? 'KATERING · PAK USOP' : 'CATERING · PAK USOP'}</p>
-        <h1
+        <motion.h1
+          initial={reduceMotion ? false : { clipPath: 'inset(0 0 100% 0)', opacity: 0 }}
+          animate={{ clipPath: 'inset(0 0 0% 0)', opacity: 1 }}
+          transition={{ duration: reduceMotion ? 0 : 0.4, ease: 'easeOut' }}
           id="landing-brand-title"
           className="font-artistic heritage-hero-title"
         >
           {t('hero_title') || 'Restoran Wawasan'}
-        </h1>
-        <p className="heritage-hero-description">
+        </motion.h1>
+        <motion.p className="heritage-hero-description" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>
           {t('hero_description')}
-        </p>
+        </motion.p>
         <div className="heritage-hero-actions">
           <a href="#menu" className="heritage-hero-action heritage-hero-action-primary">
             <UtensilsCrossed size={21} aria-hidden="true" />
