@@ -92,6 +92,7 @@ export default function CalendarPage() {
   const reduceMotion = useReducedMotion();
 
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [monthDirection, setMonthDirection] = useState(0);
   const [publicOrders, setPublicOrders] = useState<Order[]>([]);
   const [authorizedOrders, setAuthorizedOrders] = useState<{ scope: string; items: Order[] } | null>(null);
   const [calendarNotes, setCalendarNotes] = useState<CalendarNote[]>([]);
@@ -659,23 +660,27 @@ export default function CalendarPage() {
   // Navigation handlers
   const handlePrevMonth = () => {
     void triggerLightImpact();
+    setMonthDirection(-1);
     setCurrentDate((prev) => subMonths(prev, 1));
     setSelectedDay(null);
   };
 
   const handleNextMonth = () => {
     void triggerLightImpact();
+    setMonthDirection(1);
     setCurrentDate((prev) => addMonths(prev, 1));
     setSelectedDay(null);
   };
 
   const handleToday = () => {
     const today = new Date();
+    setMonthDirection(0);
     setCurrentDate(today);
     handleDayClick(today);
   };
 
   const handleAdjacentDay = (day: Date) => {
+    setMonthDirection(0);
     setCurrentDate(day);
     handleDayClick(day);
   };
@@ -790,8 +795,8 @@ export default function CalendarPage() {
                 <motion.h2
                   key={format(currentDate, 'yyyy-MM')}
                   className="customer-calendar-month-title"
-                  initial={reduceMotion ? false : { opacity: .6, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={reduceMotion ? false : { opacity: .6, x: monthDirection * 6 }}
+                  animate={{ opacity: 1, x: 0 }}
                   transition={reduceMotion ? { duration: 0 } : { duration: .18, ease: [0.22, 1, 0.36, 1] }}
                 >
                   {format(currentDate, 'MMMM yyyy', { locale: dateLocale })}
