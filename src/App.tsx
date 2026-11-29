@@ -9,7 +9,6 @@ import { TooltipProvider } from './components/ui/tooltip';
 import PushNotificationHandler from './components/notifications/PushNotificationHandler';
 import NativeBackButtonHandler from './components/system/NativeBackButtonHandler';
 import NativeAppListeners from './components/system/NativeAppListeners';
-import { useBatikScrollOpacity } from './hooks/ui/useBatikScrollOpacity';
 import CateringSplashScreen from './components/brand/SplashScreen';
 import NativeWelcomeScreen from './components/brand/NativeWelcomeScreen';
 import WawasanLoader from './components/brand/WawasanLoader';
@@ -36,7 +35,6 @@ function VercelSpeedInsights() {
 }
 
 function App() {
-  useBatikScrollOpacity();
   useBackgroundSync();
 
   const [isAppLoading, setIsAppLoading] = useState(true);
