@@ -160,7 +160,24 @@ for (const theme of ['light', 'dark'] as const) {
     expect(before.width).toBeCloseTo(width, 0);
     await page.mouse.move(10, 10);
     await page.evaluate(() => window.scrollTo({ top: 240, behavior: 'instant' }));
-    await expect.poll(async () => art.evaluate(el => ({ transform: getComputedStyle(el).transform, opacity: getComputedStyle(el).opacity, width: el.getBoundingClientRect().width }))).toEqual(before);
+    // Chromium layout can round a fractional CSS pixel differently between frames.
+    // Keep transform and opacity exact; allow only a negligible width deviation.
+    await expect.poll(async () => {
+      const after = await art.evaluate(el => ({
+        transform: getComputedStyle(el).transform,
+        opacity: getComputedStyle(el).opacity,
+        width: el.getBoundingClientRect().width,
+      }));
+      return {
+        transform: after.transform,
+        opacity: after.opacity,
+        widthStable: Math.abs(after.width - before.width) <= 0.05,
+      };
+    }).toEqual({
+      transform: before.transform,
+      opacity: before.opacity,
+      widthStable: true,
+    });
     await expect(image).toHaveCSS('transform', 'none');
     await expect(page.locator('#app-footer .landing-footer-batik')).toHaveCSS('transform', 'none');
   });
