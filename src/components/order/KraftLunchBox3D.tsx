@@ -5,6 +5,8 @@ import {
   BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, LinearFilter, LinearMipmapLinearFilter, MathUtils,
   Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3,
 } from 'three';
+import { CateringTableScene } from './CateringTableScene';
+import type { CateringPreviewItem } from './cateringTableLayout';
 
 type Point = [number, number, number];
 type PaperMaterials = [MeshStandardMaterial, MeshStandardMaterial, MeshStandardMaterial];
@@ -27,6 +29,8 @@ interface PreviewProps {
   step: number;
   selectionKey: string;
   miniature?: boolean;
+  tableItems?: readonly CateringPreviewItem[];
+  focusedId?: string;
   onToggle?: () => void;
   foodImage?: string;
   onReady: () => void;
@@ -392,8 +396,7 @@ function useCartonPrint(sticker: boolean) {
   return texture;
 }
 
-function CartonPrint({ sticker = false }: { sticker?: boolean }) {
-  const texture = useCartonPrint(sticker);
+function CartonPrint({ sticker = false, texture }: { sticker?: boolean; texture?: CanvasTexture }) {
   if (!texture) return null;
   return (
     <mesh
@@ -410,8 +413,18 @@ function foldSegment(progress: number, start: number, end: number) {
   return MathUtils.smootherstep(progress, start, end);
 }
 
-function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSettled, onUnavailable }: PreviewProps) {
+function useCartonResources() {
   const materials = useKraftMaterials();
+  const front = useCartonPrint(false);
+  const sticker = useCartonPrint(true);
+  return { materials, front, sticker };
+}
+
+function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSettled, onUnavailable, resources, manageContext = true }: PreviewProps & {
+  resources: ReturnType<typeof useCartonResources>;
+  manageContext?: boolean;
+}) {
+  const { materials, front, sticker } = resources;
   const carton = useRef<Group>(null);
   const webs = useRef<Array<Group | null>>([]);
   const stepStarted = useRef(0);
@@ -430,9 +443,10 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
   const canvas = useThree(state => state.gl.domElement);
 
   useEffect(() => {
+    if (!manageContext) return;
     canvas.addEventListener('webglcontextlost', onUnavailable);
     return () => canvas.removeEventListener('webglcontextlost', onUnavailable);
-  }, [canvas, onUnavailable]);
+  }, [canvas, onUnavailable, manageContext]);
 
   useEffect(() => {
     invalidate();
@@ -507,7 +521,7 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
           </group>
         </group>
       ))}
-      <CartonPrint />
+      <CartonPrint texture={front} />
       <FoodInBox url={foodImage} selectionKey={selectionKey} />
       <group ref={leftDust} position={[-RIM_X, HEIGHT, 0]}>
         <PaperPanel points={LEFT_DUST_FLAP} materials={materials} />
@@ -517,7 +531,7 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
       </group>
       <group ref={lid} position={[0, HEIGHT, -RIM_Z]}>
         <PaperPanel points={LID} materials={materials} />
-        <CartonPrint sticker />
+        <CartonPrint sticker texture={sticker} />
         <group ref={frontTab} position={[0, LID_DEPTH, 0]}>
           <PaperPanel points={FRONT_TAB} materials={materials} />
         </group>
@@ -532,13 +546,29 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
   );
 }
 
+const NOOP = () => {};
+
+function PreviewObjects(props: PreviewProps) {
+  const resources = useCartonResources();
+  if (!props.tableItems) return <Carton {...props} resources={resources} />;
+  const firstFood = props.tableItems.find(item => !item.drink)?.id ?? 'empty-carton';
+  return <CateringTableScene items={props.tableItems} focusedId={props.focusedId}
+    onReady={props.onReady} onUnavailable={props.onUnavailable}
+    renderCarton={item => <Carton {...props} resources={resources} manageContext={false}
+      foodImage={item.image} selectionKey={item.id} onReady={NOOP}
+      onSettled={item.id === firstFood ? props.onSettled : undefined}
+      onUnavailable={NOOP} />} />;
+}
+
+const TABLE_CAMERA: ComponentProps<typeof Canvas>['camera'] = { position: [4.5, 6, 8], fov: 40, near: .1, far: 150 };
+
 const CAMERA: ComponentProps<typeof Canvas>['camera'] = { position: [3.45, 3.25, 4.95], fov: 36, zoom: 1.16, near: 0.1, far: 25 };
 
 export default function KraftLunchBox3D(props: PreviewProps) {
   return (
     <Canvas
       style={{ position: 'absolute', inset: 0 }}
-      camera={CAMERA}
+      camera={props.tableItems ? TABLE_CAMERA : CAMERA}
       frameloop="demand"
       dpr={[1, 2]}
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
@@ -557,9 +587,9 @@ export default function KraftLunchBox3D(props: PreviewProps) {
         <Lightformer intensity={2} color="#fff8ed" position={[0, 3.5, 1]} rotation={[Math.PI / 2, 0, 0]} scale={[5, 3, 1]} />
         <Lightformer intensity={0.8} color="#f1f5ff" position={[3, 1.8, 0]} rotation={[0, -Math.PI / 2, 0]} scale={[3, 2, 1]} />
       </Environment>}
-      <Carton {...props} />
-      {!props.miniature && <ContactShadows position={[0, -0.012, 0]} scale={5.5} opacity={0.55} blur={2.6} far={1.6} resolution={96} smooth={false} />}
-      {!props.miniature && <OrbitControls
+      <PreviewObjects {...props} />
+      {!props.miniature && !props.tableItems && <ContactShadows position={[0, -0.012, 0]} scale={5.5} opacity={0.55} blur={2.6} far={1.6} resolution={96} smooth={false} />}
+      {!props.miniature && !props.tableItems && <OrbitControls
         target={[0, 0.45, -0.19]}
         enableDamping
         enablePan={false}

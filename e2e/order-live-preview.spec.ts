@@ -294,3 +294,41 @@ for (const theme of ['light', 'dark']) {
     }
   });
 }
+
+test('full catering table shows two foods and two drinks without changing the compact preview', async ({ page }, info) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openOrder(page, 'light');
+  await page.locator('[data-tour="step1-event-type"] button').last().click();
+  await page.locator('[data-tour="step1-meal-sarapan"]').click();
+  await page.locator('[data-tour="step1-next"]').click();
+  for (const name of ['Asam Laksa', 'Mee Kari', 'Teh Tarik', 'Milo']) {
+    await page.getByRole('button', { name, exact: true }).click();
+  }
+  await scrollPastScene(page);
+  const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+  await expect(trigger).toContainText('4 pilihan');
+  await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.lc-fold-stage[data-table-preview="true"]')).toHaveCount(0);
+  await trigger.click();
+  const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
+  const stage = sheet.locator('.lc-fold-stage');
+  await expect(stage).toHaveAttribute('data-table-preview', 'true');
+  await expect(stage).toHaveAttribute('data-food-count', '2');
+  await expect(stage).toHaveAttribute('data-drink-count', '2');
+  await expect(stage.locator('canvas')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.lc-preview-mini-art canvas')).toHaveCount(0);
+  await expect(sheet.getByRole('listitem')).toHaveCount(4);
+  await expect(sheet.getByRole('listitem').filter({ hasText: 'Teh Tarik' }).locator('img')).toHaveAttribute('src', /teh_tarik\.webp(?:\?|$)/);
+  await expect(sheet.getByRole('listitem').filter({ hasText: 'Milo' }).locator('img')).toHaveAttribute('src', /milo\.webp(?:\?|$)/);
+  const fold = sheet.getByRole('button', { name: 'Lihat lipatan kotak', exact: true });
+  await expect(fold).toBeEnabled({ timeout: 15_000 });
+  await stage.screenshot({ path: info.outputPath('batik-table-open.png') });
+  await fold.click();
+  await expect(stage).toHaveAttribute('data-folded', 'true', { timeout: 15_000 });
+  await expect(stage).toHaveAttribute('data-drink-count', '2');
+  await stage.screenshot({ path: info.outputPath('batik-table-closed.png') });
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
+});

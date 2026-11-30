@@ -109,6 +109,20 @@ existing animation timing. Browser regression checks the drawing buffer at a
 simulated 3x device pixel ratio; physical Android WebView performance still
 requires device verification.
 
+The full Pre-Pack Order Preview modal now uses a single scene with a walnut
+tabletop, the existing Wawasan batik pattern on a draped runner, and one
+existing carton per food selection. Drink cutout images stand outside the
+cartons and face the camera; they are not reconstructed full 3D container
+models. Missing images retain a neutral placeholder. Wood, cloth and camera
+fit transition on layout changes, while reduced motion snaps to the new layout.
+The carton materials and print textures are shared in the modal; rendering
+remains on demand at a capped 2x DPR. Sets of up to six items keep GPU work
+bounded, with all selected menu items still listed and accessible via set
+navigation. The compact preview and inline scene remain single-carton; Buffet
+retains its separate presentation. No order state, quantities or pricing are
+changed by the modal. Browser checks do not measure physical Android GPU
+performance or visual fidelity.
+
 Android configuration now follows the Capacitor 8 migration baseline: AGP
 8.13.0, Gradle 8.14.3, the corresponding AndroidX versions and the manifest
 `density` configuration flag. The Gradle distribution and wrapper have pinned

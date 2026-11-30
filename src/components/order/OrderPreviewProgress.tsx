@@ -223,6 +223,8 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
                 bm={bm}
                 {...carton}
                 foodImage={sheetDish?.image && getAssetUrl(sheetDish.image)}
+                tableItems={selections.map(dish => ({ id: dish.id, drink: Boolean(dish.drink), image: dish.image && getAssetUrl(dish.image) }))}
+                focusedId={sheetDish?.id}
                 selectionKey={`${sheetDish?.id ?? ''}:${sheetDishChoice?.play ?? 0}`}
                 onToggle={toggleFold}
               />
