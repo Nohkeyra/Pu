@@ -718,8 +718,13 @@ test('verified customer completes a simulated catering submission', async ({ pag
   await expect(submit).toBeEnabled();
   await submit.click();
   await expect(page.getByText('Tempahan Disimpan', { exact: true })).toBeVisible();
-  const pendingCount = () => page.evaluate(() => JSON.parse(localStorage.getItem('wawasan_pending_orders') || '[]').length);
+  const pendingCount = () => page.evaluate(async () => {
+    const queueModule = '/src/lib/pendingOrdersQueue.ts';
+    const { rehydrateQueueFromNative } = await import(queueModule);
+    return (await rehydrateQueueFromNative()).length;
+  });
   await expect.poll(pendingCount).toBe(1);
+  expect(await page.evaluate(() => localStorage.getItem('wawasan_pending_orders'))).toBeNull();
   await submit.click();
   await expect(page.locator('#booking-sent-heading')).toBeVisible();
   await expect.poll(pendingCount).toBe(0);
@@ -732,6 +737,50 @@ test('verified customer completes a simulated catering submission', async ({ pag
   await page.getByRole('link', { name: 'Lihat tempahan ini' }).click();
   await expect(page).toHaveURL(/#\/profile\?booking=audit-booking-ref$/);
   await expect(page.getByRole('group', { name: 'Nombor rujukan audit-booking-ref' })).toBeFocused();
+});
+
+test('migrates an offline booking to encrypted browser storage and recovers it after reload', async ({ page }) => {
+  await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true });
+  await seedAppStorage(page, { language: 'bm', theme: 'dark' });
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('encrypted-queue-fixture')) return;
+    sessionStorage.setItem('encrypted-queue-fixture', '1');
+    localStorage.setItem('wawasan_pending_orders', JSON.stringify([{
+      idempotencyKey: 'legacy-booking',
+      orderPayload: { to: 'Example private booking', userId: 'cust_e2e_1' },
+      queuedAt: 1,
+    }]));
+  });
+
+  const readSavedBooking = () => page.evaluate(async () => {
+    const queueModule = '/src/lib/pendingOrdersQueue.ts';
+    const { rehydrateQueueFromNative } = await import(queueModule);
+    return (await rehydrateQueueFromNative()).map((item: { idempotencyKey: string }) => item.idempotencyKey);
+  });
+
+  await page.goto('/#/app');
+  await expect.poll(readSavedBooking).toEqual(['legacy-booking']);
+  const disk = await page.evaluate(async () => {
+    const record = await new Promise<{ key: CryptoKey; iv: Uint8Array; ciphertext: ArrayBuffer }>((resolve, reject) => {
+      const db = indexedDB.open('WawasanOfflineBookings');
+      db.onerror = () => reject(db.error);
+      db.onsuccess = () => {
+        const read = db.result.transaction('protected').objectStore('protected').get('queue');
+        read.onerror = () => reject(read.error);
+        read.onsuccess = () => { db.result.close(); resolve(read.result); };
+      };
+    });
+    const plaintext = new TextDecoder().decode(record.ciphertext);
+    return {
+      legacy: localStorage.getItem('wawasan_pending_orders'),
+      extractable: record.key.extractable,
+      ivLength: record.iv.length,
+      hasPlaintext: plaintext.includes('Example private booking') || plaintext.includes('legacy-booking'),
+    };
+  });
+  expect(disk).toEqual({ legacy: null, extractable: false, ivLength: 12, hasPlaintext: false });
+  await page.reload();
+  await expect.poll(readSavedBooking).toEqual(['legacy-booking']);
 });
 
 for (const [language, theme, width] of [['bm', 'dark', 320], ['en', 'light', 1280]] as const) {

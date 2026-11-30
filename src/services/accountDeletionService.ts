@@ -77,7 +77,7 @@ export interface AccountDeletionDeps {
   signOutAuth: typeof signOut;
   clearBiometrics: typeof deleteCustomerBiometricCredentials;
   clearFetchCache: typeof invalidateFetchCache;
-  clearQueuedOrders: typeof clearPendingOrders;
+  clearQueuedOrders: (uid: string) => void | Promise<void>;
 }
 
 const defaultDeps: AccountDeletionDeps = {
@@ -127,7 +127,7 @@ function mapFirebaseErrorToCode(error: unknown): AccountDeletionErrorCode {
   }
 }
 
-function clearLocalCustomerStorage(uid: string, clearQueuedOrders: typeof clearPendingOrders): void {
+async function clearLocalCustomerStorage(uid: string, clearQueuedOrders: AccountDeletionDeps['clearQueuedOrders']): Promise<void> {
   try {
     sessionStorage.removeItem('wawasan_session_started');
     sessionStorage.removeItem('wawasan_guest_allowed');
@@ -145,7 +145,7 @@ function clearLocalCustomerStorage(uid: string, clearQueuedOrders: typeof clearP
     // Local storage may be unavailable in restricted contexts
   }
   try {
-    clearQueuedOrders(uid);
+    await clearQueuedOrders(uid);
   } catch {
     // Pending order storage may be unavailable in restricted contexts
   }
@@ -260,7 +260,7 @@ export async function deleteCustomerAccountAndData(
 
   // Best-effort device cleanup after permanent server/auth deletion succeeds.
   await deps.clearBiometrics().catch(() => false);
-  clearLocalCustomerStorage(user.uid, deps.clearQueuedOrders);
+  await clearLocalCustomerStorage(user.uid, deps.clearQueuedOrders);
   deps.clearFetchCache();
   await clearAppCachesBestEffort();
   if (options.onCleanupLocalCache) {

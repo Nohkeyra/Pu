@@ -48,6 +48,7 @@ function NativeAppListeners() {
       });
       void triggerPendingOrdersCheck();
     } else if (previous === null) {
+      void rehydrateQueueFromNative().catch(() => console.warn('Could not read saved bookings.'));
       toast({
         title: 'Tiada Internet / No Internet',
         description: 'Sila periksa sambungan rangkaian anda / Please check your connection.',

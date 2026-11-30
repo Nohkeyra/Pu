@@ -75,6 +75,8 @@ npm run build
 `src/lib/networkStatusStore.ts` owns the single native or browser connectivity subscription. React consumers read it through `useNetworkStatus`; `NativeAppListeners` owns connection toasts and explicit pending-order review, while the background worker subscribes to the same state. Do not add another network-change listener for a consumer. One-off network type checks (e.g. Wi-Fi update policy) are independent and may remain.
 
 
+Pending bookings are encrypted at rest. The web app and older APKs use AES-GCM with a non-extractable key in IndexedDB. APKs with the offline booking bridge use Android Keystore-backed encrypted preferences. The queue migrates existing owned bookings and removes plaintext copies after the protected write succeeds. A pending booking still requires confirmation by the original account before it is sent.
+
 ## Build and optional container deployment
 
 - `npm run build:web` builds the Vite frontend. Vercel forwards same-origin API requests to Render. The configured Firebase Hosting project calls the HTTPS backend directly using `VITE_API_URL`.
