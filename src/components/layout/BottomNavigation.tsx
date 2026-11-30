@@ -110,7 +110,7 @@ export default function BottomNavigation() {
         initial={reduceMotion ? false : { y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 28 }}
-        className="wawasan-bottom-nav pointer-events-auto relative w-full max-w-xl border-t sm:border-x sm:rounded-t-[2.2rem] shadow-[0_-12px_36px_rgba(223,113,15,0.16)] backdrop-blur-xl overflow-hidden"
+        className="wawasan-bottom-nav pointer-events-auto relative w-full max-w-xl border-t sm:border-x sm:rounded-t-[2.2rem] backdrop-blur-xl overflow-hidden"
         style={{
           paddingBottom: 'max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), 8px)',
           isolation: 'isolate',
@@ -154,7 +154,7 @@ export default function BottomNavigation() {
                 {isActive && (
                   <motion.div
                     layoutId="activeTabPill"
-                    className="absolute inset-0 rounded-full border border-amber-500/35 bg-amber-500/15 dark:bg-amber-500/20 shadow-[0_2px_14px_rgba(246,153,19,0.25)]"
+                    className="nav-active-pill absolute inset-0 rounded-full"
                     transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }}
                   />
                 )}
