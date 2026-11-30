@@ -1,26 +1,24 @@
-/* Single source of truth for customer ambient batik background.
-   This includes the positioning that formerly lived in customer-pages.css. */
+/* One ambient background owner: approved botanical artwork, independent of
+   the batik label mask in components/ui/presentation.css. */
 .customer-page::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: url('/assets/heritage/batik_vector_pattern.jpg');
-  background-size: clamp(340px, 75vw, 720px) auto;
-  background-repeat: repeat;
-  background-position: 50% 0;
-  opacity: var(--ui-batik-canvas-opacity);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, var(--ui-ink) 12%, var(--ui-ink) 74%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, var(--ui-ink) 12%, var(--ui-ink) 74%, transparent 100%);
+  background-image: url('/assets/heritage/botanical-oatmeal.webp');
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  background-position: center top;
+  opacity: var(--ui-botanical-opacity);
 }
-:root:not(.dark) .customer-page::before { filter: grayscale(1) sepia(.75); }
-.dark .customer-page::before { filter: grayscale(1) invert(1) sepia(.8); }
+.dark .customer-page::before {
+  background-image: url('/assets/heritage/botanical-espresso.webp');
+}
 @media (max-width: 639px) {
   .customer-page::before {
-    background-size: 440px auto;
-    background-position: 50% 10%;
-    opacity: var(--ui-batik-canvas-opacity);
+    background-size: cover;
+    background-repeat: no-repeat;
   }
 }
 @media (prefers-reduced-motion: reduce) {
