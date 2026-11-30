@@ -8,7 +8,7 @@ import {
 import { getAssetUrl } from '@/lib/utils';
 import { cateringTableLayout, type CateringPreviewItem } from './cateringTableLayout';
 
-const TARGET: [number, number, number] = [0, 0.35, 0];
+const TARGET: [number, number, number] = [0, .7, -.44];
 const DRAPE = 0.38;
 const CLOTH_X = 16;
 const CLOTH_Z = 40;
@@ -213,37 +213,64 @@ function Positioned({ position, children }: { position: [number, number, number]
   return <group ref={group} position={initial}>{children}</group>;
 }
 
-function CameraFit({ width, depth }: { width: number; depth: number }) {
+function CameraFit({ width, depth, positions }: {
+  width: number;
+  depth: number;
+  positions: [number, number, number][];
+}) {
   const { camera, size, invalidate } = useThree();
   const radius = Math.hypot(width / 2, depth / 2, 1.8);
-  const vertical = MathUtils.degToRad(camera instanceof PerspectiveCamera ? camera.fov / 2 : 18);
-  const horizontal = Math.atan(Math.tan(vertical) * Math.max(.1, size.width / Math.max(1, size.height)));
-  const desired = radius / Math.sin(Math.min(vertical, horizontal)) * 1.06;
-  const pending = useRef(true);
+  const pending = useRef(false);
+  const desired = useRef(0);
   const initialized = useRef(false);
   const target = useMemo(() => new Vector3(...TARGET), []);
-  useEffect(() => { pending.current = true; invalidate(); }, [desired, invalidate]);
+
+  useEffect(() => {
+    const direction = camera.position.clone().sub(target).normalize();
+    const right = new Vector3().crossVectors(camera.up, direction).normalize();
+    const up = new Vector3().crossVectors(direction, right);
+    const halfFov = MathUtils.degToRad(camera instanceof PerspectiveCamera ? camera.fov / 2 : 18);
+    const vertical = Math.tan(halfFov);
+    const horizontal = vertical * Math.max(.1, size.width / Math.max(1, size.height));
+    const point = new Vector3();
+    let distance = 3.4;
+
+    // Fit the envelopes of the containers, leaving tabletop edges free to fall outside the shot.
+    for (const [x, y, z] of positions) {
+      for (const dx of [-1.27, 1.27]) for (const dy of [0, 2.1]) for (const dz of [-2.12, 1.21]) {
+        point.set(x + dx, y + dy, z + dz).sub(target);
+        const framing = Math.max(Math.abs(point.dot(right)) / horizontal, Math.abs(point.dot(up)) / vertical);
+        distance = Math.max(distance, point.dot(direction) + framing * 1.12);
+      }
+    }
+
+    desired.current = distance;
+    pending.current = true;
+    invalidate();
+  }, [camera, positions, target, size.width, size.height, invalidate]);
+
   useFrame((_, delta) => {
     if (!pending.current) return;
     const direction = camera.position.clone().sub(target);
     const distance = direction.length();
-    const next = !initialized.current || reduceMotion() || Math.abs(distance - desired) < .025
-      ? desired : MathUtils.damp(distance, desired, 7, Math.min(delta, .05));
+    const goal = desired.current;
+    const next = !initialized.current || reduceMotion() || Math.abs(distance - goal) < .025
+      ? goal : MathUtils.damp(distance, goal, 7, Math.min(delta, .05));
     initialized.current = true;
     camera.position.copy(target).add(direction.normalize().multiplyScalar(next));
     camera.lookAt(target);
-    pending.current = next !== desired;
+    pending.current = next !== goal;
     if (pending.current) invalidate();
   });
   return <OrbitControls target={TARGET} enableDamping enablePan={false}
-    minDistance={Math.max(2.8, radius * .65)} maxDistance={desired * 1.8}
+    minDistance={Math.max(2.8, radius * .65)} maxDistance={radius * 5}
     minPolarAngle={.18} maxPolarAngle={Math.PI / 2 - .06} />;
 }
 
-export function CateringTableScene({ items, focusedId, renderCarton, onReady, onUnavailable }: {
+export function CateringTableScene({ items, focusedId, renderFood, onReady, onUnavailable }: {
   items: readonly CateringPreviewItem[];
   focusedId?: string;
-  renderCarton: (item: CateringPreviewItem, index: number) => ReactNode;
+  renderFood: (item: CateringPreviewItem, index: number) => ReactNode;
   onReady: () => void;
   onUnavailable: () => void;
 }) {
@@ -261,12 +288,12 @@ export function CateringTableScene({ items, focusedId, renderCarton, onReady, on
   return <>
     <Table width={layout.width} depth={layout.depth} runnerWidth={layout.runnerWidth} />
     {entries.map((item, i) => <Positioned key={item.id} position={layout.positions[i]}>
-      {item.drink ? <Drink image={item.image} /> : renderCarton(item, i)}
+      {item.drink ? <Drink image={item.image} /> : renderFood(item, i)}
       {focusedId === item.id && <mesh position={[0, .008, 1.16]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[1.12, .085]} />
         <meshBasicMaterial color="#ffe1a3" />
       </mesh>}
     </Positioned>)}
-    <CameraFit width={layout.width} depth={layout.depth} />
+    <CameraFit width={layout.width} depth={layout.depth} positions={layout.positions} />
   </>;
 }

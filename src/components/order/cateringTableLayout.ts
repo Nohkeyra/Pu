@@ -3,6 +3,20 @@ export interface CateringPreviewItem {
   id: string;
   image?: string;
   drink: boolean;
+  bowl?: boolean;
+}
+
+const PAPER_BOWL_DISHES = new Set([
+  'asam_laksa', 'laksa_johor', 'mee_kari', 'mee_rebus', 'mee_soto',
+  'mee_soto_ayam', 'soto_ayam', 'soto_ayam_nasi_impit', 'lontong_singapore', 'bubur_ayam',
+  'asam_pedas', 'kari_kambing', 'masak_lemak_cili_api', 'ayam_kurma', 'pucuk_paku_masak_lemak',
+]);
+
+export function usesPaperBowl({ id, nameBm, nameEn }: { id?: string; nameBm?: string; nameEn?: string }) {
+  return [id, nameBm, nameEn].some(value => {
+    const key = value?.trim().toLowerCase().replace(/[\s-]+/g, '_').replace(/_(sarapan|petang)$/, '');
+    return key !== undefined && PAPER_BOWL_DISHES.has(key);
+  });
 }
 
 export const TABLE_PAGE_SIZE = 6;

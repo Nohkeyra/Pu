@@ -7,6 +7,7 @@ import { repairDishImage } from '@/lib/imageRepair';
 import { getAssetUrl } from '@/lib/utils';
 import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { usesPaperBowl } from './cateringTableLayout';
 import { KraftBoxViewport, KraftFoldPreview } from './KraftFoldPreview';
 import { LivingPaperOrderScene } from './LivingPaperOrderScene';
 
@@ -29,6 +30,7 @@ interface PreviewDish {
   name: string;
   image?: string;
   drink?: boolean;
+  bowl?: boolean;
 }
 
 function PreviewDishImage({ dish, bm, showMissing = false }: {
@@ -48,7 +50,7 @@ function PreviewDishImage({ dish, bm, showMissing = false }: {
   return (
     <span className="lc-preview-dish-placeholder">
       <Icon aria-hidden="true" />
-      {showMissing && <small>{bm ? 'Gambar belum tersedia' : 'Image unavailable'}</small>}
+      {showMissing && <small className="sr-only">{bm ? 'Gambar belum tersedia' : 'Image unavailable'}</small>}
     </span>
   );
 }
@@ -79,7 +81,8 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
       const id = item.id || name;
       const image = repairDishImage(item, { useProxyForExternal: true, noFallback: true })
         || getMenuCutoutImage(item);
-      selectedDishes.set(id, { id, name, image, drink: String(item.category || '').toLowerCase() === 'drinks' });
+      const drink = String(item.category || '').toLowerCase() === 'drinks';
+      selectedDishes.set(id, { id, name, image, drink, bowl: !drink && usesPaperBowl(item) });
     }
   }
   const selections = [...selectedDishes.values()];
@@ -99,6 +102,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
     step,
     folded,
     foodImage: menuDish?.image && getAssetUrl(menuDish.image),
+    bowl: (menuDish ?? selections.find(dish => !dish.drink))?.bowl,
     selectionKey: selections.map(dish => dish.id).join('|'),
   };
   const toggleFold = () => setFoldOverride({ step, folded: !folded });
@@ -231,7 +235,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
                 bm={bm}
                 {...carton}
                 foodImage={sheetDish?.image && getAssetUrl(sheetDish.image)}
-                tableItems={selections.map(dish => ({ id: dish.id, drink: Boolean(dish.drink), image: dish.image && getAssetUrl(dish.image) }))}
+                tableItems={selections.map(dish => ({ id: dish.id, drink: Boolean(dish.drink), bowl: dish.bowl, image: dish.image && getAssetUrl(dish.image) }))}
                 focusedId={sheetDish?.id}
                 selectionKey={`${sheetDish?.id ?? ''}:${sheetDishChoice?.play ?? 0}`}
                 onToggle={toggleFold}
