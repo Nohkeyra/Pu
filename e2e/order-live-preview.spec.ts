@@ -1,11 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import { DEFAULT_MENU_ITEMS } from '../src/constants/menu';
 
-async function openOrder(page: Page, theme: string, native = true) {
-  await page.route('**/*', route => {
+async function openOrder(page: Page, theme: string, native = true, entry?: { state: Record<string, unknown>; holdMenu?: Promise<void> }) {
+  await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (!['127.0.0.1', 'localhost'].includes(url.hostname)) return route.abort();
-    if (url.pathname === '/api/menu') return route.fulfill({ json: { success: true, menuItems: DEFAULT_MENU_ITEMS } });
+    if (url.pathname === '/api/menu') {
+      await entry?.holdMenu;
+      return route.fulfill({ json: { success: true, menuItems: DEFAULT_MENU_ITEMS } });
+    }
     if (url.pathname.startsWith('/api/')) return route.fulfill({ json: { success: true, orders: [], sessions: {}, items: [], settings: {} } });
     return route.continue();
   });
@@ -22,6 +25,9 @@ async function openOrder(page: Page, theme: string, native = true) {
       document.documentElement.style.setProperty('--sab', '24px');
     });
   }, { theme, native });
+  if (entry) await page.addInitScript(state => {
+    if (location.hash === '#/order') history.replaceState({ usr: state, key: 'order-entry-test', idx: 0 }, '');
+  }, entry.state);
   await page.goto('/#/order');
   await expect(page.locator('[aria-label="Restoran Wawasan opening screen"]')).toBeHidden({ timeout: 15000 });
   await expect(page.locator('.customer-step-one')).toBeVisible({ timeout: 20_000 });
@@ -331,4 +337,51 @@ test('full catering table shows two foods and two drinks without changing the co
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
+});
+
+test('reorder restores exact choices and preserves edits during delayed menu load', async ({ page }) => {
+  let releaseMenu!: () => void;
+  const holdMenu = new Promise<void>(resolve => { releaseMenu = resolve; });
+  try {
+    await openOrder(page, 'light', false, {
+      state: { reorderData: { to: 'Majlis Persendirian', quantity: 12, meals: ['breakfast'], preparationType: 'meal_box',
+        menu: 'Sarapan: Asam Laksa | Minuman: Milo O | Menu Lain: Jus khas' } }, holdMenu,
+    });
+    const guests = page.locator('#guests-input');
+    await expect(guests).toHaveValue('12');
+    await guests.fill('24');
+    await guests.blur();
+    const loaded = page.waitForResponse(response => new URL(response.url()).pathname === '/api/menu' && response.ok());
+    releaseMenu();
+    await loaded;
+    await expect(guests).toHaveValue('24');
+    await page.locator('[data-tour="step1-next"]').click();
+    await expect(page.getByPlaceholder('cth. Nasi Minyak dengan Ayam Masak Merah...')).toHaveValue('Jus khas');
+    const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+    await trigger.click();
+    const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
+    const items = sheet.locator('.lc-preview-selected li');
+    await expect(items).toHaveCount(3);
+    await expect(items).toContainText(['Asam Laksa', 'Milo O', 'Jus khas']);
+    await page.keyboard.press('Escape');
+  } finally {
+    releaseMenu();
+  }
+});
+
+test('calendar date entry starts with no inherited menu and retains chosen date', async ({ page }) => {
+  const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  await openOrder(page, 'dark', false, { state: { bookingDate: date } });
+  await expect(page.locator('[data-tour="step1-event-type"] [aria-checked="true"]')).toHaveCount(0);
+  await expect(page.locator('#guests-input')).toHaveValue('50');
+  await page.locator('[data-tour="step1-event-type"] button').last().click();
+  await page.locator('[data-tour="step1-meal-sarapan"]').click();
+  await page.locator('[data-tour="step1-next"]').click();
+  const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+  await trigger.click();
+  const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
+  await expect(sheet.locator('.lc-preview-selected li')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-tour="step2-next"]').click();
+  await expect(page.locator('#event-date')).toHaveValue(date);
 });
