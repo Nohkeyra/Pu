@@ -7,6 +7,7 @@ import { Capacitor } from '@capacitor/core';
 import { getCustomerHomePath } from '@/lib/appEntryRoutes';
 import { getAssetUrl } from '@/lib/utils';
 import OrderForm from '@/components/order/OrderForm';
+import { resolveOrderEntry } from '@/lib/reorderRestoration';
 import { ErrorBoundary } from '@/components/system/ErrorBoundary';
 import { CustomerPageHeader } from '@/components/layout/CustomerPageHeader';
 import CustomerPageLayout from '@/components/layout/CustomerPageLayout';
@@ -18,7 +19,7 @@ export default function OrderPage() {
   const { language } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
-  const initialData = location.state?.reorderData;
+  const { initialData, bookingDate } = resolveOrderEntry(location.state);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -92,7 +93,7 @@ export default function OrderPage() {
         />
 
         <div className="customer-content relative">
-          <OrderForm initialData={initialData} />
+          <OrderForm key={initialData || bookingDate ? location.key : 'draft'} initialData={initialData} bookingDate={bookingDate} />
         </div>
 
 
