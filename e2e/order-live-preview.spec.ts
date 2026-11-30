@@ -321,6 +321,10 @@ for (const theme of ['light', 'dark']) {
     await expect(box).toHaveAttribute('data-folded', 'false', { timeout: 15_000 });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
+    // Focus restoration can precede Radix's exit animation. Switching media
+    // preferences before its animation finishes can cancel overlay removal.
+    await expect(sheet).toHaveCount(0);
+    await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
     if (theme === 'light') await page.emulateMedia({ reducedMotion: 'reduce' });
 
     await asamLaksa.click();
