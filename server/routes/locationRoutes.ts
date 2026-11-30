@@ -10,6 +10,19 @@ interface CachedEntry<T> {
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const searchCache = new Map<string, CachedEntry<unknown>>();
 const reverseCache = new Map<string, CachedEntry<unknown>>();
+let nextGeocoderRequestAt = 0;
+
+// Pace uncached public Nominatim requests across both routes in this backend process.
+function reserveGeocoderRequest(res: Response): boolean {
+  const now = Date.now();
+  if (now < nextGeocoderRequestAt) {
+    res.setHeader('Retry-After', '1');
+    res.status(429).json({ success: false, error: 'Location lookup is busy. Please try again.' });
+    return false;
+  }
+  nextGeocoderRequestAt = now + 1_000;
+  return true;
+}
 
 function getFromCache<T>(cache: Map<string, CachedEntry<T>>, key: string): T | null {
   const entry = cache.get(key);
@@ -66,19 +79,21 @@ function formatNominatimItem(item: any): LocationSuggestion | null {
 router.get('/locations/search', async (req: Request, res: Response) => {
   const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
 
-  if (!query || query.length < 2) {
+  if (query.length < 2 || query.length > 200) {
     return res.status(400).json({
       success: false,
-      error: 'Query parameter q must be at least 2 characters long.',
+      error: 'Query parameter q must contain 2 to 200 characters.',
       suggestions: [],
     });
   }
 
-  const normalizedKey = query.toLowerCase().slice(0, 100);
+  const normalizedKey = query.toLowerCase();
   const cached = getFromCache<LocationSuggestion[]>(searchCache as Map<string, CachedEntry<LocationSuggestion[]>>, normalizedKey);
   if (cached) {
     return res.json({ success: true, suggestions: cached, cached: true });
   }
+
+  if (!reserveGeocoderRequest(res)) return;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 6000);
@@ -92,8 +107,6 @@ router.get('/locations/search', async (req: Request, res: Response) => {
         'Accept-Language': 'ms, en',
       },
     });
-
-    clearTimeout(timeout);
 
     if (!response.ok) {
       return res.status(502).json({
@@ -112,13 +125,14 @@ router.get('/locations/search', async (req: Request, res: Response) => {
 
     return res.json({ success: true, suggestions, cached: false });
   } catch (err: unknown) {
-    clearTimeout(timeout);
     const isAbort = err instanceof Error && err.name === 'AbortError';
     return res.status(isAbort ? 504 : 500).json({
       success: false,
       error: isAbort ? 'Geocoding lookup timed out.' : 'Failed to search locations.',
       suggestions: [],
     });
+  } finally {
+    clearTimeout(timeout);
   }
 });
 
@@ -143,6 +157,8 @@ router.get('/locations/reverse', async (req: Request, res: Response) => {
     return res.json({ success: true, ...cached, cached: true });
   }
 
+  if (!reserveGeocoderRequest(res)) return;
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 6000);
 
@@ -155,8 +171,6 @@ router.get('/locations/reverse', async (req: Request, res: Response) => {
         'Accept-Language': 'ms, en',
       },
     });
-
-    clearTimeout(timeout);
 
     if (!response.ok) {
       return res.status(502).json({
@@ -181,12 +195,13 @@ router.get('/locations/reverse', async (req: Request, res: Response) => {
 
     return res.json({ success: true, ...result, cached: false });
   } catch (err: unknown) {
-    clearTimeout(timeout);
     const isAbort = err instanceof Error && err.name === 'AbortError';
     return res.status(isAbort ? 504 : 500).json({
       success: false,
       error: isAbort ? 'Reverse geocoding timed out.' : 'Failed to reverse geocode coordinates.',
     });
+  } finally {
+    clearTimeout(timeout);
   }
 });
 

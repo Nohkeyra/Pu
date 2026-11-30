@@ -1,5 +1,15 @@
-import { describe, it, expect } from 'vitest';
-import { compareVersions, isUpdateRequired, NO_PUBLISHED_RELEASE, type AppVersionConfig } from './updateService';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { getDoc } from 'firebase/firestore';
+import { compareVersions, fetchLatestAppVersion, isUpdateRequired, NO_PUBLISHED_RELEASE, type AppVersionConfig } from './updateService';
+
+vi.mock('@/firebaseConfig', () => ({ db: {} }));
+vi.mock('firebase/firestore', () => ({ doc: vi.fn(), onSnapshot: vi.fn(), getDoc: vi.fn() }));
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 // F-TEST (audit 2026-08-11): compareVersions/isUpdateRequired decide whether
 // the app force-updates a customer or silently offers an optional update.
@@ -102,5 +112,44 @@ describe('isUpdateRequired', () => {
   it('does not flag hasUpdate when current is already newer than latestVersion (e.g. a beta ahead of remote config)', () => {
     const result = isUpdateRequired(baseConfig, '1.4.0');
     expect(result.hasUpdate).toBe(false);
+  });
+});
+
+
+describe('fetchLatestAppVersion', () => {
+  it('uses a verified published release from the API when Firestore stalls', async () => {
+    vi.useFakeTimers();
+    vi.mocked(getDoc).mockImplementation(() => new Promise(() => {}));
+    const published = { latestVersion: '2.0.0', apkUrl: 'https://example.test/app.apk' };
+    const request = vi.fn().mockResolvedValue(new Response(JSON.stringify(published)));
+    vi.stubGlobal('fetch', request);
+
+    const result = fetchLatestAppVersion();
+    expect(request).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(4_000);
+    await expect(result).resolves.toMatchObject(published);
+    expect(request).toHaveBeenCalledWith(expect.stringContaining('/api/app-version'), {
+      signal: expect.any(AbortSignal), cache: 'no-store',
+    });
+  });
+
+  it('ends the version check when the API never responds', async () => {
+    vi.useFakeTimers();
+    vi.mocked(getDoc).mockRejectedValueOnce(new Error('Firestore unavailable'));
+    const controller = new AbortController();
+    const deadline = vi.spyOn(AbortSignal, 'timeout').mockImplementation(ms => {
+      setTimeout(() => controller.abort(), ms);
+      return controller.signal;
+    });
+    const request = vi.fn((_url, options: RequestInit) => new Promise<Response>((_, reject) => {
+      options.signal?.addEventListener('abort', () => reject(options.signal?.reason), { once: true });
+    }));
+    vi.stubGlobal('fetch', request);
+
+    const result = fetchLatestAppVersion();
+    await vi.advanceTimersByTimeAsync(8_000);
+    await expect(result).resolves.toBe(NO_PUBLISHED_RELEASE);
+    expect(deadline).toHaveBeenCalledWith(8_000);
+    expect(controller.signal.aborted).toBe(true);
   });
 });

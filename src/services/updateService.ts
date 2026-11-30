@@ -57,6 +57,20 @@ function readPublishedConfig(data: Partial<AppVersionConfig>): AppVersionConfig 
   return { ...NO_PUBLISHED_RELEASE, ...data };
 }
 
+async function withVersionDeadline<T>(request: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      request,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error(message)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 /**
  * Resolves the currently running/installed app version and build number.
  * On native Android / iOS platforms, queries @capacitor/app directly.
@@ -68,7 +82,7 @@ export async function getInstalledAppInfo(): Promise<{ version: string; buildNum
 
   if (Capacitor.isNativePlatform()) {
     try {
-      const info = await CapApp.getInfo();
+      const info = await withVersionDeadline(CapApp.getInfo(), 3_000, 'Installed version check timed out.');
       if (info?.version) {
         version = info.version;
       }
@@ -177,7 +191,7 @@ export function isUpdateRequired(
 export async function fetchLatestAppVersion(): Promise<AppVersionConfig> {
   try {
     const docRef = doc(db, 'app_config', 'version');
-    const snap = await getDoc(docRef);
+    const snap = await withVersionDeadline(getDoc(docRef), 4_000, 'Firestore version check timed out.');
     if (snap.exists()) {
       const published = readPublishedConfig(snap.data());
       if (published) return published;
@@ -188,7 +202,10 @@ export async function fetchLatestAppVersion(): Promise<AppVersionConfig> {
 
   // Fallback to Express backend API endpoint
   try {
-    const res = await fetch(getApiUrl('/api/app-version'));
+    const res = await fetch(getApiUrl('/api/app-version'), {
+      signal: AbortSignal.timeout(8_000),
+      cache: 'no-store',
+    });
     if (res.ok) {
       const data = await res.json();
       if (data && data.latestVersion) {

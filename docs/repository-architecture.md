@@ -77,6 +77,8 @@ npm run build
 
 Pending bookings are encrypted at rest. The web app and older APKs use AES-GCM with a non-extractable key in IndexedDB. APKs with the offline booking bridge use Android Keystore-backed encrypted preferences. The queue migrates existing owned bookings and removes plaintext copies after the protected write succeeds. A pending booking still requires confirmation by the original account before it is sent.
 
+Venue search starts from the Search address action. Search and reverse geocoding use the configured backend origin on Web and Android. The backend shares the public Nominatim request limit across both routes within each process. When reverse geocoding fails, the selected pin and its coordinates remain available. Editing the address manually clears the previous pin.
+
 ## Build and optional container deployment
 
 - `npm run build:web` builds the Vite frontend. Vercel forwards same-origin API requests to Render. The configured Firebase Hosting project calls the HTTPS backend directly using `VITE_API_URL`.

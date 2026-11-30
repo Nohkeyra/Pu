@@ -21,6 +21,11 @@ describe('notification action destinations', () => {
   it.each([
     ['order_status', '/profile'], ['new_order', '/admin'], ['cancel_requested', '/admin'],
   ] as const)('opens %s in %s', (type, route) => expect(getPushNotificationRoute({ type })).toBe(route));
+  it('opens the order referenced by a status notification and retains the generic fallback', () => {
+    expect(getPushNotificationRoute({ type: 'order_status', orderId: 'booking-123' })).toBe('/profile?booking=booking-123');
+    expect(getPushNotificationRoute({ type: 'order_status', orderId: 'invalid?tab=profile' })).toBe('/profile');
+    expect(getPushNotificationRoute({ type: 'order_status', orderId: '' })).toBe('/profile');
+  });
   it.each([null, {}, { type: 'test_notification' }, { type: 'unknown', url: 'https://untrusted.invalid' }])(
     'ignores an unknown notification payload %j', payload => expect(getPushNotificationRoute(payload)).toBeNull(),
   );

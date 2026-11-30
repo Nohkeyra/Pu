@@ -653,16 +653,15 @@ export default function OrderForm({ initialData }: OrderFormProps) {
     }
   }, [initialData, dynamicMenu]);
 
-  // Auto Geolocate Reverse Address lookup
-  const handleDetectLocation = async () => {
+  const handleDetectLocation = async (signal: AbortSignal) => {
     try {
       setIsDetectingLocation(true);
-      triggerNotification(NotificationType.Success);
-
       if (Capacitor.isNativePlatform()) {
         const permResult = await Geolocation.checkPermissions();
+        if (signal.aborted) return;
         if (permResult.location !== 'granted') {
           const requestResult = await Geolocation.requestPermissions();
+          if (signal.aborted) return;
           if (requestResult.location !== 'granted') {
             throw new Error('Location permission denied / Kebenaran lokasi dinafikan.');
           }
@@ -674,32 +673,11 @@ export default function OrderForm({ initialData }: OrderFormProps) {
         timeout: 10000,
       });
 
+      if (signal.aborted) return;
       const { latitude, longitude } = coordinates.coords;
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`
-      );
-
-      if (!response.ok) {
-        throw new Error('Reverse geocoding failed');
-      }
-
-      const data = await response.json();
-      const displayName = data.display_name || `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
-
-      setOrderState((prev) => ({
-        ...prev,
-        location: displayName,
-        locationCoordinates: { lat: latitude, lng: longitude },
-      }));
-      toast({
-        title: tText('Location Detected', 'Lokasi Diperoleh'),
-        description: tText(
-          'Successfully auto-filled your location.',
-          'Berjaya mengisi lokasi anda secara automatik.'
-        ),
-        variant: 'success',
-      });
+      return { lat: latitude, lng: longitude };
     } catch (err) {
+      if (signal.aborted) return;
       console.error('Error detecting location:', err);
       const errMsg = err instanceof Error ? err.message : String(err);
       toast({

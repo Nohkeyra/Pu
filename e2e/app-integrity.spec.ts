@@ -46,7 +46,11 @@ function BackFixture() {
 }
 function LinkFixture() {
   useDeepLinks();
-  return React.createElement('output', { id: 'route' }, useLocation().pathname);
+  const route = useLocation();
+  return React.createElement(React.Fragment, null,
+    React.createElement('output', { id: 'route' }, route.pathname),
+    React.createElement('output', { id: 'route-query' }, route.search));
+
 }
 function Fixture() {
   const screen = new URLSearchParams(location.search).get('screen');
@@ -185,6 +189,7 @@ test('native URL and notification actions navigate only to existing allowed scre
   await expect(page.locator('#route')).toHaveText('/home');
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('wawasan:push_action', { detail: { type: 'order_status', orderId: 'local-order' } })));
   await expect(page.locator('#route')).toHaveText('/profile');
+  await expect(page.locator('#route-query')).toHaveText('?booking=local-order');
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('wawasan:push_action', { detail: { type: 'cancel_requested', orderId: 'local-order' } })));
   await expect(page.locator('#route')).toHaveText('/admin');
   await page.evaluate(() => (window as unknown as { __url: (event: { url: string }) => void }).__url({ url: 'wawasanpakusop://app/calendar?month=2026-12' }));

@@ -3,6 +3,7 @@ import { useReducedMotion } from 'motion/react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LocateFixed, RotateCw } from 'lucide-react';
+import { getApiUrl } from '@/lib/api';
 import { RESTORAN_COORDS, validCoordinates } from '@/lib/riderTracking';
 import { RIDER_MARKER_TWEEN_MS, riderVisualPointAt, shouldTweenRiderMarker } from '@/lib/riderVisualMotion';
 
@@ -61,22 +62,29 @@ export function RiderRouteMap({ address, rider, live, finished = false, bm, onDe
     setLookup('loading'); setDestination(null); latestDestinationCallback.current(null);
     const find = async () => {
       try {
-        let point = addressCache.get(address);
-        if (!point && initialCoordinates && validCoordinates(initialCoordinates.lat, initialCoordinates.lng)) {
-          point = initialCoordinates;
-        }
+        let point = initialCoordinates && validCoordinates(initialCoordinates.lat, initialCoordinates.lng)
+          ? initialCoordinates : addressCache.get(address);
         const coordinates = address.trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
         if (!point && coordinates && validCoordinates(Number(coordinates[1]), Number(coordinates[2]))) point = { lat: Number(coordinates[1]), lng: Number(coordinates[2]) };
         if (!point) {
           if (!address.trim()) throw new Error('No address');
-          const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=my&limit=1&q=${encodeURIComponent(address)}`, { signal: controller.signal });
-          if (!response.ok) throw new Error('Address lookup unavailable');
-          const matches = await response.json();
-          if (!matches[0] || !validCoordinates(Number(matches[0].lat), Number(matches[0].lon))) throw new Error('Address not found');
-          point = { lat: Number(matches[0].lat), lng: Number(matches[0].lon) };
+          const timeout = setTimeout(() => controller.abort(), 10_000);
+          try {
+            const response = await fetch(getApiUrl(`/api/locations/search?q=${encodeURIComponent(address.trim())}`), {
+              signal: controller.signal,
+            });
+            if (!response.ok) throw new Error('Address lookup unavailable');
+            const { suggestions } = await response.json();
+            const nearest = Array.isArray(suggestions) ? suggestions[0] : undefined;
+            if (!nearest || !validCoordinates(nearest.lat, nearest.lng)) throw new Error('Address not found');
+            point = { lat: nearest.lat, lng: nearest.lng };
+            if (!disposed) addressCache.set(address, point);
+          } finally {
+            clearTimeout(timeout);
+          }
         }
         if (disposed) return;
-        addressCache.set(address, point); setDestination(point); setLookup('ready'); latestDestinationCallback.current(point);
+        setDestination(point); setLookup('ready'); latestDestinationCallback.current(point);
       } catch { if (!disposed) setLookup('failed'); }
     };
     void find(); return () => { disposed = true; controller.abort(); };
