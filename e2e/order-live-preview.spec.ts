@@ -357,6 +357,7 @@ test('reorder restores exact choices and preserves edits during delayed menu loa
     await expect(guests).toHaveValue('24');
     await page.locator('[data-tour="step1-next"]').click();
     await expect(page.getByPlaceholder('cth. Nasi Minyak dengan Ayam Masak Merah...')).toHaveValue('Jus khas');
+    await scrollPastScene(page);
     const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
     await trigger.click();
     const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
@@ -381,6 +382,7 @@ test('calendar date entry starts with no inherited menu and retains chosen date'
   await page.locator('[data-tour="step1-event-type"] button').last().click();
   await page.locator('[data-tour="step1-meal-sarapan"]').click();
   await page.locator('[data-tour="step1-next"]').click();
+  await scrollPastScene(page);
   const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
   await trigger.click();
   const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
