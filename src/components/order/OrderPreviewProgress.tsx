@@ -150,7 +150,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, []);
+  }, [step]);
 
   useEffect(() => {
     const nav = progress.current;
