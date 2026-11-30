@@ -22,7 +22,7 @@ function rgbHex(r, g, b) {
 test('approved light and dark base hues and unchanged brand font token ownership', () => {
   const color = src('tokens/colors.css');
   const typography = src('tokens/typography.css');
-  for (const token of ['--ui-orange: #D96519;', '--ui-yellow: #DDB66C;', '--ui-green: #354A32;', '--ui-canvas: #FAF7F0;', '--ui-orange: #E83D20;', '--ui-yellow: #FFB02E;', '--ui-green: #186B45;', '--ui-canvas: #211A19;']) {
+  for (const token of ['--ui-orange: #D96519;', '--ui-yellow: #DDB66C;', '--ui-green: #354A32;', '--ui-canvas: #F3F4F5;', '--ui-orange: #E83D20;', '--ui-yellow: #FFB02E;', '--ui-green: #186B45;', '--ui-canvas: #211A19;']) {
     assert.ok(color.includes(token), `Missing preserved brand palette value: ${token}`);
   }
   assert.ok(typography.includes('Uncial Antiqua') || src('src/index.css').includes('Uncial Antiqua'));
@@ -32,10 +32,14 @@ test('selected light yellow accent has >= 4.5:1 token-level normal-text contrast
   const theme = src('src/styles/wawasan-four-colour-theme.css');
   assert.match(theme, /data-wawasan-accent='yellow'\]\s*\{\s*--ui-action: rgb\(from var\(--ui-yellow\) calc\(r \* \.54\)/);
   const yellowAccent = rgbHex(221 * .54, 182 * .54, 108 * .54);
-  assert.ok(contrast(yellowAccent, 'FAF7F0') >= 4.5);
+  assert.ok(contrast(yellowAccent, 'F3F4F5') >= 4.5);
   assert.ok(contrast('FFB02E', '211A19') >= 4.5);
-  assert.match(src('tokens/colors.css'), /--ui-muted: #65645B;/);
-  for (const [foreground, background] of [['292C26', 'FAF7F0'], ['65645B', 'F3EBDD'], ['FAF7F0', 'A94A12'], ['354A32', 'FFFDF8']]) {
+  const colors = src('tokens/colors.css');
+  // Verify the actual light-theme tokens, not detached historical swatches.
+  for (const token of ['--ui-ink: #24282C;', '--ui-muted: #4D545A;', '--ui-raised: #E9EBEE;', '--ui-surface: #FFFFFF;', '--ui-action: #A94A12;', '--ui-on-action: var(--ui-surface);']) {
+    assert.ok(colors.includes(token), `Missing light palette token: ${token}`);
+  }
+  for (const [foreground, background] of [['24282C', 'F3F4F5'], ['4D545A', 'E9EBEE'], ['FFFFFF', 'A94A12'], ['354A32', 'FFFFFF']]) {
     assert.ok(contrast(foreground, background) >= 4.5, `${foreground}/${background} contrast`);
   }
 });

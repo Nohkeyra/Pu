@@ -7,10 +7,10 @@ for (const theme of ['light', 'dark'] as const) {
     const response = await request.get('/src/components/ui/presentation.css?direct');
     expect(response.ok()).toBe(true);
     const css = await response.text();
-    const background = theme === 'dark' ? [48, 40, 38] : [255, 248, 236];
+    const background = theme === 'dark' ? [48, 40, 38] : [255, 255, 255];
     const frame = `<html class="${theme === 'dark' ? 'dark' : ''}"><style>
       ${css}
-      :root { --ui-action: #b34b00; --ui-yellow: #ffb02e; }
+      :root { --ui-muted: #4d545a; --ui-yellow: #ffb02e; }
       body { margin: 0; }
       .batik-header { width: 320px; height: 160px; background: rgb(${background.join(',')}); }
       </style><div class="batik-header" aria-hidden="true"></div></html>`;

@@ -20,11 +20,12 @@
   background-position: center top;
   background-size: clamp(160px, 30vw, 240px) auto;
   background-repeat: repeat;
-  opacity: .075;
+  opacity: .05;
   -webkit-mask-image: linear-gradient(to bottom, var(--ui-ink), transparent 88%);
   mask-image: linear-gradient(to bottom, var(--ui-ink), transparent 88%);
   pointer-events: none;
 }
+:root:not(.dark) .customer-brand-footer__batik { filter: grayscale(1); }
 .dark .customer-brand-footer__batik { opacity: .11; }
 .customer-brand-footer__content {
   position: relative;

@@ -10,16 +10,17 @@
   background-size: clamp(340px, 75vw, 720px) auto;
   background-repeat: repeat;
   background-position: 50% 0;
-  opacity: .075;
+  opacity: .05;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, var(--ui-ink) 12%, var(--ui-ink) 74%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, var(--ui-ink) 12%, var(--ui-ink) 74%, transparent 100%);
 }
+:root:not(.dark) .customer-page::before { filter: grayscale(1); }
 .dark .customer-page::before { opacity: .035; }
 @media (max-width: 639px) {
   .customer-page::before {
     background-size: 440px auto;
     background-position: 50% 10%;
-    opacity: .065;
+    opacity: .04;
   }
   .dark .customer-page::before { opacity: .03; }
 }

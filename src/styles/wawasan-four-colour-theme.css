@@ -301,7 +301,7 @@
   --ui-tw-yellow-800: color-mix(in srgb, var(--ui-yellow) 46%, var(--ui-ink));
   --ui-tw-yellow-900: color-mix(in srgb, var(--ui-yellow) 28%, var(--ui-ink));
   --ui-tw-yellow-950: color-mix(in srgb, var(--ui-yellow) 16%, var(--ui-ink));
-  --ui-legacy-white: var(--ui-canvas);
+  --ui-legacy-white: var(--ui-surface);
   --ui-legacy-black: var(--ui-ink);
 }
 .dark {
@@ -411,24 +411,24 @@
   --color-danger: var(--ui-danger);
   --color-error: var(--ui-danger);
   /* HSL numeric triples are reserved for Radix/shadcn hsl(var(...)) consumers. */
-  --background: 43 50% 96%;
-  --foreground: 90 7% 16%;
-  --card: 43 100% 99%;
-  --card-foreground: 90 7% 16%;
-  --popover: 43 100% 99%;
-  --popover-foreground: 90 7% 16%;
-  --secondary: 38 48% 91%;
-  --secondary-foreground: 90 7% 16%;
-  --muted: 38 48% 91%;
-  --muted-foreground: 54 5% 41%;
+  --background: 210 9.1% 95.7%;
+  --foreground: 210 10% 15.7%;
+  --card: 0 0% 100%;
+  --card-foreground: 210 10% 15.7%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 210 10% 15.7%;
+  --secondary: 216 12.8% 92.4%;
+  --secondary-foreground: 210 10% 15.7%;
+  --muted: 216 12.8% 92.4%;
+  --muted-foreground: 207.7 7.8% 32.7%;
   --primary: 22 81% 37%;
-  --primary-foreground: 43 50% 96%;
+  --primary-foreground: 0 0% 100%;
   --accent: 22 81% 37%;
-  --accent-foreground: 43 50% 96%;
+  --accent-foreground: 0 0% 100%;
   --destructive: 22 81% 37%;
-  --destructive-foreground: 43 50% 96%;
-  --border: 39 28% 86%;
-  --input: 39 28% 86%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 210 10.8% 74.5%;
+  --input: 210 10.8% 74.5%;
   --ring: 22 81% 37%;
 }
 .dark {

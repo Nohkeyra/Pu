@@ -1,4 +1,5 @@
-import { ArrowDown, PackageCheck, PackageOpen } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { ArrowDown } from 'lucide-react';
 import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
 
 interface LivingPaperOrderSceneProps {
@@ -8,17 +9,16 @@ interface LivingPaperOrderSceneProps {
   guests: number;
   preparationType: 'meal_box' | 'buffet';
   previewClosed: boolean;
-  onPreviewClosedChange: (closed: boolean) => void;
   isDemo: boolean;
-  showStartAction?: boolean;
+  carton?: ReactNode;
 }
 
 /**
  * Living Paper V3 scene adapted from the owner's standalone interactive reference.
  * The visual reads the existing order wizard state; it never modifies or submits an order.
- * Box closing is a preview control; only the confirmed stage receives a sent stamp.
+ * Only the confirmed stage receives a sent stamp.
  */
-export function LivingPaperOrderScene({ step, language, selectedNames, guests, preparationType, previewClosed, onPreviewClosedChange, isDemo, showStartAction = true }: LivingPaperOrderSceneProps) {
+export function LivingPaperOrderScene({ step, language, selectedNames, guests, preparationType, previewClosed, isDemo, carton }: LivingPaperOrderSceneProps) {
   const count = selectedNames.length;
   const confirmed = step === 5 && !isDemo;
   const stage = confirmed ? 'packed' : step <= 1 ? 'home' : step === 2 ? 'menu' : 'box';
@@ -31,7 +31,7 @@ export function LivingPaperOrderScene({ step, language, selectedNames, guests, p
     : step <= 1
       ? { tag: '01 / DISCOVER', title: bm ? 'Majlis anda, sentuhan kami.' : 'Your occasion, our touch.', text: bm ? 'Mulakan dengan butiran majlis anda.' : 'Start with your event details.' }
       : step === 2
-      ? { tag: '02 / CHOOSE', title: bm ? 'Pratonton hidangan' : 'Dish preview', text: bm ? 'Semak pilihan dalam ringkasan tempahan. Ilustrasi ini sekadar contoh.' : 'See your selections in the order summary. The artwork is illustrative.' }
+      ? { tag: '02 / CHOOSE', title: bm ? 'Pratonton hidangan' : 'Dish preview', text: bm ? 'Lihat hidangan pilihan anda.' : 'See the dishes you select.' }
         : { tag: '03 / PACK', title: bm ? 'Disediakan dengan teliti.' : 'Made with care.', text: bm ? 'Semak butiran tempahan. Sajian ini ialah pratonton sahaja.' : 'Review your request. This is an interactive preview only.' };
 
   return (
@@ -42,23 +42,12 @@ export function LivingPaperOrderScene({ step, language, selectedNames, guests, p
           <h2>{copy.title}</h2>
           <p>{copy.text}</p>
         </div>
-        <div className="lc-paper-art" aria-hidden="true">
-          <KraftLunchboxArtwork closed={previewClosed} servingStyle={preparationType} />
+        <div className="lc-paper-art" data-carton={Boolean(carton)} aria-hidden="true">
+          {carton || <KraftLunchboxArtwork closed={previewClosed} servingStyle={preparationType} />}
         </div>
         <div className="lc-paper-sprinkle" aria-hidden="true">✳</div>
         <span className="lc-paper-side" aria-hidden="true">FRESHLY CRAFTED · WAWASAN</span>
-        {!confirmed && isBox && count > 0 && (
-          <button
-            className="lc-paper-action"
-            type="button"
-            aria-pressed={previewClosed}
-            onClick={() => onPreviewClosedChange(!previewClosed)}
-          >
-            {previewClosed ? <PackageOpen size={18} aria-hidden="true" /> : <PackageCheck size={18} aria-hidden="true" />}
-            <span>{bm ? (previewClosed ? 'Buka pratonton' : 'Tutup pratonton') : (previewClosed ? 'Open preview' : 'Close preview')}</span>
-          </button>
-        )}
-        {showStartAction && !confirmed && count === 0 && (
+        {!confirmed && count === 0 && (
           <a className="lc-paper-action" href="#wawasan-order-wizard">
             <ArrowDown size={18} aria-hidden="true" />{bm ? 'Mulakan tempahan' : 'Start booking'}
           </a>

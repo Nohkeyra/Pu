@@ -86,10 +86,26 @@ for (const theme of ['light', 'dark']) {
     await page.locator('#contact-location').fill('Lokasi simulasi');
     await page.getByRole('radio', { name: /Ambil di Restoran/ }).click();
     await page.locator('[data-tour="step3-next"]').click();
-    await expect(page.locator('[data-tour="step4-submit"]')).toBeVisible();
+    const submit = page.locator('[data-tour="step4-submit"]');
+    await expect(submit).toBeVisible();
+    await expect(submit).toHaveAccessibleName('Tempah');
     await expect(page.locator('.customer-order-summary')).toHaveAttribute('open', '');
     await expect(page.locator('.customer-next-button')).toHaveCount(1);
-    const colors = await page.locator('[data-tour="step4-submit"]').evaluate(element => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const reviewActions = page.locator('.customer-review-actions').getByRole('button');
+    await expect(reviewActions).toHaveCount(2);
+    await expect.poll(() => reviewActions.evaluateAll(buttons =>
+      new Set(buttons.map(button => Math.round(button.getBoundingClientRect().top))).size
+    )).toBe(1);
+    await expect.poll(() => reviewActions.first().evaluate(button => {
+      const label = [...button.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
+      if (!label) return 0;
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return range.getClientRects().length;
+    })).toBe(1);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const colors = await submit.evaluate(element => {
       const style = getComputedStyle(element);
       return { ink: style.color, fill: style.backgroundColor };
     });
@@ -126,6 +142,16 @@ for (const theme of ['light', 'dark']) {
     });
     expect(geometry.fieldTop).toBeGreaterThanOrEqual(geometry.headerBottom);
     expect(geometry.fieldBottom).toBeLessThanOrEqual(geometry.dockTop);
+    const dateLabel = page.getByLabel('Event Date', { exact: true });
+    await expect(dateLabel).toHaveAttribute('id', 'event-date');
+    const label = page.locator('label[for="event-date"]');
+    await expect(label).toBeInViewport({ ratio: 1 });
+    for (const target of [label, date]) {
+      await expect.poll(() => target.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+      })).toBe(true);
+    }
     await page.screenshot({ path: info.outputPath('enlarged-text-short-viewport.png') });
   });
 }

@@ -79,12 +79,23 @@
 .profile-order-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 12px; color: var(--profile-muted); }
 .profile-order-meta span { display: inline-flex; align-items: center; gap: 5px; }
 .profile-order-dishes { font-size: 13px; color: var(--profile-muted); line-height: 1.7; margin-top: 10px; overflow-wrap: anywhere; }
-.profile-order-footer { display: flex; flex-wrap:wrap; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--profile-border); padding-top: 12px; }
+.profile-order-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  border-top: 1px solid var(--profile-border);
+  padding-block-start: var(--space-3);
+}
 .profile-order-select { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--profile-muted); cursor: pointer; min-height: 44px; }
 .profile-order-select input { min-height: auto; width: 20px; height: 20px; accent-color: var(--color-sunshine-cta); }
-.profile-order-footer button { min-height: 44px; border-radius: 12px; }
-.profile-order-footer .profile-order-track { border-radius:999px; gap:6px; background:var(--ui-action); color:var(--ui-on-action); }
-.profile-order-more { flex-shrink: 0; }
+.profile-order-footer button {
+  min-height: var(--space-12);
+  height: auto;
+  border-radius: var(--radius-xl);
+  white-space: normal;
+}
+.profile-order-more { flex-shrink: 0; margin-inline-start: auto; }
 .profile-order-action-sheet { max-height: calc(100dvh - 32px); overflow-y: auto; z-index: 1600; }
 .profile-order-edit-sheet, .profile-customer-dialog { z-index: 1600; max-height: calc(100dvh - 32px); overflow-y: auto; }
 body:has(.profile-order-action-sheet, .profile-order-edit-sheet, .profile-customer-dialog) [data-slot='dialog-overlay'] { z-index: 1590; }
@@ -139,14 +150,13 @@ html.wawasan-native .profile-dashboard .profile-tab-content { padding: 12px; }
 html.wawasan-native .profile-orders-section .profile-section-header { padding: 10px; }
 html.wawasan-native .profile-order-card { gap: 10px; padding: 12px; }
 html.wawasan-native .profile-order-title { font-size: 1.0625rem; margin-bottom: 4px; }
-html.wawasan-native .profile-order-footer { justify-content: flex-start; padding-top: 8px; gap: 6px; }
-html.wawasan-native .profile-order-footer button { padding-inline: 8px; }
-html.wawasan-native .profile-order-more { margin-inline-start: auto; }
+html.wawasan-native .profile-order-footer { padding-block-start: var(--space-2); }
+html.wawasan-native .profile-order-footer button { padding-inline: var(--space-2); }
 @media (max-width: 370px) {
   .profile-tabs {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.2fr);
   }
-  html.wawasan-native .profile-order-footer { margin-inline: -4px; }
+  .profile-order-footer button { padding-inline: var(--space-2); }
 }
 /* Booking list views: one list, no duplicated data or action handlers. */
 .profile-order-filters { display:flex; flex-wrap:wrap; gap:6px; }

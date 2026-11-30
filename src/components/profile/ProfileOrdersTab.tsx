@@ -1,5 +1,6 @@
 import { canViewRiderTracking } from '@/lib/riderTracking';
 import { isActiveCustomerBooking, rankCustomerBookings } from '@/lib/customerBookingFocus';
+import { getOrderStatus } from '@/lib/orderStatus';
 import { useEffect, useRef, useState } from 'react';
 import type { TrackingMapOrigin } from '@/components/delivery/RiderMapReveal';
 import { Button } from '@/components/ui/button';
@@ -111,6 +112,8 @@ function OrderItem({
   const displayReference = getDisplayInvoiceNo(order);
   const bookingReferenceLabel = t('Booking reference', 'Nombor rujukan');
   const menu = order.dishes?.length ? order.dishes.join(', ') : order.menu;
+  const trackOrder = order.id && canViewRiderTracking(order.status) ? setTrackingOrder : undefined;
+  const trackIsPrimary = Boolean(trackOrder) && getOrderStatus(order.status, 'en').key === 'in_transit';
 
   useEffect(() => {
     if (!isFocusedBooking || !cardRef.current) return;
@@ -190,13 +193,13 @@ function OrderItem({
           </label>
         )}
         <div className="profile-order-footer">
-          <Button type="button" size="sm" onClick={() => setPreviewOrder(order)}>
-            {t('View details', 'Lihat butiran')}<ChevronRight className="w-4 h-4" aria-hidden="true" />
+          <Button type="button" size="sm" variant={trackIsPrimary ? 'ghost' : 'primary'} onClick={() => setPreviewOrder(order)}>
+            {t('View details', 'Lihat butiran')}<ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
           </Button>
-          {order.id && canViewRiderTracking(order.status) && setTrackingOrder && (
-            <Button type="button" size="sm" className="profile-order-track" aria-label={t('Track Delivery', 'Jejak Penghantaran')}
-              onClick={event => setTrackingOrder(order, cardRef.current ? { card: cardRef.current, trigger: event.currentTarget } : undefined)}>
-              <Truck className="w-4 h-4" aria-hidden="true" />{t('Track', 'Jejak')}
+          {trackOrder && (
+            <Button type="button" size="sm" variant={trackIsPrimary ? 'primary' : 'ghost'} aria-label={t('Track Delivery', 'Jejak Penghantaran')}
+              onClick={event => trackOrder(order, cardRef.current ? { card: cardRef.current, trigger: event.currentTarget } : undefined)}>
+              <Truck className="w-4 h-4 shrink-0" aria-hidden="true" />{t('Track', 'Jejak')}
             </Button>
           )}
           <Dialog open={actionsOpen} onOpenChange={setActionsOpen}>

@@ -74,12 +74,8 @@ continues to come from the page. Home can omit Back. The original wordmark font
 is retained, and narrow screens allow wrapping without truncating the name.
 
 `components/brand/KraftLunchboxArtwork.tsx` owns the carton illustration shared
-by the landing hero, order preview, login and customer dashboard. All four
-consumers render the component directly. The superseded public lunchbox SVG and
-inline order drawing are removed. The rear hinge, opening, closed lid and front
-wall use the same corners. Ingredients stay seated as the wizard advances;
-existing preview state controls the open/closed layers. Each rendered SVG uses
-unique definition IDs, so multiple scenes cannot share the wrong gradient.
+by the landing hero, order scene, login and customer dashboard. Each rendered
+SVG uses unique definition IDs, so multiple scenes cannot share the wrong gradient.
 
 `components/order/OrderPreviewProgress.tsx` owns the shared preview state and
 derives its labels, pax and serving style from OrderForm. Its initial scene
@@ -94,10 +90,24 @@ permission or animation dependency is required. The order route uses
 `overflow-x: clip` on its outer shell so it does not create an intermediate
 scroll container that prevents the progress navigation from sticking.
 
-The shared SVG accepts a serving style: its kraft carton remains the default
-for landing/login/dashboard, while an order using Buffet shows a serving tray.
-Only the Pre-Pack preview has an open/closed box control; the sheet and mini
-preview share this UI state. Food remains illustrative, not a rendered menu.
+Pre-Pack uses the same procedural `KraftLunchBox3D` model in the inline
+scene, compact thumbnail and preview sheet. Only the visible presentation
+mounts a WebGL canvas. The four doubled corner gussets form the carton body,
+while two dust flaps, the main lid and its tabs handle closing. The Order
+steps drive the poses and selections drive the cropped food texture. The
+sheet starts on the first selected dish and its dish cards switch the food
+preview without editing the draft. The gallery stays usable if WebGL is
+unavailable. Reduced motion snaps to the selected pose. Buffet retains its
+serving-tray artwork.
+
+The carton canvas follows device pixel density up to 2x, including the compact
+thumbnail. Both print decals use 2048 × 512 textures with linear filtering and
+no mipmaps; anisotropy is requested at 16 where the GPU/filter combination
+supports it. Food uses a 1.22x UV crop, high-quality image resampling and a mild
+contrast adjustment baked once per dish, retaining demand rendering and the
+existing animation timing. Browser regression checks the drawing buffer at a
+simulated 3x device pixel ratio; physical Android WebView performance still
+requires device verification.
 
 Android configuration now follows the Capacitor 8 migration baseline: AGP
 8.13.0, Gradle 8.14.3, the corresponding AndroidX versions and the manifest

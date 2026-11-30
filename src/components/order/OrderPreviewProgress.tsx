@@ -1,9 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { ChevronUp, MoreHorizontal } from 'lucide-react';
+import { ChevronUp, Coffee, MoreHorizontal, UtensilsCrossed } from 'lucide-react';
 import type { MenuItem } from '@/constants/menu';
+import { getMenuCutoutImage } from '@/constants/menuImages';
+import { repairDishImage } from '@/lib/imageRepair';
+import { getAssetUrl } from '@/lib/utils';
 import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { KraftBoxViewport, KraftFoldPreview } from './KraftFoldPreview';
 import { LivingPaperOrderScene } from './LivingPaperOrderScene';
 
 interface OrderPreviewProgressProps {
@@ -18,6 +22,35 @@ interface OrderPreviewProgressProps {
   isDemo: boolean;
   isKeyboardVisible: boolean;
   children: ReactNode;
+}
+
+interface PreviewDish {
+  id: string;
+  name: string;
+  image?: string;
+  drink?: boolean;
+}
+
+function PreviewDishImage({ dish, bm, showMissing = false }: {
+  dish: PreviewDish;
+  bm: boolean;
+  showMissing?: boolean;
+}) {
+  const [failedImage, setFailedImage] = useState<string>();
+  if (dish.image && dish.image !== failedImage) {
+    return (
+      <img src={getAssetUrl(dish.image)} alt="" decoding="async" referrerPolicy="no-referrer"
+        onError={() => setFailedImage(dish.image)} />
+    );
+  }
+
+  const Icon = dish.drink ? Coffee : UtensilsCrossed;
+  return (
+    <span className="lc-preview-dish-placeholder">
+      <Icon aria-hidden="true" />
+      {showMissing && <small>{bm ? 'Gambar belum tersedia' : 'Image unavailable'}</small>}
+    </span>
+  );
 }
 
 /** The large scene, sticky progress and sheet all read the same order/preview state. */
@@ -35,15 +68,48 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
   const [docked, setDocked] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewClosed, setPreviewClosed] = useState(false);
-  const selectedNames = Array.from(new Set([...(Array.isArray(dishes) ? dishes : []), ...(Array.isArray(veggies) ? veggies : [])]
-    .filter(Boolean).map(item => bm ? (item.nameBm || item.nameEn) : (item.nameEn || item.nameBm)).filter(Boolean)));
-  if (typeof customMenu === 'string' && customMenu.trim()) selectedNames.push(bm ? 'Menu khas' : 'Custom menu');
-  const closed = preparationType === 'meal_box' && ((step === 5 && !isDemo) || (previewClosed && selectedNames.length > 0));
+  const [sheetDishChoice, setSheetDishChoice] = useState<{ id: string; play: number }>();
+  const [foldOverride, setFoldOverride] = useState<{ step: number; folded: boolean }>();
+  const selectedDishes = new Map<string, PreviewDish>();
+  for (const group of [dishes, veggies]) {
+    for (const item of Array.isArray(group) ? group : []) {
+      if (!item) continue;
+      const name = bm ? item.nameBm || item.nameEn : item.nameEn || item.nameBm;
+      if (!name) continue;
+      const id = item.id || name;
+      const image = repairDishImage(item, { useProxyForExternal: true, noFallback: true })
+        || getMenuCutoutImage(item);
+      selectedDishes.set(id, { id, name, image, drink: String(item.category || '').toLowerCase() === 'drinks' });
+    }
+  }
+  const selections = [...selectedDishes.values()];
+  if (typeof customMenu === 'string' && customMenu.trim()) {
+    selections.push({ id: 'custom-menu', name: customMenu.trim() });
+  }
+  const representative = selections.find(dish => dish.image) ?? selections[0];
+  const foodDishes = selections.filter(dish => dish.image && !dish.drink);
+  const packedDish = foodDishes[0];
+  const sheetDish = foodDishes.find(dish => dish.id === sheetDishChoice?.id) ?? packedDish;
+  const menuDish = step === 2 ? foodDishes.at(-1) : packedDish;
+  const isBox = preparationType === 'meal_box';
+  const servingStyle = isBox ? 'Pre-Pack' : 'Buffet';
   const mini = nativeCompact || docked || isKeyboardVisible;
-  const sceneProps = { step, language, selectedNames, guests, preparationType, isDemo, previewClosed: closed, onPreviewClosedChange: setPreviewClosed };
+  const folded = foldOverride?.step === step ? foldOverride.folded : step >= 4;
+  const carton = {
+    step,
+    folded,
+    foodImage: menuDish?.image && getAssetUrl(menuDish.image),
+    selectionKey: selections.map(dish => dish.id).join('|'),
+  };
+  const toggleFold = () => setFoldOverride({ step, folded: !folded });
+  const showDish = (id: string) => {
+    setSheetDishChoice(choice => ({ id, play: (choice?.play ?? 0) + 1 }));
+    setFoldOverride({ step, folded: false });
+  };
+  const sceneProps = { step, language, selectedNames: selections.map(dish => dish.name), guests,
+    preparationType, isDemo, previewClosed: isBox && step === 5 && !isDemo };
 
-  useEffect(() => { setPreviewClosed(false); }, [step, preparationType]);
+  useEffect(() => { setFoldOverride(undefined); }, [step]);
   useEffect(() => { if (isKeyboardVisible) setActionsOpen(false); }, [isKeyboardVisible]);
 
   useEffect(() => {
@@ -95,19 +161,29 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
     <>
       {!nativeCompact && (
         <div ref={anchor} className="customer-order-preview-anchor">
-          <LivingPaperOrderScene {...sceneProps} />
+          <LivingPaperOrderScene {...sceneProps} carton={isBox && step <= 4 && (
+            <KraftBoxViewport {...carton} active={!mini && !previewOpen} onToggle={toggleFold} />
+          )} />
         </div>
       )}
       {step <= 4 && (
-        <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <Dialog open={previewOpen} onOpenChange={open => {
+          setPreviewOpen(open);
+          if (!open) setSheetDishChoice(undefined);
+        }}>
           <nav ref={progress} id="wawasan-order-wizard" className="customer-order-progress batik-header" aria-label={bm ? 'Kemajuan tempahan' : 'Order progress'} data-preview-docked={mini} data-actions-open={actionsOpen} data-keyboard-visible={isKeyboardVisible}>
             <div className="lc-preview-mini-row">
+              <div className="lc-preview-mini-art" aria-hidden="true">
+                {isBox ? (
+                  <KraftBoxViewport {...carton} active={mini && !previewOpen && !isKeyboardVisible} miniature />
+                ) : representative ? <PreviewDishImage key={representative.id} dish={representative} bm={bm} />
+                  : <KraftLunchboxArtwork servingStyle={preparationType} />}
+              </div>
               <DialogTrigger asChild>
                 <button type="button" className="lc-preview-trigger" aria-label={bm ? 'Buka pratonton tempahan' : 'Open order preview'}>
-                  <span className="lc-preview-mini-art" aria-hidden="true"><KraftLunchboxArtwork key={`${step}-${guests}-${preparationType}-${selectedNames.join('|')}`} closed={closed} servingStyle={preparationType} /></span>
                   <span className="lc-preview-mini-copy">
                     <strong>{bm ? 'Langkah' : 'Step'} {step}/4 <span>· {stepName || (preparationType === 'buffet' ? 'Buffet' : 'Pre-Pack')}</span></strong>
-                    <span key={`${guests}-${selectedNames.length}`} className="lc-preview-live-count">{guests} pax · {selectedNames.length} {bm ? 'pilihan' : 'selections'}{stepName ? (preparationType === 'buffet' ? ' · Buffet' : ' · Pre-Pack') : ''}{isDemo ? ' · DEMO' : ''}</span>
+                    <span key={`${guests}-${selections.length}`} className="lc-preview-live-count">{guests} pax · {selections.length} {bm ? 'pilihan' : selections.length === 1 ? 'selection' : 'selections'}{stepName ? (preparationType === 'buffet' ? ' · Buffet' : ' · Pre-Pack') : ''}{isDemo ? ' · DEMO' : ''}</span>
                   </span>
                   <ChevronUp aria-hidden="true" />
                 </button>
@@ -119,10 +195,38 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
           <DialogContent className="lc-preview-sheet">
             <DialogHeader>
               <DialogTitle>{bm ? 'Pratonton tempahan' : 'Order preview'}</DialogTitle>
-              <DialogDescription>{bm ? 'Pilihan dan pax mengikut draf semasa. Makanan dilukis sebagai contoh.' : 'Selections and pax follow your current draft. Food artwork is illustrative.'}</DialogDescription>
+              <DialogDescription>{guests} {bm ? 'orang' : 'pax'} · {servingStyle}</DialogDescription>
             </DialogHeader>
-            <div className="lc-order-experience"><LivingPaperOrderScene {...sceneProps} showStartAction={false} /></div>
-            {selectedNames.length > 0 && <ul className="lc-preview-selected">{selectedNames.map((name, i) => <li key={`${name}-${i}`}>{name}</li>)}</ul>}
+            {selections.length ? (
+              <ul className="lc-preview-selected">
+                {selections.map(dish => (
+                  <li key={dish.id}>
+                    {isBox && dish.image && !dish.drink ? (
+                      <button type="button" aria-pressed={sheetDish?.id === dish.id} onClick={() => showDish(dish.id)}>
+                        <span className="lc-preview-dish-art"><PreviewDishImage dish={dish} bm={bm} showMissing /></span>
+                        <strong>{dish.name}</strong>
+                      </button>
+                    ) : (
+                      <>
+                        <div className="lc-preview-dish-art"><PreviewDishImage dish={dish} bm={bm} showMissing /></div>
+                        <strong>{dish.name}</strong>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="lc-preview-empty">{bm ? 'Pilih hidangan untuk melihatnya di sini.' : 'Choose dishes to see them here.'}</p>
+            )}
+            {isBox && (
+              <KraftFoldPreview
+                bm={bm}
+                {...carton}
+                foodImage={sheetDish?.image && getAssetUrl(sheetDish.image)}
+                selectionKey={`${sheetDish?.id ?? ''}:${sheetDishChoice?.play ?? 0}`}
+                onToggle={toggleFold}
+              />
+            )}
           </DialogContent>
         </Dialog>
       )}
