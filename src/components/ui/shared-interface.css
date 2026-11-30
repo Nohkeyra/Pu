@@ -7,8 +7,10 @@
   --rw-z-tooltip: 1250;
   --rw-content-max: 1152px;
   --rw-content-gutter: clamp(16px, 3.2vw, 32px);
-  --rw-paper-shadow: 0 4px 0 color-mix(in srgb, var(--ui-shadow-ink) 7%, transparent),
-    0 12px 30px color-mix(in srgb, var(--ui-shadow-ink) 5%, transparent);
+  --rw-paper-shadow: 0 2px 5px color-mix(in srgb, var(--ui-shadow-ink) 4%, transparent),
+    0 12px 28px color-mix(in srgb, var(--ui-shadow-warm) 15%, transparent);
+  --rw-choice-shadow: 0 2px 5px color-mix(in srgb, var(--ui-shadow-ink) 4%, transparent), 0 5px 14px color-mix(in srgb, var(--ui-shadow-warm) 12%, transparent);
+  --rw-action-shadow: 0 5px 14px color-mix(in srgb, var(--ui-action) 25%, transparent);
 }
 [data-slot='dialog-overlay'] { z-index: var(--rw-z-dialog-backdrop); }
 [data-slot='dialog-content'] { z-index: var(--rw-z-dialog); }
@@ -40,4 +42,8 @@ html.wawasan-native .customer-page > .customer-brand-footer { display: none; }
 }
 
 /* Bold Heritage: a paper edge and a soft cast shadow over Espresso. */
-.dark { --rw-paper-shadow: 0 5px 0 color-mix(in srgb, black 42%, transparent), 0 16px 28px color-mix(in srgb, black 20%, transparent); }
+.dark {
+  --rw-paper-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-yellow) 9%, transparent), 0 3px 6px color-mix(in srgb, var(--ui-shadow-warm) 35%, transparent), 0 14px 28px color-mix(in srgb, var(--ui-shadow-warm) 34%, transparent);
+  --rw-choice-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-yellow) 7%, transparent), 0 4px 12px color-mix(in srgb, var(--ui-shadow-warm) 35%, transparent);
+  --rw-action-shadow: 0 4px 15px color-mix(in srgb, var(--ui-yellow) 18%, transparent), 0 4px 10px color-mix(in srgb, var(--ui-shadow-warm) 36%, transparent);
+}
