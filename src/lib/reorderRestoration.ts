@@ -1,0 +1,167 @@
+import type { MenuItem } from '@/constants/menu';
+import type { OrderState } from '@/components/order/OrderForm';
+import { SAVED_COMPANIES } from '@/constants/companies';
+import { resolvePetronasCompany, resolveVerifiedPetronasCode } from './petronasAutofill';
+import { toISODateString } from './dateUtils';
+import { SET_BOX_MENU_TITLE } from '@/services/orderCalculation';
+
+type CatalogItem = MenuItem & { name?: string };
+type MenuSelection = Pick<OrderState, 'dishes' | 'veggies' | 'customMenu'>;
+const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+const normalize = (value: unknown) => text(value).normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase('en');
+const vegetable = (category: string) => ['veggies', 'veggie', 'vegetables'].includes(category);
+const categories: Record<string, string> = {
+  sarapan: 'breakfast', breakfast: 'breakfast', tengahari: 'lunch', 'tengah hari': 'lunch',
+  lunch: 'lunch', 'hi tea': 'hi tea', 'hi-tea': 'hi tea', hitea: 'hi tea', hi_tea: 'hi tea',
+  minuman: 'drinks', drinks: 'drinks', sayuran: 'vegetables', vegetables: 'vegetables',
+  'lauk utama': 'legacy', 'menu lain': 'custom', 'custom menu': 'custom',
+};
+
+export function restoreReorderMeals(value: unknown): OrderState['mealTypes'] {
+  if (!Array.isArray(value)) return [];
+  const result: OrderState['mealTypes'] = [];
+  for (const meal of value) {
+    const category = categories[normalize(meal)];
+    const mapped = category === 'breakfast' ? 'sarapan' : category === 'lunch' ? 'tengahari' :
+      category === 'hi tea' || meal === 'tea_break' ? 'hitea' : null;
+    if (mapped && !result.includes(mapped)) result.push(mapped);
+  }
+  return result;
+}
+
+function matchesCategory(item: CatalogItem, category?: string) {
+  if (!category) return true;
+  if (category === 'vegetables') return vegetable(item.category);
+  if (category === 'legacy') return !item.category;
+  return item.category === category;
+}
+
+/** Restore exact menu names from the persisted section format; never match empty strings
+ * or guess a substring. The current catalog provides current IDs and metadata.
+ * Keep previously recognized but unavailable items so the existing availability guard
+ * can ask the customer to review them. Unknown or ambiguous names remain visible as text.
+ */
+export function restoreReorderMenu(
+  order: Record<string, unknown>, catalog: readonly CatalogItem[], fallback: readonly CatalogItem[] = [],
+): MenuSelection {
+  const dishes = new Map<string, CatalogItem>();
+  const veggies = new Map<string, CatalogItem>();
+  const unresolved: string[] = [];
+  const explicitCustom: string[] = [];
+  const meals = restoreReorderMeals(order.meals);
+  const match = (name: string, category?: string) => {
+    const key = normalize(name);
+    if (!key) return;
+    const find = (items: readonly CatalogItem[]) => {
+      const matches = items.filter(item => matchesCategory(item, category) &&
+        [item.nameBm, item.nameEn, item.name].some(alias => normalize(alias) === key));
+      const unique = [...new Map(matches.map(item => [item.id, item])).values()];
+      if (unique.length <= 1 || category) return unique;
+      const narrowed = unique.filter(item =>
+        (item.category === 'breakfast' && meals.includes('sarapan')) ||
+        (item.category === 'lunch' && meals.includes('tengahari')) ||
+        (item.category === 'hi tea' && meals.includes('hitea')));
+      return narrowed.length === 1 ? narrowed : unique;
+    };
+    const current = find(catalog);
+    const candidates = current.length ? current : find(fallback);
+    if (candidates.length !== 1) { unresolved.push(name); return; }
+    const item = candidates[0];
+    (vegetable(item.category) ? veggies : dishes).set(item.id, item);
+  };
+
+  const menu = text(order.menu);
+  if (menu && normalize(menu) !== normalize(SET_BOX_MENU_TITLE) &&
+      normalize(menu) !== 'set box makanan dan minuman') {
+    let category: string | undefined;
+    const sections = menu.split(/\s*\|\s*/);
+    for (let i = 0; i < sections.length; i++) {
+      const section = sections[i];
+      const header = /^([^:]+):\s*(.*)$/s.exec(section);
+      const recognized = header && categories[normalize(header[1])];
+      if (recognized === 'custom') {
+        explicitCustom.push([header![2], ...sections.slice(i + 1)].join(' | ').trim());
+        break;
+      }
+      if (recognized) category = recognized;
+      const body = recognized ? header![2] : section;
+      for (const name of body.split(/\s*,\s*/)) match(name, category);
+    }
+  } else if (!menu) {
+    for (const [items, category] of [[order.dishes, undefined], [order.veggies, 'vegetables']] as const) {
+      if (!Array.isArray(items)) continue;
+      for (const item of items) {
+        if (typeof item === 'string') match(item, category);
+        else if (item && typeof item === 'object') {
+          const data = item as Record<string, unknown>;
+          const found = [...catalog, ...fallback].find(entry => entry.id === data.id && matchesCategory(entry, category));
+          if (found) (vegetable(found.category) ? veggies : dishes).set(found.id, found);
+          else match(text(data.nameBm) || text(data.nameEn) || text(data.name), category);
+        }
+      }
+    }
+  }
+  if (!explicitCustom.length && text(order.customMenu)) explicitCustom.push(text(order.customMenu));
+  const custom = [...explicitCustom, ...unresolved].filter(Boolean);
+  return {
+    dishes: [...dishes.values()], veggies: [...veggies.values()],
+    customMenu: [...new Map(custom.map(value => [normalize(value), value])).values()].join(', '),
+  };
+}
+
+/** Update only the untouched menu seed when the first live catalog arrives.
+ * Never overwrite user edits or non-menu fields; later catalog retries do not rehydrate.
+ */
+export function reconcileReorderMenu(
+  previous: OrderState, seed: MenuSelection, restored: MenuSelection,
+): OrderState {
+  const sameIds = (a: readonly MenuItem[], b: readonly MenuItem[]) =>
+    a.length === b.length && a.every((item, index) => item.id === b[index].id);
+  if (!sameIds(previous.dishes, seed.dishes) || !sameIds(previous.veggies, seed.veggies) ||
+      previous.customMenu !== seed.customMenu) return previous;
+  return { ...previous, ...restored };
+}
+
+export function restoreReorderState(order: Record<string, unknown>, catalog: readonly CatalogItem[]): Partial<OrderState> {
+  const company = text(order.to);
+  const personal = normalize(company) === 'majlis persendirian';
+  const known = !personal && Boolean(company && (SAVED_COMPANIES.includes(company) || resolvePetronasCompany(company)));
+  const corporate = Boolean(company && !personal);
+  const quantity = typeof order.quantity === 'number' || typeof order.quantity === 'string' ? Number(order.quantity) : NaN;
+  const guests = Number.isFinite(quantity) && quantity > 0 ? Math.min(5000, Math.max(1, Math.floor(quantity))) : 50;
+  const email = text(order.email);
+  const time = text(order.time);
+  return {
+    eventType: corporate ? 'pejabat' : 'lain',
+    mealTypes: restoreReorderMeals(order.meals),
+    preparationType: order.preparationType === 'meal_box' ? 'meal_box' : 'buffet',
+    guests, ...restoreReorderMenu(order, catalog),
+    name: text(order.name), contact: text(order.contact) || text(order.phone),
+    email, confirmEmail: email,
+    date: toISODateString(order.eventDate ?? order.date ?? order.dateTime) ?? '',
+    time: /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(time) ? time : '12:00',
+    location: text(order.location), billingAddress: text(order.billingAddress),
+    delivery: order.delivery === 'pickup' ? 'pickup' : 'delivery',
+    notes: text(order.notes), companyName: known ? company : corporate ? 'other' : '',
+    customCompany: corporate && !known ? company : '',
+    companyCode: resolveVerifiedPetronasCode(corporate ? company : '').companyCode,
+    department: text(order.department) || text(order.division),
+    initials: text(order.initials) || text(order.initialIdentifier), attn: text(order.attn),
+  };
+}
+
+/** Calendar carries only the chosen date; accept old date-only navigation state too. */
+export function resolveOrderEntry(state: unknown): { initialData?: Record<string, unknown>; bookingDate?: string } {
+  if (!state || typeof state !== 'object') return {};
+  const input = state as Record<string, unknown>;
+  const bookingDate = toISODateString(input.bookingDate);
+  if (bookingDate) return { bookingDate };
+  const data = input.reorderData;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  const record = data as Record<string, unknown>;
+  if (Object.keys(record).every(key => key === 'date')) {
+    const date = toISODateString(record.date);
+    return date ? { bookingDate: date } : {};
+  }
+  return { initialData: record };
+}
