@@ -26,8 +26,8 @@
   /* Botanical Oatmeal: warm depth and readable decorative motifs. */
   --ui-shadow-warm: color-mix(in srgb, var(--ui-border) 84%, var(--ui-muted));
   --ui-batik-tint: color-mix(in srgb, var(--ui-action-base) 25%, var(--ui-ink));
-  --ui-batik-label-mid: 15%;
-  --ui-batik-label-edge: 47%;
+  --ui-batik-label-mid: 18%;
+  --ui-batik-label-edge: 60%;
   --ui-batik-canvas-opacity: .12;
   --ui-meal-selected-bg: var(--ui-yellow);
   --ui-meal-selected-ink: var(--ui-ink);

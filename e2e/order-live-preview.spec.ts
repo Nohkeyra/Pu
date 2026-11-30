@@ -34,10 +34,29 @@ async function openOrder(page: Page, theme: string, native = true, entry?: { sta
 }
 
 async function scrollPastScene(page: Page) {
-  await page.locator('.customer-order-preview-anchor').evaluate(el => {
-    window.scrollBy({ top: el.getBoundingClientRect().bottom + 20, behavior: 'instant' });
-  });
-  await expect(page.locator('.customer-order-progress')).toHaveAttribute('data-preview-docked', 'true');
+  const anchor = page.locator('.customer-order-preview-anchor');
+  const progress = page.locator('.customer-order-progress');
+  await expect(anchor).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  // Docking and sticky positioning are separate: crossing the anchor is not
+  // sufficient if the gap before the progress bar is still below the header.
+  // Scroll the real page until the bar reaches its existing sticky inset.
+  await expect.poll(async () => {
+    return anchor.evaluate(el => {
+      const nav = document.querySelector<HTMLElement>('.customer-order-progress')!;
+      const header = document.querySelector('.customer-page-header');
+      const threshold = (header?.getBoundingClientRect().bottom || 0) + 6;
+      const bottom = el.getBoundingClientRect().bottom;
+      const navTop = nav.getBoundingClientRect().top;
+      if (bottom <= threshold && navTop <= threshold + 1) return true;
+      window.scrollBy({
+        top: Math.max(0, bottom - threshold, navTop - threshold) + 24,
+        behavior: 'instant',
+      });
+      return false;
+    });
+  }, { message: 'Real scroll reaches the anchor and sticky progress inset' }).toBe(true);
+  await expect(progress).toHaveAttribute('data-preview-docked', 'true');
 }
 
 test.use({
@@ -45,9 +64,10 @@ test.use({
   launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
 });
 test.describe('high-DPI carton rendering', () => {
-  test.use({ deviceScaleFactor: 3 });
+  test.use({ deviceScaleFactor: 3, hasTouch: true });
 
-  test('mobile thumbnail and expanded preview use a capped 2x drawing buffer', async ({ page }, info) => {
+  test('carton-only preview renders at 2x and opens and closes by tapping the scene', async ({ page }, info) => {
+    test.setTimeout(60_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await openOrder(page, 'light');
     expect(await page.evaluate(() => window.devicePixelRatio)).toBe(3);
@@ -65,15 +85,42 @@ test.describe('high-DPI carton rendering', () => {
     };
 
     await expectHighDpi(page.locator('.lc-preview-mini-art canvas'));
+    await page.locator('[data-tour="step1-event-type"] button').last().click();
+    await page.locator('[data-tour="step1-meal-sarapan"]').click();
+    await page.locator('[data-tour="step1-next"]').click();
+    await page.getByRole('button', { name: 'Roti Canai', exact: true }).click();
+    await scrollPastScene(page);
     const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
     await trigger.click();
     const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
-    await expectHighDpi(sheet.locator('.lc-fold-stage canvas'));
-    await expect(sheet.getByRole('button', { name: 'Lihat lipatan kotak', exact: true })).toBeEnabled();
+    const scene = sheet.locator('.lc-fold-stage');
+    await expectHighDpi(scene.locator('canvas'));
+    await expect(scene).toHaveAttribute('data-carton-count', '1');
+    await expect(scene).toHaveAttribute('data-bowl-count', '0');
+    await expect(sheet.locator('button').filter({ hasText: /Lihat lipatan kotak|Buka semula kotak/ })).toHaveCount(0);
+    await expect(scene).toHaveAccessibleName('Lihat lipatan kotak');
+    await scene.tap({ position: { x: 12, y: 12 } });
+    await expect(scene).toHaveAttribute('data-folded', 'true');
+    await expect(scene).toHaveAccessibleName('Buka semula kotak');
+    await scene.tap({ position: { x: 12, y: 12 } });
+    await expect(scene).toHaveAttribute('data-folded', 'false');
     await sheet.screenshot({ path: info.outputPath('high-dpi-carton.png') });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
   });
+});
+
+test('fast web scroll docks and restores the preview in both directions', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openOrder(page, 'light', false);
+  const progress = page.locator('.customer-order-progress');
+  await expect(progress).toHaveAttribute('data-preview-docked', 'false');
+  await scrollPastScene(page);
+  await expect(progress).toHaveAttribute('data-preview-docked', 'true');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(progress).toHaveAttribute('data-preview-docked', 'false');
+  await scrollPastScene(page);
+  await expect(progress).toHaveAttribute('data-preview-docked', 'true');
 });
 
 test('mini artwork responds to the system motion preference', async ({ page }) => {
@@ -190,7 +237,7 @@ for (const theme of ['light', 'dark']) {
     });
   }
 
-  test(`${theme}: selected dishes update both previews and Pre-Pack folds on request`, async ({ page }, info) => {
+  test(`${theme}: selected dishes fill paper bowls that close on request`, async ({ page }, info) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 320, height: 844 });
     await openOrder(page, theme);
@@ -210,14 +257,17 @@ for (const theme of ['light', 'dark']) {
     const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
     const dishes = sheet.getByRole('listitem');
     await expect(dishes).toHaveText(['Asam Laksa', 'Mee Kari']);
+    expect((await dishes.first().boundingBox())?.height).toBeLessThan(65);
     await expect(dishes.filter({ hasText: 'Asam Laksa' }).locator('img')).toHaveAttribute('src', /asam_laksa\.webp(?:\?|$)/);
     await expect(dishes.filter({ hasText: 'Mee Kari' }).locator('img')).toHaveAttribute('src', /mee_kari\.webp(?:\?|$)/);
     for (const image of await dishes.locator('img').all()) {
       await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     }
 
-    const fold = sheet.getByRole('button', { name: 'Lihat lipatan kotak', exact: true });
+    const fold = sheet.getByRole('button', { name: 'Tutup mangkuk', exact: true });
     const box = sheet.locator('.lc-fold-stage');
+    await expect(box).toHaveAttribute('data-bowl-count', '2');
+    await expect(box).toHaveAttribute('data-carton-count', '0');
     if (theme === 'light') await page.emulateMedia({ reducedMotion: 'no-preference' });
     await expect(box.locator('canvas')).toBeVisible({ timeout: 15_000 });
     await expect(box).toHaveAttribute('data-folded', 'false');
@@ -234,8 +284,9 @@ for (const theme of ['light', 'dark']) {
       timeout: 15_000,
     }).toBe(false);
     await page.screenshot({ path: info.outputPath('pratonton-mee-kari.png') });
-    await fold.click();
-    const reopen = sheet.getByRole('button', { name: 'Buka semula kotak', exact: true });
+    await expect(sheet.locator('button').filter({ hasText: 'Tutup mangkuk' })).toHaveCount(0);
+    await fold.click({ position: { x: 12, y: 12 } });
+    const reopen = sheet.getByRole('button', { name: 'Buka semula mangkuk', exact: true });
     await expect(reopen).toBeVisible();
     await expect(box).toHaveAttribute('data-folded', 'true', { timeout: 15_000 });
     await expect(dishes).toHaveCount(2);
@@ -254,14 +305,19 @@ for (const theme of ['light', 'dark']) {
         });
       }
       await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await session.detach();
       await expect.poll(async () => (await canvas.screenshot({ path: info.outputPath('selepas-putaran.png') })).equals(beforeOrbit), {
         timeout: 15_000,
       }).toBe(false);
       await expect(box).toHaveAttribute('data-folded', 'true');
       await page.screenshot({ path: info.outputPath('putaran-sentuhan.png') });
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchStart', touchPoints: [{ id: 0, x: Math.round(x + 12), y: Math.round(y + 12) }],
+      });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await session.detach();
+    } else {
+      await reopen.press('Enter');
     }
-    await reopen.click();
     await expect(box).toHaveAttribute('data-folded', 'false', { timeout: 15_000 });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
@@ -296,19 +352,19 @@ for (const theme of ['light', 'dark']) {
       await scrollPastScene(page);
       await trigger.click();
       await expect(box).toHaveAttribute('data-folded', 'true', { timeout: 15_000 });
-      await expect(sheet.getByRole('button', { name: 'Buka semula kotak', exact: true })).toBeEnabled();
+      await expect(sheet.getByRole('button', { name: 'Buka semula mangkuk', exact: true })).toBeEnabled();
     }
   });
 }
 
-test('full catering table shows two foods and two drinks without changing the compact preview', async ({ page }, info) => {
+test('full catering table shows a paper bowl, a carton and two drinks without changing the compact preview', async ({ page }, info) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await openOrder(page, 'light');
   await page.locator('[data-tour="step1-event-type"] button').last().click();
   await page.locator('[data-tour="step1-meal-sarapan"]').click();
   await page.locator('[data-tour="step1-next"]').click();
-  for (const name of ['Asam Laksa', 'Mee Kari', 'Teh Tarik', 'Milo']) {
+  for (const name of ['Asam Laksa', 'Roti Canai', 'Teh Tarik', 'Milo']) {
     await page.getByRole('button', { name, exact: true }).click();
   }
   await scrollPastScene(page);
@@ -321,16 +377,19 @@ test('full catering table shows two foods and two drinks without changing the co
   const stage = sheet.locator('.lc-fold-stage');
   await expect(stage).toHaveAttribute('data-table-preview', 'true');
   await expect(stage).toHaveAttribute('data-food-count', '2');
+  await expect(stage).toHaveAttribute('data-bowl-count', '1');
+  await expect(stage).toHaveAttribute('data-carton-count', '1');
   await expect(stage).toHaveAttribute('data-drink-count', '2');
   await expect(stage.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.lc-preview-mini-art canvas')).toHaveCount(0);
   await expect(sheet.getByRole('listitem')).toHaveCount(4);
   await expect(sheet.getByRole('listitem').filter({ hasText: 'Teh Tarik' }).locator('img')).toHaveAttribute('src', /teh_tarik\.webp(?:\?|$)/);
   await expect(sheet.getByRole('listitem').filter({ hasText: 'Milo' }).locator('img')).toHaveAttribute('src', /milo\.webp(?:\?|$)/);
-  const fold = sheet.getByRole('button', { name: 'Lihat lipatan kotak', exact: true });
+  const fold = sheet.getByRole('button', { name: 'Tutup bekas', exact: true });
   await expect(fold).toBeEnabled({ timeout: 15_000 });
   await stage.screenshot({ path: info.outputPath('batik-table-open.png') });
-  await fold.click();
+  await expect(sheet.locator('button').filter({ hasText: 'Tutup bekas' })).toHaveCount(0);
+  await fold.click({ position: { x: 12, y: 12 } });
   await expect(stage).toHaveAttribute('data-folded', 'true', { timeout: 15_000 });
   await expect(stage).toHaveAttribute('data-drink-count', '2');
   await stage.screenshot({ path: info.outputPath('batik-table-closed.png') });
@@ -382,6 +441,12 @@ test('calendar date entry starts with no inherited menu and retains chosen date'
   await page.locator('[data-tour="step1-event-type"] button').last().click();
   await page.locator('[data-tour="step1-meal-sarapan"]').click();
   await page.locator('[data-tour="step1-next"]').click();
+  // The step transition owns its initial scroll reset. Do not scroll the
+  // outgoing step or race the incoming menu's geometry.
+  await expect(page.locator('.customer-order-form')).toHaveAttribute('data-step', '2');
+  await expect(page.locator('.customer-step-content')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('[data-tour="step2-next"]')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await scrollPastScene(page);
   const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
   await trigger.click();

@@ -1,5 +1,5 @@
-import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
-import { Package, PackageCheck, PackageOpen } from 'lucide-react';
+import { Component, lazy, Suspense, useRef, useState, type ReactNode } from 'react';
+import { Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cateringTablePages, type CateringPreviewItem } from './cateringTableLayout';
 
@@ -25,6 +25,7 @@ interface CartonViewProps {
   step: number;
   folded: boolean;
   foodImage?: string;
+  bowl?: boolean;
   selectionKey: string;
   onToggle?: () => void;
   tableItems?: readonly CateringPreviewItem[];
@@ -69,24 +70,63 @@ export function KraftBoxViewport({
 }
 
 export function KraftFoldPreview({
-  bm, ...view
+  bm, onToggle, ...view
 }: CartonViewProps & { bm: boolean; onToggle: () => void }) {
   const [settled, setSettled] = useState(false);
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [pageChoice, setPageChoice] = useState<{ selectionKey: string; page: number }>();
+  const tap = useRef<{ id: number; x: number; y: number } | null>(null);
   const pages = cateringTablePages(view.tableItems ?? []);
   const focusedPage = Math.max(0, pages.findIndex(items => items.some(item => item.id === view.focusedId)));
   const page = Math.min(pages.length - 1, pageChoice?.selectionKey === view.selectionKey ? pageChoice.page : focusedPage);
   const visibleItems = pages[page];
-  const hasCartons = !visibleItems.length || visibleItems.some(item => !item.drink);
+  const foodItems = visibleItems.filter(item => !item.drink);
+  const bowlCount = view.tableItems ? foodItems.filter(item => item.bowl).length : Number(Boolean(view.bowl));
+  const cartonCount = view.tableItems ? foodItems.length - bowlCount : Number(!view.bowl);
+  const canToggleByTap = (foodItems.length > 0 || !visibleItems.length) && ready && !unavailable;
+  const closeLabel = bowlCount
+    ? (bm ? (cartonCount ? 'Tutup bekas' : 'Tutup mangkuk') : (cartonCount ? 'Close containers' : 'Close bowls'))
+    : (bm ? 'Lihat lipatan kotak' : 'Close preview');
+  const openLabel = bowlCount
+    ? (bm ? (cartonCount ? 'Buka semula bekas' : 'Buka semula mangkuk') : (cartonCount ? 'Reopen containers' : 'Reopen bowls'))
+    : (bm ? 'Buka semula kotak' : 'Open preview');
 
   return (
     <section className="lc-fold-preview" aria-label={bm ? 'Kotak Pre-Pack' : 'Pre-Pack box'}>
       <div className="lc-fold-stage" data-folded={settled}
         data-table-preview={Boolean(view.tableItems)}
-        data-food-count={visibleItems.filter(item => !item.drink).length}
-        data-drink-count={visibleItems.filter(item => item.drink).length}>
+        data-food-count={foodItems.length}
+        data-bowl-count={bowlCount}
+        data-carton-count={cartonCount}
+        data-drink-count={visibleItems.filter(item => item.drink).length}
+        role={canToggleByTap ? 'button' : undefined}
+        tabIndex={canToggleByTap ? 0 : undefined}
+        aria-label={canToggleByTap ? (view.folded ? openLabel : closeLabel) : undefined}
+        onPointerDownCapture={canToggleByTap ? event => {
+          tap.current = event.isPrimary && event.button === 0
+            ? { id: event.pointerId, x: event.clientX, y: event.clientY }
+            : null;
+        } : undefined}
+        onPointerMoveCapture={canToggleByTap ? event => {
+          const start = tap.current;
+          if (start?.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) {
+            tap.current = null;
+          }
+        } : undefined}
+        onPointerUpCapture={canToggleByTap ? event => {
+          const start = tap.current;
+          tap.current = null;
+          if (start?.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 8) {
+            onToggle();
+          }
+        } : undefined}
+        onPointerCancelCapture={canToggleByTap ? () => { tap.current = null; } : undefined}
+        onKeyDown={canToggleByTap ? event => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          if (!event.repeat) onToggle();
+        } : undefined}>
         <KraftBoxViewport
           {...view}
           tableItems={view.tableItems ? visibleItems : undefined}
@@ -106,11 +146,6 @@ export function KraftFoldPreview({
         <p className="lc-fold-unavailable" role="status">
           {bm ? 'Pratonton kotak 3D tidak tersedia pada peranti ini.' : 'The 3D box preview is unavailable on this device.'}
         </p>
-      ) : hasCartons ? (
-        <Button type="button" variant="outline" disabled={!ready} onClick={view.onToggle}>
-          {view.folded ? <PackageOpen aria-hidden="true" /> : <PackageCheck aria-hidden="true" />}
-          {view.folded ? (bm ? 'Buka semula kotak' : 'Open preview') : (bm ? 'Lihat lipatan kotak' : 'Close preview')}
-        </Button>
       ) : null}
     </section>
   );

@@ -85,3 +85,7 @@ document. The existing artwork is retained in the repository.
 ## Botanical Oatmeal / Espresso refinement
 
 The existing luminance-mask owner now uses the shared theme tint and fade tokens from `tokens/colors.css`. Light-mode labels increase the edge tint from 28% to 47%, with a protected reading zone at the left. Dark mode uses a warm bronze tint. The same existing asset remains embedded for opaque sandbox previews. The browser fixture consumes the real palette and checks pronounced motif pixels as well as normal/sandbox equivalence.
+
+### Release-gate correction
+
+PR #85 recorded 99 pronounced pixels against a strict >100 pixel guard in the light normal frame. Increase the light edge tint to 60% and middle tint to 18% (dark unchanged); retain the existing pixel thresholds and normal/sandbox comparison. The reading zone remains transparent at the leading edge. Browser verification is required before release.

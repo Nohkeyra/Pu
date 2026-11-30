@@ -1,5 +1,5 @@
 import { minimumServingQuantity } from '@/lib/bookingPolicy';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Check, Phone, User as UserIcon, Ghost, CircleHelp, ChevronDown } from 'lucide-react';
@@ -376,9 +376,13 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
 
   // Demo is opt-in; do not interrupt a customer's first order or draft.
 
-  // Automatically scroll page to top whenever step changes
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Reset scroll before the incoming step is painted. Respect reduced motion
+  // and avoid a delayed smooth scroll on first mount or during restored entry.
+  useLayoutEffect(() => {
+    window.scrollTo({
+      top: 0,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
   }, [effectiveStep]);
 
   // Helper to clear saved draft

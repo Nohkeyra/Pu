@@ -110,10 +110,14 @@ simulated 3x device pixel ratio; physical Android WebView performance still
 requires device verification.
 
 The full Pre-Pack Order Preview modal now uses a single scene with a walnut
-tabletop, the existing Wawasan batik pattern on a draped runner, and one
-existing carton per food selection. Drink cutout images stand outside the
-cartons and face the camera; they are not reconstructed full 3D container
-models. Missing images retain a neutral placeholder. Wood, cloth and camera
+tabletop and the existing Wawasan batik pattern on a draped runner. The
+preview maps known dishes served with broth or gravy to lidded paper bowls.
+Other foods use the gusseted carton. The same packaging selection applies
+to the thumbnail. Compact menu rows leave more space for the scene. The
+camera fits the containers rather than the table perimeter. Paper bowls and
+kraft cartons both open and close through the preview area, with keyboard
+activation and dragging kept distinct. Drink cutout images face the
+camera. Missing images retain a neutral placeholder. Wood, cloth and camera
 fit transition on layout changes, while reduced motion snaps to the new layout.
 The carton materials and print textures are shared in the modal; rendering
 remains on demand at a capped 2x DPR. Sets of up to six items keep GPU work

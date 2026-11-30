@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, type ComponentProps } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import {
-  BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, LinearFilter, LinearMipmapLinearFilter, MathUtils,
-  Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3,
+  BufferGeometry, CanvasTexture, CircleGeometry, Float32BufferAttribute, Group, LinearFilter, LinearMipmapLinearFilter, MathUtils,
+  Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector2, Vector3,
 } from 'three';
 import { CateringTableScene } from './CateringTableScene';
 import type { CateringPreviewItem } from './cateringTableLayout';
@@ -33,6 +33,7 @@ interface PreviewProps {
   focusedId?: string;
   onToggle?: () => void;
   foodImage?: string;
+  bowl?: boolean;
   onReady: () => void;
   onSettled?: (folded: boolean) => void;
   onUnavailable: () => void;
@@ -237,14 +238,34 @@ function textureCanvas(width: number, height: number) {
   return canvas;
 }
 
-function FoodInBox({ url, selectionKey }: { url?: string; selectionKey: string }) {
+const BOWL_FOOD_HEIGHT = .61;
+const BOWL_HEIGHT = .76;
+const OPEN_LID_HEIGHT = .99;
+const OPEN_LID_DEPTH = -1.6;
+const OPEN_LID_ANGLE = 1.1;
+
+function buildBowlFoodSurface() {
+  const surface = new CircleGeometry(.966, 48).rotateX(-Math.PI / 2);
+  const uv = surface.getAttribute('uv');
+  const colors = [1, 1, 1];
+  for (let index = 0; index < uv.count; index++) {
+    uv.setXY(index, .5 + (uv.getX(index) - .5) / FOOD_CROP, .5 + (uv.getY(index) - .5) / FOOD_CROP);
+    if (index > 0) colors.push(.82, .82, .82);
+  }
+  surface.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  return surface;
+}
+
+function FoodInBox({ url, selectionKey, bowl = false }: { url?: string; selectionKey: string; bowl?: boolean }) {
+  const fillHeight = bowl ? BOWL_FOOD_HEIGHT : FOOD_HEIGHT;
+  const aspect = bowl ? 1 : FOOD_ASPECT;
   const mesh = useRef<Mesh>(null);
   const material = useRef<MeshStandardMaterial>(null);
   const progress = useRef(1);
   const nextImage = useRef<HTMLImageElement | null>(null);
   const invalidate = useThree(state => state.invalidate);
   const resources = useMemo(() => {
-    const canvas = textureCanvas(FOOD_TEXTURE_WIDTH, FOOD_TEXTURE_HEIGHT);
+    const canvas = textureCanvas(FOOD_TEXTURE_WIDTH, bowl ? FOOD_TEXTURE_WIDTH : FOOD_TEXTURE_HEIGHT);
     const previous = textureCanvas(canvas.width, canvas.height);
     const incoming = textureCanvas(canvas.width, canvas.height);
     const texture = new CanvasTexture(canvas);
@@ -252,8 +273,8 @@ function FoodInBox({ url, selectionKey }: { url?: string; selectionKey: string }
     texture.anisotropy = 16;
     texture.magFilter = LinearFilter;
     texture.minFilter = LinearMipmapLinearFilter;
-    return { canvas, previous, incoming, texture, geometry: buildFoodSurface() };
-  }, []);
+    return { canvas, previous, incoming, texture, geometry: bowl ? buildBowlFoodSurface() : buildFoodSurface() };
+  }, [bowl]);
 
   useEffect(() => () => {
     resources.texture.dispose();
@@ -273,8 +294,8 @@ function FoodInBox({ url, selectionKey }: { url?: string; selectionKey: string }
         if (incoming) {
           const { width, height } = resources.incoming;
           const { naturalWidth, naturalHeight } = image;
-          const cropWidth = Math.min(naturalWidth, naturalHeight * FOOD_ASPECT);
-          const cropHeight = cropWidth / FOOD_ASPECT;
+          const cropWidth = Math.min(naturalWidth, naturalHeight * aspect);
+          const cropHeight = cropWidth / aspect;
           incoming.clearRect(0, 0, width, height);
           incoming.save();
           incoming.imageSmoothingEnabled = true;
@@ -299,7 +320,7 @@ function FoodInBox({ url, selectionKey }: { url?: string; selectionKey: string }
       start(null);
     }
     return () => { active = false; };
-  }, [url, selectionKey, resources, invalidate]);
+  }, [url, selectionKey, resources, aspect, invalidate]);
 
   useFrame((_, delta) => {
     if (progress.current === 1) return;
@@ -320,13 +341,13 @@ function FoodInBox({ url, selectionKey }: { url?: string; selectionKey: string }
     }
     context.globalAlpha = 1;
     if (material.current?.map) material.current.map.needsUpdate = true;
-    const drop = (1 - MathUtils.smoothstep(t, 0, 0.65)) * 0.12;
-    mesh.current.position.y = FOOD_HEIGHT + (image ? drop : 0);
+    const drop = (1 - MathUtils.smoothstep(t, 0, 0.65)) * (bowl ? .05 : .12);
+    mesh.current.position.y = fillHeight + (image ? drop : 0);
     if (t < 1) invalidate();
   });
 
   return (
-    <mesh ref={mesh} geometry={resources.geometry} position-y={FOOD_HEIGHT} receiveShadow>
+    <mesh ref={mesh} geometry={resources.geometry} position-y={fillHeight} receiveShadow>
       <meshStandardMaterial
         ref={material}
         map={resources.texture}
@@ -546,18 +567,101 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
   );
 }
 
+// Profiles run from the base to the rolled rim, then back down the inside.
+const BOWL_PROFILE = [
+  [0, .02], [.71, .02], [.74, .046], [1.02, .727], [1.052, .737],
+  [1.055, .758], [1.035, BOWL_HEIGHT], [1.013, .742], [.726, .063], [0, .063],
+].map(([radius, height]) => new Vector2(radius, height));
+const LID_PROFILE = [
+  [0, .092], [.84, .092], [.88, .078], [1.04, .078], [1.075, .047],
+  [1.075, -.025], [1.059, -.032], [1.046, .039], [0, .041],
+].reverse().map(([radius, height]) => new Vector2(radius, height));
+
+function PaperBowl({
+  folded, foodImage, selectionKey, onToggle, onReady, onSettled, onUnavailable,
+  resources, manageContext = true,
+}: PreviewProps & {
+  resources: ReturnType<typeof useCartonResources>;
+  manageContext?: boolean;
+}) {
+  const lid = useRef<Group>(null);
+  const current = useRef(0);
+  const previousTarget = useRef(folded);
+  const ready = useRef(false);
+  const canvas = useThree(state => state.gl.domElement);
+  const invalidate = useThree(state => state.invalidate);
+
+  useEffect(() => {
+    if (!manageContext) return;
+    canvas.addEventListener('webglcontextlost', onUnavailable);
+    return () => canvas.removeEventListener('webglcontextlost', onUnavailable);
+  }, [canvas, manageContext, onUnavailable]);
+  useEffect(() => { invalidate(); }, [folded, invalidate]);
+
+  useFrame((_, delta) => {
+    if (!lid.current) return;
+    if (!ready.current) {
+      ready.current = true;
+      onReady();
+    }
+    const target = folded ? 1 : 0;
+    const previous = current.current;
+    const elapsed = previousTarget.current === folded ? delta : 0;
+    previousTarget.current = folded;
+    const distance = Math.min(Math.abs(target - previous), elapsed / .9);
+    current.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? target : previous + Math.sign(target - previous) * distance;
+
+    // Lift the lid clear of the bowl, slide it over the rim, then lower it.
+    const lift = MathUtils.smootherstep(current.current, 0, .22);
+    const align = MathUtils.smootherstep(current.current, .22, .82);
+    const seated = MathUtils.smootherstep(current.current, .82, 1);
+    const travel = 1 - align;
+    const height = MathUtils.lerp(OPEN_LID_HEIGHT + .74 * lift, BOWL_HEIGHT + .31 * (1 - seated), align);
+    lid.current.position.set(.1 * travel, height, OPEN_LID_DEPTH * travel);
+    lid.current.rotation.x = OPEN_LID_ANGLE * travel;
+    if (current.current !== target) invalidate();
+    else if (previous !== target) onSettled?.(folded);
+  });
+
+  return <group onClick={onToggle ? event => {
+    if (event.delta <= 5) onToggle();
+  } : undefined}>
+    <mesh material={resources.materials[0]} castShadow receiveShadow>
+      <latheGeometry args={[BOWL_PROFILE, 48]} />
+    </mesh>
+    <FoodInBox bowl url={foodImage} selectionKey={selectionKey} />
+    <group ref={lid} position={[.1, OPEN_LID_HEIGHT, OPEN_LID_DEPTH]} rotation={[OPEN_LID_ANGLE, 0, 0]}>
+      <mesh castShadow receiveShadow>
+        <latheGeometry args={[LID_PROFILE, 48]} />
+        <meshStandardMaterial color="#f3e5cc" bumpMap={resources.materials[0].bumpMap} bumpScale={.0018} roughness={.88} />
+      </mesh>
+      <mesh position-y={.094} rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[.65, .2]} />
+        <meshStandardMaterial map={resources.sticker} alphaTest={.15} roughness={.91} />
+      </mesh>
+    </group>
+  </group>;
+}
+
 const NOOP = () => {};
 
 function PreviewObjects(props: PreviewProps) {
   const resources = useCartonResources();
-  if (!props.tableItems) return <Carton {...props} resources={resources} />;
+  if (!props.tableItems) {
+    const Container = props.bowl ? PaperBowl : Carton;
+    return <Container {...props} resources={resources} />;
+  }
   const firstFood = props.tableItems.find(item => !item.drink)?.id ?? 'empty-carton';
   return <CateringTableScene items={props.tableItems} focusedId={props.focusedId}
     onReady={props.onReady} onUnavailable={props.onUnavailable}
-    renderCarton={item => <Carton {...props} resources={resources} manageContext={false}
-      foodImage={item.image} selectionKey={item.id} onReady={NOOP}
-      onSettled={item.id === firstFood ? props.onSettled : undefined}
-      onUnavailable={NOOP} />} />;
+    renderFood={item => {
+      const Container = item.bowl ? PaperBowl : Carton;
+      return <Container {...props} resources={resources} manageContext={false}
+        foodImage={item.image} selectionKey={item.id} onReady={NOOP}
+        onSettled={item.id === firstFood ? props.onSettled : undefined}
+        onUnavailable={NOOP} />;
+    }} />;
 }
 
 const TABLE_CAMERA: ComponentProps<typeof Canvas>['camera'] = { position: [4.5, 6, 8], fov: 40, near: .1, far: 150 };
