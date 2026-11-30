@@ -4,13 +4,13 @@
 
 | Responsibility | Owner | Other files |
 |---|---|---|
-| Semantic/brand token values | `tokens/colors.css` and `src/index.css` (`:root`/`.dark`) | Do not redefine token values inside a page for app-wide effects. |
+| Semantic/brand token values | `tokens/colors.css` only (`:root`/`.dark` and accent roles) | Do not redefine token values inside a page for app-wide effects. |
 | Radius/shadow scales | `tokens/radius.css`, `tokens/shadows.css`, and active overrides in `src/index.css` | Keep intentional page-specific component values scoped to the component. |
-| Tailwind utility *exposure* | `src/index.css` `@theme` | Every utility alias must reference an independent `--wawasan-source-*` property, never itself. |
+| Tailwind utility *exposure* | `src/index.css` `@theme` and `src/styles/wawasan-four-colour-theme.css` compatibility mappings | Reference independent semantic properties; never declare palette values here. |
 | Customer ambient batik (full-page) | `src/wawasan-page-backgrounds.css` | Do not recreate `.customer-page::before` elsewhere. |
 | Order page floral positions | `src/components/customer-pages.css` | Edit the existing desktop/mobile rules; do not add V8/V9 overrides. |
 | Calendar/Profile/Settings ambient florals | `src/wawasan-page-backgrounds.css` | Kept behind foreground content. |
-| Theme/light-dark sync | `src/context/ThemeContext.tsx` | Firestore branding accent remains authoritative by current product design. |
+| Theme/light-dark sync | `src/context/ThemeContext.tsx` and `src/context/SettingsContext.tsx` | Preserve branding sync; SettingsContext owns the active local palette role. |
 | Landing base styles | `src/pages/landing-page.css` | `heritage-hero.css` is intentionally more specific for the current hero. |
 | Current heritage hero visuals | `src/pages/heritage-hero.css` | Do not add another hero overlay stylesheet. |
 
@@ -20,7 +20,7 @@ Tailwind v4 emits the `@theme` custom properties. Reusing the exact same custom 
 
 ```css
 /* Active palette in :root/.dark */
---wawasan-source-color-surface: hsl(var(--card));
+--wawasan-source-color-surface: var(--ui-surface);
 --color-surface: var(--wawasan-source-color-surface); /* compatibility for direct CSS users */
 
 /* Tailwind utilities */
@@ -29,7 +29,7 @@ Tailwind v4 emits the `@theme` custom properties. Reusing the exact same custom 
 }
 ```
 
-To change a token, edit the **source value**, not the Tailwind exposure mapping. Source variables are also updated in `.dark` for theme-specific colors. Existing visual values are retained in this refactor.
+To change a token, edit the **source value**, not the Tailwind exposure mapping. The approved master palette is unchanged. Legacy HSL triples are replaced by semantic full-color values, so card, input, text, ring and action utilities follow the active theme. Compatibility shade names remain aliases for existing components. Accent choices change the action token without changing danger colors; native status-bar swatches and artwork remain independent. Slight shade differences are intentional where old HSL values disagreed with the semantic source.
 
 ### Before changing UI
 
