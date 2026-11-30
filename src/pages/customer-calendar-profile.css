@@ -10,7 +10,7 @@
   border: 1px solid var(--customer-line);
   border-radius: 15px;
   background: var(--customer-surface);
-  box-shadow: none;
+  box-shadow: var(--rw-paper-shadow);
   position: relative;
   overflow: hidden;
 }
@@ -61,7 +61,7 @@
   border-radius: 15px;
   background: var(--customer-surface);
   color: var(--customer-ink);
-  box-shadow: none;
+  box-shadow: var(--rw-paper-shadow);
   text-align: left;
   position: relative;
   overflow: hidden;
