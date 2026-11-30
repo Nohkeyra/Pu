@@ -34,8 +34,22 @@ async function openOrder(page: Page, theme: string, native = true, entry?: { sta
 }
 
 async function scrollPastScene(page: Page) {
-  await page.locator('.customer-order-preview-anchor').evaluate(el => {
-    window.scrollBy({ top: el.getBoundingClientRect().bottom + 20, behavior: 'instant' });
+  const anchor = page.locator('.customer-order-preview-anchor');
+  await expect(anchor).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  // Use the same header-relative docking threshold as OrderPreviewProgress.
+  // Wait for real scroll geometry: the introductory scene and form can settle
+  // after mounting, especially while WebGL starts under software rendering.
+  await expect.poll(async () => anchor.evaluate(el => {
+    const header = document.querySelector('.customer-page-header');
+    const threshold = (header?.getBoundingClientRect().bottom || 0) + 6;
+    const bottom = el.getBoundingClientRect().bottom;
+    return document.documentElement.scrollHeight - innerHeight - scrollY >= Math.max(0, bottom - threshold);
+  }), { message: 'Page must have enough scrollable space to dock the preview' }).toBe(true);
+  await anchor.evaluate(el => {
+    const header = document.querySelector('.customer-page-header');
+    const threshold = (header?.getBoundingClientRect().bottom || 0) + 6;
+    window.scrollBy({ top: Math.max(0, el.getBoundingClientRect().bottom - threshold + 12), behavior: 'instant' });
   });
   await expect(page.locator('.customer-order-progress')).toHaveAttribute('data-preview-docked', 'true');
 }
