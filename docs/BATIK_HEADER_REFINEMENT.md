@@ -81,3 +81,7 @@ performed.
 
 Rollback: restore the listed source files from the base commit and remove this
 document. The existing artwork is retained in the repository.
+
+## Botanical Oatmeal / Espresso refinement
+
+The existing luminance-mask owner now uses the shared theme tint and fade tokens from `tokens/colors.css`. Light-mode labels increase the edge tint from 28% to 47%, with a protected reading zone at the left. Dark mode uses a warm bronze tint. The same existing asset remains embedded for opaque sandbox previews. The browser fixture consumes the real palette and checks pronounced motif pixels as well as normal/sandbox equivalence.
