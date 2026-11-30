@@ -139,7 +139,7 @@ export function restoreReorderState(order: Record<string, unknown>, catalog: rea
     name: text(order.name), contact: text(order.contact) || text(order.phone),
     email, confirmEmail: email,
     date: toISODateString(order.eventDate ?? order.date ?? order.dateTime) ?? '',
-    time: /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(time) ? time : '12:00',
+    time: /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : '12:00',
     location: text(order.location), billingAddress: text(order.billingAddress),
     delivery: order.delivery === 'pickup' ? 'pickup' : 'delivery',
     notes: text(order.notes), companyName: known ? company : corporate ? 'other' : '',
