@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import {
   BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Group, MathUtils,
-  PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Texture, TextureLoader, Vector3,
+  PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3,
 } from 'three';
 import { getAssetUrl } from '@/lib/utils';
 import { cateringTableLayout, TABLE_TOP, type CateringPreviewItem } from './cateringTableLayout';
@@ -42,7 +42,11 @@ function walnutTexture() {
 
 function useBatikTexture() {
   const texture = useMemo(() => {
-    const map = new Texture();
+    const fallback = document.createElement('canvas');
+    fallback.width = fallback.height = 1;
+    const context = fallback.getContext('2d');
+    if (context) { context.fillStyle = '#9d7958'; context.fillRect(0, 0, 1, 1); }
+    const map = new CanvasTexture(fallback);
     map.colorSpace = SRGBColorSpace;
     map.wrapS = map.wrapT = RepeatWrapping;
     map.anisotropy = 16;
@@ -112,6 +116,7 @@ function Table({ width, depth, runnerWidth }: { width: number; depth: number; ru
   const wood = useMemo(walnutTexture, []);
   const batik = useBatikTexture();
   const current = useRef({ width, depth, runnerWidth });
+  const lastShape = useRef('');
   const invalidate = useThree(s => s.invalidate);
   useEffect(() => () => { wood?.dispose(); cloth.dispose(); }, [wood, cloth]);
   useEffect(() => { invalidate(); }, [width, depth, runnerWidth, invalidate]);
@@ -125,7 +130,11 @@ function Table({ width, depth, runnerWidth }: { width: number; depth: number; ru
     c.runnerWidth = next(c.runnerWidth, runnerWidth);
     slab.current?.scale.set(c.width, 1, c.depth);
     wood?.repeat.set(c.width / 3.5, c.depth / 1.6);
-    shapeCloth(cloth, c.runnerWidth, c.depth);
+    const shapeKey = [c.runnerWidth, c.depth].join(':');
+    if (lastShape.current !== shapeKey) {
+      shapeCloth(cloth, c.runnerWidth, c.depth);
+      lastShape.current = shapeKey;
+    }
     if (c.width !== width || c.depth !== depth || c.runnerWidth !== runnerWidth) invalidate();
   });
   return <>
@@ -145,17 +154,22 @@ function Table({ width, depth, runnerWidth }: { width: number; depth: number; ru
 
 function Drink({ image }: { image?: string }) {
   const group = useRef<Group>(null);
-  const textureRef = useRef<Texture | null>(null);
+  const fallback = useRef<import('three').Mesh>(null);
+  const imagePlane = useRef<import('three').Mesh>(null);
+  const world = useMemo(() => new Vector3(), []);
   const material = useRef<import('three').MeshBasicMaterial>(null);
   const invalidate = useThree(s => s.invalidate);
   useEffect(() => {
+    if (fallback.current) fallback.current.visible = true;
+    if (imagePlane.current) imagePlane.current.visible = false;
     if (!image) return;
     let active = true;
     const map = new TextureLoader().load(image, loaded => {
       if (!active) { loaded.dispose(); return; }
       loaded.colorSpace = SRGBColorSpace;
       loaded.anisotropy = 16;
-      textureRef.current = loaded;
+      if (fallback.current) fallback.current.visible = false;
+      if (imagePlane.current) imagePlane.current.visible = true;
       if (material.current) {
         material.current.map = loaded;
         material.current.needsUpdate = true;
@@ -164,20 +178,20 @@ function Drink({ image }: { image?: string }) {
       }
       invalidate();
     }, undefined, () => { invalidate(); });
-    return () => { active = false; map.dispose(); textureRef.current = null; };
+    return () => { active = false; map.dispose(); };
   }, [image, invalidate]);
   useFrame(({ camera }) => {
     if (!group.current) return;
-    const world = group.current.getWorldPosition(new Vector3());
+    group.current.getWorldPosition(world);
     group.current.rotation.y = Math.atan2(camera.position.x - world.x, camera.position.z - world.z);
   });
   // Upright photographic cutout; a neutral cup remains behind only until the image loads.
   return <group ref={group}>
-    <mesh position={[0, .51, 0]} castShadow>
+    <mesh ref={fallback} position={[0, .51, 0]} castShadow>
       <cylinderGeometry args={[.32, .25, 1.02, 20]} />
       <meshStandardMaterial color="#b89b75" roughness={.8} />
     </mesh>
-    {image && <mesh position={[0, .79, .34]}>
+    {image && <mesh ref={imagePlane} position={[0, .79, 0]} castShadow>
       <planeGeometry args={[1.48, 1.58]} />
       <meshBasicMaterial ref={material} transparent opacity={0} alphaTest={.04} depthWrite={false} />
     </mesh>}
@@ -233,7 +247,7 @@ export function CateringTableScene({ items, focusedId, renderCarton, onReady, on
   onReady: () => void;
   onUnavailable: () => void;
 }) {
-  const entries = items.length ? items : [{ id: 'empty-carton', drink: false }];
+  const entries: readonly CateringPreviewItem[] = items.length ? items : [{ id: 'empty-carton', drink: false }];
   const layout = useMemo(() => cateringTableLayout(entries.length), [entries.length]);
   const canvas = useThree(s => s.gl.domElement);
   const ready = useRef(false);
