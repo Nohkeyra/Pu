@@ -1685,9 +1685,9 @@ export default function SettingsPage() {
                     </span>
                     <div className="flex items-center gap-1.5">
                       {[
-                        { name: 'Tangerine / Vermilion', role: 'orange', hex: theme === 'dark' ? '#E83D20' : '#D96519' },
-                        { name: 'Sunshine / Amber', role: 'yellow', hex: theme === 'dark' ? '#FFB02E' : '#DDB66C' },
-                        { name: 'Pandan / Emerald', role: 'green', hex: theme === 'dark' ? '#186B45' : '#354A32' },
+                        { name: 'Tangerine / Vermilion', role: 'orange', hex: 'var(--ui-orange)' },
+                        { name: 'Sunshine / Amber', role: 'yellow', hex: 'var(--ui-yellow)' },
+                        { name: 'Pandan / Emerald', role: 'green', hex: 'var(--ui-green)' },
                       ].map((preset) => (
                         <ColorSwatch
                           key={preset.hex}
