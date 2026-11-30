@@ -944,6 +944,8 @@ export default function CalendarPage() {
                         key={day.toISOString()}
                         onClick={() => handleDayClick(day)}
                         aria-pressed={isDaySelected}
+                        data-weekend={isWeekendDay || undefined}
+                        data-holiday={Boolean(holiday) || undefined}
                         aria-label={[
                           format(day, 'EEEE, d MMMM yyyy', { locale: dateLocale }),
                           ...(isCurrentDay ? [tl('Today', 'Hari ini')] : []),
@@ -974,12 +976,12 @@ export default function CalendarPage() {
                         {/* Top Row: Day Number & Indicators */}
                         <div className="flex items-center justify-between w-full">
                           {isCurrentDay ? (
-                            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-crisp-carrot text-white text-xs sm:text-xs font-black flex items-center justify-center shadow-xs">
+                            <span className="customer-calendar-today-number w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-crisp-carrot text-white text-xs sm:text-xs font-black flex items-center justify-center shadow-xs">
                               {format(day, 'd')}
                             </span>
                           ) : (
                             <span className={cn(
-                              "text-xs sm:text-sm font-bold tabular-nums transition-colors flex items-center gap-1",
+                              "customer-calendar-day-number text-xs sm:text-sm font-bold tabular-nums transition-colors flex items-center gap-1",
                               isDaySelected
                                 ? "text-crisp-carrot scale-105"
                                 : holiday
@@ -1007,7 +1009,7 @@ export default function CalendarPage() {
 
                         {/* Holiday Micro-label */}
                         {holiday && (
-                          <div className="text-xs font-extrabold text-amber-600 dark:text-amber-400 truncate max-w-full my-0.5" title={holiday.nameBm}>
+                          <div className="customer-calendar-holiday-label text-xs font-extrabold text-amber-600 dark:text-amber-400 truncate max-w-full my-0.5" title={holiday.nameBm}>
                             {holiday.nameBm}
                           </div>
                         )}

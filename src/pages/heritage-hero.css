@@ -7,8 +7,8 @@
 }
 .heritage-hero-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .heritage-hero-artwork { position: absolute; inset: -3% 0; transform-origin: center; }
-.heritage-hero-artwork .heritage-hero-batik-image { opacity: .16; filter: saturate(.9); }
-.dark .heritage-hero-artwork .heritage-hero-batik-image { opacity: .08; }
+.heritage-hero-artwork .heritage-hero-batik-image { opacity: .09; filter: saturate(.3); }
+.dark .heritage-hero-artwork .heritage-hero-batik-image { opacity: .08; filter: saturate(.9); }
 .heritage-hero-dissolve { position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(transparent, var(--landing-canvas)); }
 .landing-page .heritage-hero-content {
   position: relative; z-index: 1; width: 100%; max-width: 960px; margin-inline: auto;
