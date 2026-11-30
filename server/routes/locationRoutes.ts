@@ -79,10 +79,10 @@ function formatNominatimItem(item: any): LocationSuggestion | null {
 router.get('/locations/search', async (req: Request, res: Response) => {
   const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
 
-  if (query.length < 2 || query.length > 200) {
+  if (query.length < 2) {
     return res.status(400).json({
       success: false,
-      error: 'Query parameter q must contain 2 to 200 characters.',
+      error: 'Query parameter q must be at least 2 characters long.',
       suggestions: [],
     });
   }
