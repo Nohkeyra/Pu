@@ -10,19 +10,18 @@
   background-size: clamp(340px, 75vw, 720px) auto;
   background-repeat: repeat;
   background-position: 50% 0;
-  opacity: .05;
+  opacity: var(--ui-batik-canvas-opacity);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, var(--ui-ink) 12%, var(--ui-ink) 74%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, var(--ui-ink) 12%, var(--ui-ink) 74%, transparent 100%);
 }
-:root:not(.dark) .customer-page::before { filter: grayscale(1); }
-.dark .customer-page::before { opacity: .035; }
+:root:not(.dark) .customer-page::before { filter: grayscale(1) sepia(.75); }
+.dark .customer-page::before { filter: grayscale(1) invert(1) sepia(.8); }
 @media (max-width: 639px) {
   .customer-page::before {
     background-size: 440px auto;
     background-position: 50% 10%;
-    opacity: .04;
+    opacity: var(--ui-batik-canvas-opacity);
   }
-  .dark .customer-page::before { opacity: .03; }
 }
 @media (prefers-reduced-motion: reduce) {
   .customer-page::before { animation: none; transition: none; }
