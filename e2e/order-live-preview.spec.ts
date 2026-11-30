@@ -371,6 +371,10 @@ test('reorder restores exact choices and preserves edits during delayed menu loa
 
 test('calendar date entry starts with no inherited menu and retains chosen date', async ({ page }) => {
   const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  await page.addInitScript(() => {
+    localStorage.setItem('wawasan_order_draft_state', JSON.stringify({ guests: 123, mealTypes: ['tengahari'], customMenu: 'Old draft' }));
+    localStorage.setItem('wawasan_order_draft_step', '2');
+  });
   await openOrder(page, 'dark', false, { state: { bookingDate: date } });
   await expect(page.locator('[data-tour="step1-event-type"] [aria-checked="true"]')).toHaveCount(0);
   await expect(page.locator('#guests-input')).toHaveValue('50');
