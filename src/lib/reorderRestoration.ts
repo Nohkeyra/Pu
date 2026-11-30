@@ -17,11 +17,16 @@ const categories: Record<string, string> = {
   'lauk utama': 'legacy', 'menu lain': 'custom', 'custom menu': 'custom',
 };
 
+function categoryFor(value: unknown): string | undefined {
+  const key = normalize(value);
+  return Object.prototype.hasOwnProperty.call(categories, key) ? categories[key] : undefined;
+}
+
 export function restoreReorderMeals(value: unknown): OrderState['mealTypes'] {
   if (!Array.isArray(value)) return [];
   const result: OrderState['mealTypes'] = [];
   for (const meal of value) {
-    const category = categories[normalize(meal)];
+    const category = categoryFor(meal);
     const mapped = category === 'breakfast' ? 'sarapan' : category === 'lunch' ? 'tengahari' :
       category === 'hi tea' || meal === 'tea_break' ? 'hitea' : null;
     if (mapped && !result.includes(mapped)) result.push(mapped);
@@ -32,7 +37,8 @@ export function restoreReorderMeals(value: unknown): OrderState['mealTypes'] {
 function matchesCategory(item: CatalogItem, category?: string) {
   if (!category) return true;
   if (category === 'vegetables') return vegetable(item.category);
-  if (category === 'legacy') return !item.category;
+  // Older orders label main dishes without distinguishing the serving session.
+  if (category === 'legacy') return !vegetable(item.category) && item.category !== 'drinks';
   return item.category === category;
 }
 
@@ -56,7 +62,7 @@ export function restoreReorderMenu(
       const matches = items.filter(item => matchesCategory(item, category) &&
         [item.nameBm, item.nameEn, item.name].some(alias => normalize(alias) === key));
       const unique = [...new Map(matches.map(item => [item.id, item])).values()];
-      if (unique.length <= 1 || category) return unique;
+      if (unique.length <= 1 || (category && category !== 'legacy')) return unique;
       const narrowed = unique.filter(item =>
         (item.category === 'breakfast' && meals.includes('sarapan')) ||
         (item.category === 'lunch' && meals.includes('tengahari')) ||
@@ -78,7 +84,7 @@ export function restoreReorderMenu(
     for (let i = 0; i < sections.length; i++) {
       const section = sections[i];
       const header = /^([^:]+):\s*(.*)$/s.exec(section);
-      const recognized = header && categories[normalize(header[1])];
+      const recognized = header ? categoryFor(header[1]) : undefined;
       if (recognized === 'custom') {
         explicitCustom.push([header![2], ...sections.slice(i + 1)].join(' | ').trim());
         break;
