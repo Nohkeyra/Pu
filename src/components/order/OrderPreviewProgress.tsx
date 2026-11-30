@@ -116,31 +116,39 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
     const target = anchor.current;
     if (!target) return;
     const header = target.closest('.customer-page')?.querySelector('.customer-page-header');
-    let observer: IntersectionObserver | undefined;
+    // IntersectionObserver alone can miss a fast jump across the viewport
+    // (both endpoints may be non-intersecting), and layout changes can shift
+    // the anchor without crossing the observer's threshold.
+    let frame: number | undefined;
     const update = () => {
       const rawTop = (header?.getBoundingClientRect().bottom || 0) + 6;
       const top = Number.isFinite(rawTop) ? Math.max(0, rawTop) : 0;
       setDocked(target.getBoundingClientRect().bottom <= top);
     };
-    const observe = () => {
-      observer?.disconnect();
-      update();
-      if (typeof IntersectionObserver !== 'undefined') {
-        const rawTop = (header?.getBoundingClientRect().bottom || 0) + 6;
-        const top = Number.isFinite(rawTop) ? Math.max(0, rawTop) : 0;
-        observer = new IntersectionObserver(update, { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 });
-        observer.observe(target);
-      }
+    const schedule = () => {
+      if (frame !== undefined) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        update();
+      });
     };
-    observe();
-    const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(observe) : undefined;
+    update();
+    const intersection = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(schedule)
+      : undefined;
+    intersection?.observe(target);
+    const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : undefined;
+    resize?.observe(target);
     if (header) resize?.observe(header);
-    // Scroll listener is only a fallback for embedded browsers without IO.
-    if (typeof IntersectionObserver === 'undefined') window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', observe);
+    // Coalesce rapid scroll events to one geometry read per animation frame.
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
     return () => {
-      observer?.disconnect(); resize?.disconnect();
-      window.removeEventListener('scroll', update); window.removeEventListener('resize', observe);
+      intersection?.disconnect();
+      resize?.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
     };
   }, []);
 
