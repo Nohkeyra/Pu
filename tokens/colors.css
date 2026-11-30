@@ -49,7 +49,7 @@
   --color-border-strong: var(--ui-green);
   --color-success: var(--ui-success);
   --color-success-soft: color-mix(in srgb, var(--ui-green) 12%, var(--ui-canvas));
-  --color-warning: var(--ui-action);
+  --color-warning: var(--ui-action-base);
   --color-warning-soft: color-mix(in srgb, var(--ui-yellow) 22%, var(--ui-canvas));
   --color-danger: var(--ui-danger);
   --color-danger-soft: color-mix(in srgb, var(--ui-orange) 13%, var(--ui-canvas));
@@ -189,7 +189,7 @@
   --ui-tw-red-300: color-mix(in srgb, var(--ui-danger) 42%, var(--ui-canvas));
   --ui-tw-red-400: color-mix(in srgb, var(--ui-danger) 72%, var(--ui-canvas));
   --ui-tw-red-500: var(--ui-danger);
-  --ui-tw-red-600: var(--ui-action);
+  --ui-tw-red-600: var(--ui-danger);
   --ui-tw-red-700: color-mix(in srgb, var(--ui-danger) 67%, var(--ui-ink));
   --ui-tw-red-800: color-mix(in srgb, var(--ui-danger) 46%, var(--ui-ink));
   --ui-tw-red-900: color-mix(in srgb, var(--ui-danger) 28%, var(--ui-ink));
@@ -211,7 +211,7 @@
   --ui-tw-yellow-300: color-mix(in srgb, var(--ui-yellow) 42%, var(--ui-canvas));
   --ui-tw-yellow-400: color-mix(in srgb, var(--ui-yellow) 72%, var(--ui-canvas));
   --ui-tw-yellow-500: var(--ui-yellow);
-  --ui-tw-yellow-600: var(--ui-action);
+  --ui-tw-yellow-600: var(--ui-action-base);
   --ui-tw-yellow-700: color-mix(in srgb, var(--ui-yellow) 67%, var(--ui-ink));
   --ui-tw-yellow-800: color-mix(in srgb, var(--ui-yellow) 46%, var(--ui-ink));
   --ui-tw-yellow-900: color-mix(in srgb, var(--ui-yellow) 28%, var(--ui-ink));
