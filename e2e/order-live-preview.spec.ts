@@ -35,23 +35,28 @@ async function openOrder(page: Page, theme: string, native = true, entry?: { sta
 
 async function scrollPastScene(page: Page) {
   const anchor = page.locator('.customer-order-preview-anchor');
+  const progress = page.locator('.customer-order-progress');
   await expect(anchor).toBeVisible();
   await page.evaluate(async () => { await document.fonts.ready; });
-  // Use the same header-relative docking threshold as OrderPreviewProgress.
-  // Wait for real scroll geometry: the introductory scene and form can settle
-  // after mounting, especially while WebGL starts under software rendering.
-  await expect.poll(async () => anchor.evaluate(el => {
-    const header = document.querySelector('.customer-page-header');
-    const threshold = (header?.getBoundingClientRect().bottom || 0) + 6;
-    const bottom = el.getBoundingClientRect().bottom;
-    return document.documentElement.scrollHeight - innerHeight - scrollY >= Math.max(0, bottom - threshold);
-  }), { message: 'Page must have enough scrollable space to dock the preview' }).toBe(true);
-  await anchor.evaluate(el => {
-    const header = document.querySelector('.customer-page-header');
-    const threshold = (header?.getBoundingClientRect().bottom || 0) + 6;
-    window.scrollBy({ top: Math.max(0, el.getBoundingClientRect().bottom - threshold + 12), behavior: 'instant' });
-  });
-  await expect(page.locator('.customer-order-progress')).toHaveAttribute('data-preview-docked', 'true');
+  // Docking and sticky positioning are separate: crossing the anchor is not
+  // sufficient if the gap before the progress bar is still below the header.
+  // Scroll the real page until the bar reaches its existing sticky inset.
+  await expect.poll(async () => {
+    return anchor.evaluate(el => {
+      const nav = document.querySelector<HTMLElement>('.customer-order-progress')!;
+      const header = document.querySelector('.customer-page-header');
+      const threshold = (header?.getBoundingClientRect().bottom || 0) + 6;
+      const bottom = el.getBoundingClientRect().bottom;
+      const navTop = nav.getBoundingClientRect().top;
+      if (bottom <= threshold && navTop <= threshold + 1) return true;
+      window.scrollBy({
+        top: Math.max(0, bottom - threshold, navTop - threshold) + 24,
+        behavior: 'instant',
+      });
+      return false;
+    });
+  }, { message: 'Real scroll reaches the anchor and sticky progress inset' }).toBe(true);
+  await expect(progress).toHaveAttribute('data-preview-docked', 'true');
 }
 
 test.use({
@@ -88,6 +93,19 @@ test.describe('high-DPI carton rendering', () => {
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
   });
+});
+
+test('fast web scroll docks and restores the preview in both directions', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openOrder(page, 'light', false);
+  const progress = page.locator('.customer-order-progress');
+  await expect(progress).toHaveAttribute('data-preview-docked', 'false');
+  await scrollPastScene(page);
+  await expect(progress).toHaveAttribute('data-preview-docked', 'true');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(progress).toHaveAttribute('data-preview-docked', 'false');
+  await scrollPastScene(page);
+  await expect(progress).toHaveAttribute('data-preview-docked', 'true');
 });
 
 test('mini artwork responds to the system motion preference', async ({ page }) => {
