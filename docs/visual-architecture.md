@@ -100,6 +100,15 @@ preview without editing the draft. The gallery stays usable if WebGL is
 unavailable. Reduced motion snaps to the selected pose. Buffet retains its
 serving-tray artwork.
 
+The carton canvas follows device pixel density up to 2x, including the compact
+thumbnail. Both print decals use 2048 × 512 textures with linear filtering and
+no mipmaps; anisotropy is requested at 16 where the GPU/filter combination
+supports it. Food uses a 1.22x UV crop, high-quality image resampling and a mild
+contrast adjustment baked once per dish, retaining demand rendering and the
+existing animation timing. Browser regression checks the drawing buffer at a
+simulated 3x device pixel ratio; physical Android WebView performance still
+requires device verification.
+
 Android configuration now follows the Capacitor 8 migration baseline: AGP
 8.13.0, Gradle 8.14.3, the corresponding AndroidX versions and the manifest
 `density` configuration flag. The Gradle distribution and wrapper have pinned
