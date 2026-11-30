@@ -243,17 +243,32 @@ async function seedAppStorage(
   }, options);
 }
 
-const nativeWelcomeKey = 'wawasan_native_welcome_completed_v1';
+const nativeWelcomeKey = 'wawasan_native_welcome_completed_session_v1';
+const legacyNativeWelcomeKey = 'wawasan_native_welcome_completed_v1';
 
 // Use the actual Capacitor platform detection and preference client with a local Android bridge.
 async function seedNativeLaunch(page: Page, options: {
   completed?: boolean;
   pauseSplash?: boolean;
-  stallWelcomeRead?: boolean;
+  legacyCompleted?: boolean;
   failWelcomeWrite?: boolean;
 } = {}) {
-  await page.addInitScript(({ key, completed, pauseSplash, stallWelcomeRead, failWelcomeWrite }) => {
-    if (completed) localStorage.setItem(`CapacitorStorage.${key}`, 'true');
+  await page.addInitScript(({ key, legacyKey, completed, pauseSplash, legacyCompleted, failWelcomeWrite }) => {
+    if (completed) {
+      sessionStorage.setItem(key, 'true');
+      sessionStorage.setItem('wawasan_app_initialized', 'true');
+    }
+    if (legacyCompleted) {
+      localStorage.setItem(legacyKey, 'true');
+      localStorage.setItem(`CapacitorStorage.${legacyKey}`, 'true');
+    }
+    if (failWelcomeWrite) {
+      const originalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (name, value) {
+        if (this === sessionStorage && name === key) throw new Error('Fixture session storage write failed');
+        originalSetItem.call(this, name, value);
+      };
+    }
     Object.assign(window, {
       androidBridge: {},
       Capacitor: {
@@ -268,19 +283,13 @@ async function seedNativeLaunch(page: Page, options: {
           }
           if (!input) return;
           const storageKey = `CapacitorStorage.${input.key}`;
-          if (method === 'get') {
-            if (stallWelcomeRead && input.key === key) return new Promise(() => {});
-            return { value: localStorage.getItem(storageKey) };
-          }
+          if (method === 'get') return { value: localStorage.getItem(storageKey) };
           if (method === 'remove') localStorage.removeItem(storageKey);
-          if (method === 'set') {
-            if (failWelcomeWrite && input.key === key) throw new Error('Fixture preference write failed');
-            localStorage.setItem(storageKey, input.value);
-          }
+          if (method === 'set') localStorage.setItem(storageKey, input.value);
         },
       },
     });
-  }, { ...options, key: nativeWelcomeKey });
+  }, { ...options, key: nativeWelcomeKey, legacyKey: legacyNativeWelcomeKey });
 }
 
 async function measureButtonContrast(locator: ReturnType<Page['locator']>): Promise<number> {
@@ -827,11 +836,11 @@ test('unknown booking link shows only the signed-in customer history', async ({ 
   await expect(page.locator('.profile-order-card')).toHaveCount(0);
 });
 
-test('Android welcome waits for Get Started once and survives a cold launch', async ({ page }) => {
+test('Android welcome waits for Get Started on each cold launch and preserves the customer session', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupCommonRoutes(page, { simulateCustomer: true });
   await seedAppStorage(page, { language: 'en', theme: 'dark' });
-  await seedNativeLaunch(page);
+  await seedNativeLaunch(page, { legacyCompleted: true });
   await page.clock.install();
   await page.goto('/#/');
   const getStarted = page.getByRole('button', { name: 'Get Started' });
@@ -841,20 +850,16 @@ test('Android welcome waits for Get Started once and survives a cold launch', as
   await page.clock.fastForward(5500);
   await expect(getStarted).toBeInViewport();
   await expect(page.locator('.customer-dashboard-welcome')).toHaveCount(0);
-  expect(await page.evaluate(key => localStorage.getItem(key), nativeWelcomeKey)).toBeNull();
+  expect(await page.evaluate(key => sessionStorage.getItem(key), nativeWelcomeKey)).toBeNull();
 
   await getStarted.focus();
   await expect(getStarted).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/app$/);
   await expect(page.locator('.customer-dashboard-welcome')).toBeVisible();
-  await expect.poll(() => page.evaluate(key => localStorage.getItem(`CapacitorStorage.${key}`), nativeWelcomeKey)).toBe('true');
+  expect(await page.evaluate(key => sessionStorage.getItem(key), nativeWelcomeKey)).toBe('true');
 
-  // Exercise the native preference read on cold launch without the local mirror.
-  await page.evaluate(key => {
-    localStorage.removeItem(key);
-    sessionStorage.removeItem('wawasan_app_initialized');
-  }, nativeWelcomeKey);
+  // Reload within the same WebView session: do not mount or load the artwork.
   const requestedArtwork: string[] = [];
   page.on('request', request => {
     if (/wawasan-native-(neon|wall)/.test(request.url())) requestedArtwork.push(request.url());
@@ -863,11 +868,22 @@ test('Android welcome waits for Get Started once and survives a cold launch', as
   await expect(page).toHaveURL(/#\/app$/);
   await expect(page.locator('.customer-dashboard-welcome')).toBeVisible();
   await expect(getStarted).toHaveCount(0);
-  expect(await page.evaluate(key => localStorage.getItem(key), nativeWelcomeKey)).toBe('true');
   expect(requestedArtwork).toHaveLength(0);
+
+  // Simulated process restart: clear session storage only. Durable legacy
+  // preferences and the selected theme survive but do not bypass onboarding.
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await expect(getStarted).toBeEnabled();
+  await expect(page.locator('.native-welcome')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('.customer-dashboard-welcome')).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(`CapacitorStorage.${key}`), legacyNativeWelcomeKey)).toBe('true');
+  await getStarted.click();
+  await expect(page).toHaveURL(/#\/app$/);
+  await expect(page.locator('.customer-dashboard-welcome')).toBeVisible();
 });
 
-test('returning Android visitor sees the short startup cover and reaches sign-in', async ({ page }) => {
+test('Android visitor with completed welcome in the current session sees the startup cover and reaches sign-in', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupCommonRoutes(page, { simulateCustomer: true, startSignedOut: true });
   await seedAppStorage(page, { language: 'en' });
@@ -936,24 +952,24 @@ test('returning Android administrator cannot restore a rejected stored token', a
   await expect(page.getByRole('button', { name: 'Get Started' })).toHaveCount(0);
 });
 
-test('Android welcome recovers from a slow read and a failed native save', async ({ page }) => {
+test('Android welcome remains usable when session storage cannot save completion', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupCommonRoutes(page, { simulateCustomer: true, startSignedOut: true });
   await seedAppStorage(page, { language: 'en' });
-  await seedNativeLaunch(page, { stallWelcomeRead: true, failWelcomeWrite: true });
+  await seedNativeLaunch(page, { failWelcomeWrite: true });
   await page.goto('/#/');
   const getStarted = page.getByRole('button', { name: 'Get Started' });
   await expect(getStarted).toBeEnabled();
   await expect(page.locator('.native-welcome')).toHaveAttribute('data-theme', 'light');
   await getStarted.click();
   await expect(page).toHaveURL(/#\/login$/);
-  expect(await page.evaluate(key => localStorage.getItem(key), nativeWelcomeKey)).toBe('true');
-  expect(await page.evaluate(key => localStorage.getItem(`CapacitorStorage.${key}`), nativeWelcomeKey)).toBeNull();
-  await page.evaluate(() => sessionStorage.removeItem('wawasan_app_initialized'));
-  await page.reload();
-  await expect(page).toHaveURL(/#\/login$/);
   await expect(page.getByRole('button', { name: 'Sign In / Register', exact: true })).toBeVisible();
+  expect(await page.evaluate(key => sessionStorage.getItem(key), nativeWelcomeKey)).toBeNull();
   await expect(getStarted).toHaveCount(0);
+  await page.reload();
+  await expect(getStarted).toBeEnabled();
+  await getStarted.click();
+  await expect(page).toHaveURL(/#\/login$/);
 });
 
 test('public landing aliases and fallback reach the same home screen', async ({ page }) => {

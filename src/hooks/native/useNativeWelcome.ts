@@ -1,68 +1,36 @@
-import { useEffect, useState } from 'react';
-import { Preferences } from '@capacitor/preferences';
+import { useState } from 'react';
 
-const WELCOME_KEY = 'wawasan_native_welcome_completed_v1';
-const COMPLETED = 'true';
+// A new WebView session must show the welcome, even on an existing install.
+// Unlike localStorage or Capacitor Preferences, this marker is not durable.
+const WELCOME_SESSION_KEY = 'wawasan_native_welcome_completed_session_v1';
 
-type WelcomeStage = 'checking' | 'welcome' | 'complete';
+type WelcomeStage = 'welcome' | 'complete';
 
-function readWelcomeFallback(): boolean {
+function readSessionCompletion(): boolean {
   try {
-    return localStorage.getItem(WELCOME_KEY) === COMPLETED;
+    return sessionStorage.getItem(WELCOME_SESSION_KEY) === 'true';
   } catch {
     return false;
   }
 }
 
-function writeWelcomeFallback() {
-  try {
-    localStorage.setItem(WELCOME_KEY, COMPLETED);
-  } catch (error) {
-    console.warn('Could not mirror native welcome completion:', error);
-  }
-}
-
 export function useNativeWelcome(enabled: boolean) {
   const [stage, setStage] = useState<WelcomeStage>(() =>
-    enabled && readWelcomeFallback() ? 'complete' : 'checking'
+    enabled && !readSessionCompletion() ? 'welcome' : 'complete'
   );
 
-  useEffect(() => {
-    if (!enabled || stage !== 'checking') return;
-
-    let active = true;
-    const resolveWelcome = (completed: boolean) => {
-      if (!active) return;
-      active = false;
-      clearTimeout(timeout);
-      if (completed) writeWelcomeFallback();
-      setStage(completed ? 'complete' : 'welcome');
-    };
-    const timeout = setTimeout(() => resolveWelcome(false), 1000);
-
-    void Preferences.get({ key: WELCOME_KEY }).then(
-      ({ value }) => resolveWelcome(value === COMPLETED),
-      (error) => {
-        if (!active) return;
-        console.warn('Could not read native welcome preference:', error);
-        resolveWelcome(false);
-      }
-    );
-
-    return () => {
-      active = false;
-      clearTimeout(timeout);
-    };
-  }, [enabled, stage]);
-
   const completeWelcome = () => {
-    // A synchronous mirror covers a slow or unavailable native bridge.
-    writeWelcomeFallback();
-    void Preferences.set({ key: WELCOME_KEY, value: COMPLETED }).catch((error) => {
-      console.warn('Could not save native welcome completion:', error);
-    });
+    if (!enabled) return;
+    try {
+      sessionStorage.setItem(WELCOME_SESSION_KEY, 'true');
+    } catch (error) {
+      // Storage failure must not trap the user on the welcome screen.
+      console.warn('Could not save native welcome for this session:', error);
+    }
     setStage('complete');
   };
 
+  // Native foreground/resume events do not reset this state. A same-session
+  // reload also retains completion; a new WebView session starts fresh.
   return { stage, completeWelcome };
 }
