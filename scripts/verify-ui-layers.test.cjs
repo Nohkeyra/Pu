@@ -48,7 +48,16 @@ test('responsive and reduced motion controls remain explicit', () => {
   assert.match(admin, /@media \(max-width: 767px\)\s*\{\s*\.wawasan-admin-shell\s*\{\s*display: block;/);
   assert.match(admin, /\.admin-bottom-nav\s*\{[^}]*position: fixed;[^}]*var\(--sab,/);
   assert.match(css, /prefers-reduced-motion: reduce/);
-  assert.match(read('src/pages/customer-dashboard.css'), /customer-dashboard-action:focus-visible/);
+  const dashboard = read('src/pages/customer-dashboard.css');
+  // Grouped selectors still need a visible keyboard-focus indicator on every action.
+  const focusRule = dashboard.match(/\.customer-dashboard-page\s+:is\(([^)]+)\):focus-visible\s*\{([^}]+)\}/);
+  assert.ok(focusRule, 'Dashboard actions must have a shared focus-visible rule');
+  const focusTargets = focusRule[1].split(',').map(selector => selector.trim());
+  for (const target of ['.customer-dashboard-action', '.customer-dashboard-account', '.customer-dashboard-primary', '.customer-dashboard-retry-button']) {
+    assert.ok(focusTargets.includes(target), 'Missing keyboard focus target: ' + target);
+  }
+  assert.match(focusRule[2], /outline:\s*2px solid var\(--ui-action\)/);
+  assert.match(focusRule[2], /outline-offset:\s*2px/);
 });
 
 
