@@ -3,15 +3,15 @@
 :root {
   --ui-paper: #FFF8EC;
   --ui-orange: #D96519;
-  --ui-yellow: #DDB66C;
+  --ui-yellow: #E5C37A;
   --ui-green: #354A32;
-  --ui-canvas: #F3F4F5;
-  --ui-ink: #24282C;
-  --ui-muted: #4D545A;
+  --ui-canvas: #F7F3EE;
+  --ui-ink: #222528;
+  --ui-muted: #5A626A;
   --ui-surface: #FFFFFF;
-  --ui-raised: #E9EBEE;
-  --ui-border: #B7BEC5;
-  --ui-action-base: #A94A12;
+  --ui-raised: #F0EBE3;
+  --ui-border: #D1C9BC;
+  --ui-action-base: #C05712;
   --ui-action: var(--ui-action-base);
   --ui-on-action: var(--ui-surface);
   --ui-on-accent: var(--ui-surface);
@@ -23,6 +23,17 @@
   --ui-danger: var(--ui-action-base);
   --ui-success: #50794B;
   --ui-shadow-ink: var(--ui-ink);
+  /* Botanical Oatmeal: warm depth and readable decorative motifs. */
+  --ui-shadow-warm: color-mix(in srgb, var(--ui-border) 84%, var(--ui-muted));
+  --ui-batik-tint: color-mix(in srgb, var(--ui-action-base) 25%, var(--ui-ink));
+  --ui-batik-label-mid: 15%;
+  --ui-batik-label-edge: 47%;
+  --ui-batik-canvas-opacity: .12;
+  --ui-meal-selected-bg: var(--ui-yellow);
+  --ui-meal-selected-ink: var(--ui-ink);
+  --ui-meal-selected-line: var(--ui-action-base);
+  --ui-nav-glow: color-mix(in srgb, var(--ui-yellow) 34%, transparent);
+  --ui-nav-active-bg: color-mix(in srgb, var(--ui-yellow) 48%, var(--ui-surface));
   --ui-feature: var(--ui-action);
   --ui-on-feature: var(--ui-on-action);
   --rw-gold: var(--ui-yellow);
@@ -154,6 +165,17 @@
   --ui-danger: color-mix(in srgb, var(--ui-orange) 50%, var(--ui-yellow));
   --ui-success: var(--ui-green);
   --ui-shadow-ink: var(--ui-canvas);
+  /* Botanical Espresso: keep the approved dark palette, add bronze depth. */
+  --ui-shadow-warm: black;
+  --ui-batik-tint: color-mix(in srgb, var(--ui-yellow) 48%, var(--ui-paper));
+  --ui-batik-label-mid: 15%;
+  --ui-batik-label-edge: 55%;
+  --ui-batik-canvas-opacity: .085;
+  --ui-meal-selected-bg: color-mix(in srgb, var(--ui-yellow) 24%, var(--ui-surface));
+  --ui-meal-selected-ink: var(--ui-ink);
+  --ui-meal-selected-line: var(--ui-yellow);
+  --ui-nav-glow: color-mix(in srgb, var(--ui-yellow) 18%, transparent);
+  --ui-nav-active-bg: color-mix(in srgb, var(--ui-yellow) 20%, var(--ui-surface));
   --color-success-soft: color-mix(in srgb, var(--ui-green) 30%, var(--ui-canvas));
   --color-warning-soft: color-mix(in srgb, var(--ui-yellow) 16%, var(--ui-canvas));
   --color-danger-soft: color-mix(in srgb, var(--ui-orange) 26%, var(--ui-canvas));
