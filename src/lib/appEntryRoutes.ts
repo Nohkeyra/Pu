@@ -33,10 +33,13 @@ export function getDeepLinkRoute(value: string): string | null {
 }
 
 /** Push payloads select existing screens only; they never supply an arbitrary URL. */
-export function getPushNotificationRoute(payload: unknown): '/profile' | '/admin' | null {
+export function getPushNotificationRoute(payload: unknown): string | null {
   if (!payload || typeof payload !== 'object') return null;
-  const type = (payload as { type?: unknown }).type;
-  if (type === 'order_status') return '/profile';
+  const { type, orderId } = payload as { type?: unknown; orderId?: unknown };
+  if (type === 'order_status') {
+    const bookingId = typeof orderId === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(orderId) ? orderId : undefined;
+    return getCustomerBookingPath(bookingId);
+  }
   if (type === 'new_order' || type === 'cancel_requested') return '/admin';
   return null;
 }

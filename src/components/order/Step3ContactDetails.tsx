@@ -51,7 +51,7 @@ interface Step3ContactDetailsProps {
   isProfileLoading: boolean;
   savedLocations: SavedLocation[];
   isDetectingLocation: boolean;
-  handleDetectLocation: () => Promise<void> | void;
+  handleDetectLocation: (signal: AbortSignal) => Promise<{ lat: number; lng: number } | undefined>;
   handleStepNext: (step: number) => Promise<void> | void;
   setCurrentStep: Dispatch<SetStateAction<number>>;
   triggerLightImpact: () => Promise<void> | void;

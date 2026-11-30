@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { getApiUrl } from '@/lib/api';
 import { RESTORAN_COORDS, validCoordinates } from '@/lib/riderTracking';
 
 export interface LocationSuggestion {
@@ -37,7 +38,7 @@ interface LocationAutocompletePickerProps {
   value: string;
   coordinates?: { lat: number; lng: number };
   onChange: (address: string, coordinates?: { lat: number; lng: number }) => void;
-  onDetectLocation: () => Promise<void> | void;
+  onDetectLocation: (signal: AbortSignal) => Promise<{ lat: number; lng: number } | undefined>;
   isDetectingLocation: boolean;
   savedLocations?: SavedLocation[];
   fieldError?: string;
@@ -72,7 +73,7 @@ export function LocationAutocompletePicker({
 }: LocationAutocompletePickerProps) {
   const [query, setQuery] = useState(value);
   const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
+  const [searchStatus, setSearchStatus] = useState<'idle' | 'loading' | 'empty' | 'error'>('idle');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isReverseGeocoding, setIsReverseGeocoding] = useState(false);
@@ -83,8 +84,7 @@ export function LocationAutocompletePicker({
   const mapElementRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<ReturnType<typeof L.map> | null>(null);
   const markerRef = useRef<ReturnType<typeof L.marker> | null>(null);
-  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const lookupRef = useRef<AbortController | null>(null);
   const initialCoordsRef = useRef(coordinates);
   const handleReverseGeocodeRef = useRef<(lat: number, lng: number) => Promise<void>>(async () => {});
 
@@ -96,165 +96,98 @@ export function LocationAutocompletePicker({
     setQuery(value);
   }, [value]);
 
-  // Clean up pending debounce timers and fetches on unmount
-  useEffect(() => {
-    return () => {
-      if (searchTimeoutRef.current) {
-        clearTimeout(searchTimeoutRef.current);
-      }
-      abortControllerRef.current?.abort();
-    };
+  useEffect(() => () => {
+    lookupRef.current?.abort();
+    lookupRef.current = null;
   }, []);
 
-  // Fetch location suggestions with server proxy + client Nominatim fallback
-  const fetchSuggestions = useCallback(async (searchQuery: string) => {
-    if (!searchQuery.trim() || searchQuery.trim().length < 3) {
-      setSuggestions([]);
-      setIsSearching(false);
-      setIsDropdownOpen(false);
-      return;
-    }
+  const cancelLookup = useCallback(() => {
+    lookupRef.current?.abort();
+    lookupRef.current = null;
+    setSearchStatus('idle');
+    setIsReverseGeocoding(false);
+    setSuggestions([]);
+    setIsDropdownOpen(false);
+    setActiveIndex(-1);
+  }, []);
 
-    abortControllerRef.current?.abort();
+  const startLookup = useCallback(() => {
+    cancelLookup();
     const controller = new AbortController();
-    abortControllerRef.current = controller;
+    lookupRef.current = controller;
+    return controller;
+  }, [cancelLookup]);
 
-    setIsSearching(true);
-
+  const searchAddress = async () => {
+    const text = query.trim();
+    if (text.length < 3) return;
+    const controller = startLookup();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    setSearchStatus('loading');
     try {
-      // 1. Try local backend proxy route first (identifies User-Agent and caches)
-      let results: LocationSuggestion[] = [];
-      try {
-        const res = await fetch(
-          `/api/locations/search?q=${encodeURIComponent(searchQuery.trim())}`,
-          { signal: controller.signal }
-        );
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.suggestions)) {
-            results = data.suggestions;
-          }
-        }
-      } catch {
-        // Fall back to direct Nominatim if server route unavailable
-      }
-
-      // 2. Direct client OpenStreetMap Nominatim fallback
-      if (results.length === 0 && !controller.signal.aborted) {
-        const directUrl = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=my&limit=6&q=${encodeURIComponent(
-          searchQuery.trim()
-        )}`;
-        const directRes = await fetch(directUrl, { signal: controller.signal });
-        if (directRes.ok) {
-          const raw = await directRes.json();
-          if (Array.isArray(raw)) {
-            results = raw
-              .map((item: { lat?: unknown; lon?: unknown; display_name?: unknown; place_id?: unknown }) => {
-                const lat = Number(item.lat);
-                const lng = Number(item.lon);
-                if (!validCoordinates(lat, lng)) return null;
-                const displayName = typeof item.display_name === 'string' ? item.display_name.trim() : '';
-                const parts = displayName.split(',').map((p: string) => p.trim()).filter(Boolean);
-                return {
-                  id: String(item.place_id || `${lat},${lng}`),
-                  displayName,
-                  title: parts[0] || displayName,
-                  subtitle: parts.slice(1).join(', '),
-                  lat,
-                  lng,
-                };
-              })
-              .filter(Boolean) as LocationSuggestion[];
-          }
-        }
-      }
-
-      if (!controller.signal.aborted) {
-        setSuggestions(results);
-        setIsDropdownOpen(results.length > 0);
-      }
-    } catch (err: unknown) {
-      if ((err as Error)?.name !== 'AbortError') {
-        setSuggestions([]);
-      }
+      const response = await fetch(getApiUrl(`/api/locations/search?q=${encodeURIComponent(text)}`), {
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error('Address search unavailable');
+      const data = await response.json();
+      if (lookupRef.current !== controller) return;
+      const matches: LocationSuggestion[] = Array.isArray(data.suggestions)
+        ? data.suggestions.filter((item: LocationSuggestion) => item && validCoordinates(item.lat, item.lng)) : [];
+      setSuggestions(matches);
+      setIsDropdownOpen(matches.length > 0);
+      setSearchStatus(matches.length ? 'idle' : 'empty');
+    } catch {
+      if (lookupRef.current === controller) setSearchStatus('error');
     } finally {
-      if (!controller.signal.aborted) {
-        setIsSearching(false);
-      }
-    }
-  }, []);
-
-  // Handle typing with 320ms debounce
-  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const text = e.target.value;
-    setQuery(text);
-    onChange(text, coordinates);
-
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
-    }
-
-    if (text.trim().length >= 3) {
-      setIsSearching(true);
-      searchTimeoutRef.current = setTimeout(() => {
-        fetchSuggestions(text);
-      }, 320);
-    } else {
-      setSuggestions([]);
-      setIsDropdownOpen(false);
-      setIsSearching(false);
+      clearTimeout(timeout);
     }
   };
 
-  // Reverse geocode when pin is placed or dragged on the map
-  const handleReverseGeocode = useCallback(
-    async (lat: number, lng: number) => {
-      setIsReverseGeocoding(true);
-      try {
-        let displayName = '';
-        // 1. Try server proxy
-        try {
-          const res = await fetch(`/api/locations/reverse?lat=${lat}&lon=${lng}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.displayName) displayName = data.displayName;
-          }
-        } catch {
-          // Fall back to direct Nominatim
-        }
+  const editAddress = (address: string) => {
+    cancelLookup();
+    setQuery(address);
+    setPinStatus(null);
+    onChange(address, undefined);
+  };
 
-        // 2. Direct Nominatim fallback
-        if (!displayName) {
-          const directRes = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
-          );
-          if (directRes.ok) {
-            const data = await directRes.json();
-            if (data.display_name) displayName = data.display_name;
-          }
-        }
+  const resolvePin = useCallback(async (lat: number, lng: number, controller: AbortController) => {
+    if (!validCoordinates(lat, lng) || lookupRef.current !== controller) return;
+    const point = { lat, lng };
+    const coordinateText = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    setQuery(coordinateText);
+    onChange(coordinateText, point);
+    setPinStatus(null);
+    setIsReverseGeocoding(true);
 
-        if (displayName) {
-          setQuery(displayName);
-          onChange(displayName, { lat, lng });
-          setPinStatus(
-            tText(
-              `📍 Pin set: ${lat.toFixed(5)}, ${lng.toFixed(5)}`,
-              `📍 Pin ditetapkan: ${lat.toFixed(5)}, ${lng.toFixed(5)}`
-            )
-          );
-        } else {
-          onChange(value || `${lat.toFixed(6)}, ${lng.toFixed(6)}`, { lat, lng });
-          setPinStatus(`📍 Pin: ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
-        }
-      } catch {
-        onChange(value || `${lat.toFixed(6)}, ${lng.toFixed(6)}`, { lat, lng });
-      } finally {
-        setIsReverseGeocoding(false);
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    try {
+      const response = await fetch(getApiUrl(`/api/locations/reverse?lat=${lat}&lon=${lng}`), {
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error('Pin address unavailable');
+      const data = await response.json();
+      if (lookupRef.current !== controller) return;
+      if (typeof data.displayName !== 'string' || !data.displayName.trim()) throw new Error('No address for pin');
+      setQuery(data.displayName);
+      onChange(data.displayName, point);
+    } catch {
+      if (lookupRef.current === controller) {
+        setPinStatus(tText('Pin saved. Address lookup unavailable.', 'Pin disimpan. Alamat tidak dapat dicari.'));
       }
-    },
-    [onChange, tText, value]
-  );
+    } finally {
+      clearTimeout(timeout);
+      if (lookupRef.current === controller) setIsReverseGeocoding(false);
+    }
+  }, [onChange, tText]);
+
+  const handleReverseGeocode = useCallback((lat: number, lng: number) =>
+    resolvePin(lat, lng, startLookup()), [resolvePin, startLookup]);
+
+  const detectLocation = async () => {
+    const controller = startLookup();
+    const point = await onDetectLocation(controller.signal);
+    if (point && lookupRef.current === controller) await resolvePin(point.lat, point.lng, controller);
+  };
 
   useEffect(() => {
     handleReverseGeocodeRef.current = handleReverseGeocode;
@@ -354,11 +287,9 @@ export function LocationAutocompletePicker({
 
   // Handle selecting a suggestion
   const handleSelectSuggestion = (suggestion: LocationSuggestion) => {
+    cancelLookup();
     setQuery(suggestion.displayName);
     onChange(suggestion.displayName, { lat: suggestion.lat, lng: suggestion.lng });
-    setIsDropdownOpen(false);
-    setSuggestions([]);
-    setActiveIndex(-1);
 
     if (mapInstanceRef.current) {
       mapInstanceRef.current.setView([suggestion.lat, suggestion.lng], 16, { animate: true });
@@ -421,7 +352,7 @@ export function LocationAutocompletePicker({
         </Label>
         <button
           type="button"
-          onClick={onDetectLocation}
+          onClick={() => void detectLocation()}
           disabled={isDetectingLocation}
           className="inline-flex items-center gap-1 microcopy-12 font-bold text-[var(--ui-action)] hover:underline transition-colors disabled:opacity-50 cursor-pointer"
         >
@@ -449,6 +380,8 @@ export function LocationAutocompletePicker({
               key={loc.id}
               type="button"
               onClick={() => {
+                cancelLookup();
+                setPinStatus(null);
                 setQuery(loc.address);
                 onChange(loc.address, loc.coordinates);
                 if (loc.coordinates && mapInstanceRef.current) {
@@ -477,8 +410,8 @@ export function LocationAutocompletePicker({
           <span className="text-amber-600 dark:text-amber-400 font-bold shrink-0">💡 Tip:</span>
           <span>
             {tText(
-              'If map search cannot find specific room or floor names, simply search and select the main building or street in the box above, then tap/drag the red pin on the map below to the exact drop-off spot.',
-              'Jika peta tidak menemui nama bilik atau aras tertentu, anda hanya perlu cari bangunan utama di atas, kemudian sentuh atau tarik pin merah pada peta di bawah ke lokasi sebenar!'
+              'Enter the venue address or use Search address to find it on the map. Editing an address clears its pin so you can choose the correct location.',
+              'Taip alamat majlis atau gunakan Cari alamat untuk mencarinya pada peta. Mengubah alamat akan membuang pin lama supaya anda boleh memilih lokasi yang betul.'
             )}
           </span>
         </div>
@@ -488,7 +421,7 @@ export function LocationAutocompletePicker({
             id="contact-location"
             data-tour="step3-location"
             value={query}
-            onChange={handleInputChange}
+            onChange={event => editAddress(event.target.value)}
             onKeyDown={handleKeyDown}
             onFocus={() => {
               if (suggestions.length > 0) setIsDropdownOpen(true);
@@ -503,33 +436,42 @@ export function LocationAutocompletePicker({
             className="w-full rounded-2xl border border-stone-200/80 dark:border-white/10 bg-white dark:bg-card px-3.5 py-2.5 text-xs sm:text-sm text-deep-forest dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-action)]/30 focus:border-[var(--ui-action)] transition-all resize-y min-h-[64px]"
           />
 
-          <div className="absolute right-2.5 top-2.5 flex items-center gap-1.5">
-            {isSearching ? (
-              <Loader2 className="w-4 h-4 text-[var(--ui-action)] animate-spin" />
-            ) : query ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('');
-                  onChange('', undefined);
-                  setSuggestions([]);
-                  setIsDropdownOpen(false);
-                }}
-                className="p-1 rounded-full text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
-                title={tText('Clear address', 'Kosongkan alamat')}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            ) : (
-              <Search className="w-3.5 h-3.5 text-stone-400" />
-            )}
-          </div>
+          {query && (
+            <button
+              type="button"
+              onClick={() => editAddress('')}
+              className="absolute right-2.5 top-2.5 rounded-full p-1 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
+              aria-label={tText('Clear address', 'Kosongkan alamat')}
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
+
+        <button
+          type="button"
+          onClick={() => void searchAddress()}
+          disabled={query.trim().length < 3 || searchStatus === 'loading'}
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-xs font-bold disabled:opacity-50"
+        >
+          {searchStatus === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
+          {tText('Search address', 'Cari alamat')}
+        </button>
+        {searchStatus !== 'idle' && (
+          <p role="status" className="text-xs text-stone-600 dark:text-stone-300">
+            {searchStatus === 'loading'
+              ? tText('Searching…', 'Sedang mencari…')
+              : searchStatus === 'empty'
+                ? tText('No matching address. Try a different search or set a pin.', 'Tiada padanan alamat. Cuba carian lain atau letakkan pin.')
+                : tText('Address search is unavailable. You can enter it manually or try again.', 'Carian alamat tidak tersedia. Taip alamat secara manual atau cuba lagi.')}
+          </p>
+        )}
 
         {/* Floating Suggestions Dropdown */}
         {isDropdownOpen && suggestions.length > 0 && (
           <div
             role="listbox"
+            aria-label={tText('Address suggestions', 'Cadangan alamat')}
             className="absolute z-50 left-0 right-0 mt-1.5 max-h-64 overflow-y-auto rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xl overflow-hidden p-1.5 space-y-1 divide-y divide-stone-100 dark:divide-stone-800 animate-in fade-in-50 duration-150"
           >
             <div className="px-3 py-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
