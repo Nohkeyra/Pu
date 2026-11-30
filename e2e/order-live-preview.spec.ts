@@ -38,6 +38,38 @@ test.use({
   reducedMotion: 'reduce',
   launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
 });
+test.describe('high-DPI carton rendering', () => {
+  test.use({ deviceScaleFactor: 3 });
+
+  test('mobile thumbnail and expanded preview use a capped 2x drawing buffer', async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openOrder(page, 'light');
+    expect(await page.evaluate(() => window.devicePixelRatio)).toBe(3);
+    await scrollPastScene(page);
+
+    const expectHighDpi = async (canvas: ReturnType<Page['locator']>) => {
+      await expect(canvas).toBeVisible({ timeout: 15_000 });
+      await expect.poll(() => canvas.evaluate(element => {
+        const surface = element as HTMLCanvasElement;
+        const gl = surface.getContext('webgl2');
+        return Boolean(gl && surface.clientWidth > 0 && surface.clientHeight > 0 &&
+          Math.abs(gl.drawingBufferWidth - 2 * surface.clientWidth) <= 2 &&
+          Math.abs(gl.drawingBufferHeight - 2 * surface.clientHeight) <= 2);
+      }), { timeout: 15_000 }).toBe(true);
+    };
+
+    await expectHighDpi(page.locator('.lc-preview-mini-art canvas'));
+    const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+    await trigger.click();
+    const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
+    await expectHighDpi(sheet.locator('.lc-fold-stage canvas'));
+    await expect(sheet.getByRole('button', { name: 'Lihat lipatan kotak', exact: true })).toBeEnabled();
+    await sheet.screenshot({ path: info.outputPath('high-dpi-carton.png') });
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  });
+});
+
 test('mini artwork responds to the system motion preference', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
