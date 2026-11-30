@@ -61,7 +61,7 @@ function App() {
   });
 
   useEffect(() => {
-    // The native welcome is controlled by the saved first-run preference.
+    // The native welcome is controlled by the current WebView session.
     if (isNative) return;
     const watchdog = setTimeout(() => {
       setIsWebSplashFinished(true);

@@ -25,12 +25,13 @@ document.addEventListener('click', e => {
   const link = e.target.closest?.('a[target="_blank"]');
   if (link) { e.preventDefault(); window.__downloads.push(link.href); }
 }, true);
-const [{ MemoryRouter, useLocation }, { DiagnosticConsole }, { default: InAppUpdateModal }, { useNativeBackButton }, { useDeepLinks }] = await Promise.all([
+const [{ MemoryRouter, useLocation }, { DiagnosticConsole }, { default: InAppUpdateModal }, { useNativeBackButton }, { useDeepLinks }, { useNativeWelcome }] = await Promise.all([
   import('/node_modules/.vite/deps/react-router-dom.js'),
   import('/src/components/system/DiagnosticConsole.tsx'),
   import('/src/components/system/InAppUpdateModal.tsx'),
   import('/src/hooks/native/useNativeBackButton.ts'),
   import('/src/hooks/native/useDeepLinks.ts'),
+  import('/src/hooks/native/useNativeWelcome.ts'),
 ]);
 function BackFixture() {
   useNativeBackButton(new URLSearchParams(window.location.search).get('screen') === 'welcome-back');
@@ -52,6 +53,12 @@ function LinkFixture() {
     React.createElement('output', { id: 'route-query' }, route.search));
 
 }
+function WelcomeSessionFixture({ enabled }) {
+  const { stage, completeWelcome } = useNativeWelcome(enabled);
+  return React.createElement(React.Fragment, null,
+    React.createElement('output', { id: 'welcome-stage' }, stage),
+    stage === 'welcome' && React.createElement('button', { onClick: completeWelcome }, 'Get Started'));
+}
 function Fixture() {
   const screen = new URLSearchParams(location.search).get('screen');
   const [open, setOpen] = React.useState(false);
@@ -62,6 +69,7 @@ function Fixture() {
   const config = { latestVersion: '9.0.0', minVersion: '1.0.0', buildNumber: 900,
     apkUrl: 'https://local.invalid/Wawasan.apk', releaseNotes: [], forceUpdate: false,
     bundleUrl: screen === 'update-ota' ? 'https://local.invalid/bundle.zip' : '' };
+  if (screen === 'welcome-session' || screen === 'welcome-web') return React.createElement(WelcomeSessionFixture, { enabled: screen === 'welcome-session' });
   if (screen === 'links') return React.createElement(MemoryRouter, { initialEntries: ['/home'] }, React.createElement(LinkFixture));
   if (screen === 'back' || screen === 'welcome-back') return React.createElement(MemoryRouter, { initialEntries: ['/home', '/order'] }, React.createElement(BackFixture));
   return React.createElement(React.Fragment, null,
@@ -220,4 +228,39 @@ test('dialog focus stays on its field when the parent replaces its close callbac
   await expect(slider).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('native welcome is once per WebView session, not once per installation', async ({ page }) => {
+  const durable = {
+    wawasan_native_welcome_completed_v1: 'true',
+    wawasan_order_draft_state: '{"guests":20}',
+    wawasan_admin_token: 'local-fixture-token',
+    app_theme: 'dark',
+  };
+  await page.addInitScript(values => Object.entries(values).forEach(([key, value]) => localStorage.setItem(key, value)), durable);
+  await page.goto('/__app-integrity?screen=welcome-session');
+  const stage = page.locator('#welcome-stage');
+  await expect(stage).toHaveText('welcome');
+  await page.getByRole('button', { name: 'Get Started' }).click();
+  await expect(stage).toHaveText('complete');
+
+  // Ordinary rerenders and a reload of the same WebView must not replay welcome.
+  await page.evaluate(() => (window as unknown as { __rerender: () => void }).__rerender());
+  await expect(stage).toHaveText('complete');
+  await page.reload();
+  await expect(stage).toHaveText('complete');
+
+  // Simulate a new WebView session without wiping durable app data.
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await expect(stage).toHaveText('welcome');
+  await expect(page.getByRole('button', { name: 'Get Started' })).toBeVisible();
+  expect(await page.evaluate(keys => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])), Object.keys(durable))).toEqual(durable);
+});
+
+test('web does not enter or persist the native welcome gate', async ({ page }) => {
+  await page.goto('/__app-integrity?screen=welcome-web');
+  await expect(page.locator('#welcome-stage')).toHaveText('complete');
+  await expect(page.getByRole('button', { name: 'Get Started' })).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem('wawasan_native_welcome_completed_session_v1'))).toBeNull();
 });
