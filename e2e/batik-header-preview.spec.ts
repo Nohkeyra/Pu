@@ -7,10 +7,13 @@ for (const theme of ['light', 'dark'] as const) {
     const response = await request.get('/src/components/ui/presentation.css?direct');
     expect(response.ok()).toBe(true);
     const css = await response.text();
+    const paletteResponse = await request.get('/tokens/colors.css?direct');
+    expect(paletteResponse.ok()).toBe(true);
+    const palette = await paletteResponse.text();
     const background = theme === 'dark' ? [48, 40, 38] : [255, 255, 255];
     const frame = `<html class="${theme === 'dark' ? 'dark' : ''}"><style>
       ${css}
-      :root { --ui-muted: #4d545a; --ui-yellow: #ffb02e; }
+      ${palette}
       body { margin: 0; }
       .batik-header { width: 320px; height: 160px; background: rgb(${background.join(',')}); }
       </style><div class="batik-header" aria-hidden="true"></div></html>`;
@@ -43,10 +46,13 @@ for (const theme of ['light', 'dark'] as const) {
       });
       const { data, info } = await sharp(await page.locator(`#${id}`).screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
       let patternedPixels = 0;
+      let pronouncedPixels = 0;
       for (let index = 0; index < data.length; index += info.channels) {
         if (background.some((channel, offset) => Math.abs(data[index + offset] - channel) > 5)) patternedPixels++;
+        if (background.some((channel, offset) => Math.abs(data[index + offset] - channel) > 18)) pronouncedPixels++;
       }
       expect(patternedPixels, `${id}: a plain header is missing its batik`).toBeGreaterThan(500);
+      expect(pronouncedPixels, `${id}: the motif must have visible contrast`).toBeGreaterThan(100);
       rendered.push(data);
     }
     // Allow minor compositor rounding between same-origin and isolated frames.
