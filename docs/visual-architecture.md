@@ -29,7 +29,7 @@ Tailwind v4 emits the `@theme` custom properties. Reusing the exact same custom 
 }
 ```
 
-To change a token, edit the **source value**, not the Tailwind exposure mapping. The approved master palette is unchanged. Legacy HSL triples are replaced by semantic full-color values, so card, input, text, ring and action utilities follow the active theme. Compatibility shade names remain aliases for existing components. Accent choices change the action token without changing danger colors; native status-bar swatches and artwork remain independent. Slight shade differences are intentional where old HSL values disagreed with the semantic source.
+To change a token, edit the **source value**, not the Tailwind exposure mapping. The current approved light palette is Botanical Oatmeal: #F7F3EE canvas, #F0EBE3 raised surfaces, #D1C9BC borders, #222528 ink, #5A626A muted, #E5C37A gold and #C05712 action (adjusted from #C75912 for white-label contrast). The dark palette retains its Espresso master values. Legacy HSL triples are replaced by semantic full-color values, so card, input, text, ring and action utilities follow the active theme. Compatibility shade names remain aliases for existing components. Accent choices change the action token without changing danger colors; native status-bar swatches and artwork remain independent. Shared label motifs use the existing inline luminance mask with theme-controlled tint and fade; ambient batik retains its existing image. Card depth and navigation glows use derived theme colors. Slight shade differences are intentional where old HSL values disagreed with the semantic source.
 
 ### Before changing UI
 
