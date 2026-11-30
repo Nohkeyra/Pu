@@ -7,12 +7,14 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 import com.wawasanpakusop.app.security.AdminTokenBridgePlugin;
+import com.wawasanpakusop.app.security.OfflineBookingStoragePlugin;
 
 public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AdminTokenBridgePlugin.class);
+        registerPlugin(OfflineBookingStoragePlugin.class);
         registerPlugin(com.wawasanpakusop.app.rider.RiderTrackingPlugin.class);
         super.onCreate(savedInstanceState);
 

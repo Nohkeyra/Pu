@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { submitOrderRequest } from '@/lib/orderSubmissionRequest';
 import { triggerNotification, NotificationType } from '@/lib/haptics';
 import {
-  getPendingOrders,
+  rehydrateQueueFromNative,
   getOrderSubmissionHeaders,
   removePendingOrder,
   type PendingOrder,
@@ -43,19 +43,26 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
 
   const [uid, setUid] = useState(() => auth.currentUser?.uid);
   const [items, setItems] = useState<PendingOrder[]>([]);
+  const [loadStatus, setLoadStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const visibleItems = uid ? items.filter(item => item.orderPayload.userId === uid) : [];
   const [statusByKey, setStatusByKey] = useState<Record<string, ItemStatus>>({});
 
   useEffect(() => onAuthStateChanged(auth, user => setUid(user?.uid)), []);
 
-  // Refresh the list every time the dialog is opened — the queue can only
-  // change via this dialog or a fresh submit failure, so re-reading on open
-  // is enough; no need for a live subscription.
   useEffect(() => {
-    if (open) {
-      setItems(getPendingOrders());
-      setStatusByKey({});
-    }
+    if (!open || !uid) return;
+    let active = true;
+    setItems([]);
+    setStatusByKey({});
+    setLoadStatus('loading');
+    void rehydrateQueueFromNative().then(rows => {
+      if (!active) return;
+      setItems(rows);
+      setLoadStatus('ready');
+    }).catch(() => {
+      if (active) setLoadStatus('error');
+    });
+    return () => { active = false; };
   }, [open, uid]);
 
   const handleSend = async (item: PendingOrder) => {
@@ -67,7 +74,8 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
       // Success — the server's idempotencyKey handling means this is safe
       // even if an earlier attempt had actually landed.
       if (auth.currentUser?.uid !== item.orderPayload.userId) return;
-      removePendingOrder(item.idempotencyKey);
+      await removePendingOrder(item.idempotencyKey);
+      if (auth.currentUser?.uid !== item.orderPayload.userId) return;
       setItems((prev) => prev.filter((i) => i.idempotencyKey !== item.idempotencyKey));
       setStatusByKey((prev) => ({ ...prev, [item.idempotencyKey]: 'sent' }));
       triggerNotification(NotificationType.Success);
@@ -99,10 +107,16 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
     }
   };
 
-  const handleDiscard = (item: PendingOrder) => {
+  const handleDiscard = async (item: PendingOrder) => {
     if (auth.currentUser?.uid !== item.orderPayload.userId) return;
-    removePendingOrder(item.idempotencyKey);
-    setItems((prev) => prev.filter((i) => i.idempotencyKey !== item.idempotencyKey));
+    try {
+      await removePendingOrder(item.idempotencyKey);
+      if (auth.currentUser?.uid === item.orderPayload.userId) {
+        setItems(prev => prev.filter(row => row.idempotencyKey !== item.idempotencyKey));
+      }
+    } catch {
+      toast({ title: tText('Could not remove the saved order', 'Tempahan tersimpan gagal dibuang'), variant: 'error' });
+    }
   };
 
   return (
@@ -124,7 +138,11 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
         <div className="space-y-3">
           {visibleItems.length === 0 && (
             <p className="text-sm text-stone text-center py-4">
-              {tText('Nothing pending.', 'Tiada tempahan tertangguh.')}
+              {uid && loadStatus === 'loading'
+                ? tText('Reading saved orders…', 'Sedang membaca tempahan tersimpan…')
+                : uid && loadStatus === 'error'
+                  ? tText('Could not read saved orders.', 'Tempahan tersimpan tidak dapat dibaca.')
+                  : tText('Nothing pending.', 'Tiada tempahan tertangguh.')}
             </p>
           )}
 

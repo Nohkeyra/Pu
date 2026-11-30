@@ -1126,7 +1126,8 @@ export default function OrderForm({ initialData }: OrderFormProps) {
         totalAmount:
           resData.totalAmount !== undefined ? resData.totalAmount : orderData.totalAmount,
       };
-      removePendingOrder(submissionKey);
+      await removePendingOrder(submissionKey).catch(() => console.warn('Could not remove the saved booking.'));
+      if (auth.currentUser?.uid !== signedInUser.uid) return;
       setSubmittedOrder(createdOrder);
 
       setEmailStatus('sending');
@@ -1157,7 +1158,7 @@ export default function OrderForm({ initialData }: OrderFormProps) {
       // the original idempotency key, including after a transient gateway error.
       if ((err instanceof RetryableOrderSubmissionError ||
         (err as { code?: string } | null)?.code === 'auth/network-request-failed') && orderDataForQueue) {
-        if (!addPendingOrder(orderDataForQueue, submissionKey)) {
+        if (!await addPendingOrder(orderDataForQueue, submissionKey)) {
           toast({
             title: tText('Could not save order', 'Tempahan gagal disimpan'),
             description: tText(
