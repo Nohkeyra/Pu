@@ -7,7 +7,7 @@ export interface CateringPreviewItem {
 
 export const TABLE_PAGE_SIZE = 6;
 export const TABLE_TOP = 0.045;
-export const ROW_PITCH = 2.85;
+export const ROW_PITCH = 3.45;
 export const COLUMN_PITCH = 3.35;
 
 export function cateringTableLayout(count: number) {
