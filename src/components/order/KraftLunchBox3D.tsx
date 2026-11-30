@@ -195,7 +195,7 @@ const SIDE_TAB: Point[] = [[0, 0.235, 0], [0.16, 0.19, 0], [0.16, 0.055, 0], [0,
 const LEFT_TAB = SIDE_TAB.map(([x, y, z]): Point => [-x, y, z]).reverse();
 
 const FOOD_HEIGHT = HEIGHT * 0.72;
-const FOOD_CROP = 1.45;
+const FOOD_CROP = 1.22;
 const FOOD_WIDTH = 2 * (BASE_X + TAPER * 0.72 - 0.012);
 const FOOD_DEPTH = 2 * (BASE_Z + TAPER * 0.72 - 0.012);
 const FOOD_ASPECT = FOOD_WIDTH / FOOD_DEPTH;
@@ -242,12 +242,13 @@ function FoodInBox({ url, selectionKey }: { url?: string; selectionKey: string }
   const resources = useMemo(() => {
     const canvas = textureCanvas(FOOD_TEXTURE_WIDTH, FOOD_TEXTURE_HEIGHT);
     const previous = textureCanvas(canvas.width, canvas.height);
+    const incoming = textureCanvas(canvas.width, canvas.height);
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = 16;
     texture.magFilter = LinearFilter;
     texture.minFilter = LinearMipmapLinearFilter;
-    return { canvas, previous, texture, geometry: buildFoodSurface() };
+    return { canvas, previous, incoming, texture, geometry: buildFoodSurface() };
   }, []);
 
   useEffect(() => () => {
@@ -262,6 +263,24 @@ function FoodInBox({ url, selectionKey }: { url?: string; selectionKey: string }
       const context = resources.previous.getContext('2d');
       context?.clearRect(0, 0, resources.canvas.width, resources.canvas.height);
       context?.drawImage(resources.canvas, 0, 0);
+      if (image) {
+        // Resample and apply a subtle contrast adjustment once per dish, not per animation frame.
+        const incoming = resources.incoming.getContext('2d');
+        if (incoming) {
+          const { width, height } = resources.incoming;
+          const { naturalWidth, naturalHeight } = image;
+          const cropWidth = Math.min(naturalWidth, naturalHeight * FOOD_ASPECT);
+          const cropHeight = cropWidth / FOOD_ASPECT;
+          incoming.clearRect(0, 0, width, height);
+          incoming.save();
+          incoming.imageSmoothingEnabled = true;
+          incoming.imageSmoothingQuality = 'high';
+          if ('filter' in incoming) incoming.filter = 'contrast(1.06)';
+          incoming.drawImage(image, (naturalWidth - cropWidth) / 2, (naturalHeight - cropHeight) / 2,
+            cropWidth, cropHeight, 0, 0, width, height);
+          incoming.restore();
+        }
+      }
       nextImage.current = image;
       progress.current = 0;
       invalidate();
@@ -292,13 +311,8 @@ function FoodInBox({ url, selectionKey }: { url?: string; selectionKey: string }
     context.globalAlpha = image ? 1 : 1 - fade;
     context.drawImage(resources.previous, 0, 0);
     if (image) {
-      // Cover the carton aspect without stretching before applying the UV zoom.
-      const { naturalWidth, naturalHeight } = image;
-      const cropWidth = Math.min(naturalWidth, naturalHeight * FOOD_ASPECT);
-      const cropHeight = cropWidth / FOOD_ASPECT;
       context.globalAlpha = fade;
-      context.drawImage(image, (naturalWidth - cropWidth) / 2, (naturalHeight - cropHeight) / 2,
-        cropWidth, cropHeight, 0, 0, width, height);
+      context.drawImage(resources.incoming, 0, 0);
     }
     context.globalAlpha = 1;
     if (material.current?.map) material.current.map.needsUpdate = true;
@@ -315,7 +329,7 @@ function FoodInBox({ url, selectionKey }: { url?: string; selectionKey: string }
         bumpMap={resources.texture}
         bumpScale={0.025}
         roughness={0.58}
-        envMapIntensity={0.45}
+        envMapIntensity={0.5}
         vertexColors
         transparent
         alphaTest={0.06}
@@ -340,10 +354,12 @@ function drawTrackedText(
 
 function useCartonPrint(sticker: boolean) {
   const texture = useMemo(() => {
-    const canvas = sticker ? textureCanvas(384, 144) : textureCanvas(1024, 256);
+    const canvas = textureCanvas(2048, 512);
     const context = canvas.getContext('2d');
     if (!context) return undefined;
     if (sticker) {
+      // Retain the original sticker proportions on the existing lid plane.
+      context.scale(canvas.width / 384, canvas.height / 144);
       context.fillStyle = '#fff9ee';
       context.beginPath();
       context.roundRect(3, 3, 378, 138, 10);
@@ -351,14 +367,13 @@ function useCartonPrint(sticker: boolean) {
     }
     context.textBaseline = 'middle';
     if (sticker) {
-      context.textAlign = 'center';
       context.fillStyle = '#3e2a1b';
       context.font = '800 55px sans-serif';
-      context.fillText('WAWASAN', 192, 75);
+      drawTrackedText(context, 'WAWASAN', 192, 75, 5);
     } else {
       // Compensate for the decal's aspect so the higher-resolution stamp retains its shape.
-      const artworkWidth = canvas.height * FRONT_PRINT_ASPECT;
-      context.scale(canvas.width / artworkWidth, 1);
+      const artworkWidth = 256 * FRONT_PRINT_ASPECT;
+      context.scale(canvas.width / artworkWidth, canvas.height / 256);
       context.fillStyle = '#3c281b';
       context.font = '800 89px sans-serif';
       drawTrackedText(context, 'WAWASAN', artworkWidth / 2, 91, 7);
@@ -367,7 +382,10 @@ function useCartonPrint(sticker: boolean) {
     }
     const print = new CanvasTexture(canvas);
     print.colorSpace = SRGBColorSpace;
-    if (!sticker) print.anisotropy = 16;
+    print.magFilter = LinearFilter;
+    print.minFilter = LinearFilter;
+    print.generateMipmaps = false;
+    print.anisotropy = 16;
     return print;
   }, [sticker]);
   useEffect(() => () => texture?.dispose(), [texture]);
@@ -522,8 +540,8 @@ export default function KraftLunchBox3D(props: PreviewProps) {
       style={{ position: 'absolute', inset: 0 }}
       camera={CAMERA}
       frameloop="demand"
-      dpr={props.miniature ? 1 : [1, 1.5]}
-      gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
+      dpr={[1, 2]}
+      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
       shadows={props.miniature ? false : "percentage"}
     >
       <hemisphereLight args={['#fff1dd', '#aa7957', 1.25]} />
