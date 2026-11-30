@@ -414,6 +414,12 @@ test('calendar date entry starts with no inherited menu and retains chosen date'
   await page.locator('[data-tour="step1-event-type"] button').last().click();
   await page.locator('[data-tour="step1-meal-sarapan"]').click();
   await page.locator('[data-tour="step1-next"]').click();
+  // The step transition owns its initial scroll reset. Do not scroll the
+  // outgoing step or race the incoming menu's geometry.
+  await expect(page.locator('.customer-order-form')).toHaveAttribute('data-step', '2');
+  await expect(page.locator('.customer-step-content')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('[data-tour="step2-next"]')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await scrollPastScene(page);
   const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
   await trigger.click();
