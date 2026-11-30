@@ -38,24 +38,27 @@ test('maskot and page move together and selection step completes', async ({ page
   await video.evaluate(mascot => {
     (mascot as HTMLVideoElement).play = () => Promise.resolve();
   });
-  // Observe before clicking and read both transforms in the same frame. The
-  // outgoing sheet can finish and clear aria-busy between browser calls.
-  const [motion] = await Promise.all([
-    page.waitForFunction(() => {
-      const mascot = document.querySelector('video[src*="daun_penarik"]');
-      const sheet = document.querySelector('.customer-step-content[aria-busy="true"] > div');
-      if (!mascot || !sheet) return null;
-      const mascotStyle = getComputedStyle(mascot);
-      const videoX = new DOMMatrix(mascotStyle.transform).m41;
-      if (mascotStyle.visibility !== 'visible' || videoX <= 10) return null;
-      const sheetStyle = getComputedStyle(sheet);
-      return { videoX, sheetX: new DOMMatrix(sheetStyle.transform).m41, pointerEvents: sheetStyle.pointerEvents };
-    }),
-    page.locator('[data-tour="step2-next"]').click(),
-  ]);
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1_000);
+  await page.locator('[data-tour="step2-next"]').click();
+  await expect(page.locator('.customer-step-content')).toHaveAttribute('aria-busy', 'true');
+  // Advance through the windup into the pull, leaving the handoff timer paused.
+  await page.clock.runFor(650);
+  const motion = await page.waitForFunction(() => {
+    const mascot = document.querySelector('video[src*="daun_penarik"]');
+    const sheet = document.querySelector('.customer-step-content[aria-busy="true"] > div');
+    if (!mascot || !sheet) return null;
+    const mascotStyle = getComputedStyle(mascot);
+    const videoX = new DOMMatrix(mascotStyle.transform).m41;
+    if (mascotStyle.visibility !== 'visible' || videoX <= 10) return null;
+    const sheetStyle = getComputedStyle(sheet);
+    return { videoX, sheetX: new DOMMatrix(sheetStyle.transform).m41, pointerEvents: sheetStyle.pointerEvents };
+  });
   const position = (await motion.jsonValue())!;
   expect(position.pointerEvents).toBe('none');
   expect(Math.abs(position.videoX - position.sheetX)).toBeLessThan(8);
+  await page.clock.resume();
   await expectStepThree(page);
   await expect(video).toBeHidden();
 });
