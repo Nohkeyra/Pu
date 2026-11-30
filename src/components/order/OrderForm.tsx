@@ -3,7 +3,6 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Check, Phone, User as UserIcon, Ghost, CircleHelp, ChevronDown } from 'lucide-react';
-import { format } from 'date-fns';
 import { safeCopyToClipboard, getAssetUrl, safeJsonStringify } from '@/lib/utils';
 import { CustomerInvoicePreviewModal } from '@/components/order/CustomerInvoicePreviewModal';
 import { motion, useReducedMotion } from 'motion/react';
@@ -44,6 +43,7 @@ import {
 } from '@/lib/orderContactValidation';
 import { evaluateVerifiedOrderAccess } from '@/lib/verifiedOrdering';
 import { toMalaysiaDateTime } from '@/lib/dateUtils';
+import { restoreReorderState, restoreReorderMenu, reconcileReorderMenu } from '@/lib/reorderRestoration';
 import { resolvePetronasCompany, resolveVerifiedPetronasCode } from '@/lib/petronasAutofill';
 
 // TYPES
@@ -75,7 +75,8 @@ export interface OrderState {
 }
 
 interface OrderFormProps {
-  initialData?: Record<string, any> | null;
+  initialData?: Record<string, unknown> | null;
+  bookingDate?: string;
 }
 
 function generateUUID(): string {
@@ -169,7 +170,7 @@ function getStorageSafeDraftState(state: OrderState): Partial<OrderState> {
   return safeDraft;
 }
 
-export default function OrderForm({ initialData }: OrderFormProps) {
+export default function OrderForm({ initialData, bookingDate }: OrderFormProps) {
   const isNativePresentation =
     typeof document !== 'undefined' &&
     document.documentElement.classList.contains('wawasan-native');
@@ -250,8 +251,10 @@ export default function OrderForm({ initialData }: OrderFormProps) {
     };
 
     if (initialData) {
-      return { ...defaultState, ...(initialData as Partial<OrderState>) };
+      return { ...defaultState, ...restoreReorderState(initialData, DEFAULT_MENU_ITEMS) };
     }
+    // A calendar booking is a new order, not an existing draft or reorder.
+    if (bookingDate) return { ...defaultState, date: bookingDate };
 
     // Current draft takes priority; legacy storage is used only as a fallback.
     // Read during initialization so a mount-time effect cannot overwrite newer data.
@@ -269,7 +272,7 @@ export default function OrderForm({ initialData }: OrderFormProps) {
   });
 
   const [currentStep, setCurrentStep] = useState<number>(() => {
-    if (initialData) return 1;
+    if (initialData || bookingDate) return 1;
     try {
       const saved = localStorage.getItem('wawasan_order_draft_step');
       if (saved) return getValidOrderStep(Number.parseInt(saved, 10), orderState);
@@ -344,6 +347,7 @@ export default function OrderForm({ initialData }: OrderFormProps) {
   const [menuLoading, setMenuLoading] = useState(true);
   const [menuFallback, setMenuFallback] = useState(false);
   const [menuLoadAttempt, setMenuLoadAttempt] = useState(0);
+  const reorderCatalogResolved = useRef(false);
 
   // Derived Values
   const effectiveState = demoActive ? { ...orderState, ...demoState } : orderState;
@@ -419,6 +423,14 @@ export default function OrderForm({ initialData }: OrderFormProps) {
         if (!Array.isArray(data?.menuItems)) throw new Error('Menu response is unavailable');
         setDynamicMenu(data.menuItems);
         setMenuFallback(data.isDefault === true);
+        // Reconcile the initial menu once, without resetting the rest of the form
+        // or overwriting a selection/custom menu edited while the request was pending.
+        if (initialData && !reorderCatalogResolved.current) {
+          reorderCatalogResolved.current = true;
+          const seed = restoreReorderMenu(initialData, DEFAULT_MENU_ITEMS);
+          const restored = restoreReorderMenu(initialData, data.menuItems, DEFAULT_MENU_ITEMS);
+          setOrderState(previous => reconcileReorderMenu(previous, seed, restored));
+        }
       } catch (err) {
         if (!isMounted) return;
         console.warn('Could not load current menu; using the built-in menu:', err instanceof Error ? err.message : err);
@@ -434,7 +446,7 @@ export default function OrderForm({ initialData }: OrderFormProps) {
     return () => {
       isMounted = false;
     };
-  }, [menuLoadAttempt]);
+  }, [menuLoadAttempt, initialData]);
 
   const retryMenu = () => {
     invalidateFetchCache(getApiUrl('/api/menu'));
@@ -565,93 +577,6 @@ export default function OrderForm({ initialData }: OrderFormProps) {
     });
     return () => unsubscribe();
   }, [initialData]);
-
-  // Load Reorder state if initialData is provided
-  useEffect(() => {
-    if (initialData) {
-      // initialData is loosely-typed (Record<string, unknown>) since it comes
-      // from a previous order's raw data. This safely extracts a string
-      // field, falling back to '' for anything that isn't actually a string
-      // (rather than assuming `|| ''` alone makes the type safe).
-      const asString = (value: unknown, fallback = ''): string =>
-        typeof value === 'string' ? value : fallback;
-
-      let initialDateStr = '';
-      if (initialData.date) {
-        try {
-          const d = new Date(initialData.date as string | number | Date);
-          if (!isNaN(d.getTime())) {
-            initialDateStr = format(d, 'yyyy-MM-dd');
-          }
-        } catch (err) {
-          console.error('Error parsing prefill date:', err);
-        }
-      }
-
-      // Restore chosen dishes from previous order text or menu field using dynamic/default menu
-      const previousMenuText = asString(initialData.menu).toLowerCase();
-      const menuCatalog: (MenuItem & { name?: string })[] = dynamicMenu.length > 0 ? dynamicMenu : DEFAULT_MENU_ITEMS;
-      const matchedDishes = menuCatalog.filter(
-        (d) =>
-          d.category !== 'drinks' &&
-          (previousMenuText.includes((d.nameBm || '').toLowerCase()) ||
-            previousMenuText.includes((d.nameEn || '').toLowerCase()) ||
-            previousMenuText.includes((d.name || '').toLowerCase()))
-      );
-      const matchedVeggies = menuCatalog.filter(
-        (v) =>
-          (v.category === 'veggies' || v.category === 'veggie' || v.category === 'vegetables') &&
-          (previousMenuText.includes((v.nameBm || '').toLowerCase()) ||
-            previousMenuText.includes((v.nameEn || '').toLowerCase()) ||
-            previousMenuText.includes((v.name || '').toLowerCase()))
-      );
-
-      const restoredMealTypes: ('sarapan' | 'tengahari' | 'hitea')[] = [];
-      if (Array.isArray(initialData.meals)) {
-        initialData.meals.forEach((m: string) => {
-          if (m === 'breakfast') restoredMealTypes.push('sarapan');
-          else if (m === 'lunch') restoredMealTypes.push('tengahari');
-          else if (m === 'tea_break' || m === 'hitea') restoredMealTypes.push('hitea');
-        });
-      }
-
-      setOrderState({
-        eventType: initialData.to ? 'pejabat' : 'lain',
-        mealTypes: restoredMealTypes,
-        preparationType: (initialData.preparationType as 'buffet' | 'meal_box') || 'buffet',
-        guests: Number(initialData.quantity) || 50,
-        dishes: matchedDishes,
-        veggies: matchedVeggies,
-        name: asString(initialData.name),
-        contact: asString(initialData.contact),
-        email: asString(initialData.email),
-        confirmEmail: asString(initialData.email),
-        date: initialDateStr,
-        time: asString(initialData.time, '12:00'),
-        location: asString(initialData.location),
-        billingAddress: asString(initialData.billingAddress),
-        delivery: initialData.delivery === 'pickup' ? 'pickup' : 'delivery',
-        notes: asString(initialData.notes),
-        companyName:
-          SAVED_COMPANIES.includes(asString(initialData.to)) ||
-          Boolean(resolvePetronasCompany(asString(initialData.to)))
-            ? asString(initialData.to)
-            : asString(initialData.to)
-              ? 'other'
-              : '',
-        customCompany:
-          SAVED_COMPANIES.includes(asString(initialData.to)) ||
-          Boolean(resolvePetronasCompany(asString(initialData.to)))
-            ? ''
-            : asString(initialData.to),
-        companyCode: resolveVerifiedPetronasCode(asString(initialData.to)).companyCode,
-        department: asString(initialData.department),
-        initials: asString(initialData.initials),
-        attn: asString(initialData.attn),
-        customMenu: '',
-      });
-    }
-  }, [initialData, dynamicMenu]);
 
   const handleDetectLocation = async (signal: AbortSignal) => {
     try {
