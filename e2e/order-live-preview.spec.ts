@@ -321,6 +321,7 @@ for (const theme of ['light', 'dark']) {
     await expect(box).toHaveAttribute('data-folded', 'false', { timeout: 15_000 });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
+    if (theme === 'light') await page.emulateMedia({ reducedMotion: 'reduce' });
 
     await asamLaksa.click();
     await scrollPastScene(page);
@@ -337,25 +338,47 @@ for (const theme of ['light', 'dark']) {
       });
       await expect(sheet.getByRole('status')).toHaveText('Pratonton kotak 3D tidak tersedia pada peranti ini.');
       await expect(sheet.getByRole('listitem')).toHaveText(['Mee Kari']);
-    } else {
-      await page.keyboard.press('Escape');
-      await page.locator('[data-tour="step2-next"]').click();
-      await page.locator('#contact-name').fill('Contoh Ujian');
-      await page.locator('#contact-phone').fill('0100000000');
-      await page.locator('#contact-email').fill('review@example.invalid');
-      await page.locator('#contact-confirm-email').fill('review@example.invalid');
-      const future = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
-      await page.locator('#event-date').fill(future);
-      await page.locator('#contact-location').fill('Lokasi simulasi');
-      await page.locator('[data-tour="step3-next"]').click();
-      await expect(page.locator('[data-tour="step4-submit"]')).toBeVisible();
-      await scrollPastScene(page);
-      await trigger.click();
-      await expect(box).toHaveAttribute('data-folded', 'true', { timeout: 15_000 });
-      await expect(sheet.getByRole('button', { name: 'Buka semula mangkuk', exact: true })).toBeEnabled();
     }
   });
 }
+
+// Keep the final-review coverage independent from the long WebGL animation,
+// image capture, dish switching and reopen sequence above. The release runner
+// previously exhausted that test's total budget after reaching step four.
+test('light: final order review opens the selected paper bowl already folded', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await openOrder(page, 'light');
+  await page.locator('[data-tour="step1-event-type"] button').last().click();
+  await page.locator('[data-tour="step1-meal-sarapan"]').click();
+  await page.locator('[data-tour="step1-next"]').click();
+  const asamLaksa = page.getByRole('button', { name: 'Asam Laksa', exact: true });
+  await asamLaksa.click();
+  await page.getByRole('button', { name: 'Mee Kari', exact: true }).click();
+  await asamLaksa.click();
+  await page.locator('[data-tour="step2-next"]').click();
+  await page.locator('#contact-name').fill('Contoh Ujian');
+  await page.locator('#contact-phone').fill('0100000000');
+  await page.locator('#contact-email').fill('review@example.invalid');
+  await page.locator('#contact-confirm-email').fill('review@example.invalid');
+  const future = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+  await page.locator('#event-date').fill(future);
+  await page.locator('#contact-location').fill('Lokasi simulasi');
+  // Exercise the normal-motion final review, without running WebGL animation
+  // continuously during the unrelated form-filling steps.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.locator('[data-tour="step3-next"]').click();
+  await expect(page.locator('[data-tour="step4-submit"]')).toBeVisible();
+  await scrollPastScene(page);
+  const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+  await trigger.click();
+  const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
+  const box = sheet.locator('.lc-fold-stage');
+  await expect(sheet.getByRole('listitem')).toHaveText(['Mee Kari']);
+  await expect(box).toHaveAttribute('data-bowl-count', '1');
+  await expect(box).toHaveAttribute('data-folded', 'true', { timeout: 15_000 });
+  await expect(sheet.getByRole('button', { name: 'Buka semula mangkuk', exact: true })).toBeEnabled();
+});
 
 test('full catering table shows a paper bowl, a carton and two drinks without changing the compact preview', async ({ page }, info) => {
   test.setTimeout(90_000);
