@@ -48,6 +48,10 @@ jobs:
           java-version: 21
           cache: gradle
 
+      - name: Set up npm 11.9.0
+        if: matrix.language == 'java-kotlin'
+        run: npm install --global npm@11.9.0
+
       - name: Install dependencies
         if: matrix.language == 'java-kotlin'
         run: npm ci
