@@ -55,8 +55,8 @@ async function scrollPastScene(page: Page) {
       });
       return false;
     });
-  }, { message: 'Real scroll reaches the anchor and sticky progress inset' }).toBe(true);
-  await expect(progress).toHaveAttribute('data-preview-docked', 'true');
+  }, { message: 'Real scroll reaches the anchor and sticky progress inset', timeout: 15_000 }).toBe(true);
+  await expect(progress).toHaveAttribute('data-preview-docked', 'true', { timeout: 15_000 });
 }
 
 test.use({
@@ -238,7 +238,9 @@ for (const theme of ['light', 'dark']) {
   }
 
   test(`${theme}: selected dishes fill paper bowls that close on request`, async ({ page }, info) => {
-    test.setTimeout(90_000);
+    // SwiftShader uses shared CI CPU cores. Keep the interaction/assertion
+    // timeouts bounded but allow additional time for the full visual flow.
+    test.setTimeout(process.env.CI ? 150_000 : 90_000);
     await page.setViewportSize({ width: 320, height: 844 });
     await openOrder(page, theme);
     await page.locator('[data-tour="step1-event-type"] button').last().click();
@@ -257,7 +259,7 @@ for (const theme of ['light', 'dark']) {
     const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
     const dishes = sheet.getByRole('listitem');
     await expect(dishes).toHaveText(['Asam Laksa', 'Mee Kari']);
-    expect((await dishes.first().boundingBox())?.height).toBeLessThan(65);
+    await expect.poll(async () => (await dishes.first().boundingBox())?.height ?? Infinity).toBeLessThan(65);
     await expect(dishes.filter({ hasText: 'Asam Laksa' }).locator('img')).toHaveAttribute('src', /asam_laksa\.webp(?:\?|$)/);
     await expect(dishes.filter({ hasText: 'Mee Kari' }).locator('img')).toHaveAttribute('src', /mee_kari\.webp(?:\?|$)/);
     for (const image of await dishes.locator('img').all()) {
@@ -282,9 +284,11 @@ for (const theme of ['light', 'dark']) {
     await expect(meeCard).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(async () => (await canvas.screenshot({ path: info.outputPath('mee-canvas.png') })).equals(asamCanvas), {
       timeout: 15_000,
+      intervals: [250, 500, 1_000],
     }).toBe(false);
     await page.screenshot({ path: info.outputPath('pratonton-mee-kari.png') });
     await expect(sheet.locator('button').filter({ hasText: 'Tutup mangkuk' })).toHaveCount(0);
+    await expect(box).toHaveAttribute('data-folded', 'false', { timeout: 15_000 });
     await fold.click({ position: { x: 12, y: 12 } });
     const reopen = sheet.getByRole('button', { name: 'Buka semula mangkuk', exact: true });
     await expect(reopen).toBeVisible();
@@ -350,7 +354,7 @@ for (const theme of ['light', 'dark']) {
 // image capture, dish switching and reopen sequence above. The release runner
 // previously exhausted that test's total budget after reaching step four.
 test('light: final order review opens the selected paper bowl already folded', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(process.env.CI ? 150_000 : 90_000);
   await page.setViewportSize({ width: 320, height: 844 });
   await openOrder(page, 'light');
   await page.locator('[data-tour="step1-event-type"] button').last().click();
@@ -368,16 +372,21 @@ test('light: final order review opens the selected paper bowl already folded', a
   const future = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
   await page.locator('#event-date').fill(future);
   await page.locator('#contact-location').fill('Lokasi simulasi');
-  // Exercise the normal-motion final review, without running WebGL animation
-  // continuously during the unrelated form-filling steps.
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // OrderForm resets scroll on step changes (smooth in normal-motion mode).
+  // Keep reduced motion through this transition so the step's scroll reset
+  // cannot race the docking scroll and hide the compact preview trigger.
   await page.locator('[data-tour="step3-next"]').click();
   await expect(page.locator('[data-tour="step4-submit"]')).toBeVisible();
   await scrollPastScene(page);
   const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
-  await trigger.click();
+  await expect(trigger).toBeVisible({ timeout: 15_000 });
+  await trigger.click({ timeout: 15_000 });
   const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
+  await expect(sheet).toBeVisible();
+  // Restore normal motion only after the review sheet is actually open.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const box = sheet.locator('.lc-fold-stage');
+  await expect(box.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await expect(sheet.getByRole('listitem')).toHaveText(['Mee Kari']);
   await expect(box).toHaveAttribute('data-bowl-count', '1');
   await expect(box).toHaveAttribute('data-folded', 'true', { timeout: 15_000 });
