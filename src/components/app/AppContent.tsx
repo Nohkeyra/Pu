@@ -257,6 +257,8 @@ export default function AppContent() {
   const RouteContainer = isLandingScreen ? 'div' : 'main';
   // Presentation marker only: native customer screens manage their own dock clearance.
   const isCustomerScreen = ['/app', '/order', '/profile', '/calendar', '/settings'].includes(location.pathname);
+  // Sticky controls need the viewport, not an overflow-hidden ancestor, as their scroll container.
+  const clipHorizontalOverflow = ['/order', '/calendar'].includes(location.pathname) || isAdminScreen;
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -278,7 +280,7 @@ export default function AppContent() {
   });
 
   return (
-    <div className={cn('min-h-screen bg-cream dark:bg-background flex flex-col relative', location.pathname === '/order' || isAdminScreen ? 'overflow-x-clip' : 'overflow-x-hidden')}>
+    <div className={cn('min-h-screen bg-cream dark:bg-background flex flex-col relative', clipHorizontalOverflow ? 'overflow-x-clip' : 'overflow-x-hidden')}>
       {/* Accessible Skip Link for Screen Readers and Keyboard Navigation */}
       <a
         href="#main-content"

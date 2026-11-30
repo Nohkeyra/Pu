@@ -778,314 +778,317 @@ export default function CalendarPage() {
         />
         <div className="customer-content customer-calendar-content space-y-5">
 
-          {/* 1. CALENDAR CONTROLS & HEADER */}
-          <div className="customer-calendar-panel customer-calendar-toolbar batik-header">
-            <div className="customer-calendar-month">
-              <Button
-                variant="secondary"
-                size="icon"
-                onClick={handlePrevMonth}
-                className="rounded-xl shrink-0 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-200 dark:hover:bg-stone-700 border border-stone-200/60 dark:border-stone-700/60"
-                aria-label={tl('Previous Month', 'Bulan Sebelumnya')}
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </Button>
-
-              <div className="min-w-0 text-center flex-1" aria-live="polite">
-                <motion.h2
-                  key={format(currentDate, 'yyyy-MM')}
-                  className="customer-calendar-month-title"
-                  initial={reduceMotion ? false : { opacity: .6, x: monthDirection * 6 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={reduceMotion ? { duration: 0 } : { duration: .18, ease: [0.22, 1, 0.36, 1] }}
+          <div className={cn('customer-calendar-range', !isAdmin && 'customer-calendar-range--customer')}>
+            {/* 1. CALENDAR CONTROLS & HEADER */}
+            <div className="customer-calendar-panel customer-calendar-toolbar batik-header">
+              <div className="customer-calendar-month">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  onClick={handlePrevMonth}
+                  className="rounded-xl shrink-0 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-200 dark:hover:bg-stone-700 border border-stone-200/60 dark:border-stone-700/60"
+                  aria-label={tl('Previous Month', 'Bulan Sebelumnya')}
                 >
-                  {format(currentDate, 'MMMM yyyy', { locale: dateLocale })}
-                </motion.h2>
-              </div>
-
-              <Button
-                variant="secondary"
-                size="icon"
-                onClick={handleNextMonth}
-                className="rounded-xl shrink-0 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-200 dark:hover:bg-stone-700 border border-stone-200/60 dark:border-stone-700/60"
-                aria-label={tl('Next Month', 'Bulan Seterusnya')}
-              >
-                <ChevronRight className="w-5 h-5" />
-              </Button>
-            </div>
-            <div className="customer-calendar-toolbar-foot">
-              <div className="customer-calendar-date-summary" role="status" aria-atomic="true">
-                {selectedDay ? (
-                  <>
-                    <h3>{format(selectedDay, 'EEE, d MMM yyyy', { locale: dateLocale })}</h3>
-                    <p>{selectedDaySummary}</p>
-                    {!canStartBooking && selectedDayOrders.length === 0 && (
-                      <p>{tl('New bookings cannot be made for past dates.', 'Tempahan baharu tidak boleh dibuat untuk tarikh yang telah berlalu.')}</p>
-                    )}
-                  </>
-                ) : (
-                  <p>{tl('Choose a date to see its bookings.', 'Pilih tarikh untuk melihat tempahan.')}</p>
-                )}
-              </div>
-              <div className="customer-calendar-date-actions">
-                <Button type="button" variant="outline" size="compact" onClick={handleToday}>
-                  {tl('Today', 'Hari Ini')}
+                  <ChevronLeft className="w-5 h-5" />
                 </Button>
-                {selectedDayHasBookings ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="compact"
-                    onClick={() => {
-                      agendaHeading.current?.focus({ preventScroll: true });
-                      agendaHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-                    }}
+
+                <div className="min-w-0 text-center flex-1" aria-live="polite">
+                  <motion.h2
+                    key={format(currentDate, 'yyyy-MM')}
+                    className="customer-calendar-month-title"
+                    initial={reduceMotion ? false : { opacity: .6, x: monthDirection * 6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={reduceMotion ? { duration: 0 } : { duration: .18, ease: [0.22, 1, 0.36, 1] }}
                   >
-                    {!isAdmin && selectedDayOrders.length === 0
-                      ? t('customer_calendar_view_schedule')
-                      : tl('View bookings', 'Lihat tempahan')}
+                    {format(currentDate, 'MMMM yyyy', { locale: dateLocale })}
+                  </motion.h2>
+                </div>
+
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  onClick={handleNextMonth}
+                  className="rounded-xl shrink-0 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-200 dark:hover:bg-stone-700 border border-stone-200/60 dark:border-stone-700/60"
+                  aria-label={tl('Next Month', 'Bulan Seterusnya')}
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </Button>
+              </div>
+              <div className="customer-calendar-toolbar-foot">
+                <div className="customer-calendar-date-summary" role="status" aria-atomic="true">
+                  {selectedDay ? (
+                    <>
+                      <h3>{format(selectedDay, 'EEE, d MMM yyyy', { locale: dateLocale })}</h3>
+                      <p>{selectedDaySummary}</p>
+                      {!canStartBooking && selectedDayOrders.length === 0 && (
+                        <p>{tl('New bookings cannot be made for past dates.', 'Tempahan baharu tidak boleh dibuat untuk tarikh yang telah berlalu.')}</p>
+                      )}
+                    </>
+                  ) : (
+                    <p>{tl('Choose a date to see its bookings.', 'Pilih tarikh untuk melihat tempahan.')}</p>
+                  )}
+                </div>
+                <div className="customer-calendar-date-actions">
+                  <Button type="button" variant="outline" size="compact" onClick={handleToday}>
+                    {tl('Today', 'Hari Ini')}
                   </Button>
-                ) : null}
-                {canBookSelectedDay && (
-                  <Button
-                    type="button"
-                    size="compact"
-                    onClick={() => navigate('/order', { state: { reorderData: { date: selectedDayDate } } })}
-                  >
-                    <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {calendarDataError
-                      ? tl('Start a draft', 'Mulakan draf')
-                      : tl('Book for this date', 'Tempah untuk tarikh ini')}
-                  </Button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {calendarDataError && (
-            <div className="customer-calendar-error" role="alert">
-              <div>
-                <p>{tl('Calendar data is incomplete', 'Data jadual belum lengkap')}</p>
-                <span>{tl('Some booking data could not be loaded. Please try again.', 'Sebahagian data tempahan gagal dimuatkan. Sila cuba lagi.')}</span>
-              </div>
-              <Button type="button" variant="outline" onClick={() => setCalendarRefresh(value => value + 1)}>{tl('Try again', 'Cuba lagi')}</Button>
-            </div>
-          )}
-
-          {/* 2. CALENDAR GRID WITH BATIK PATTERN OVERLAYS */}
-            <div className="customer-calendar-panel overflow-hidden">
-              
-              {/* Weekdays Header Row with Batik Overlay */}
-              <div className="customer-calendar-weekdays relative overflow-hidden grid grid-cols-7">
-                {/* Batik Background Layer for Weekday Header */}
-                <div 
-                  className="absolute inset-0 pattern-batik opacity-35 dark:opacity-25 pointer-events-none mix-blend-overlay"
-                  aria-hidden="true"
-                />
-                {weekdays.map((day, idx) => (
-                  <div 
-                    key={idx} 
-                    aria-label={day.full}
-                    data-weekend={day.weekend}
-                    className={cn(
-                      "customer-calendar-weekday relative z-10 py-2.5 sm:py-3 text-center text-xs sm:text-xs font-black tracking-widest uppercase select-none drop-shadow-xs",
-                      day.weekend 
-                        ? "text-rose-300 dark:text-rose-400 font-black" 
-                        : "text-amber-100 dark:text-amber-200/90"
-                    )}
-                  >
-                    <span className="hidden sm:inline">{day.full}</span>
-                    <span className="sm:hidden">{day.label}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Days Matrix */}
-              <div className="grid grid-cols-7 divide-x divide-y divide-stone-200/80 dark:divide-stone-800" aria-label={tl('Select a date', 'Pilih tarikh')}>
-                
-                {/* 1. Leading Prev Month Days (Batik Overlay + Stripe Shading) */}
-                {prevMonthDays.map((pDay) => (
-                  <button
-                    type="button"
-                    key={`prev-${pDay.toISOString()}`}
-                    onClick={() => handleAdjacentDay(pDay)}
-                    aria-label={`${format(pDay, 'EEEE, d MMMM yyyy', { locale: dateLocale })}, ${tl('previous month', 'bulan sebelumnya')}`}
-                    className="customer-calendar-outside min-h-[64px] sm:min-h-[100px] p-1 sm:p-2.5 relative select-none overflow-hidden cal-striped-outside pattern-batik flex flex-col justify-start bg-amber-950/5 dark:bg-amber-100/5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-crisp-carrot focus-visible:outline-offset-[-2px]"
-                  >
-                    <span className="text-xs sm:text-xs font-semibold text-stone-400 dark:text-stone-500 tabular-nums relative z-10">
-                      {format(pDay, 'd')}
-                    </span>
-                  </button>
-                ))}
-
-                {/* 2. Current Month Days */}
-                {daysInMonth.map((day) => {
-                  const isCurrentDay = isToday(day);
-                  const isDaySelected = selectedDay ? isSameDay(day, selectedDay) : false;
-                  const dayOrders = getOrdersForDay(day);
-                  const dayNotes = isAdmin ? getNotesForDay(day) : [];
-                  const sessions = getDailySessions(day);
-                  const totalPax = sessions.breakfast.pax + sessions.lunch.pax + sessions.hi_tea.pax;
-                  const hasOrders = dayOrders.length > 0 || totalPax > 0;
-                  const isWeekendDay = isWeekend(day);
-                  const dateIso = format(day, 'yyyy-MM-dd');
-                  const holiday = getMalaysiaHolidayInfo(dateIso);
-
-                  return (
-                    /**
-                     * DESIGN-SYSTEM-EXCEPTION: Calendar Matrix Day Cell
-                     * Domain-specific calendar grid cell (aspect-square matrix item with indicators).
-                     * Exempt from generic <Button> primitive migration.
-                     */
-                    <button
+                  {selectedDayHasBookings ? (
+                    <Button
                       type="button"
-                      key={day.toISOString()}
-                      onClick={() => handleDayClick(day)}
-                      aria-pressed={isDaySelected}
-                      aria-label={[
-                        format(day, 'EEEE, d MMMM yyyy', { locale: dateLocale }),
-                        ...(isCurrentDay ? [tl('Today', 'Hari ini')] : []),
-                        ...(holiday ? [holiday.nameBm] : []),
-                        ...(hasOrders ? [totalPax > 0 ? `${totalPax} ${isAdmin ? tl('pax booked', 'pax ditempah') : t('customer_session_servings')}` : `${dayOrders.length} ${tl('bookings', 'tempahan')}`] : []),
-                        ...(dayNotes.length ? [tl('Has note', 'Ada nota')] : []),
-                      ].join(', ')}
+                      variant="outline"
+                      size="compact"
+                      onClick={() => {
+                        agendaHeading.current?.focus({ preventScroll: true });
+                        agendaHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+                      }}
+                    >
+                      {!isAdmin && selectedDayOrders.length === 0
+                        ? t('customer_calendar_view_schedule')
+                        : tl('View bookings', 'Lihat tempahan')}
+                    </Button>
+                  ) : null}
+                  {canBookSelectedDay && (
+                    <Button
+                      type="button"
+                      size="compact"
+                      className="customer-calendar-book-date"
+                      onClick={() => navigate('/order', { state: { reorderData: { date: selectedDayDate } } })}
+                    >
+                      <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {calendarDataError
+                        ? tl('Start a draft', 'Mulakan draf')
+                        : tl('Book for this date', 'Tempah untuk tarikh ini')}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {calendarDataError && (
+              <div className="customer-calendar-error" role="alert">
+                <div>
+                  <p>{tl('Calendar data is incomplete', 'Data jadual belum lengkap')}</p>
+                  <span>{tl('Some booking data could not be loaded. Please try again.', 'Sebahagian data tempahan gagal dimuatkan. Sila cuba lagi.')}</span>
+                </div>
+                <Button type="button" variant="outline" onClick={() => setCalendarRefresh(value => value + 1)}>{tl('Try again', 'Cuba lagi')}</Button>
+              </div>
+            )}
+
+            {/* 2. CALENDAR GRID WITH BATIK PATTERN OVERLAYS */}
+              <div className="customer-calendar-panel overflow-hidden">
+
+                {/* Weekdays Header Row with Batik Overlay */}
+                <div className="customer-calendar-weekdays relative overflow-hidden grid grid-cols-7">
+                  {/* Batik Background Layer for Weekday Header */}
+                  <div
+                    className="absolute inset-0 pattern-batik opacity-35 dark:opacity-25 pointer-events-none mix-blend-overlay"
+                    aria-hidden="true"
+                  />
+                  {weekdays.map((day, idx) => (
+                    <div
+                      key={idx}
+                      aria-label={day.full}
+                      data-weekend={day.weekend}
                       className={cn(
-                        "customer-calendar-day min-h-[64px] sm:min-h-[100px] p-1 sm:p-2.5 flex flex-col justify-between transition-all text-left relative cursor-pointer group select-none bg-white hover:bg-stone-50/80 dark:bg-card dark:hover:bg-stone-800/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crisp-carrot focus-visible:outline-offset-[-2px]",
-                        isDaySelected 
-                          ? "ring-2 ring-inset ring-crisp-carrot bg-orange-50/70 dark:bg-orange-950/30 z-10" 
-                          : holiday
-                          ? "bg-amber-50/60 dark:bg-amber-950/20"
-                          : ""
+                        "customer-calendar-weekday relative z-10 py-2.5 sm:py-3 text-center text-xs sm:text-xs font-black tracking-widest uppercase select-none drop-shadow-xs",
+                        day.weekend
+                          ? "text-rose-300 dark:text-rose-400 font-black"
+                          : "text-amber-100 dark:text-amber-200/90"
                       )}
                     >
-                      {/* Selection stays inside the existing cell: no height or
-                          scroll change when a different day is chosen. */}
-                      {isDaySelected && (
-                        <motion.span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-2 top-1 h-[2px] rounded-full bg-[var(--customer-accent)]"
-                          initial={reduceMotion ? false : { opacity: .5, scaleX: 0 }}
-                          animate={{ opacity: 1, scaleX: 1 }}
-                          transition={reduceMotion ? { duration: 0 } : { duration: .2, ease: [0.16, 1, 0.3, 1] }}
-                        />
-                      )}
-                      {/* Top Row: Day Number & Indicators */}
-                      <div className="flex items-center justify-between w-full">
-                        {isCurrentDay ? (
-                          <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-crisp-carrot text-white text-xs sm:text-xs font-black flex items-center justify-center shadow-xs">
-                            {format(day, 'd')}
-                          </span>
-                        ) : (
-                          <span className={cn(
-                            "text-xs sm:text-sm font-bold tabular-nums transition-colors flex items-center gap-1",
-                            isDaySelected 
-                              ? "text-crisp-carrot scale-105" 
-                              : holiday
-                              ? "text-amber-600 dark:text-amber-400 font-black"
-                              : isWeekendDay 
-                              ? "text-rose-500 dark:text-rose-400"
-                              : "text-stone-700 dark:text-stone-200 group-hover:text-crisp-carrot"
-                          )}>
-                            {format(day, 'd')}
-                          </span>
-                        )}
+                      <span className="hidden sm:inline">{day.full}</span>
+                      <span className="sm:hidden">{day.label}</span>
+                    </div>
+                  ))}
+                </div>
 
-                        {/* Holiday / Note Indicators */}
-                        <div className="flex items-center gap-0.5 sm:gap-1">
-                          {holiday && (
-                            <span title={holiday.nameBm}>
-                              <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" aria-hidden="true" />
+                {/* Days Matrix */}
+                <div className="grid grid-cols-7 divide-x divide-y divide-stone-200/80 dark:divide-stone-800" aria-label={tl('Select a date', 'Pilih tarikh')}>
+
+                  {/* 1. Leading Prev Month Days (Batik Overlay + Stripe Shading) */}
+                  {prevMonthDays.map((pDay) => (
+                    <button
+                      type="button"
+                      key={`prev-${pDay.toISOString()}`}
+                      onClick={() => handleAdjacentDay(pDay)}
+                      aria-label={`${format(pDay, 'EEEE, d MMMM yyyy', { locale: dateLocale })}, ${tl('previous month', 'bulan sebelumnya')}`}
+                      className="customer-calendar-outside min-h-[64px] sm:min-h-[100px] p-1 sm:p-2.5 relative select-none overflow-hidden cal-striped-outside pattern-batik flex flex-col justify-start bg-amber-950/5 dark:bg-amber-100/5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-crisp-carrot focus-visible:outline-offset-[-2px]"
+                    >
+                      <span className="text-xs sm:text-xs font-semibold text-stone-400 dark:text-stone-500 tabular-nums relative z-10">
+                        {format(pDay, 'd')}
+                      </span>
+                    </button>
+                  ))}
+
+                  {/* 2. Current Month Days */}
+                  {daysInMonth.map((day) => {
+                    const isCurrentDay = isToday(day);
+                    const isDaySelected = selectedDay ? isSameDay(day, selectedDay) : false;
+                    const dayOrders = getOrdersForDay(day);
+                    const dayNotes = isAdmin ? getNotesForDay(day) : [];
+                    const sessions = getDailySessions(day);
+                    const totalPax = sessions.breakfast.pax + sessions.lunch.pax + sessions.hi_tea.pax;
+                    const hasOrders = dayOrders.length > 0 || totalPax > 0;
+                    const isWeekendDay = isWeekend(day);
+                    const dateIso = format(day, 'yyyy-MM-dd');
+                    const holiday = getMalaysiaHolidayInfo(dateIso);
+
+                    return (
+                      /**
+                       * DESIGN-SYSTEM-EXCEPTION: Calendar Matrix Day Cell
+                       * Domain-specific calendar grid cell (aspect-square matrix item with indicators).
+                       * Exempt from generic <Button> primitive migration.
+                       */
+                      <button
+                        type="button"
+                        key={day.toISOString()}
+                        onClick={() => handleDayClick(day)}
+                        aria-pressed={isDaySelected}
+                        aria-label={[
+                          format(day, 'EEEE, d MMMM yyyy', { locale: dateLocale }),
+                          ...(isCurrentDay ? [tl('Today', 'Hari ini')] : []),
+                          ...(holiday ? [holiday.nameBm] : []),
+                          ...(hasOrders ? [totalPax > 0 ? `${totalPax} ${isAdmin ? tl('pax booked', 'pax ditempah') : t('customer_session_servings')}` : `${dayOrders.length} ${tl('bookings', 'tempahan')}`] : []),
+                          ...(dayNotes.length ? [tl('Has note', 'Ada nota')] : []),
+                        ].join(', ')}
+                        className={cn(
+                          "customer-calendar-day min-h-[64px] sm:min-h-[100px] p-1 sm:p-2.5 flex flex-col justify-between transition-all text-left relative cursor-pointer group select-none bg-white hover:bg-stone-50/80 dark:bg-card dark:hover:bg-stone-800/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crisp-carrot focus-visible:outline-offset-[-2px]",
+                          isDaySelected
+                            ? "ring-2 ring-inset ring-crisp-carrot bg-orange-50/70 dark:bg-orange-950/30 z-10"
+                            : holiday
+                            ? "bg-amber-50/60 dark:bg-amber-950/20"
+                            : ""
+                        )}
+                      >
+                        {/* Selection stays inside the existing cell: no height or
+                            scroll change when a different day is chosen. */}
+                        {isDaySelected && (
+                          <motion.span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-2 top-1 h-[2px] rounded-full bg-[var(--customer-accent)]"
+                            initial={reduceMotion ? false : { opacity: .5, scaleX: 0 }}
+                            animate={{ opacity: 1, scaleX: 1 }}
+                            transition={reduceMotion ? { duration: 0 } : { duration: .2, ease: [0.16, 1, 0.3, 1] }}
+                          />
+                        )}
+                        {/* Top Row: Day Number & Indicators */}
+                        <div className="flex items-center justify-between w-full">
+                          {isCurrentDay ? (
+                            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-crisp-carrot text-white text-xs sm:text-xs font-black flex items-center justify-center shadow-xs">
+                              {format(day, 'd')}
+                            </span>
+                          ) : (
+                            <span className={cn(
+                              "text-xs sm:text-sm font-bold tabular-nums transition-colors flex items-center gap-1",
+                              isDaySelected
+                                ? "text-crisp-carrot scale-105"
+                                : holiday
+                                ? "text-amber-600 dark:text-amber-400 font-black"
+                                : isWeekendDay
+                                ? "text-rose-500 dark:text-rose-400"
+                                : "text-stone-700 dark:text-stone-200 group-hover:text-crisp-carrot"
+                            )}>
+                              {format(day, 'd')}
                             </span>
                           )}
-                          {dayNotes.length > 0 && (
-                            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500 ring-1 ring-white dark:ring-stone-900" title={tl('Has note', 'Ada nota')} />
+
+                          {/* Holiday / Note Indicators */}
+                          <div className="flex items-center gap-0.5 sm:gap-1">
+                            {holiday && (
+                              <span title={holiday.nameBm}>
+                                <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" aria-hidden="true" />
+                              </span>
+                            )}
+                            {dayNotes.length > 0 && (
+                              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500 ring-1 ring-white dark:ring-stone-900" title={tl('Has note', 'Ada nota')} />
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Holiday Micro-label */}
+                        {holiday && (
+                          <div className="text-xs font-extrabold text-amber-600 dark:text-amber-400 truncate max-w-full my-0.5" title={holiday.nameBm}>
+                            {holiday.nameBm}
+                          </div>
+                        )}
+
+                        {/* Bottom Info: Meal Badges */}
+                        <div className="mt-auto pt-1 w-full">
+                          {hasOrders ? (
+                            <div className="space-y-1">
+                              {/* Meal Badges */}
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {sessions.breakfast.count > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--color-warning)] text-stone-950 dark:text-white shadow-2xs leading-none">
+                                    B
+                                  </span>
+                                )}
+                                {sessions.lunch.count > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--color-success)] text-white shadow-2xs leading-none">
+                                    L
+                                  </span>
+                                )}
+                                {sessions.hi_tea.count > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--color-accent)] text-[var(--ui-on-action)] shadow-2xs leading-none">
+                                    T
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Pax summary line */}
+                              <div className="text-xs font-bold tracking-tight text-stone-500 dark:text-stone-400 truncate flex items-center gap-1">
+                                <span className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 font-extrabold tabular-nums text-xs leading-none">
+                                  {totalPax > 0 ? `${totalPax}p` : `${dayOrders.length} ord`}
+                                </span>
+                                {dayOrders.length > 0 && (
+                                  <span className="hidden sm:inline opacity-75 font-medium text-xs">
+                                    ({dayOrders.length})
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-transparent select-none leading-none">·</span>
                           )}
                         </div>
-                      </div>
+                      </button>
+                    );
+                  })}
 
-                      {/* Holiday Micro-label */}
-                      {holiday && (
-                        <div className="text-xs font-extrabold text-amber-600 dark:text-amber-400 truncate max-w-full my-0.5" title={holiday.nameBm}>
-                          {holiday.nameBm}
-                        </div>
-                      )}
-
-                      {/* Bottom Info: Meal Badges */}
-                      <div className="mt-auto pt-1 w-full">
-                        {hasOrders ? (
-                          <div className="space-y-1">
-                            {/* Meal Badges */}
-                            <div className="flex items-center gap-1 flex-wrap">
-                              {sessions.breakfast.count > 0 && (
-                                <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--color-warning)] text-stone-950 dark:text-white shadow-2xs leading-none">
-                                  B
-                                </span>
-                              )}
-                              {sessions.lunch.count > 0 && (
-                                <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--color-success)] text-white shadow-2xs leading-none">
-                                  L
-                                </span>
-                              )}
-                              {sessions.hi_tea.count > 0 && (
-                                <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--color-accent)] text-[var(--ui-on-action)] shadow-2xs leading-none">
-                                  T
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Pax summary line */}
-                            <div className="text-xs font-bold tracking-tight text-stone-500 dark:text-stone-400 truncate flex items-center gap-1">
-                              <span className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 font-extrabold tabular-nums text-xs leading-none">
-                                {totalPax > 0 ? `${totalPax}p` : `${dayOrders.length} ord`}
-                              </span>
-                              {dayOrders.length > 0 && (
-                                <span className="hidden sm:inline opacity-75 font-medium text-xs">
-                                  ({dayOrders.length})
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-transparent select-none leading-none">·</span>
-                        )}
-                      </div>
+                  {/* 3. Trailing Next Month Days (Batik Overlay + Stripe Shading) */}
+                  {nextMonthDays.map((nDay) => (
+                    <button
+                      type="button"
+                      key={`next-${nDay.toISOString()}`}
+                      onClick={() => handleAdjacentDay(nDay)}
+                      aria-label={`${format(nDay, 'EEEE, d MMMM yyyy', { locale: dateLocale })}, ${tl('next month', 'bulan seterusnya')}`}
+                      className="customer-calendar-outside min-h-[64px] sm:min-h-[100px] p-1 sm:p-2.5 relative select-none overflow-hidden cal-striped-outside pattern-batik flex flex-col justify-start bg-amber-950/5 dark:bg-amber-100/5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-crisp-carrot focus-visible:outline-offset-[-2px]"
+                    >
+                      <span className="text-xs sm:text-xs font-semibold text-stone-400 dark:text-stone-500 tabular-nums relative z-10">
+                        {format(nDay, 'd')}
+                      </span>
                     </button>
-                  );
-                })}
+                  ))}
 
-                {/* 3. Trailing Next Month Days (Batik Overlay + Stripe Shading) */}
-                {nextMonthDays.map((nDay) => (
-                  <button
-                    type="button"
-                    key={`next-${nDay.toISOString()}`}
-                    onClick={() => handleAdjacentDay(nDay)}
-                    aria-label={`${format(nDay, 'EEEE, d MMMM yyyy', { locale: dateLocale })}, ${tl('next month', 'bulan seterusnya')}`}
-                    className="customer-calendar-outside min-h-[64px] sm:min-h-[100px] p-1 sm:p-2.5 relative select-none overflow-hidden cal-striped-outside pattern-batik flex flex-col justify-start bg-amber-950/5 dark:bg-amber-100/5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-crisp-carrot focus-visible:outline-offset-[-2px]"
-                  >
-                    <span className="text-xs sm:text-xs font-semibold text-stone-400 dark:text-stone-500 tabular-nums relative z-10">
-                      {format(nDay, 'd')}
-                    </span>
-                  </button>
-                ))}
-
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-stone-200/80 px-3 py-3 text-xs text-stone-600 dark:border-stone-800 dark:text-stone-300 sm:px-4">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-3 w-3 rounded-full bg-crisp-carrot" aria-hidden="true" />
+                    {tl('Today', 'Hari ini')}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-3 w-3 rounded-sm border-2 border-crisp-carrot" aria-hidden="true" />
+                    {tl('Selected', 'Dipilih')}
+                  </span>
+                  {isAdmin && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
+                    {tl('Has note', 'Ada nota')}
+                  </span>
+                  )}
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-stone-200/80 px-3 py-3 text-xs text-stone-600 dark:border-stone-800 dark:text-stone-300 sm:px-4">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-3 w-3 rounded-full bg-crisp-carrot" aria-hidden="true" />
-                  {tl('Today', 'Hari ini')}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-3 w-3 rounded-sm border-2 border-crisp-carrot" aria-hidden="true" />
-                  {tl('Selected', 'Dipilih')}
-                </span>
-                {isAdmin && (
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
-                  {tl('Has note', 'Ada nota')}
-                </span>
-                )}
-              </div>
-            </div>
+          </div>
 
           {/* 3. REFINED SELECTED DAY AGENDA */}
           {selectedDay && (selectedDayHasBookings || isAdmin) && (

@@ -270,7 +270,7 @@ export function Step4ReviewSubmit({
 
       </div>
 
-      <ResponsiveButtonGroup stackOnMobile={false} className="pt-2">
+      <ResponsiveButtonGroup stackOnMobile={false} className="customer-review-actions pt-2">
         <Button 
           variant="outline" 
           onClick={() => { void triggerLightImpact(); setCurrentStep(3); }}
@@ -292,7 +292,7 @@ export function Step4ReviewSubmit({
               {tText('Submitting...', 'Menghantar...')}
             </span>
           ) : (
-            tText('Submit Order', 'Hantar Tempahan')
+            tText('Submit Order', 'Tempah')
           )}
         </Button>
       </ResponsiveButtonGroup>

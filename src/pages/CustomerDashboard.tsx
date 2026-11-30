@@ -76,7 +76,7 @@ export default function CustomerDashboard() {
       <div className="customer-content customer-dashboard-content mx-auto w-full">
         <div className="customer-dashboard-welcome">
           <div className="customer-dashboard-welcome-copy">
-            <h2>{t('customer_welcome')}</h2>
+            <h2 className="font-display">{t('customer_welcome')}</h2>
             <p className="customer-dashboard-identity">{user.displayName || user.email}</p>
           </div>
           <Link to="/profile?tab=profile" className="customer-dashboard-account" aria-label={t('customer_account_details')}>
@@ -90,11 +90,13 @@ export default function CustomerDashboard() {
           </div>
         )}
         <div className="customer-dashboard-grid">
-          <Card asChild variant="outlined" className="customer-dashboard-latest">
+          <Card asChild variant="outlined" padding="none" className="customer-dashboard-latest">
             <section aria-labelledby="latest-booking-title">
               <div className="customer-dashboard-latest-heading">
-                <h2 id="latest-booking-title">{t('customer_booking')}</h2>
-                {booking && <OrderStatusBadge status={booking.status} language={language} />}
+                <h2 id="latest-booking-title" className="font-display">{t('customer_booking')}</h2>
+                {booking && (
+                  <OrderStatusBadge status={booking.status} language={language} className="customer-dashboard-status" />
+                )}
               </div>
               {booking && status && (
                 <div className="customer-dashboard-latest-body">
@@ -104,7 +106,9 @@ export default function CustomerDashboard() {
                   <dl className="customer-dashboard-booking-facts">
                     <div>
                       <dt>{t('customer_event_date')}</dt>
-                      <dd>{formatDateDisplay(getOrderEventDate(booking), t('customer_date_unavailable'))}</dd>
+                      <dd className="customer-dashboard-event-date font-display">
+                        {formatDateDisplay(getOrderEventDate(booking), t('customer_date_unavailable'))}
+                      </dd>
                     </div>
                     <div>
                       <dt>{t('customer_booking_ref')}</dt>
@@ -123,7 +127,7 @@ export default function CustomerDashboard() {
                   <p role="alert" className="customer-dashboard-booking-message">
                     {t(booking ? 'customer_bookings_refresh_failed' : 'customer_bookings_load_failed')}
                   </p>
-                  <Button type="button" variant="outline" className="min-h-11" onClick={retryOrders}>
+                  <Button type="button" variant="outline" className="customer-dashboard-retry-button" onClick={retryOrders}>
                     {t('customer_bookings_retry')}
                   </Button>
                 </div>
@@ -143,7 +147,10 @@ export default function CustomerDashboard() {
             {shortcuts.map(({ route, icon: Icon, title, description }) => (
               <Link key={route} to={route} className="customer-dashboard-action">
                 <span className="customer-dashboard-action-icon"><Icon aria-hidden="true" /></span>
-                <span><strong>{title}</strong><small>{description}</small></span>
+                <span className="customer-dashboard-action-copy">
+                  <strong>{title}</strong>
+                  <small>{description}</small>
+                </span>
                 <ArrowRight aria-hidden="true" className="customer-dashboard-action-arrow" />
               </Link>
             ))}

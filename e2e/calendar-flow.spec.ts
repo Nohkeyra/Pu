@@ -97,7 +97,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(day).toHaveAttribute('aria-pressed', 'true');
     await expect(toolbar.getByRole('status')).toContainText('15 Dis 2026');
     await expect(book).toBeInViewport();
-    await toolbar.screenshot({ path: test.info().outputPath('selected-date.png') });
+    await toolbar.locator('.customer-calendar-toolbar-foot').screenshot({ path: test.info().outputPath('selected-date.png') });
     await book.click();
     await page.locator('[data-tour="step1-event-type"] button').first().click();
     await page.locator('[data-tour="step1-meal-tengahari"]').click();
@@ -170,13 +170,24 @@ test('a future date with public session totals still opens a dated booking draft
   await page.setViewportSize({ width: 320, height: 640 });
   await page.clock.setFixedTime(new Date(2026, 10, 23, 12));
   await openCalendar(page, 'dark', { unavailable: false, language: 'en', busyDay: '2026-11-26' });
-  await page.locator('.customer-calendar-day[aria-label*=", 26 "]').click();
+  const day = page.locator('.customer-calendar-day[aria-label*=", 26 "]');
+  await day.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await day.click();
   const toolbar = page.locator('.customer-calendar-toolbar');
   await expect(toolbar.getByRole('status')).toContainText('40 servings booked');
   await expect(toolbar.getByRole('button', { name: 'View schedule', exact: true })).toBeVisible();
   const book = toolbar.getByRole('button', { name: 'Book for this date', exact: true });
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await expect(book).toBeInViewport();
+  await expect(book).toBeInViewport({ ratio: 1 });
+  const header = page.locator('.customer-page-header');
+  const month = toolbar.locator('.customer-calendar-month');
+  await expect.poll(async () => {
+    const [headerBox, monthBox, bookBox] = await Promise.all([
+      header.boundingBox(), month.boundingBox(), book.boundingBox(),
+    ]);
+    return Boolean(headerBox && monthBox && bookBox &&
+      monthBox.y + monthBox.height <= headerBox.y + headerBox.height &&
+      bookBox.y >= headerBox.y + headerBox.height);
+  }).toBe(true);
   await page.screenshot({ path: test.info().outputPath('customer-calendar.png'), animations: 'disabled' });
   await book.click();
   await page.locator('[data-tour="step1-event-type"] button').first().click();

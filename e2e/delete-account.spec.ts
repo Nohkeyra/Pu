@@ -1073,6 +1073,41 @@ test('customer booking filters separate active and history without changing invo
   await expect(page.locator('.profile-order-card')).toHaveCount(2);
 });
 
+test('customer booking cards show a single primary action in a compact row', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true, customerOrders: [
+    { id: 'approved-fixture', userId: 'cust_e2e_1', status: 'approved', date: '2026-12-15', guests: 30 },
+    { id: 'transit-fixture', userId: 'cust_e2e_1', status: 'in_transit', date: '2026-12-14', guests: 30 },
+    { id: 'completed-fixture', userId: 'cust_e2e_1', status: 'completed', date: '2026-11-20', guests: 30 },
+    { id: 'pending-fixture', userId: 'cust_e2e_1', status: 'pending', date: '2026-12-16', guests: 30 },
+  ] });
+  await seedAppStorage(page, { language: 'bm', theme: 'dark' });
+  await seedNativeLaunch(page, { completed: true });
+  await page.goto('/#/app');
+  await page.getByRole('link', { name: /^Semua tempahan/ }).click();
+  await page.mouse.move(0, 0);
+  const cards = page.locator('.profile-order-card');
+  await expect(cards).toHaveCount(4);
+  for (const [status, primary, secondary] of [
+    ['Diluluskan', 'Lihat butiran', 'Jejak Penghantaran'],
+    ['Dalam perjalanan', 'Jejak Penghantaran', 'Lihat butiran'],
+    ['Selesai', 'Lihat butiran', 'Jejak Penghantaran'],
+  ] as const) {
+    const card = cards.filter({ hasText: status });
+    await expect(card.getByRole('button', { name: primary, exact: true })).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(card.getByRole('button', { name: secondary, exact: true })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    const actions = card.locator('.profile-order-footer button');
+    await expect(actions).toHaveCount(3);
+    const rows = await actions.evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().top)));
+    expect(new Set(rows).size).toBe(1);
+  }
+  const pending = cards.filter({ hasText: 'Dalam semakan' });
+  await expect(pending.getByRole('button', { name: 'Jejak Penghantaran', exact: true })).toHaveCount(0);
+  await expect(pending.getByRole('button', { name: 'Lihat butiran', exact: true })).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await cards.filter({ hasText: 'Dalam perjalanan' }).screenshot({ path: info.outputPath('profile-card-320.png'), animations: 'disabled' });
+});
+
 for (const [language, theme, width, height, native] of [
   ['bm', 'dark', 320, 640, true],
   ['en', 'light', 390, 780, true],
