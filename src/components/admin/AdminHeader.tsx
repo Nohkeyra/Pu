@@ -1,4 +1,5 @@
-import { AlertTriangle, CheckCircle, Loader2, LogOut, Moon, RefreshCw, Sun } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Loader2, LogOut, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { TransparentLogo } from '@/components/brand/TransparentLogo';
 import { getAssetUrl } from '@/lib/utils';
 
@@ -51,6 +52,10 @@ export function AdminHeader({
           title={t(isDark ? 'admin_light_theme' : 'admin_dark_theme')}>
           <ThemeIcon size={16} aria-hidden="true" />
         </button>
+        <Link to="/settings" className="admin-control"
+          aria-label={t('nav_settings')} title={t('nav_settings')}>
+          <Settings size={16} aria-hidden="true" />
+        </Link>
         <button type="button" className="admin-control" onClick={onLogout}
           aria-label={t('admin_logout')} title={t('admin_logout')}>
           <LogOut size={16} aria-hidden="true" />

@@ -897,6 +897,28 @@ test('returning Android administrator keeps the existing admin landing screen', 
   await expect(page.getByRole('button', { name: 'Get Started' })).toHaveCount(0);
 });
 
+test('Android administrator can open Settings and return without signing out', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await setupCommonRoutes(page, { simulateCustomer: true, startSignedOut: true, adminVerified: true });
+  await seedAppStorage(page, { language: 'bm', isAdmin: true });
+  await seedNativeLaunch(page, { completed: true });
+  await page.goto('/#/');
+
+  const adminNavigation = page.getByRole('navigation', { name: 'Navigasi admin' });
+  await expect(adminNavigation).toBeVisible();
+  const settings = page.locator('.admin-topbar').getByRole('link', { name: 'Tetapan' });
+  await expect(settings).toBeInViewport();
+  await settings.click();
+
+  await expect(page).toHaveURL(/#\/settings$/);
+  await expect(page.getByRole('heading', { name: 'Tetapan', exact: true })).toBeAttached();
+  await expect(page.getByRole('heading', { name: 'Kawalan Pentadbir' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Kembali', exact: true }).click();
+  await expect(page).toHaveURL(/#\/admin$/);
+  await expect(adminNavigation).toBeVisible();
+});
+
 test('returning Android administrator cannot restore a rejected stored token', async ({ page }) => {
   await setupCommonRoutes(page, { simulateCustomer: true, startSignedOut: true, adminVerified: false });
   await seedAppStorage(page, { language: 'en', isAdmin: true });
@@ -1128,6 +1150,23 @@ for (const [language, theme, width, height, native] of [
     }
   });
 }
+
+test('signed-in customer can open Settings from the mobile navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true });
+  await seedAppStorage(page, { language: 'en' });
+  await seedNativeLaunch(page, { completed: true });
+  await page.goto('/#/');
+
+  await expect(page).toHaveURL(/#\/app$/);
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+  await navigation.getByRole('button', { name: 'Settings', exact: true }).click();
+
+  await expect(page).toHaveURL(/#\/settings$/);
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Account notification preferences', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Admin Controls' })).toHaveCount(0);
+});
 
 test('customer settings opens the existing preferences and saves notification fields only', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
