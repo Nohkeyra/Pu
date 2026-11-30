@@ -32,22 +32,30 @@ test.use({ viewport: { width: 375, height: 812 } });
 
 test('maskot and page move together and selection step completes', async ({ page }) => {
   await openMenuStep(page);
-  await page.locator('[data-tour="step2-next"]').click();
   const video = page.locator('video[src*="daun_penarik"]');
-  await expect(video).toBeVisible();
-  await expect(page.locator('.customer-step-content')).toHaveAttribute('aria-busy', 'true');
-  await expect(page.locator('.customer-step-content > div')).toHaveCSS('pointer-events', 'none');
-  await page.waitForFunction(() => {
-    const v = document.querySelector('video[src*="daun_penarik"]');
-    return v && new DOMMatrix(getComputedStyle(v).transform).m41 > 10;
+  // The asset is decoded by the setup above. Model successful playback for
+  // this motion check so the decoder's watchdog cannot bypass the animation.
+  await video.evaluate(mascot => {
+    (mascot as HTMLVideoElement).play = () => Promise.resolve();
   });
-  const position = await page.evaluate(() => {
-    const video = document.querySelector('video[src*="daun_penarik"]')!;
-    const sheet = document.querySelector('[aria-busy="true"] > div')!;
-    const x = (element: Element) => new DOMMatrix(getComputedStyle(element).transform).m41;
-    return { video: x(video), sheet: x(sheet) };
-  });
-  expect(Math.abs(position.video - position.sheet)).toBeLessThan(8);
+  // Observe before clicking and read both transforms in the same frame. The
+  // outgoing sheet can finish and clear aria-busy between browser calls.
+  const [motion] = await Promise.all([
+    page.waitForFunction(() => {
+      const mascot = document.querySelector('video[src*="daun_penarik"]');
+      const sheet = document.querySelector('.customer-step-content[aria-busy="true"] > div');
+      if (!mascot || !sheet) return null;
+      const mascotStyle = getComputedStyle(mascot);
+      const videoX = new DOMMatrix(mascotStyle.transform).m41;
+      if (mascotStyle.visibility !== 'visible' || videoX <= 10) return null;
+      const sheetStyle = getComputedStyle(sheet);
+      return { videoX, sheetX: new DOMMatrix(sheetStyle.transform).m41, pointerEvents: sheetStyle.pointerEvents };
+    }),
+    page.locator('[data-tour="step2-next"]').click(),
+  ]);
+  const position = (await motion.jsonValue())!;
+  expect(position.pointerEvents).toBe('none');
+  expect(Math.abs(position.videoX - position.sheetX)).toBeLessThan(8);
   await expectStepThree(page);
   await expect(video).toBeHidden();
 });
