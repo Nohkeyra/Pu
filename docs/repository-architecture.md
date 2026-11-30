@@ -30,6 +30,19 @@ This project uses **responsibility-first, incremental organization**, not a whol
 
 `src/components/customer-pages.css` deliberately remains at its established location: shared customer-page styling with existing visual-ownership guardrails. Layout-specific `bottom-navigation-polish.css` is colocated with `BottomNavigation.tsx`.
 
+## Customer booking entry
+
+`OrderPage` distinguishes a new calendar booking (selected date only) from a
+repeat order and the ordinary saved-draft entry. `reorderRestoration.ts` restores
+the previous menu by exact normalized names within the persisted meal sections,
+using the catalog for item IDs and metadata. Explicit custom requests and
+unrecognized historical menu names remain reviewable instead of selecting a
+guessed dish. The initial restoration happens once per entry; a delayed catalog
+response may reconcile only the untouched menu selection, never reset the full
+form. Missing known catalog choices remain subject to the existing availability
+checks. A new calendar booking starts at step one with the chosen date and
+normal profile autofill, without inheriting an old order or draft.
+
 ## Admin workspace
 
 `AdminPage` verifies the admin session and mounts `AdminPanel`. The workspace opens on Today and uses the `view` query parameter for Orders, Schedule and More. On compact screens the admin navigation occupies the bottom area and order details open as a sheet.
