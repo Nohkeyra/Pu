@@ -852,7 +852,7 @@ export default function CalendarPage() {
                       type="button"
                       size="compact"
                       className="customer-calendar-book-date"
-                      onClick={() => navigate('/order', { state: { reorderData: { date: selectedDayDate } } })}
+                      onClick={() => navigate('/order', { state: { bookingDate: selectedDayDate } })}
                     >
                       <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                       {calendarDataError
