@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import {
@@ -6,7 +6,7 @@ import {
   PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3,
 } from 'three';
 import { getAssetUrl } from '@/lib/utils';
-import { cateringTableLayout, TABLE_TOP, type CateringPreviewItem } from './cateringTableLayout';
+import { cateringTableLayout, type CateringPreviewItem } from './cateringTableLayout';
 
 const TARGET: [number, number, number] = [0, 0.35, 0];
 const DRAPE = 0.38;
@@ -112,8 +112,8 @@ function shapeCloth(geometry: BufferGeometry, width: number, depth: number) {
 
 function Table({ width, depth, runnerWidth }: { width: number; depth: number; runnerWidth: number }) {
   const slab = useRef<Group>(null);
-  const cloth = useMemo(makeCloth, []);
-  const wood = useMemo(walnutTexture, []);
+  const cloth = useMemo(() => makeCloth(), []);
+  const wood = useMemo(() => walnutTexture(), []);
   const batik = useBatikTexture();
   const current = useRef({ width, depth, runnerWidth });
   const lastShape = useRef('');
@@ -209,8 +209,8 @@ function Positioned({ position, children }: { position: [number, number, number]
     if (reduceMotion() || p.distanceTo(target) < .005) p.copy(target);
     else { p.lerp(target, 1 - Math.exp(-9 * Math.min(delta, .05))); invalidate(); }
   });
-  const initial = useRef(position);
-  return <group ref={group} position={initial.current}>{children}</group>;
+  const [initial] = useState(() => position);
+  return <group ref={group} position={initial}>{children}</group>;
 }
 
 function CameraFit({ width, depth }: { width: number; depth: number }) {
