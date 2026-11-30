@@ -263,3 +263,37 @@ for (const theme of ['light', 'dark']) {
     });
   }
 }
+
+
+// Verify the actual approved local assets, not just the existence of color tokens.
+for (const theme of ['light', 'dark']) {
+  test(`${theme}: approved botanical artwork loads independently of label batik`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openScreen(page, '/order', theme, true);
+    await expect(page.locator('.customer-step-one')).toBeVisible();
+    const name = theme === 'light' ? 'botanical-oatmeal.webp' : 'botanical-espresso.webp';
+    const canvas = await page.locator('.customer-order-page').evaluate(el => {
+      const style = getComputedStyle(el, '::before');
+      return { image: style.backgroundImage, opacity: Number(style.opacity), filter: style.filter,
+        mask: style.maskImage, pointerEvents: style.pointerEvents, size: style.backgroundSize };
+    });
+    expect(canvas.image).toContain(name);
+    expect(canvas.opacity).toBeCloseTo(theme === 'light' ? .90 : .62, 2);
+    expect(canvas.filter).toBe('none');
+    expect(canvas.mask).toBe('none');
+    expect(canvas.pointerEvents).toBe('none');
+    expect(canvas.size).toBe('cover');
+    const dimensions = await page.evaluate(async url => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }, '/assets/heritage/' + name);
+    expect(dimensions[0]).toBeGreaterThan(700);
+    expect(dimensions[1]).toBeGreaterThan(1400);
+    const labelMask = await page.locator('.customer-step-heading').evaluate(el => getComputedStyle(el, '::before').maskImage);
+    expect(labelMask).toContain('data:image/');
+    expect(await page.locator('.customer-form-panel').evaluate(el => getComputedStyle(el).boxShadow)).not.toBe('none');
+    await page.screenshot({ path: info.outputPath('botanical-reference.png') });
+  });
+}

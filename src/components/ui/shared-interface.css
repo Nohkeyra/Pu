@@ -1,5 +1,5 @@
 /* Shared interface geometry. Page visuals live with their owning components.
-   Palette: tokens/colors.css; ambient batik: wawasan-page-backgrounds.css. */
+   Palette: tokens/colors.css; ambient botanical: wawasan-page-backgrounds.css. */
 :root {
   --rw-z-dialog-backdrop: 1200;
   --rw-z-dialog: 1210;
@@ -7,10 +7,10 @@
   --rw-z-tooltip: 1250;
   --rw-content-max: 1152px;
   --rw-content-gutter: clamp(16px, 3.2vw, 32px);
-  --rw-paper-shadow: 0 2px 5px color-mix(in srgb, var(--ui-shadow-ink) 4%, transparent),
-    0 12px 28px color-mix(in srgb, var(--ui-shadow-warm) 15%, transparent);
-  --rw-choice-shadow: 0 2px 5px color-mix(in srgb, var(--ui-shadow-ink) 4%, transparent), 0 5px 14px color-mix(in srgb, var(--ui-shadow-warm) 12%, transparent);
-  --rw-action-shadow: 0 5px 14px color-mix(in srgb, var(--ui-action) 25%, transparent);
+  --rw-paper-shadow: 0 2px 5px color-mix(in srgb, var(--ui-shadow-ink) 9%, transparent),
+    0 10px 24px color-mix(in srgb, var(--ui-shadow-warm) 36%, transparent);
+  --rw-choice-shadow: 0 2px 4px color-mix(in srgb, var(--ui-shadow-ink) 10%, transparent), 0 6px 14px color-mix(in srgb, var(--ui-shadow-warm) 32%, transparent);
+  --rw-action-shadow: 0 5px 8px color-mix(in srgb, var(--ui-action) 20%, transparent), 0 9px 20px color-mix(in srgb, var(--ui-action) 24%, transparent);
 }
 [data-slot='dialog-overlay'] { z-index: var(--rw-z-dialog-backdrop); }
 [data-slot='dialog-content'] { z-index: var(--rw-z-dialog); }

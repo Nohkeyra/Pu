@@ -38,7 +38,17 @@ test('redesign preserves original branding and business boundaries', () => {
   assert.match(read('src/components/admin/AdminHeader.tsx'), /font-artistic">Restoran Wawasan/);
   assert.match(read('src/components/admin/AdminOverview.tsx'), /<h1>\{t\('admin_today'\)\}<\/h1>/);
   assert.match(read('src/main.tsx'), /components\/ui\/shared-interface\.css/);
-  assert.match(read('src/wawasan-page-backgrounds.css'), /batik_vector_pattern\.jpg/);
+  const ambient = read('src/wawasan-page-backgrounds.css');
+  assert.match(ambient, /\.customer-page::before\s*\{[^}]*background-image:\s*url\('\/assets\/heritage\/botanical-oatmeal\.webp'\)/);
+  assert.match(ambient, /\.dark\s+\.customer-page::before\s*\{[^}]*background-image:\s*url\('\/assets\/heritage\/botanical-espresso\.webp'\)/);
+  assert.doesNotMatch(ambient, /batik_vector_pattern\.jpg/, 'Old wallpaper must not return as the ambient background');
+  for (const name of ['botanical-oatmeal.webp', 'botanical-espresso.webp']) {
+    const asset = fs.readFileSync(path.join(root, 'public/assets/heritage', name));
+    assert.equal(asset.subarray(0, 4).toString('ascii'), 'RIFF', name + ' must be a real WebP');
+    assert.equal(asset.subarray(8, 12).toString('ascii'), 'WEBP');
+  }
+  assert.match(read('src/components/ui/presentation.css'), /batik_pattern\.jpg\?inline/, 'Preserve the original batik label mask');
+  assert.match(read('src/components/layout/CustomerFooter.tsx'), /batik_vector_pattern\.jpg/, 'Preserve footer heritage batik');
 });
 
 test('responsive and reduced motion controls remain explicit', () => {

@@ -27,7 +27,7 @@
   --customer-selected: color-mix(in srgb, var(--ui-yellow) 21%, var(--ui-canvas));
 }
 
-/* Customer-page ambient batik is defined solely in wawasan-page-backgrounds.css.
+/* Customer-page ambient botanical artwork is defined solely in wawasan-page-backgrounds.css.
    Do not add another .customer-page::before layer here. */
 
 .customer-header-frame,.customer-content {width:100%;margin-inline:auto;padding-inline:var(--rw-content-gutter);max-width:var(--rw-content-max)}
@@ -211,12 +211,16 @@
 .customer-step-one .customer-meal-choice .customer-choice-icon {height:24px}
 .customer-step-one .customer-meal-choice .customer-choice-title {font-size:0.75rem}
 .customer-step-one .customer-serving-choice {min-height:64px;flex-direction:row;align-items:center;gap:6px;padding:10px 8px}
+.customer-step-one .customer-serving-choice[aria-checked=true] {
+  border-color: var(--ui-selected-edge);
+  box-shadow: inset 0 0 0 1px var(--ui-selected-edge), 0 4px 12px var(--ui-selected-glow), var(--rw-choice-shadow);
+}
 .customer-step-one .customer-serving-choice .customer-choice-icon {width:22px;flex:none}
 .customer-step-one .customer-quantity {border:0;background:transparent;padding:0;border-radius:0}
 .customer-step-one .customer-step-next {min-height:46px}
 .customer-step-one .customer-quantity-controls {gap:0;border:1px solid var(--customer-line);border-radius:12px;background:var(--customer-soft)}
 .customer-step-one .customer-quantity-controls :is(button,input) {border:0;background:transparent;border-radius:10px;box-shadow:none;color:var(--customer-ink);height:44px}
-.customer-step-one .customer-quantity-controls input {width:48px;font-size:0.9375rem}
+.customer-step-one .customer-quantity-controls input {width:48px;font-size:0.9375rem;background:var(--customer-surface)}
 .customer-page .customer-next-button {
   min-height: 48px;
   border-radius: 12px;
