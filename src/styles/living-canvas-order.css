@@ -138,7 +138,7 @@ html.wawasan-native .lc-order-experience button.lc-paper-action { margin-top: 8p
 .lc-preview-trigger > svg { width: 18px; height: 18px; flex: none; margin-left: auto; }
 .lc-preview-more { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 10px; color: var(--customer-ink); background: transparent; cursor: pointer; }
 .lc-preview-more svg { width: 20px; height: 20px; }
-.lc-order-experience .customer-order-progress[data-preview-docked="true"] { padding: 4px 8px; box-shadow: 0 6px 16px color-mix(in srgb, var(--ui-shadow-ink) 12%, transparent); }
+.lc-order-experience .customer-order-progress[data-preview-docked="true"] { padding: 4px 8px; box-shadow: var(--rw-choice-shadow); }
 .customer-order-progress[data-preview-docked="true"] .lc-preview-mini-row { display: flex; }
 .customer-order-progress[data-preview-docked="true"] .customer-progress-copy,
 .customer-order-progress[data-preview-docked="true"] .customer-progress-extras { display: none; }

@@ -11,7 +11,7 @@ const index = read('src/index.css');
 const customer = read('src/components/customer-pages.css');
 const background = read('src/wawasan-page-backgrounds.css');
 const tokenFiles = ['tokens/colors.css', 'tokens/radius.css', 'tokens/shadows.css'].map(read);
-const theme = index.split('/* Tailwind v4: shadcn')[0];
+const theme = index.split('@layer base')[0];
 const mappings = [...theme.matchAll(/(--(?:color|radius|shadow)-[\w-]+):\s*var\((--wawasan-source-[\w-]+)\);/g)];
 assert.ok(mappings.length >= 30, 'Expected canonical Tailwind token mappings');
 for (const [, exposed, source] of mappings) {

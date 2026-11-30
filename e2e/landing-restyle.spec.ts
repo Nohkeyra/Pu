@@ -155,23 +155,30 @@ for (const theme of ['light', 'dark'] as const) {
     const image = art.locator('img');
     await expect(image).toBeVisible();
     await expect.poll(async () => image.evaluate(el => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
-    const before = await art.evaluate(el => ({ transform: getComputedStyle(el).transform, opacity: getComputedStyle(el).opacity, width: el.getBoundingClientRect().width }));
-    const width = await page.locator('.heritage-hero-scene').evaluate(el => el.getBoundingClientRect().width);
-    expect(before.width).toBeCloseTo(width, 0);
+    await page.evaluate(async () => { await document.fonts.ready; });
+    const before = await art.evaluate(el => ({
+      transform: getComputedStyle(el).transform,
+      opacity: getComputedStyle(el).opacity,
+      width: el.getBoundingClientRect().width,
+      sceneWidth: el.parentElement!.getBoundingClientRect().width,
+    }));
+    expect(before.width).toBeCloseTo(before.sceneWidth, 0);
     await page.mouse.move(10, 10);
     await page.evaluate(() => window.scrollTo({ top: 240, behavior: 'instant' }));
-    // Chromium layout can round a fractional CSS pixel differently between frames.
-    // Keep transform and opacity exact; allow only a negligible width deviation.
+    // The viewport/scene can resize as scrollbar or font layout settles. Keep
+    // transform and opacity exact and require full-width artwork in both frames.
     await expect.poll(async () => {
       const after = await art.evaluate(el => ({
         transform: getComputedStyle(el).transform,
         opacity: getComputedStyle(el).opacity,
         width: el.getBoundingClientRect().width,
+        sceneWidth: el.parentElement!.getBoundingClientRect().width,
       }));
       return {
         transform: after.transform,
         opacity: after.opacity,
-        widthStable: Math.abs(after.width - before.width) <= 0.05,
+        widthStable: Math.abs(after.width - after.sceneWidth) <= 0.05 &&
+          Math.abs((after.width - before.width) - (after.sceneWidth - before.sceneWidth)) <= 0.05,
       };
     }).toEqual({
       transform: before.transform,

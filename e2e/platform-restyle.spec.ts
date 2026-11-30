@@ -203,3 +203,63 @@ for (const theme of ['light', 'dark']) {
     await expect(page.locator('.lc-paper-scene[data-stage="menu"] .lc-paper-copy p')).toBeVisible();
   });
 }
+
+
+// Test the actual computed styles, not a detached copy of the palette.
+for (const theme of ['light', 'dark']) {
+  for (const accent of ['orange', 'yellow', 'green']) {
+    test(`${theme}/${accent}: semantic colors follow the active palette`, async ({ page }) => {
+      await page.addInitScript(role => {
+        localStorage.setItem('app_custom_main_color', role);
+        localStorage.setItem('CapacitorStorage.app_custom_main_color', role);
+      }, accent);
+      await openScreen(page, '/order', theme, false);
+      await expect(page.locator('html')).toHaveClass(new RegExp('(?:^|\\s)' + theme + '(?:\\s|$)'));
+      await expect(page.locator('html')).toHaveAttribute('data-wawasan-accent', accent);
+      const colors = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        document.body.append(probe);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d')!;
+        const read = (token: string) => {
+          probe.style.backgroundColor = '';
+          probe.style.backgroundColor = `var(${token})`;
+          const value = getComputedStyle(probe).backgroundColor;
+          ctx.clearRect(0, 0, 1, 1);
+          ctx.fillStyle = value;
+          ctx.fillRect(0, 0, 1, 1);
+          const rgba = [...ctx.getImageData(0, 0, 1, 1).data];
+          return rgba;
+        };
+        const pairs = [
+          ['--color-primary', '--ui-action'], ['--color-sunshine-cta', '--ui-action'],
+          ['--color-primary-foreground', '--ui-on-action'], ['--color-ring', '--ui-action'],
+          ['--color-background', '--ui-canvas'], ['--color-card', '--ui-surface'],
+          ['--color-foreground', '--ui-ink'], ['--color-destructive', '--ui-danger'],
+          ['--color-input-border', '--ui-border'],
+        ].map(([alias, source]) => ({ alias, value: read(alias), source: read(source) }));
+        const action = read('--ui-action');
+        const ink = read('--ui-on-action');
+        const danger = read('--ui-danger');
+        const dangerBase = read('--ui-action-base');
+        const canvasColor = read('--ui-canvas');
+        probe.remove();
+        const lum = (rgb: number[]) => rgb.slice(0, 3).map(v => v / 255)
+          .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+          .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const a = lum(action), b = lum(ink);
+        return { pairs, action, danger, dangerBase, canvasColor, contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+      });
+      for (const pair of colors.pairs) {
+        expect(pair.value, pair.alias).toEqual(pair.source);
+        expect(pair.value[3], pair.alias + ' must be opaque').toBe(255);
+      }
+      expect(colors.canvasColor).toEqual(theme === 'light' ? [247, 243, 238, 255] : [33, 26, 25, 255]);
+      expect(colors.contrast).toBeGreaterThanOrEqual(4.5);
+      if (theme === 'light') expect(colors.danger).toEqual(colors.dangerBase);
+      if (accent === 'orange') expect(colors.action).toEqual(colors.dangerBase);
+      if (accent === 'green') expect(colors.action).not.toEqual(colors.danger);
+    });
+  }
+}

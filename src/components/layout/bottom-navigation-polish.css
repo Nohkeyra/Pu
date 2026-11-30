@@ -5,6 +5,7 @@
 .wawasan-bottom-nav .nav-label { font-size: .75rem; line-height: 1.3; overflow-wrap: normal; white-space: nowrap; max-width: 100%; padding-inline: 0; }
 .wawasan-bottom-nav nav button { border-radius: 14px; padding: 6px 0; height: auto; min-height: 48px; min-width: max-content; flex: 1 0 auto; }
 .wawasan-bottom-nav nav button > div { width: 48px; max-width: 100%; }
+.wawasan-bottom-nav .nav-active-pill { background: var(--ui-nav-active-bg); border: 1px solid color-mix(in srgb, var(--ui-yellow) 68%, var(--ui-border)); box-shadow: 0 0 16px var(--ui-nav-glow); }
 .wawasan-bottom-nav nav button[aria-current='page'] { color: var(--ui-action); }
 .wawasan-bottom-nav nav button[aria-current='page'] .nav-label { color: var(--ui-action); }
 html.wawasan-native .wawasan-navigation-dock { padding: 0 var(--sar, 0px) 0 var(--sal, 0px); }

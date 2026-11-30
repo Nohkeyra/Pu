@@ -43,7 +43,7 @@
   --color-crisp-carrot: var(--wawasan-source-color-crisp-carrot);
   --color-tomato-burst: var(--wawasan-source-color-tomato-burst);
   --color-kiwi: var(--wawasan-source-color-kiwi);
-  --color-fern: var(--color-kiwi);
+  --color-fern: var(--ui-orange);
 
   --color-sunshine-cta: var(--wawasan-source-color-sunshine-cta);
   --color-sunshine-cta-bg: var(--wawasan-source-color-sunshine-cta-bg);
@@ -59,18 +59,20 @@
   --color-cream-dark: var(--wawasan-source-color-cream-dark);
   --color-charcoal: var(--wawasan-source-color-charcoal);
 
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
+  --color-border: var(--ui-border);
+  --color-input: var(--ui-border);
+  --color-ring: var(--ui-action);
+  --color-background: var(--ui-canvas);
+  --color-foreground: var(--ui-ink);
 
-  --color-primary: var(--color-sunshine-cta);
-  --color-primary-foreground: var(--color-sunshine-cta-fg);
-  --color-secondary: var(--color-cream-dark);
-  --color-secondary-foreground: var(--color-deep-forest);
-  --color-destructive: var(--color-tomato-burst);
-  --color-destructive-foreground: var(--color-cream);
+  --color-primary: var(--ui-action);
+  --color-primary-foreground: var(--ui-on-action);
+  --color-secondary: var(--ui-raised);
+  --color-secondary-foreground: var(--ui-ink);
+  --color-destructive: var(--ui-danger);
+  --color-destructive-foreground: var(--ui-on-action);
+  --color-muted: var(--ui-raised);
+  --color-muted-foreground: var(--ui-muted);
 
   --font-sans: "Plus Jakarta Sans", "system-ui", "-apple-system", "sans-serif";
   --font-display: "Outfit", "Plus Jakarta Sans", "system-ui", "sans-serif";
@@ -135,13 +137,12 @@
 }
 
 
-/* Tailwind v4: shadcn tokens that tailwind.config.js (v3) used to map.
-   `inline` so utilities resolve hsl(var(--card)) at use-site and follow .dark */
+/* Tailwind v4: semantic surface and text utilities resolve the active palette at use-site. */
 @theme inline {
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-card: var(--ui-surface);
+  --color-card-foreground: var(--ui-ink);
+  --color-popover: var(--ui-surface);
+  --color-popover-foreground: var(--ui-ink);
 }
 
 @layer base {
@@ -156,43 +157,6 @@
     --safe-area-inset-left: var(--sal);
     --safe-area-inset-right: var(--sar);
 
-    /* Logo-Derived Brand Tokens (light) */
-    --wawasan-source-color-deep-forest: var(--ui-green);
-    --color-deep-forest: var(--wawasan-source-color-deep-forest);
-    --color-forest: var(--ui-green);
-    --wawasan-source-color-light-forest: color-mix(in srgb, var(--ui-green) 10.0%, transparent);
-    --color-light-forest: var(--wawasan-source-color-light-forest);
-    --wawasan-source-color-deep-forest-accent: var(--ui-green);
-    --color-deep-forest-accent: var(--wawasan-source-color-deep-forest-accent);
-    --wawasan-source-color-sunshine: var(--ui-yellow);
-    --color-sunshine: var(--wawasan-source-color-sunshine);
-    --wawasan-source-color-honey: var(--ui-yellow);
-    --color-honey: var(--wawasan-source-color-honey);
-    --wawasan-source-color-crisp-carrot: var(--ui-orange);
-    --color-crisp-carrot: var(--wawasan-source-color-crisp-carrot);
-    --wawasan-source-color-tomato-burst: var(--ui-orange);
-    --color-tomato-burst: var(--wawasan-source-color-tomato-burst);
-    --wawasan-source-color-kiwi: var(--ui-orange);
-    --color-kiwi: var(--wawasan-source-color-kiwi);
-    --color-fern: var(--ui-orange);
-    --wawasan-source-color-sunshine-cta: var(--ui-orange);
-    --color-sunshine-cta: var(--wawasan-source-color-sunshine-cta);
-    --wawasan-source-color-sunshine-cta-bg: var(--ui-orange);
-    --color-sunshine-cta-bg: var(--wawasan-source-color-sunshine-cta-bg);
-    --wawasan-source-color-sunshine-cta-fg: var(--ui-legacy-white);
-    --color-sunshine-cta-fg: var(--wawasan-source-color-sunshine-cta-fg);
-    --wawasan-source-color-sunshine-cta-hover: var(--ui-orange);
-    --color-sunshine-cta-hover: var(--wawasan-source-color-sunshine-cta-hover);
-    --wawasan-source-color-sunshine-cta-press: var(--ui-orange);
-    --color-sunshine-cta-press: var(--wawasan-source-color-sunshine-cta-press);
-    --wawasan-source-color-on-sunshine: var(--ui-green);
-    --color-on-sunshine: var(--wawasan-source-color-on-sunshine);
-    --wawasan-source-color-on-crisp-carrot: var(--ui-legacy-white);
-    --color-on-crisp-carrot: var(--wawasan-source-color-on-crisp-carrot);
-    --wawasan-source-color-on-tomato-burst: var(--ui-legacy-white);
-    --color-on-tomato-burst: var(--wawasan-source-color-on-tomato-burst);
-    --wawasan-source-color-on-deep-forest: var(--ui-legacy-white);
-    --color-on-deep-forest: var(--wawasan-source-color-on-deep-forest);
     --app-card-scale: 1;
     --menu-card-scale: 1;
     --app-font-size: 16px;
@@ -213,131 +177,7 @@
     --radius-xl: var(--wawasan-source-radius-xl);
     --wawasan-source-radius-2xl: 1.5rem;
     --radius-2xl: var(--wawasan-source-radius-2xl);
-    /* Lively & Happening Warm Canvas Foundation (aligned with Splashscreen) */
-    --wawasan-source-color-cream: var(--ui-legacy-white);
-    --color-cream: var(--wawasan-source-color-cream);
-    --wawasan-source-color-cream-dark: color-mix(in srgb, var(--ui-yellow) 10.0%, transparent);
-    --color-cream-dark: var(--wawasan-source-color-cream-dark);
-    --wawasan-source-color-charcoal: var(--ui-green);
-    --color-charcoal: var(--wawasan-source-color-charcoal);
-    --color-stone: color-mix(in srgb, var(--ui-green) 82.0%, transparent);
-    --background: 40 85% 95%;
-    --foreground: 171 70% 16%;
-    --card: 0 0% 100%;
-    --card-foreground: 171 70% 16%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 171 70% 16%;
-    --primary: 18 88% 44%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 38 92% 95%;
-    --secondary-foreground: 171 70% 16%;
-    --muted: 36 60% 95%;
-    --muted-foreground: 171 45% 24%;
-    --accent: 24 94% 50%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 13 84% 48%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 35 30% 88%;
-    --input: 35 30% 88%;
-    --ring: 24 94% 50%;
     --radius: 0.5rem;
-    --color-selection-bg: color-mix(in srgb, var(--ui-yellow) 32.0%, transparent);
-    --color-selection-text: var(--ui-green);
-    --color-scrollbar-track: color-mix(in srgb, var(--ui-yellow) 5.0%, transparent);
-    --color-scrollbar-thumb: color-mix(in srgb, var(--ui-orange) 35.0%, transparent);
-    --color-scrollbar-hover: var(--ui-orange);
-    --color-input-bg: var(--ui-surface);
-    --color-input-text: var(--ui-green);
-    --color-input-border: color-mix(in srgb, var(--ui-yellow) 30.0%, transparent);
-    --color-input-focus-shadow: color-mix(in srgb, var(--ui-shadow-ink) 25.0%, transparent);
-    --color-header-bg: color-mix(in srgb, var(--ui-surface) 94.0%, transparent);
-    --color-header-border: color-mix(in srgb, var(--ui-yellow) 16.0%, transparent);
-    --color-card-bg: var(--ui-surface);
-    --color-card-border: color-mix(in srgb, var(--ui-yellow) 15.0%, transparent);
-  }
-
-  .dark {
-    /* Refined 4-Color Dark Mode: Espresso Obsidian (var(--ui-ink)), Warm Parchment Text, Kunyit Gold & Sambal Terracotta */
-    --wawasan-source-color-deep-forest: var(--ui-legacy-white);
-    --color-deep-forest: var(--wawasan-source-color-deep-forest);
-    --color-forest: var(--ui-ink);
-    --wawasan-source-color-light-forest: color-mix(in srgb, var(--ui-yellow) 12.0%, transparent);
-    --color-light-forest: var(--wawasan-source-color-light-forest);
-    --wawasan-source-color-deep-forest-accent: var(--ui-yellow);
-    --color-deep-forest-accent: var(--wawasan-source-color-deep-forest-accent);
-    --wawasan-source-color-sunshine: var(--ui-yellow);
-    --color-sunshine: var(--wawasan-source-color-sunshine);
-    --wawasan-source-color-honey: var(--ui-yellow);
-    --color-honey: var(--wawasan-source-color-honey);
-    --wawasan-source-color-crisp-carrot: var(--ui-orange);
-    --color-crisp-carrot: var(--wawasan-source-color-crisp-carrot);
-    --wawasan-source-color-tomato-burst: var(--ui-orange);
-    --color-tomato-burst: var(--wawasan-source-color-tomato-burst);
-    --wawasan-source-color-kiwi: var(--ui-orange);
-    --color-kiwi: var(--wawasan-source-color-kiwi);
-    --color-fern: var(--ui-orange);
-    --wawasan-source-color-sunshine-cta: var(--ui-orange);
-    --color-sunshine-cta: var(--wawasan-source-color-sunshine-cta);
-    --wawasan-source-color-sunshine-cta-bg: var(--ui-orange);
-    --color-sunshine-cta-bg: var(--wawasan-source-color-sunshine-cta-bg);
-    --wawasan-source-color-sunshine-cta-fg: var(--ui-legacy-white);
-    --color-sunshine-cta-fg: var(--wawasan-source-color-sunshine-cta-fg);
-    --wawasan-source-color-sunshine-cta-hover: var(--ui-orange);
-    --color-sunshine-cta-hover: var(--wawasan-source-color-sunshine-cta-hover);
-    --wawasan-source-color-sunshine-cta-press: var(--ui-orange);
-    --color-sunshine-cta-press: var(--wawasan-source-color-sunshine-cta-press);
-    --wawasan-source-color-on-sunshine: var(--ui-ink);
-    --color-on-sunshine: var(--wawasan-source-color-on-sunshine);
-    --wawasan-source-color-on-crisp-carrot: var(--ui-legacy-white);
-    --color-on-crisp-carrot: var(--wawasan-source-color-on-crisp-carrot);
-    --wawasan-source-color-on-tomato-burst: var(--ui-legacy-white);
-    --color-on-tomato-burst: var(--wawasan-source-color-on-tomato-burst);
-    --wawasan-source-color-on-deep-forest: var(--ui-ink);
-    --color-on-deep-forest: var(--wawasan-source-color-on-deep-forest);
-
-    /* Background and surfaces (aligned with Splashscreen espresso) */
-    --wawasan-source-color-cream: var(--ui-ink);
-    --color-cream: var(--wawasan-source-color-cream);
-    --wawasan-source-color-cream-dark: var(--ui-ink);
-    --color-cream-dark: var(--wawasan-source-color-cream-dark);
-    --wawasan-source-color-charcoal: var(--ui-ink);
-    --color-charcoal: var(--wawasan-source-color-charcoal);
-    --color-stone: var(--ui-muted);
-
-    /* Tailwind / Radix HSL tokens for .dark */
-    --background: 30 16% 9%;      
-    --foreground: 38 30% 89%;     
-    --card: 160 15% 13%;          
-    --card-foreground: 38 30% 89%;
-    --popover: 160 15% 13%;       
-    --popover-foreground: 38 30% 89%;
-    --primary: 13 84% 48%;        
-    --primary-foreground: 38 30% 89%;
-    --secondary: 160 12% 18%;     
-    --secondary-foreground: 38 30% 89%;
-    --muted: 160 10% 15%;
-    --muted-foreground: 38 20% 78%; 
-    --accent: 35 93% 52%;         
-    --accent-foreground: 156 18% 6%;
-    --destructive: 13 84% 48%;
-    --destructive-foreground: 38 30% 89%;
-    --border: 160 10% 20%;
-    --input: 160 10% 20%;
-    --ring: 35 93% 52%;
-
-    --color-selection-bg: color-mix(in srgb, var(--ui-yellow) 40.0%, transparent);
-    --color-selection-text: var(--ui-legacy-white);
-    --color-scrollbar-track: var(--ui-canvas);
-    --color-scrollbar-thumb: color-mix(in srgb, var(--ui-yellow) 35.0%, transparent);
-    --color-scrollbar-hover: var(--ui-yellow);
-    --color-input-bg: var(--ui-canvas);
-    --color-input-text: var(--ui-legacy-white);
-    --color-input-border: color-mix(in srgb, var(--ui-yellow) 25.0%, transparent);
-    --color-input-focus-shadow: color-mix(in srgb, var(--ui-shadow-ink) 35.0%, transparent);
-    --color-header-bg: color-mix(in srgb, var(--ui-canvas) 92.0%, transparent);
-    --color-header-border: color-mix(in srgb, var(--ui-border) 8.0%, transparent);
-    --color-card-bg: var(--ui-canvas);
-    --color-card-border: color-mix(in srgb, var(--ui-border) 8.0%, transparent);
   }
 
   * {
