@@ -306,26 +306,5 @@
     grid-column: 2;
     grid-row: 1;
   }
-
-  html.wawasan-native .customer-dashboard-share-action {
-    grid-column: 1 / -1;
-    grid-template-columns: var(--space-8) minmax(0, 1fr) var(--space-4);
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3);
-  }
-
-  html.wawasan-native .customer-dashboard-share-action .customer-dashboard-action-icon {
-    inline-size: var(--space-8);
-    block-size: var(--space-8);
-  }
-
-  html.wawasan-native .customer-dashboard-share-action .customer-dashboard-action-copy {
-    grid-column: auto;
-  }
-
-  html.wawasan-native .customer-dashboard-share-action .customer-dashboard-action-arrow {
-    grid-column: auto;
-    grid-row: auto;
-  }
 }
+

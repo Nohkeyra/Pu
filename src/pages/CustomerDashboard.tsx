@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { ArrowRight, CalendarDays, Share2, ShieldCheck, Utensils, UserRound } from 'lucide-react';
+import { ArrowRight, CalendarDays, ShieldCheck, Utensils, UserRound } from 'lucide-react';
 import { auth } from '@/firebaseConfig';
 import CustomerPageLayout from '@/components/layout/CustomerPageLayout';
 import { CustomerPageHeader } from '@/components/layout/CustomerPageHeader';
@@ -24,7 +24,7 @@ import './customer-dashboard.css';
 export default function CustomerDashboard() {
   const navigate = useNavigate();
   const { language, t } = useLanguage();
-  const { shareOrder, isSharing } = useShareOrderLink();
+  const { shareOrder } = useShareOrderLink();
   const [user, setUser] = useState<User | null>(() => auth.currentUser);
   const [ready, setReady] = useState(false);
   useEffect(() => onAuthStateChanged(auth, signedIn => {
@@ -154,19 +154,6 @@ export default function CustomerDashboard() {
                 <ArrowRight aria-hidden="true" className="customer-dashboard-action-arrow" />
               </Link>
             ))}
-            <button
-              type="button"
-              onClick={() => { void shareOrder(); }}
-              disabled={isSharing}
-              className="customer-dashboard-action customer-dashboard-share-action"
-            >
-              <span className="customer-dashboard-action-icon"><Share2 aria-hidden="true" /></span>
-              <span className="customer-dashboard-action-copy">
-                <strong>{t('share_order_btn')}</strong>
-                <small>{t('share_order_card_desc')}</small>
-              </span>
-              <ArrowRight aria-hidden="true" className="customer-dashboard-action-arrow" />
-            </button>
           </section>
         </div>
       </div>
