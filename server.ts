@@ -260,7 +260,7 @@ async function startServer() {
   app.use('/api', imageRoutes);
   app.use('/api', locationRoutes);
 
-  app.use('/api/*', (req: express.Request, res: express.Response) => {
+  app.use('/api/{*splat}', (req: express.Request, res: express.Response) => {
     const requestId = (req as any).requestId || req.headers['x-request-id'];
     return res.status(404).json({
       success: false,
@@ -298,7 +298,7 @@ async function startServer() {
         }
       }
     }));
-    app.get('*', (req: any, res: any) => {
+    app.get('/{*splat}', (req: any, res: any) => {
       if (req.path.startsWith('/api')) {
         return res.status(404).json({ error: 'API endpoint not found' });
       }
