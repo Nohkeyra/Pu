@@ -108,7 +108,8 @@ router.post('/orders/:id/rider-session/extend', verifyAdminToken, async (req, re
 });
 
 router.post('/orders/:id/rider-location', verifyAdminToken, async (req, res) => {
-  if (!validId(req.params.id)) return res.status(400).json({ success: false, code: 'INVALID_ORDER' });
+  const orderId = req.params.id;
+  if (!validId(orderId)) return res.status(400).json({ success: false, code: 'INVALID_ORDER' });
   const input = req.body || {};
   if (typeof input.sessionId !== 'string' || !/^[A-Za-z0-9_-]{16,80}$/.test(input.sessionId)
     || !Number.isSafeInteger(input.sequence) || input.sequence < 1 || input.sequence > 1_000_000_000
@@ -126,7 +127,7 @@ router.post('/orders/:id/rider-location', verifyAdminToken, async (req, res) => 
   }
   try {
     const db = getFirestore();
-    const ref = db.collection('orders').doc(req.params.id);
+    const ref = db.collection('orders').doc(orderId);
     const currentRef = db.collection('rider_sessions').doc('active');
     const now = new Date(nowMs).toISOString();
     const outcome = await db.runTransaction(async tx => {
@@ -141,7 +142,7 @@ router.post('/orders/:id/rider-location', verifyAdminToken, async (req, res) => 
         const stopped = { ...ended(session, now, reason), lastSequence: input.sequence };
         const location = data?.riderLocation ? { ...data.riderLocation, active: false } : null;
         tx.update(ref, { riderTrackingSession: stopped, ...(location ? { riderLocation: location } : {}) });
-        tx.set(currentRef, { orderId: req.params.id, sessionId: session.id, active: false, updatedAt: now });
+        tx.set(currentRef, { orderId, sessionId: session.id, active: false, updatedAt: now });
         return { session: stopped, location, code: reason === 'stopped' ? undefined : 'TRACKING_ENDED' };
       }
       const location: GpsTelemetry = {
@@ -154,7 +155,7 @@ router.post('/orders/:id/rider-location', verifyAdminToken, async (req, res) => 
       // Only an acknowledged real fix can trigger departure; telemetry does not reorder business records.
       const departing = ['approved', 'billed'].includes(data?.status) && distanceMetres(RESTORAN_COORDS, location) >= 100;
       tx.update(ref, { riderLocation: location, riderTrackingSession: nextSession, ...(departing ? { status: 'in_transit', calendarSyncVersion: enqueueCalendarRevision(tx, ref.id, data?.calendarSyncVersion) } : {}) });
-      return { session: nextSession, location, code: undefined, departedOrder: departing ? { ...data, id: req.params.id, status: 'in_transit' } : null };
+      return { session: nextSession, location, code: undefined, departedOrder: departing ? { ...data, id: orderId, status: 'in_transit' } : null };
     });
     if ('departedOrder' in outcome && outcome.departedOrder) {
       // Preserve the existing status notifications without delaying a GPS acknowledgement.

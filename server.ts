@@ -260,7 +260,7 @@ async function startServer() {
   app.use('/api', imageRoutes);
   app.use('/api', locationRoutes);
 
-  app.use('/api/{*splat}', (req: express.Request, res: express.Response) => {
+  app.use('/api', (req: express.Request, res: express.Response) => {
     const requestId = (req as any).requestId || req.headers['x-request-id'];
     return res.status(404).json({
       success: false,

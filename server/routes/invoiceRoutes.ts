@@ -207,7 +207,8 @@ router.get('/admin/invoice-email-preview/:id/pdf', verifyAdminToken, async (req,
   res.setHeader('Cache-Control', 'private, no-store');
   try {
     res.type('application/pdf');
-    return res.send(await readInvoicePreviewPdf(req.params.id, actorId(req)));
+    const previewId = typeof req.params.id === 'string' ? req.params.id : '';
+    return res.send(await readInvoicePreviewPdf(previewId, actorId(req)));
   } catch (error) {
     return invoiceError(res, error);
   }
@@ -251,7 +252,7 @@ router.post('/send-invoice', verifyAdminToken, async (req, res) => {
 // Archived revisions are deliberately admin-only; customer downloads keep the current document contract.
 router.get('/admin/invoice/:orderId/revisions', verifyAdminToken, async (req, res) => {
   try {
-    const { orderId } = req.params;
+    const orderId = typeof req.params.orderId === 'string' ? req.params.orderId : '';
     if (!/^[A-Za-z0-9_-]{1,100}$/.test(orderId)) return res.status(400).json({ error: 'Invalid order ID.' });
     const order = (await getFirestore().collection('orders').doc(orderId).get()).data();
     if (!order) return res.status(404).json({ error: 'Order not found.' });
@@ -264,7 +265,8 @@ router.get('/admin/invoice/:orderId/revisions', verifyAdminToken, async (req, re
 
 router.get('/admin/invoice/:orderId/revisions/:revisionId/pdf', verifyAdminToken, async (req, res) => {
   try {
-    const { orderId, revisionId } = req.params;
+    const orderId = typeof req.params.orderId === 'string' ? req.params.orderId : '';
+    const revisionId = typeof req.params.revisionId === 'string' ? req.params.revisionId : '';
     if (!/^[A-Za-z0-9_-]{1,100}$/.test(orderId) || !/^[a-f0-9-]{36}$/.test(revisionId))
       return res.status(400).json({ error: 'Invalid document reference.' });
     const order = (await getFirestore().collection('orders').doc(orderId).get()).data();

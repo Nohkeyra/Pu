@@ -12,8 +12,9 @@ router.post('/diagnostics/booking-jobs/:id/retry', verifyAdminToken, async (req,
   const { reason, reconciled } = req.body || {};
   if (!actor || reconciled !== true || typeof reason !== 'string' || !reason.trim() || reason.length > 500)
     return res.status(400).json({ error: 'Confirm provider reconciliation and provide a retry reason.' });
+  const jobId = typeof req.params.id === 'string' ? req.params.id : '';
   try {
-    if (!(await retryFailedBookingEffect(req.params.id, actor, reason)))
+    if (!jobId || !(await retryFailedBookingEffect(jobId, actor, reason)))
       return res.status(409).json({ error: 'Job is unavailable or cannot be retried.' });
     return res.status(202).json({ status: 'queued' });
   } catch {
