@@ -42,13 +42,15 @@ interface AdminMenuTabProps {
   authHeaders: () => HeadersInit;
   getApiUrl: (endpoint: string) => string;
   toast: (options: Omit<ToastMessage, 'id'>) => void;
+  onRegisterRefresh?: (fn: () => Promise<void>) => () => void;
 }
 
 export default function AdminMenuTab({
   language,
   authHeaders,
   getApiUrl,
-  toast
+  toast,
+  onRegisterRefresh
 }: AdminMenuTabProps) {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -133,6 +135,19 @@ export default function AdminMenuTab({
     fetchMenuItems();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const fetchMenuItemsRef = useRef(fetchMenuItems);
+  useEffect(() => {
+    fetchMenuItemsRef.current = fetchMenuItems;
+  });
+
+  useEffect(() => {
+    if (!onRegisterRefresh) return;
+    return onRegisterRefresh(async () => {
+      invalidateFetchCache('/api/menu');
+      await fetchMenuItemsRef.current();
+    });
+  }, [onRegisterRefresh]);
 
   const handleOpenAddModal = () => {
     setEditingItem(null);

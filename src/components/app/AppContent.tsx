@@ -5,7 +5,12 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
 import { Capacitor } from '@capacitor/core';
 import { cn } from '@/lib/utils';
-import { usePullToRefresh } from '@/hooks/ui/usePullToRefresh';
+import { useLanguage } from '@/context/LanguageContext';
+import {
+  triggerRegisteredPullToRefresh,
+  useHasPullToRefreshHandler,
+  usePullToRefresh,
+} from '@/hooks/ui/usePullToRefresh';
 import WawasanLoader from '@/components/brand/WawasanLoader';
 import { RefreshCw } from 'lucide-react';
 import { logScreenView, setAnalyticsUserId } from '@/services/analyticsService';
@@ -260,6 +265,8 @@ export default function AppContent() {
   // Sticky controls need the viewport, not an overflow-hidden ancestor, as their scroll container.
   const clipHorizontalOverflow = ['/order', '/calendar'].includes(location.pathname) || isAdminScreen;
   const reduceMotion = useReducedMotion();
+  const { t } = useLanguage();
+  const hasPullHandler = useHasPullToRefreshHandler();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -272,11 +279,8 @@ export default function AppContent() {
   }, []);
 
   const { pullDistance, isRefreshing } = usePullToRefresh({
-    enabled: !isAdminScreen,
-    onRefresh: async () => {
-      window.dispatchEvent(new CustomEvent('app:global-refresh'));
-      await new Promise(resolve => setTimeout(resolve, 800));
-    }
+    enabled: !isAdminScreen && hasPullHandler,
+    onRefresh: triggerRegisteredPullToRefresh,
   });
 
   return (
@@ -302,7 +306,7 @@ export default function AppContent() {
       <ScrollToTopButton />
 
       <motion.div 
-        className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center pointer-events-none pt-[calc(var(--sat)+1rem)]"
+        className="fixed top-0 left-0 right-0 z-[60] flex items-center justify-center pointer-events-none pt-[calc(var(--sat)+1rem)]"
         initial={reduceMotion ? false : { opacity: 0, y: -20, scale: 0.8 }}
         animate={reduceMotion
           ? { opacity: pullDistance > 10 || isRefreshing ? 1 : 0, y: 0, scale: 1 }
@@ -315,7 +319,7 @@ export default function AppContent() {
       >
         <div className="bg-white/95 dark:bg-stone-900/95 backdrop-blur-md shadow-lg border border-amber-500/20 px-4 py-2 rounded-full flex items-center space-x-2 text-xs font-medium text-amber-700 dark:text-amber-400">
           <RefreshCw className={cn("w-4 h-4 text-amber-600 dark:text-amber-400", isRefreshing && "animate-spin")} />
-          <span>{isRefreshing ? 'Refreshing app...' : pullDistance > 80 ? 'Release to refresh' : 'Pull down to refresh'}</span>
+          <span>{isRefreshing ? t('pull_refresh_refreshing') : pullDistance > 80 ? t('pull_refresh_release') : t('pull_refresh_pulling')}</span>
         </div>
       </motion.div>
 

@@ -15,6 +15,7 @@ import { CustomerPageHeader } from '@/components/layout/CustomerPageHeader';
 import CustomerPageLayout from '@/components/layout/CustomerPageLayout';
 import './customer-calendar-profile.css';
 import AuthModal from '@/components/auth/AuthModal';
+import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -35,6 +36,7 @@ export default function ProfilePage() {
     }, { replace: true });
   };
   const { t, language } = useLanguage();
+  const { shareOrder } = useShareOrderLink();
   const [currentUser, setCurrentUser] = useState<User | null>(() => auth.currentUser);
   const [loading, setLoading] = useState(() => !auth.currentUser && !sessionStorage.getItem('wawasan_session_started'));
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -74,6 +76,7 @@ export default function ProfilePage() {
           else navigate(homePath);
         }}
         actions={[
+          { label: t('share_order_btn'), onSelect: () => { void shareOrder(); } },
           ...(!currentUser ? [{ label: language === 'bm' ? 'Log masuk' : 'Sign in', onSelect: () => { setAuthMode('signin'); setAuthModalOpen(true); } }] : []),
           { label: language === 'bm' ? 'Tempahan baharu' : 'New order', onSelect: () => navigate('/order') },
           { label: language === 'bm' ? 'Tetapan' : 'Settings', onSelect: () => navigate('/settings') },

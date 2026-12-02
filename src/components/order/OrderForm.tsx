@@ -2,7 +2,7 @@ import { minimumServingQuantity } from '@/lib/bookingPolicy';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { Button } from '@/components/ui/button';
-import { Check, Phone, User as UserIcon, Ghost, CircleHelp, ChevronDown } from 'lucide-react';
+import { Check, Phone, User as UserIcon, Ghost, CircleHelp, ChevronDown, Share2 } from 'lucide-react';
 import { safeCopyToClipboard, getAssetUrl, safeJsonStringify } from '@/lib/utils';
 import { CustomerInvoicePreviewModal } from '@/components/order/CustomerInvoicePreviewModal';
 import { motion, useReducedMotion } from 'motion/react';
@@ -25,6 +25,7 @@ import { SAVED_COMPANIES } from '@/constants/companies';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { buildShareableUrl } from '@/lib/share';
+import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import { triggerNotification, NotificationType, triggerLightImpact } from '@/lib/haptics';
 import { addPendingOrder, removePendingOrder } from '@/lib/pendingOrdersQueue';
 import { RetryableOrderSubmissionError, submitOrderRequest } from '@/lib/orderSubmissionRequest';
@@ -176,6 +177,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
     document.documentElement.classList.contains('wawasan-native');
   const { t, language } = useLanguage();
   const { toast } = useToast();
+  const { shareOrder, isSharing } = useShareOrderLink();
   const { isKeyboardVisible } = useMobileKeyboard();
   const reduceMotion = useReducedMotion();
 
@@ -1396,26 +1398,38 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
               ) : (
                 <span />
               )}
-              <details className="customer-order-help">
-                <summary>
-                  <CircleHelp className="h-4 w-4" aria-hidden="true" />
-                  <span>{tText('Help', 'Bantuan')}</span>
-                </summary>
-                <div className="customer-order-help-content">
-                  <OrderFormTip language={language} />
-                  <p className="text-xs text-[var(--ui-muted)]">{tText('Contact details are not saved on this device. Re-enter them when you return.', 'Maklumat hubungan tidak disimpan pada peranti ini. Masukkan semula apabila kembali.')}</p>
-                  {draftSavedAt && <Button variant="ghost" type="button" onClick={handleDiscardDraft}>{tText('Clear draft', 'Padam draf')}</Button>}
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    onClick={handleStartDemo}
-                    aria-label={tText('Watch demo', 'Tonton demo')}
-                  >
-                    <Ghost className="h-4 w-4" aria-hidden="true" />
-                    {tText('Watch demo', 'Tonton demo')}
-                  </Button>
-                </div>
-              </details>
+              <div className="flex items-center gap-1 ml-auto">
+                <button
+                  type="button"
+                  onClick={() => { void shareOrder(); }}
+                  disabled={isSharing}
+                  className="inline-flex items-center gap-1.5 font-semibold"
+                  aria-label={t('share_order_btn')}
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('share_order_btn')}</span>
+                </button>
+                <details className="customer-order-help">
+                  <summary>
+                    <CircleHelp className="h-4 w-4" aria-hidden="true" />
+                    <span>{tText('Help', 'Bantuan')}</span>
+                  </summary>
+                  <div className="customer-order-help-content">
+                    <OrderFormTip language={language} />
+                    <p className="text-xs text-[var(--ui-muted)]">{tText('Contact details are not saved on this device. Re-enter them when you return.', 'Maklumat hubungan tidak disimpan pada peranti ini. Masukkan semula apabila kembali.')}</p>
+                    {draftSavedAt && <Button variant="ghost" type="button" onClick={handleDiscardDraft}>{tText('Clear draft', 'Padam draf')}</Button>}
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      onClick={handleStartDemo}
+                      aria-label={tText('Watch demo', 'Tonton demo')}
+                    >
+                      <Ghost className="h-4 w-4" aria-hidden="true" />
+                      {tText('Watch demo', 'Tonton demo')}
+                    </Button>
+                  </div>
+                </details>
+              </div>
             </div>
           )}
         </OrderPreviewProgress>

@@ -13,7 +13,9 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/button';
 import { useCustomerOrders } from '@/hooks/ui/useCustomerOrders';
-import { User as UserIcon, X, LogOut } from 'lucide-react';
+import { useRegisterPullToRefresh } from '@/hooks/ui/usePullToRefresh';
+import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
+import { User as UserIcon, X, LogOut, Share2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { format } from 'date-fns';
@@ -79,6 +81,7 @@ export default function UserProfileDashboard({
   const profileId = useId();
   const reduceMotion = useReducedMotion();
   const { toast } = useToast();
+  const { shareOrder, isSharing } = useShareOrderLink();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const { orders, isLoadingOrders, ordersError, retryOrders } = useCustomerOrders(isOpen ? currentUser?.uid : undefined);
@@ -182,16 +185,17 @@ export default function UserProfileDashboard({
     });
   }, [fetchUserProfile, isOpen]);
 
-  // AppContent owns the pull gesture and indicator. Only refresh visible data here.
-  useEffect(() => {
-    if (!isOpen || !currentUser) return;
-    const refresh = () => {
-      retryOrders();
-      if (!isEditingProfile && !isSaving) void fetchUserProfile(currentUser);
-    };
-    window.addEventListener('app:global-refresh', refresh);
-    return () => window.removeEventListener('app:global-refresh', refresh);
-  }, [isOpen, currentUser, retryOrders, fetchUserProfile, isEditingProfile, isSaving]);
+  // AppContent owns the pull gesture and indicator. Register only when embedded on /profile.
+  useRegisterPullToRefresh(
+    async () => {
+      if (!currentUser) return;
+      await Promise.all([
+        retryOrders(),
+        !isEditingProfile && !isSaving ? fetchUserProfile(currentUser) : Promise.resolve(),
+      ]);
+    },
+    isEmbedded && isOpen && Boolean(currentUser)
+  );
 
   const saveProfileFields = async (fields: Partial<UserProfile>, successTitle: string, failureDescription: string) => {
     const userId = currentUser?.uid;
@@ -606,6 +610,23 @@ export default function UserProfileDashboard({
                 <Button
                   variant="ghost"
                   size="icon"
+                  disabled={isSharing}
+                  onClick={() => { void shareOrder(); }}
+                  aria-label={tGlobal('share_order_btn')}
+                  className="text-stone hover:text-deep-forest dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 rounded-lg"
+                >
+                  <Share2 className="w-5 h-5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{tGlobal('share_order_btn')}</p>
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={handleSignOut}
                   aria-label={t('Log Out', 'Log Keluar')}
                   className="text-stone hover:text-tomato-burst hover:bg-tomato-burst/10 rounded-lg"
@@ -639,7 +660,7 @@ export default function UserProfileDashboard({
         </div>
       )}
 
-      <div className="profile-overview">
+      <div className="profile-overview flex items-center justify-between gap-3 flex-wrap">
         <div className="profile-welcome">
           <div className="profile-avatar" aria-hidden="true">
             {Array.from(
@@ -655,6 +676,17 @@ export default function UserProfileDashboard({
             </h2>
           </div>
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isSharing}
+          onClick={() => { void shareOrder(); }}
+          aria-label={tGlobal('share_order_btn')}
+          className="min-h-[44px] rounded-xl gap-2 shrink-0 border-[var(--profile-border)] bg-[var(--ui-surface)] text-xs font-semibold text-deep-forest dark:text-white"
+        >
+          <Share2 className="w-4 h-4 text-[var(--color-sunshine-cta)]" aria-hidden="true" />
+          <span>{tGlobal('share_order_btn')}</span>
+        </Button>
       </div>
       <ProfileNavigation idPrefix={profileId} value={activeTab} onChange={onTabChange ?? setDrawerTab} t={t} />
 

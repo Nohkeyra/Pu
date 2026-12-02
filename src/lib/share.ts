@@ -30,6 +30,13 @@ export const buildOrderFormUrl = (): string => ORDER_FORM_URL;
  */
 export const buildShareableUrl = (hash: string): string => `${PROD_ORIGIN}/${hash}`;
 
+export type ShareOrderOutcome = 'shared' | 'copied' | 'cancelled';
+
+function isShareCancelError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return err.name === 'AbortError' || /cancel/i.test(err.message);
+}
+
 /**
  * Trigger the system's native share sheet (Android ACTION_SEND / iOS share) to
  * send the customer a link to the order form. Falls back to the Web Share API,
@@ -41,25 +48,45 @@ export const buildShareableUrl = (hash: string): string => `${PROD_ORIGIN}/${has
  * entry on your side. Order confirmation reaches them by email.
  */
 export const shareOrderForm = async (
-  opts?: { title?: string; message?: string }
-): Promise<void> => {
+  opts?: { title?: string; message?: string; dialogTitle?: string }
+): Promise<ShareOrderOutcome> => {
   const url = buildOrderFormUrl();
-  const title = opts?.title ?? 'Restoran Wawasan Pak Usop';
-  const text = opts?.message ?? `Place your order here: ${url}`;
+  const title = opts?.title?.trim() || 'Restoran Wawasan Pak Usop';
+  const rawMessage = opts?.message?.trim() || `Place your order here: ${url}`;
+  const hasUrlInMessage = rawMessage.includes(url);
+  const shareText = (hasUrlInMessage ? rawMessage.replace(url, '').trim() : rawMessage) || undefined;
+  const clipboardPayload = hasUrlInMessage ? rawMessage : `${rawMessage}\n${url}`;
 
   // Preferred: native share sheet (WhatsApp, SMS, email, etc.)
   if (Capacitor.isNativePlatform()) {
-    await Share.share({ title, text, url, dialogTitle: 'Share order form' });
-    return;
+    try {
+      await Share.share({
+        title,
+        text: shareText,
+        url,
+        dialogTitle: opts?.dialogTitle?.trim() || 'Share order form',
+      });
+      return 'shared';
+    } catch (err) {
+      if (isShareCancelError(err)) return 'cancelled';
+    }
   }
 
   // Web fallback: Web Share API where supported
-  if (typeof navigator !== 'undefined' && 'share' in navigator) {
-    await (navigator as Navigator & { share: (d: ShareData) => Promise<void> })
-      .share({ title, text, url });
-    return;
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await (navigator as Navigator & { share: (d: ShareData) => Promise<void> })
+        .share({ title, text: shareText, url });
+      return 'shared';
+    } catch (err) {
+      if (isShareCancelError(err)) return 'cancelled';
+    }
   }
 
-  // Last resort: copy to clipboard
-  await safeCopyToClipboard(url);
+  // Last resort: copy message + URL to clipboard
+  const copied = await safeCopyToClipboard(clipboardPayload);
+  if (!copied) {
+    throw new Error('Could not copy share link to clipboard.');
+  }
+  return 'copied';
 };

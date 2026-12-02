@@ -13,6 +13,7 @@ import { getApiUrl } from '@/lib/api';
 import { sortOrdersByCreatedAt } from '@/lib/orderTimestamp';
 import { mergeCalendarOrders } from '@/lib/calendarOrderVisibility';
 import { triggerLightImpact, triggerMediumImpact } from '@/lib/haptics';
+import { useRegisterPullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { 
   Calendar as CalendarIcon, 
   ChevronLeft, 
@@ -104,6 +105,14 @@ export default function CalendarPage() {
   const [calendarDataLoading, setCalendarDataLoading] = useState(true);
   const [calendarDataError, setCalendarDataError] = useState(false);
   const [calendarRefresh, setCalendarRefresh] = useState(0);
+  const calendarRefreshResolversRef = useRef<(() => void)[]>([]);
+  const refreshCalendar = useCallback((): Promise<void> => {
+    return new Promise<void>((resolve) => {
+      calendarRefreshResolversRef.current.push(resolve);
+      setCalendarRefresh((prev) => prev + 1);
+    });
+  }, []);
+  useRegisterPullToRefresh(refreshCalendar);
   const [currentUser, setCurrentUser] = useState<User | null>(auth.currentUser);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
@@ -174,6 +183,7 @@ export default function CalendarPage() {
   // 1. Fetch public workload aggregates; individual records come from the authorized stream.
   useEffect(() => {
     const controller = new AbortController();
+    const pendingResolvers = calendarRefreshResolversRef.current;
     setCalendarDataLoading(true);
     setCalendarDataError(false);
     const fetchCalendarData = async () => {
@@ -192,12 +202,16 @@ export default function CalendarPage() {
         setCalendarDataError(true);
       } finally {
         if (!controller.signal.aborted) setCalendarDataLoading(false);
+        const resolvers = pendingResolvers.splice(0);
+        resolvers.forEach((resolve) => resolve());
       }
     };
     fetchCalendarData();
 
     return () => {
       controller.abort();
+      const resolvers = pendingResolvers.splice(0);
+      resolvers.forEach((resolve) => resolve());
     };
   }, [calendarRefresh, calendarRangeStart, calendarRangeEnd]);
 

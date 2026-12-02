@@ -6,13 +6,14 @@ import {
   clearRememberedViews,
 } from '@/hooks/ui/useRememberedView';
 import { OrderReadingCard } from './OrderReadingCard';
-import { useEffect, useState, useMemo, useRef, Suspense } from 'react';
+import { useEffect, useState, useMemo, useRef, useCallback, Suspense } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { usePullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
-import { AlertTriangle, ArrowRight, CalendarDays, Ellipsis, FileText, House, RefreshCw, Utensils, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarDays, Ellipsis, FileText, House, RefreshCw, Share2, Utensils, X } from 'lucide-react';
+import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import { useToast } from '@/components/ui/Toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import WawasanLoader from '@/components/brand/WawasanLoader';
@@ -72,6 +73,7 @@ export default function AdminPanel({
   onLogout?: () => void | Promise<void>;
 }) {
   const { t, language, setLanguage } = useLanguage();
+  const { shareOrder, isSharing } = useShareOrderLink();
   const { theme, toggleTheme } = useTheme();
   const { toast } = useToast();
   const reduceMotion = useReducedMotion();
@@ -251,11 +253,23 @@ export default function AdminPanel({
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [filterBySameEmail, setFilterBySameEmail] = useState(true);
 
+  const menuRefreshRef = useRef<(() => Promise<void>) | null>(null);
+  const registerMenuRefresh = useCallback((fn: () => Promise<void>) => {
+    menuRefreshRef.current = fn;
+    return () => {
+      if (menuRefreshRef.current === fn) menuRefreshRef.current = null;
+    };
+  }, []);
+
+  const refreshAdminWorkspace = useCallback(async () => {
+    const tasks: Promise<unknown>[] = [fetchOrders(true), fetchConflicts()];
+    if (menuRefreshRef.current) tasks.push(menuRefreshRef.current());
+    await Promise.all(tasks);
+  }, [fetchOrders, fetchConflicts]);
+
   const { pullDistance, isRefreshing } = usePullToRefresh({
     enabled: !loading,
-    onRefresh: async () => {
-      await Promise.all([fetchOrders(true), fetchConflicts()]);
-    },
+    onRefresh: refreshAdminWorkspace,
   });
 
   const [calendarState, setCalendarState] = useState<{
@@ -455,15 +469,17 @@ export default function AdminPanel({
         }}
         transition={reduceMotion ? { duration: 0 } : undefined}
       >
-        <div className="bg-white dark:bg-card shadow-premium rounded-full p-2.5 border border-[var(--color-sunshine-cta)]/20 flex items-center gap-2">
+        <div className="bg-white dark:bg-card shadow-premium rounded-full px-3.5 py-2 border border-[var(--color-sunshine-cta)]/20 flex items-center gap-2">
           <RefreshCw
             className={`w-4 h-4 text-[var(--color-sunshine-cta)] ${isRefreshing ? 'animate-spin' : ''}`}
           />
-          {isRefreshing && (
-            <span className="microcopy-12-upper font-black text-[var(--color-sunshine-cta)]">
-              {t('admin_refreshing')}
-            </span>
-          )}
+          <span className="microcopy-12-upper font-black text-deep-forest dark:text-[var(--ui-ink)]">
+            {isRefreshing
+              ? t('admin_refreshing')
+              : pullDistance > 80
+                ? t('pull_refresh_release')
+                : t('pull_refresh_pulling')}
+          </span>
         </div>
       </motion.div>
 
@@ -485,7 +501,7 @@ export default function AdminPanel({
         t={t}
         title={t(`admin_${activeTab}`)}
         onToggleLanguage={() => setLanguage(language === 'bm' ? 'en' : 'bm')}
-        onRefresh={() => { void Promise.all([fetchOrders(true), fetchConflicts()]); }}
+        onRefresh={() => { void refreshAdminWorkspace(); }}
         refreshDisabled={loading}
         onLogout={logout}
       />
@@ -538,6 +554,21 @@ export default function AdminPanel({
               </div>
               <button type="button" className="admin-text-button" onClick={() => openFilteredOrders('invoiced')}>
                 {t('admin_open_orders')} <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </section>
+            <section className="admin-overview-panel admin-more-card">
+              <Share2 aria-hidden="true" size={22} />
+              <div>
+                <h2>{t('share_order_btn')}</h2>
+                <p>{t('share_order_card_desc')}</p>
+              </div>
+              <button
+                type="button"
+                className="admin-text-button"
+                disabled={isSharing}
+                onClick={() => { void shareOrder(); }}
+              >
+                {t('share_order_btn')} <ArrowRight size={16} aria-hidden="true" />
               </button>
             </section>
           </div>
@@ -690,6 +721,7 @@ export default function AdminPanel({
             authHeaders={authHeaders}
             getApiUrl={getApiUrl}
             toast={toast}
+            onRegisterRefresh={registerMenuRefresh}
           />
         )}
 

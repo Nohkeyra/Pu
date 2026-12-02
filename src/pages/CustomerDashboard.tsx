@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { ArrowRight, CalendarDays, ShieldCheck, Utensils, UserRound } from 'lucide-react';
+import { ArrowRight, CalendarDays, Share2, ShieldCheck, Utensils, UserRound } from 'lucide-react';
 import { auth } from '@/firebaseConfig';
 import CustomerPageLayout from '@/components/layout/CustomerPageLayout';
 import { CustomerPageHeader } from '@/components/layout/CustomerPageHeader';
@@ -10,7 +10,9 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import WawasanLoader from '@/components/brand/WawasanLoader';
 import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
 import { useLanguage } from '@/context/LanguageContext';
+import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import { useCustomerOrders } from '@/hooks/ui/useCustomerOrders';
+import { useRegisterPullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { getCustomerBookingPath } from '@/lib/appEntryRoutes';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { getOrderStatus } from '@/lib/orderStatus';
@@ -22,6 +24,7 @@ import './customer-dashboard.css';
 export default function CustomerDashboard() {
   const navigate = useNavigate();
   const { language, t } = useLanguage();
+  const { shareOrder, isSharing } = useShareOrderLink();
   const [user, setUser] = useState<User | null>(() => auth.currentUser);
   const [ready, setReady] = useState(false);
   useEffect(() => onAuthStateChanged(auth, signedIn => {
@@ -34,11 +37,7 @@ export default function CustomerDashboard() {
   const { orders, isLoadingOrders, ordersError, retryOrders } = useCustomerOrders(
     ready && !adminActive ? user?.uid : undefined
   );
-  useEffect(() => {
-    if (!ready || adminActive || !user) return;
-    window.addEventListener('app:global-refresh', retryOrders);
-    return () => window.removeEventListener('app:global-refresh', retryOrders);
-  }, [ready, adminActive, user, retryOrders]);
+  useRegisterPullToRefresh(retryOrders, ready && !adminActive && Boolean(user));
 
   if (!ready) return <div className="min-h-[60vh] flex items-center justify-center"><WawasanLoader size={80} /></div>;
   if (!user) return <Navigate to="/login" replace />;
@@ -69,6 +68,7 @@ export default function CustomerDashboard() {
         showBack={false}
         onBack={() => navigate('/app')}
         actions={[
+          { label: t('share_order_btn'), onSelect: () => { void shareOrder(); } },
           { label: t('customer_start_booking'), onSelect: () => navigate('/order') },
           { label: t('customer_account_details'), onSelect: () => navigate('/profile?tab=profile') },
         ]}
@@ -154,6 +154,19 @@ export default function CustomerDashboard() {
                 <ArrowRight aria-hidden="true" className="customer-dashboard-action-arrow" />
               </Link>
             ))}
+            <button
+              type="button"
+              onClick={() => { void shareOrder(); }}
+              disabled={isSharing}
+              className="customer-dashboard-action customer-dashboard-share-action"
+            >
+              <span className="customer-dashboard-action-icon"><Share2 aria-hidden="true" /></span>
+              <span className="customer-dashboard-action-copy">
+                <strong>{t('share_order_btn')}</strong>
+                <small>{t('share_order_card_desc')}</small>
+              </span>
+              <ArrowRight aria-hidden="true" className="customer-dashboard-action-arrow" />
+            </button>
           </section>
         </div>
       </div>

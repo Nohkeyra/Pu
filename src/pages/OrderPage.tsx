@@ -13,10 +13,12 @@ import { CustomerPageHeader } from '@/components/layout/CustomerPageHeader';
 import CustomerPageLayout from '@/components/layout/CustomerPageLayout';
 import AuthModal from '@/components/auth/AuthModal';
 import UserProfileDashboard from '@/components/profile/UserProfileDashboard';
+import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import '@/styles/living-canvas-order.css';
 
 export default function OrderPage() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
+  const { shareOrder } = useShareOrderLink();
   const location = useLocation();
   const navigate = useNavigate();
   const { initialData, bookingDate } = resolveOrderEntry(location.state);
@@ -82,6 +84,7 @@ export default function OrderPage() {
           subtitle={language === 'bm' ? 'Butiran majlis anda' : 'Your event details'}
           onBack={() => navigate(homePath, { replace: true })}
           actions={[
+            { label: t('share_order_btn'), onSelect: () => { void shareOrder(); } },
             { label: currentUser ? (language === 'bm' ? 'Akaun anda' : 'Your account') : (language === 'bm' ? 'Log masuk' : 'Sign in'), onSelect: () => {
               if (!currentUser) { setAuthModalOpen(true); return; }
               const admin = currentUser.uid === 'admin' || localStorage.getItem('wawasan_admin_token') !== null;

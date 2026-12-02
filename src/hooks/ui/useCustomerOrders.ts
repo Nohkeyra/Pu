@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/firebaseConfig';
 import { sortOrdersByCreatedAt } from '@/lib/orderTimestamp';
@@ -16,11 +16,35 @@ const SERVER_CONFIRMATION_TIMEOUT_MS = 8_000;
 export function useCustomerOrders(userId: string | undefined) {
   const [snapshot, setSnapshot] = useState<CustomerOrdersSnapshot | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const retryOrders = useCallback(() => setAttempt(previous => previous + 1), []);
+  const attemptRef = useRef(0);
+  const pendingResolversRef = useRef<{ targetAttempt: number; resolve: () => void }[]>([]);
+
+  const resolveUpToAttempt = useCallback((completedAttempt: number) => {
+    const remaining: { targetAttempt: number; resolve: () => void }[] = [];
+    for (const entry of pendingResolversRef.current) {
+      if (entry.targetAttempt <= completedAttempt) {
+        entry.resolve();
+      } else {
+        remaining.push(entry);
+      }
+    }
+    pendingResolversRef.current = remaining;
+  }, []);
+
+  const retryOrders = useCallback((): Promise<void> => {
+    if (!userId) return Promise.resolve();
+    const nextAttempt = attemptRef.current + 1;
+    attemptRef.current = nextAttempt;
+    setAttempt(nextAttempt);
+    return new Promise<void>((resolve) => {
+      pendingResolversRef.current.push({ targetAttempt: nextAttempt, resolve });
+    });
+  }, [userId]);
 
   useEffect(() => {
     if (!userId) {
       setSnapshot(null);
+      resolveUpToAttempt(Number.MAX_SAFE_INTEGER);
       return;
     }
     let active = true;
@@ -34,6 +58,7 @@ export function useCustomerOrders(userId: string | undefined) {
         orders: previous?.userId === userId ? previous.orders : emptyOrders,
         status: 'error',
       }));
+      resolveUpToAttempt(attempt);
     };
     const waitForServer = () => {
       if (!navigator.onLine) markUnavailable();
@@ -69,6 +94,7 @@ export function useCustomerOrders(userId: string | undefined) {
         clearTimeout(confirmationTimer);
         confirmationTimer = undefined;
         status = 'ready';
+        resolveUpToAttempt(attempt);
       }
       setSnapshot({ userId, orders: sortOrdersByCreatedAt(orders), status });
     }, (error) => {
@@ -81,8 +107,9 @@ export function useCustomerOrders(userId: string | undefined) {
       clearTimeout(confirmationTimer);
       window.removeEventListener('offline', onOffline);
       unsubscribe();
+      resolveUpToAttempt(attempt);
     };
-  }, [userId, attempt]);
+  }, [userId, attempt, resolveUpToAttempt]);
 
   const current = snapshot?.userId === userId ? snapshot : null;
   return {

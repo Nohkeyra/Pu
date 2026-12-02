@@ -273,6 +273,30 @@ const translations: Translation = {
     en: 'The form link has been copied to your clipboard.', 
     bm: 'Pautan borang telah disalin ke papan klip anda.' 
   },
+  share_order_btn: { en: 'Share Form', bm: 'Share Form' },
+  share_order_short: { en: 'Share Form', bm: 'Share Form' },
+  share_order_card_desc: {
+    en: 'Send the catering order form link to friends or guests.',
+    bm: 'Hantar pautan borang tempahan katering kepada rakan atau tetamu.'
+  },
+  share_order_title: {
+    en: 'Restoran Wawasan Pak Usop — Order Catering',
+    bm: 'Restoran Wawasan Pak Usop — Tempah Katering'
+  },
+  share_order_message: {
+    en: 'Order catering online with Restoran Wawasan Pak Usop:',
+    bm: 'Tempah katering dalam talian bersama Restoran Wawasan Pak Usop:'
+  },
+  share_order_dialog: { en: 'Share order form', bm: 'Kongsi borang tempahan' },
+  share_order_copied: { en: 'Order link copied!', bm: 'Pautan tempahan disalin!' },
+  share_order_copied_desc: {
+    en: 'Share message and order link copied to clipboard.',
+    bm: 'Mesej dan pautan tempahan telah disalin ke papan klip.'
+  },
+  share_order_failed: {
+    en: 'Unable to share link right now.',
+    bm: 'Tidak dapat berkongsi pautan buat masa ini.'
+  },
   missing_details: { en: 'Missing Details', bm: 'Maklumat Kurang' },
   invalid_quantity: { en: 'Invalid Quantity', bm: 'Kuantiti Tidak Sah' },
   select_event_date: { en: 'Select Event Date', bm: 'Pilih Tarikh Majlis' },
@@ -320,6 +344,9 @@ const translations: Translation = {
   admin_layout: { en: 'Order layout', bm: 'Paparan tempahan' },
   admin_loading: { en: 'Loading orders…', bm: 'Memuatkan tempahan…' },
   admin_refreshing: { en: 'Refreshing', bm: 'Memuat semula' },
+  pull_refresh_pulling: { en: 'Pull down to refresh', bm: 'Tarik ke bawah untuk muat semula' },
+  pull_refresh_release: { en: 'Release to refresh', bm: 'Lepaskan untuk muat semula' },
+  pull_refresh_refreshing: { en: 'Refreshing...', bm: 'Memuat semula...' },
   admin_filter_all: { en: 'All orders', bm: 'Semua tempahan' },
   admin_filter_scheduled: { en: 'Events today', bm: 'Acara hari ini' },
   admin_filter_pending: { en: 'New orders', bm: 'Tempahan baharu' },

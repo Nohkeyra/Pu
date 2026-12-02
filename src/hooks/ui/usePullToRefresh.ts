@@ -1,143 +1,284 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { triggerSelectionTick } from '@/lib/haptics';
 
 interface UsePullToRefreshProps {
   onRefresh: () => Promise<void>;
   threshold?: number;
   enabled?: boolean;
-  /** Maximum clientY (viewport touch Y position) allowed to initiate pull-to-refresh. Default: 150px (header/top region) */
+  /** Maximum clientY allowed to initiate pull-to-refresh. Defaults to full viewport (Infinity). */
   maxHeaderTouchY?: number;
 }
 
-export function usePullToRefresh({ onRefresh, threshold = 80, maxHeaderTouchY = 150, enabled = true }: UsePullToRefreshProps) {
-  const [pullDistance, setPullDistance] = useState(0);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+export type PullRefreshHandler = () => Promise<void>;
 
-  // Use refs for touch tracking so callbacks don't need to re-register on every render
-  const startYRef = useRef<number | null>(null);
-  const pullDistanceRef = useRef(0);
-  const isRefreshingRef = useRef(false);
+const MIN_REFRESH_VISUAL_MS = 250;
+const MAX_REFRESH_WAIT_MS = 10_000;
+const TOUCH_SLOP_PX = 6;
+
+const activeRefreshHandlers = new Set<PullRefreshHandler>();
+const registryListeners = new Set<() => void>();
+
+function notifyRegistryListeners() {
+  registryListeners.forEach((listener) => listener());
+}
+
+/**
+ * Registers a live-data refresh handler for the currently mounted screen.
+ * Only screens that register a handler enable the global pull-to-refresh gesture.
+ */
+export function useRegisterPullToRefresh(onRefresh: PullRefreshHandler, enabled = true) {
   const onRefreshRef = useRef(onRefresh);
 
   useEffect(() => {
     onRefreshRef.current = onRefresh;
   }, [onRefresh]);
 
-  // Keep ref in sync with state
+  useEffect(() => {
+    if (!enabled) return;
+    const handler: PullRefreshHandler = () => onRefreshRef.current();
+    activeRefreshHandlers.add(handler);
+    notifyRegistryListeners();
+    return () => {
+      activeRefreshHandlers.delete(handler);
+      notifyRegistryListeners();
+    };
+  }, [enabled]);
+}
+
+export function useHasPullToRefreshHandler(): boolean {
+  const [hasHandler, setHasHandler] = useState(() => activeRefreshHandlers.size > 0);
+
+  useEffect(() => {
+    const sync = () => setHasHandler(activeRefreshHandlers.size > 0);
+    sync();
+    registryListeners.add(sync);
+    return () => {
+      registryListeners.delete(sync);
+    };
+  }, []);
+
+  return hasHandler;
+}
+
+export async function triggerRegisteredPullToRefresh(): Promise<void> {
+  const handlers = Array.from(activeRefreshHandlers);
+  if (handlers.length === 0) return;
+
+  const minVisualDelay = new Promise<void>((resolve) => {
+    setTimeout(resolve, MIN_REFRESH_VISUAL_MS);
+  });
+  const refreshPromise = Promise.allSettled(handlers.map((fn) => fn()));
+  const timeoutGuard = new Promise<void>((resolve) => {
+    setTimeout(resolve, MAX_REFRESH_WAIT_MS);
+  });
+
+  await Promise.all([
+    Promise.race([refreshPromise, timeoutGuard]),
+    minVisualDelay,
+  ]);
+}
+
+function getDocumentScrollTop(): number {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return 0;
+  return window.scrollY || document.documentElement.scrollTop || document.body?.scrollTop || 0;
+}
+
+function hasOpenModalOverlay(): boolean {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return false;
+  return Boolean(
+    document.querySelector('[role="dialog"][data-state="open"], [aria-modal="true"]')
+  );
+}
+
+export function canStartPullFromTarget(target: EventTarget | null): boolean {
+  if (hasOpenModalOverlay()) return false;
+  if (typeof document === 'undefined') return true;
+
+  let node = target as HTMLElement | null;
+  while (node && node !== document.body && node !== document.documentElement) {
+    const tag = node.tagName;
+    if (
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      tag === 'SELECT' ||
+      node.getAttribute?.('contenteditable') === 'true' ||
+      node.getAttribute?.('role') === 'dialog' ||
+      node.getAttribute?.('aria-modal') === 'true' ||
+      node.hasAttribute?.('data-pull-refresh-ignore') ||
+      node.classList?.contains('leaflet-container')
+    ) {
+      return false;
+    }
+    if ((node.scrollTop ?? 0) > 2) {
+      return false;
+    }
+    node = node.parentElement;
+  }
+
+  return true;
+}
+
+export function usePullToRefresh({
+  onRefresh,
+  threshold = 80,
+  maxHeaderTouchY = Number.POSITIVE_INFINITY,
+  enabled = true,
+}: UsePullToRefreshProps) {
+  const [pullDistance, setPullDistance] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const startYRef = useRef<number | null>(null);
+  const startXRef = useRef<number | null>(null);
+  const gestureLockRef = useRef<'vertical' | 'horizontal' | null>(null);
+  const crossedThresholdRef = useRef(false);
+  const pullDistanceRef = useRef(0);
+  const isRefreshingRef = useRef(false);
+  const isMountedRef = useRef(true);
+  const onRefreshRef = useRef(onRefresh);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    onRefreshRef.current = onRefresh;
+  }, [onRefresh]);
+
   useEffect(() => {
     isRefreshingRef.current = isRefreshing;
   }, [isRefreshing]);
 
-  const updatePullDistance = (val: number) => {
+  const updatePullDistance = useCallback((val: number) => {
     pullDistanceRef.current = val;
-    setPullDistance(val);
-  };
+    if (isMountedRef.current) setPullDistance(val);
+  }, []);
+
+  const disarmGesture = useCallback(() => {
+    startYRef.current = null;
+    startXRef.current = null;
+    gestureLockRef.current = null;
+    crossedThresholdRef.current = false;
+    if (!isRefreshingRef.current) {
+      updatePullDistance(0);
+    }
+  }, [updatePullDistance]);
 
   const handleTouchStart = useCallback((e: TouchEvent) => {
-    if (isRefreshingRef.current) return;
-
-    // 1. Ensure document scroll position is strictly at the top of the page (within 2px tolerance)
-    const scrollTop = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-    if (scrollTop > 2) {
+    if (isRefreshingRef.current || e.touches.length !== 1) {
       startYRef.current = null;
+      startXRef.current = null;
       return;
     }
 
-    // 2. Ensure touch starts in the header / top app region only (viewport clientY)
+    if (getDocumentScrollTop() > 2) {
+      startYRef.current = null;
+      startXRef.current = null;
+      return;
+    }
+
     const touch = e.touches[0];
     if (!touch || touch.clientY > maxHeaderTouchY) {
       startYRef.current = null;
+      startXRef.current = null;
       return;
     }
 
-    // 3. Ensure no sub-container (e.g. scrollable div or table/modal) under touch target is scrolled down
-    let isSubContainerScrolled = false;
-    let target = e.target as HTMLElement | null;
-    while (target && target !== document.body && target !== document.documentElement) {
-      if (target.scrollTop > 2) {
-        isSubContainerScrolled = true;
-        break;
-      }
-      target = target.parentElement;
+    if (!canStartPullFromTarget(e.target)) {
+      startYRef.current = null;
+      startXRef.current = null;
+      return;
     }
 
-    if (!isSubContainerScrolled) {
-      startYRef.current = touch.pageY;
-    } else {
-      startYRef.current = null;
-    }
+    startYRef.current = touch.clientY;
+    startXRef.current = touch.clientX;
+    gestureLockRef.current = null;
+    crossedThresholdRef.current = false;
   }, [maxHeaderTouchY]);
 
   const handleTouchMove = useCallback((e: TouchEvent) => {
-    if (startYRef.current === null || isRefreshingRef.current) return;
+    if (startYRef.current === null || startXRef.current === null || isRefreshingRef.current) return;
 
-    // Double check scroll position remains strictly at top
-    const scrollTop = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-    if (scrollTop > 2) {
-      startYRef.current = null;
-      updatePullDistance(0);
+    if (e.touches.length !== 1 || getDocumentScrollTop() > 2) {
+      disarmGesture();
       return;
     }
 
-    const currentY = e.touches[0].pageY;
-    const diff = currentY - startYRef.current;
+    const touch = e.touches[0];
+    const dy = touch.clientY - startYRef.current;
+    const dx = touch.clientX - startXRef.current;
 
-    // Only activate for downward swipes
-    if (diff <= 0) {
-      // User swiped up — disarm to avoid accidental triggers
-      startYRef.current = null;
-      updatePullDistance(0);
+    if (gestureLockRef.current === null) {
+      if (Math.abs(dx) < TOUCH_SLOP_PX && Math.abs(dy) < TOUCH_SLOP_PX) {
+        return;
+      }
+      if (Math.abs(dx) > Math.abs(dy) || dy <= 0) {
+        disarmGesture();
+        return;
+      }
+      gestureLockRef.current = 'vertical';
+    }
+
+    if (dy <= 0) {
+      disarmGesture();
       return;
     }
 
-    // Damping effect so it feels natural and doesn't race to threshold too fast
-    const dampedDiff = Math.pow(diff, 0.8);
+    const dampedDiff = Math.min(Math.pow(dy, 0.8), threshold * 1.6);
     updatePullDistance(dampedDiff);
 
-    // Block native browser scroll/pull-to-refresh while we're handling it
+    if (dampedDiff > threshold && !crossedThresholdRef.current) {
+      crossedThresholdRef.current = true;
+      void triggerSelectionTick();
+    } else if (dampedDiff <= threshold && crossedThresholdRef.current) {
+      crossedThresholdRef.current = false;
+    }
+
     if (dampedDiff > 5 && e.cancelable) {
       e.preventDefault();
     }
-  }, []);
+  }, [disarmGesture, threshold, updatePullDistance]);
 
   const handleTouchEnd = useCallback(async () => {
     if (startYRef.current === null) return;
 
     const currentPull = pullDistanceRef.current;
     startYRef.current = null;
+    startXRef.current = null;
+    gestureLockRef.current = null;
+    crossedThresholdRef.current = false;
 
     if (currentPull > threshold && !isRefreshingRef.current) {
-      setIsRefreshing(true);
-      updatePullDistance(threshold); // Hold indicator at threshold during refresh
+      isRefreshingRef.current = true;
+      if (isMountedRef.current) setIsRefreshing(true);
+      updatePullDistance(threshold);
       try {
         await onRefreshRef.current();
+      } catch (err) {
+        console.warn('[PullToRefresh] Refresh handler failed:', err);
       } finally {
-        setIsRefreshing(false);
-        updatePullDistance(0);
+        isRefreshingRef.current = false;
+        if (isMountedRef.current) {
+          setIsRefreshing(false);
+          updatePullDistance(0);
+        }
       }
     } else {
       updatePullDistance(0);
     }
-  }, [threshold]);
+  }, [threshold, updatePullDistance]);
 
-  // BUG FIX (audit 2026-08-28): touchend was the only place that reset
-  // startYRef/pullDistance, but the OS can interrupt an in-progress touch
-  // (a system gesture, an incoming notification, multi-touch, the
-  // screen-recording overlay, etc.) by firing touchcancel instead of
-  // touchend. Without this handler, that interruption would leave the pull
-  // gesture permanently "armed" — pullDistance stuck at a nonzero value and,
-  // if isRefreshing had already flipped true, the "Refreshing..." indicator
-  // stuck on screen forever with no way to clear it. A cancelled gesture is
-  // never treated as a completed pull — it just resets state, same as an
-  // under-threshold release.
   const handleTouchCancel = useCallback(() => {
-    startYRef.current = null;
-    if (!isRefreshingRef.current) {
-      updatePullDistance(0);
-    }
-  }, []);
+    disarmGesture();
+  }, [disarmGesture]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      disarmGesture();
+      return;
+    }
     window.addEventListener('touchstart', handleTouchStart, { passive: true });
     window.addEventListener('touchmove', handleTouchMove, { passive: false });
     window.addEventListener('touchend', handleTouchEnd, { passive: true });
@@ -149,7 +290,7 @@ export function usePullToRefresh({ onRefresh, threshold = 80, maxHeaderTouchY = 
       window.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('touchcancel', handleTouchCancel);
     };
-  }, [enabled, handleTouchStart, handleTouchMove, handleTouchEnd, handleTouchCancel]);
+  }, [enabled, disarmGesture, handleTouchStart, handleTouchMove, handleTouchEnd, handleTouchCancel]);
 
   return { pullDistance, isRefreshing };
 }

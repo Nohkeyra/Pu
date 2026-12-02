@@ -1,7 +1,8 @@
 import { useMemo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { animate, useReducedMotion } from 'motion/react';
-import { ArrowRight, CalendarDays, ChevronRight, CirclePlus, FileWarning, MapPin, RefreshCw, Truck, Users, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronRight, CirclePlus, FileWarning, MapPin, RefreshCw, Share2, Truck, Users, XCircle } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import {
   adminSessions, getAdminAgenda, matchesAdminOrderFilter, type AdminScheduleRange,
 } from '@/lib/adminOrderFilters';
@@ -67,6 +68,7 @@ export function AdminOverview({
   orders, today, range, onRangeChange, conflictIds, onOpenOrder, onOpenOrders, onOpenDelivery, onOpenSchedule, compact = false,
 }: AdminOverviewProps) {
   const { t, language } = useLanguage();
+  const { shareOrder, isSharing } = useShareOrderLink();
   const agenda = useMemo(() => getAdminAgenda(orders, today, range), [orders, today, range]);
   const todayAgenda = useMemo(() => getAdminAgenda(orders, today, 'today'), [orders, today]);
   const deliveries = orders.filter((order) => matchesAdminOrderFilter(order, 'in_transit', today));
@@ -137,9 +139,22 @@ export function AdminOverview({
           <p><CalendarDays size={16} aria-hidden="true" /> <time dateTime={today}>{fullDate.format(todayDate)}</time></p>
           <h1>{t('admin_today')}</h1>
         </div>
-        <button type="button" className="admin-hero-button" onClick={() => onOpenOrders('all')}>
-          {t('admin_open_orders')} <ArrowRight size={16} aria-hidden="true" />
-        </button>
+        <div className="admin-hero-actions">
+          <button
+            type="button"
+            className="admin-hero-share"
+            onClick={() => { void shareOrder(); }}
+            disabled={isSharing}
+            aria-label={t('share_order_btn')}
+            title={t('share_order_btn')}
+          >
+            <Share2 size={16} aria-hidden="true" />
+            <span>{t('share_order_btn')}</span>
+          </button>
+          <button type="button" className="admin-hero-button" onClick={() => onOpenOrders('all')}>
+            {t('admin_open_orders')} <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </div>
       </section>
       <section className="admin-metrics" aria-label={t('admin_overview')}>
         {[
