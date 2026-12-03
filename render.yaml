@@ -12,7 +12,7 @@ services:
       - key: PORT
         value: 3000
       - key: NODE_VERSION
-        value: "22"
+        value: "26.14.0"
 
       # SMTP Configuration for sending emails via Brevo SMTP relay (port 2525)
       - key: SMTP_HOST
