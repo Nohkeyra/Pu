@@ -71,18 +71,20 @@ describe('MCP OAuth login rate limiting & transaction single-use security', () =
       'https://wawasan.example',
     );
 
+    // PKCE S256 code_challenge (RFC 7636) — not a password hash.
+    const codeChallenge = createHash('sha256').update(verifier).digest('base64url');
     const newTransaction = async () =>
       patchedHelpers.createAuthorizationTransaction({
         clientId: client.client_id,
         redirectUri: 'https://example.org/callback',
-        codeChallenge: createHash('sha256').update(verifier).digest('base64url'),
+        codeChallenge,
         issuer: 'https://wawasan.example',
       });
 
     return {
       baseUrl,
       client,
-      verifier,
+      codeChallenge,
       helpers: patchedHelpers,
       firebasePasswordLogin,
       verifyAdminIdToken,
@@ -238,12 +240,12 @@ describe('MCP OAuth login rate limiting & transaction single-use security', () =
     // Regression: helmet's default `form-action 'self'` made browsers block the
     // post-login 302 to the MCP client callback, so a second submit failed with
     // "Authorization session expired".
-    const { baseUrl, client, verifier } = await startOAuthServer({ withHelmet: true });
+    const { baseUrl, client, codeChallenge } = await startOAuthServer({ withHelmet: true });
     const query = new URLSearchParams({
       client_id: client.client_id,
       redirect_uri: 'https://example.org/callback',
       response_type: 'code',
-      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+      code_challenge: codeChallenge,
       code_challenge_method: 'S256',
       state: 'abc',
     });
