@@ -47,6 +47,24 @@ function safeRedirectUri(value: string): boolean {
   }
 }
 
+// The sign-in form POSTs to this server, which then 302-redirects to the MCP
+// client's registered callback (e.g. https://claude.ai/...). Browsers enforce
+// CSP form-action on that redirect, so the global `form-action 'self'` set by
+// helmet silently blocks the callback and leaves the user on the form; a second
+// submit then hits the already-consumed transaction ("Authorization session
+// expired"). Allow only this transaction's validated redirect origin.
+export function allowOAuthCallbackFormAction(res: Response, redirectUri: string): void {
+  const current = res.getHeader('Content-Security-Policy');
+  if (typeof current !== 'string' || !current.trim()) return;
+  const origin = new URL(redirectUri).origin;
+  const directives = current
+    .split(';')
+    .map(directive => directive.trim())
+    .filter(directive => directive && !/^form-action(\s|$)/i.test(directive));
+  directives.push(`form-action 'self' ${origin}`);
+  res.setHeader('Content-Security-Policy', directives.join(';'));
+}
+
 function isAllowedScope(scope: string): boolean {
   const requested = scope.split(/\s+/).filter(Boolean);
   return requested.length > 0 && requested.every(value => value === MCP_SCOPE);
@@ -269,7 +287,7 @@ export function createMcpOAuthHelpers(
       createdAt: new Date(),
       expiresAt: new Date(now() + OAUTH_TRANSACTION_TTL_MS),
     });
-    return { id, clientName: client.client_name || 'MCP client', scope };
+    return { id, clientName: client.client_name || 'MCP client', scope, redirectUri: params.redirectUri };
   }
 
   async function consumeAuthorizationTransaction(id: string) {
@@ -505,11 +523,13 @@ export function mountMcpOAuth(
 
       const tx = await helpers.createAuthorizationTransaction({ clientId, redirectUri, codeChallenge, state, scope, resource, issuer });
       const clientName = tx.clientName || 'MCP client';
+      allowOAuthCallbackFormAction(res, tx.redirectUri);
       return res.type('html').send(`<!doctype html>
 <html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Wawasan MCP sign in</title>
 <style>body{font-family:system-ui,-apple-system,sans-serif;max-width:440px;margin:0 auto;padding:32px 20px;background:#f7f7f5;color:#1d1d1b}main{background:#fff;border:1px solid #ddd;border-radius:16px;padding:24px;box-shadow:0 8px 30px rgba(0,0,0,.06)}h1{font-size:22px;margin:0 0 8px}p{line-height:1.5;color:#555}label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}input,button{width:100%;padding:12px;border-radius:10px;box-sizing:border-box;font:inherit}input{border:1px solid #bbb}button{margin-top:18px;border:0;background:#1d1d1b;color:#fff;font-weight:700;cursor:pointer}small{color:#777}</style></head>
 <body><main><h1>Sign in to Wawasan</h1><p><strong>${htmlEscape(clientName)}</strong> is requesting ${htmlEscape(describeScope(scope))}.</p>
 <form method="post" action="/oauth/authorize/login"><input type="hidden" name="tx" value="${htmlEscape(tx.id)}"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in and authorize</button></form>
+<script>document.querySelector('form').addEventListener('submit',function(e){var b=e.target.querySelector('button');if(b.disabled){e.preventDefault();return;}b.disabled=true;b.textContent='Signing in…';});</script>
 <p><small>Your password is sent over HTTPS to Firebase Authentication and is not stored by Wawasan.</small></p></main></body></html>`);
     } catch (err) {
       return res.status(400).send(htmlEscape(err instanceof Error ? err.message : 'OAuth authorization request failed.'));
@@ -539,7 +559,7 @@ export function mountMcpOAuth(
       return res.redirect(url.toString());
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Authentication failed.';
-      return res.status(401).type('html').send(`<h2>Wawasan sign-in failed</h2><p>${htmlEscape(message)}</p><p>Return to your MCP client and try again.</p>`);
+      return res.status(401).type('html').send(`<h2>Wawasan sign-in failed</h2><p>${htmlEscape(message)}</p><p>Return to your MCP client and start the connection again (each sign-in link can be used once and expires after 10 minutes).</p>`);
     }
   });
 
