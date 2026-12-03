@@ -104,6 +104,7 @@ describe('Widget Routes Authorization & Pricing Security', () => {
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({
         uid: 'admin_firebase_uid',
         email: 'admin@wawasan.test',
+        email_verified: true,
         admin: true,
       });
 

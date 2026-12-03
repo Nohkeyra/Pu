@@ -22,6 +22,7 @@ import { signAdminJwt } from '../adminAuth';
 const db = getFirestore();
 let server: Server, base: string;
 const originalSecret = process.env.ADMIN_JWT_SECRET;
+const originalAdminEmails = process.env.ADMIN_EMAILS;
 const headers = (uid = 'feature-admin') => ({
   'Content-Type': 'application/json',
   Authorization: `Bearer ${signAdminJwt({ uid })}`,
@@ -44,6 +45,7 @@ const fixture = (id: string) => ({
 beforeAll(async () => {
   invoiceQueue.service.stopBackgroundWorker();
   process.env.ADMIN_JWT_SECRET = 'isolated-feature-test';
+  process.env.ADMIN_EMAILS = 'admin@wawasan.test';
   const app = express();
   app.use(express.json());
   app.use('/api', invoiceRoutes);
@@ -57,6 +59,8 @@ afterAll(async () => {
   invoiceQueue.service.stopBackgroundWorker();
   if (originalSecret === undefined) delete process.env.ADMIN_JWT_SECRET;
   else process.env.ADMIN_JWT_SECRET = originalSecret;
+  if (originalAdminEmails === undefined) delete process.env.ADMIN_EMAILS;
+  else process.env.ADMIN_EMAILS = originalAdminEmails;
   await new Promise<void>((r) => server.close(() => r()));
 });
 describe('Invoice snapshots and page allocation', () => {

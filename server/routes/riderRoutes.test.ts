@@ -14,15 +14,22 @@ describe('Authenticated rider GPS sessions', () => {
   let token: string;
   let orderId: string;
   const oldSecret = process.env.ADMIN_JWT_SECRET;
+  const oldAdminEmails = process.env.ADMIN_EMAILS;
   beforeEach(async () => {
     process.env.ADMIN_JWT_SECRET = 'rider-tests-only-secret';
+    process.env.ADMIN_EMAILS = 'admin@wawasan.test';
     token = signAdminJwt({ uid: 'rider-admin', admin: true });
     orderId = `rider_${crypto.randomUUID()}`;
     await getFirestore().collection('orders').doc(orderId).set({ status: 'approved', userId: 'owner', email: 'owner@example.test', name: 'Example' });
     const app = express(); app.use(express.json()); app.use('/api', router);
     await new Promise<void>(resolve => { server = app.listen(0, () => { const address = server.address(); if (address && typeof address !== 'string') base = `http://127.0.0.1:${address.port}/api`; resolve(); }); });
   });
-  afterEach(async () => { vi.restoreAllMocks(); if (oldSecret === undefined) delete process.env.ADMIN_JWT_SECRET; else process.env.ADMIN_JWT_SECRET = oldSecret; await new Promise<void>(resolve => server.close(() => resolve())); });
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    if (oldSecret === undefined) delete process.env.ADMIN_JWT_SECRET; else process.env.ADMIN_JWT_SECRET = oldSecret;
+    if (oldAdminEmails === undefined) delete process.env.ADMIN_EMAILS; else process.env.ADMIN_EMAILS = oldAdminEmails;
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  });
   const headers = () => ({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
   const start = async (id = orderId) => {
     const result = await fetch(`${base}/orders/${id}/rider-session`, { method: 'POST', headers: headers(), body: '{}' });

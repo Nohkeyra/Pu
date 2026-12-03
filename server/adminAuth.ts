@@ -1,7 +1,6 @@
 import type express from "express";
 import { createHmac, timingSafeEqual, randomBytes } from "crypto";
-import { getAuth } from "firebase-admin/auth";
-import { getAdminApp, hasAdminCredentials, getFirestore, firebaseSessionRevocationId, isFirebaseAdminIdentity, verifyFirebaseIdToken } from "./firebaseAdmin.js";
+import { hasAdminCredentials, getFirestore, firebaseSessionRevocationId, isFirebaseAdminIdentity, verifyFirebaseIdToken } from "./firebaseAdmin.js";
 import { createDistributedRateLimiter } from "./distributedRateLimit.js";
 
 export interface AdminJwtPayload {
@@ -117,6 +116,19 @@ export async function verifyAdminJwtWithRevocation(token: string, allowWidget = 
   const payload = verifyAdminJwt(token);
   if (!payload || (payload.purpose === "widget" && !allowWidget)) return null;
 
+  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return null;
+  }
+
+  const allowed = (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || "")
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  if (!allowed.includes(email)) {
+    return null;
+  }
+
   try {
     const db = getFirestore();
     const revocations = db.collection('admin_revocations');
@@ -133,12 +145,9 @@ export async function verifyAdminJwtWithRevocation(token: string, allowWidget = 
       }
     }
   } catch (err) {
-    // Fail-closed behavior on revocation DB error in production / secure environments
-    if (process.env.NODE_ENV === 'production' || process.env.STRICT_REVOCATION === 'true') {
-      console.error('[Admin Auth] Revocation check failed securely (fail-closed):', err);
-      return null;
-    }
-    console.warn('[Admin Auth] Revocation check warning (proceeding with caution in non-prod):', err);
+    // Always fail-closed on revocation DB error in every environment
+    console.error('[Admin Auth] Revocation check failed securely (fail-closed):', err);
+    return null;
   }
 
   return payload;
@@ -190,11 +199,6 @@ async function verifyAdminRequest(req: express.Request, res: express.Response, n
       
       if (!isFirebaseAdminIdentity(decodedToken)) {
         return res.status(401).json({ error: "Unauthorized: Token is not an admin token" });
-      }
-      if (decodedToken.admin !== true) {
-        const auth = getAuth(getAdminApp());
-        const userRecord = await auth.getUser(decodedToken.uid);
-        await auth.setCustomUserClaims(decodedToken.uid, { ...userRecord.customClaims, admin: true });
       }
 
       (req as any).user = decodedToken;

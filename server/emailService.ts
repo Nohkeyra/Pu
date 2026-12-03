@@ -1,6 +1,7 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { getMessaging } from "firebase-admin/messaging";
 import { getAdminApp, getFirestore, hasAdminCredentials, type OrderData } from "./firebaseAdmin.js";
+import { maskEmail } from "./telemetry.js";
 
 export function createBrevoTransporter(): Transporter {
   const host = process.env.SMTP_HOST || "smtp-relay.brevo.com";
@@ -239,7 +240,7 @@ export async function sendOrderStatusEmail(
     text: `${copy.heading}\n\n${copy.message}`,
     html: buildStatusEmailHtml(copy, lang),
   });
-  console.log('[StatusNotify] Status email (%s) sent to %s.', newStatus, to);
+  console.log('[StatusNotify] Status email (%s) sent to %s.', newStatus, maskEmail(to));
   return true;
 }
 

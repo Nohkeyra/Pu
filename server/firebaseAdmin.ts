@@ -328,9 +328,21 @@ export function getAdminApp(): App {
   return adminApp;
 }
 
+const ADMIN_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function getAllowedAdminEmails(): string[] {
+  return (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')
+    .split(',')
+    .map(email => email.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 export function isFirebaseAdminIdentity(identity: { admin?: boolean; email?: string; email_verified?: boolean }): boolean {
-  const allowed = (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '').split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
-  return identity.admin === true || Boolean(identity.email_verified && identity.email && allowed.includes(identity.email.trim().toLowerCase()));
+  if (!identity || typeof identity !== 'object') return false;
+  const email = typeof identity.email === 'string' ? identity.email.trim().toLowerCase() : '';
+  if (!email || !ADMIN_EMAIL_RE.test(email)) return false;
+  if (identity.email_verified !== true) return false;
+  return getAllowedAdminEmails().includes(email);
 }
 
 export function firebaseTokenRevocationId(token: string): string {

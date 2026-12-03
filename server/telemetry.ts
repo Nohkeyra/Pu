@@ -18,6 +18,43 @@ export interface TelemetryEvent {
   metadata?: Record<string, any>;
 }
 
+const SENSITIVE_EMAIL_METADATA_KEYS = new Set([
+  'email',
+  'customeremail',
+  'recipient',
+  'recipientemail',
+  'to',
+]);
+
+export function maskEmail(value: unknown): string {
+  if (typeof value !== 'string') return '***';
+  const trimmed = value.trim();
+  if (!trimmed) return '***';
+  const atIndex = trimmed.lastIndexOf('@');
+  if (atIndex <= 0 || atIndex === trimmed.length - 1) return '***';
+  const local = trimmed.slice(0, atIndex);
+  const domain = trimmed.slice(atIndex + 1);
+  const maskedLocal = local.length <= 1 ? '*' : `${local[0]}***`;
+  return `${maskedLocal}@${domain}`;
+}
+
+function sanitizeTelemetryMetadata(metadata?: Record<string, any>): Record<string, any> | undefined {
+  if (!metadata || typeof metadata !== 'object') return metadata;
+  const sanitized: Record<string, any> = {};
+  for (const [key, value] of Object.entries(metadata)) {
+    if (
+      SENSITIVE_EMAIL_METADATA_KEYS.has(key.toLowerCase()) &&
+      typeof value === 'string' &&
+      value.includes('@')
+    ) {
+      sanitized[key] = maskEmail(value);
+    } else {
+      sanitized[key] = value;
+    }
+  }
+  return sanitized;
+}
+
 class TelemetryService {
   private serviceName = 'restoran-wawasan-backend';
   private environment = process.env.NODE_ENV || 'development';
@@ -40,7 +77,7 @@ class TelemetryService {
         message: errObj.message,
         stack: errObj.stack,
       },
-      metadata: context.metadata,
+      metadata: sanitizeTelemetryMetadata(context.metadata),
     };
 
     // Output structured JSON log for centralized collectors (Render / CloudWatch / Datadog / Stackdriver)
@@ -54,7 +91,7 @@ class TelemetryService {
       timestamp: new Date().toISOString(),
       service: this.serviceName,
       environment: this.environment,
-      metadata,
+      metadata: sanitizeTelemetryMetadata(metadata),
     };
     console.log('[TELEMETRY_LOG] %s', JSON.stringify(event));
   }

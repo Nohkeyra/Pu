@@ -10,7 +10,7 @@ import { randomUUID } from 'crypto';
 import rateLimit from 'express-rate-limit';
 import { FirestoreDistributedStore, rateLimitKeyGenerator } from './server/distributedRateLimit.js';
 import { platformOptimizerMiddleware } from './server/platformDetector.js';
-import { checkReadiness } from './server/services/readiness.js';
+import { createCachedReadinessCheck } from './server/services/readiness.js';
 import { getFirestore } from './server/firebaseAdmin.js';
 
 import authRoutes from './server/routes/authRoutes.js';
@@ -198,10 +198,26 @@ async function startServer() {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({ status: 'ok' });
   });
-  // Readiness for clients and operators: verify the actual backing store.
-  app.get(['/readyz', '/api/health'], async (_req, res) => {
+  const readinessLimiter = rateLimit({
+    windowMs: 60_000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: rateLimitKeyGenerator,
+    message: {
+      status: 'unavailable',
+      database: { status: 'disconnected' },
+      error: 'Too many readiness checks. Please try again later.',
+    },
+  });
+  const checkFirestoreReadiness = createCachedReadinessCheck(
+    () => getFirestore().collection('meta').limit(1).get(),
+  );
+
+  // Readiness for clients and operators: verify the actual backing store with caching and per-IP throttling.
+  app.get(['/readyz', '/api/health'], readinessLimiter, async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const ready = await checkReadiness(() => getFirestore().collection('meta').limit(1).get());
+    const ready = await checkFirestoreReadiness();
     return res.status(ready ? 200 : 503).json({
       status: ready ? 'ok' : 'unavailable',
       database: { status: ready ? 'connected' : 'disconnected' },

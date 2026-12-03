@@ -19,32 +19,59 @@ export interface DistributedRateLimitDoc {
 // Never evict a live counter to make room for a new identity during an outage.
 const MAX_LOCAL_FALLBACK_KEYS = 4096;
 const FALLBACK_SWEEP_INTERVAL_MS = 60_000;
+const RATE_LIMIT_CLEANUP_BATCH_SIZE = 100;
+const RATE_LIMIT_CLEANUP_MAX_BATCHES = 10;
+const RATE_LIMIT_CLEANUP_GRACE_MS = 15 * 60 * 1000;
+const RATE_LIMIT_CLEANUP_INTERVAL_MS = 10 * 60 * 1000;
 
 /** Re-read candidates inside the transaction: a request may renew a window
  * between the expiry query and the deletion. Read all documents before writing.
  */
-export async function cleanupExpiredRateLimits(now = Date.now()): Promise<number> {
+export async function cleanupExpiredRateLimits(
+  now = Date.now(),
+  options: { batchSize?: number; maxBatches?: number; gracePeriodMs?: number } = {}
+): Promise<number> {
+  const batchSize = Math.max(1, Math.min(options.batchSize ?? RATE_LIMIT_CLEANUP_BATCH_SIZE, 250));
+  const maxBatches = Math.max(1, options.maxBatches ?? RATE_LIMIT_CLEANUP_MAX_BATCHES);
+  const gracePeriodMs = Math.max(0, options.gracePeriodMs ?? RATE_LIMIT_CLEANUP_GRACE_MS);
+
   return firestoreQuota.run(async () => {
     const db = getFirestore();
-    const cutoff = now - 60 * 60 * 1000;
-    const candidates = await db
-      .collection('rate_limits')
-      .where('resetTimeMs', '<', cutoff)
-      .limit(100)
-      .get();
-    if (candidates.empty) return 0;
+    const cutoff = now - gracePeriodMs;
+    let totalDeleted = 0;
+    let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
 
-    return db.runTransaction(async (transaction) => {
-      const current = await Promise.all(
-        candidates.docs.map((candidate) => transaction.get(candidate.ref))
-      );
-      const expired = current.filter((snapshot) => {
-        const reset = snapshot.data()?.resetTimeMs;
-        return snapshot.exists && typeof reset === 'number' && reset < cutoff;
+    for (let batch = 0; batch < maxBatches; batch += 1) {
+      let query = db
+        .collection('rate_limits')
+        .where('resetTimeMs', '<', cutoff)
+        .orderBy('resetTimeMs')
+        .limit(batchSize);
+      if (cursor) {
+        query = query.startAfter(cursor);
+      }
+
+      const candidates = await query.get();
+      if (candidates.empty) break;
+
+      const deletedInBatch = await db.runTransaction(async (transaction) => {
+        const current = await Promise.all(
+          candidates.docs.map((candidate) => transaction.get(candidate.ref))
+        );
+        const expired = current.filter((snapshot) => {
+          const reset = snapshot.data()?.resetTimeMs;
+          return snapshot.exists && typeof reset === 'number' && reset < cutoff;
+        });
+        for (const snapshot of expired) transaction.delete(snapshot.ref);
+        return expired.length;
       });
-      for (const snapshot of expired) transaction.delete(snapshot.ref);
-      return expired.length;
-    });
+
+      totalDeleted += deletedInBatch;
+      if (candidates.size < batchSize) break;
+      cursor = candidates.docs[candidates.docs.length - 1];
+    }
+
+    return totalDeleted;
   });
 }
 
@@ -155,7 +182,7 @@ export class FirestoreDistributedStore implements Store {
               totalHits = 1;
               resetTimeMs = now + this.windowMs;
               transaction.set(docRef, {
-                key,
+                key: docId,
                 prefix: this.prefix,
                 totalHits: 1,
                 resetTimeMs,
@@ -165,7 +192,7 @@ export class FirestoreDistributedStore implements Store {
             }
           } else {
             transaction.set(docRef, {
-              key,
+              key: docId,
               prefix: this.prefix,
               totalHits: 1,
               resetTimeMs,
@@ -188,7 +215,7 @@ export class FirestoreDistributedStore implements Store {
     } catch (err) {
       if (!isFirestoreQuotaError(err))
         console.warn(
-          `[DistributedRateLimit] Firestore increment failed for key ${key}, using memory fallback:`,
+          `[DistributedRateLimit] Firestore increment failed for counter ${docId}, using memory fallback:`,
           err instanceof Error ? err.message : err
         );
       return this.fallbackIncrement(key);
@@ -220,7 +247,7 @@ export class FirestoreDistributedStore implements Store {
     } catch (err) {
       if (!isFirestoreQuotaError(err))
         console.warn(
-          `[DistributedRateLimit] Firestore decrement failed for key ${key}, using memory fallback:`,
+          `[DistributedRateLimit] Firestore decrement failed for counter ${docId}, using memory fallback:`,
           err instanceof Error ? err.message : err
         );
       this.fallbackDecrement(key);
@@ -237,7 +264,7 @@ export class FirestoreDistributedStore implements Store {
     } catch (err) {
       if (!isFirestoreQuotaError(err))
         console.warn(
-          `[DistributedRateLimit] Firestore resetKey failed for key ${key}:`,
+          `[DistributedRateLimit] Firestore resetKey failed for counter ${docId}:`,
           err instanceof Error ? err.message : err
         );
     } finally {
@@ -286,7 +313,7 @@ export class FirestoreDistributedStore implements Store {
     } catch (err) {
       if (!isFirestoreQuotaError(err))
         console.warn(
-          `[DistributedRateLimit] Firestore get failed for key ${key}:`,
+          `[DistributedRateLimit] Firestore get failed for counter ${docId}:`,
           err instanceof Error ? err.message : err
         );
     }
@@ -321,7 +348,7 @@ export class FirestoreDistributedStore implements Store {
           this.cleanupRunning = false;
         }
       },
-      30 * 60 * 1000
+      RATE_LIMIT_CLEANUP_INTERVAL_MS
     );
     this.cleanupTimer.unref?.();
   }

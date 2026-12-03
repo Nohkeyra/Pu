@@ -19,6 +19,7 @@ it('bulk-saves omitted suitability using the real Firestore write validator', as
     }) as typeof batch.set;
     return batch;
   });
+  vi.stubEnv('ADMIN_EMAILS', 'admin@wawasan.test');
   const app = express(); app.use(express.json()); app.use('/api', menuRoutes);
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>(resolve => server.once('listening', resolve));
@@ -30,6 +31,7 @@ it('bulk-saves omitted suitability using the real Firestore write validator', as
     expect(response.status).toBe(200);
     expect((await db.collection('menu').doc('audit-menu').get()).data()?.nameBm).toBe('Item Audit');
   } finally {
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
     await new Promise<void>(resolve => server.close(() => resolve()));
     await validator.terminate();
@@ -38,6 +40,7 @@ it('bulk-saves omitted suitability using the real Firestore write validator', as
 
 describe('menuRoutes ID validation', () => {
   it('rejects malformed menu item IDs with 400 on PUT, DELETE, and bulk POST', async () => {
+    vi.stubEnv('ADMIN_EMAILS', 'admin@wawasan.test');
     const app = express();
     app.use(express.json());
     app.use('/api', menuRoutes);
@@ -72,6 +75,7 @@ describe('menuRoutes ID validation', () => {
       });
       expect(postRes.status).toBe(400);
     } finally {
+      vi.unstubAllEnvs();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });

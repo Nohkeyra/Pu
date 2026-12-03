@@ -21,6 +21,7 @@ const db = getFirestore();
 let server: Server;
 let base: string;
 const originalSecret = process.env.ADMIN_JWT_SECRET;
+const originalAdminEmails = process.env.ADMIN_EMAILS;
 const headers = () => ({
   'Content-Type': 'application/json',
   Authorization: `Bearer ${signAdminJwt({ uid: 'audit_admin' })}`,
@@ -28,6 +29,7 @@ const headers = () => ({
 beforeAll(async () => {
   invoiceQueue.service.stopBackgroundWorker();
   process.env.ADMIN_JWT_SECRET = 'isolated-audit-secret';
+  process.env.ADMIN_EMAILS = 'admin@wawasan.test';
   const app = express();
   app.use(express.json());
   mountMcpOAuth(app);
@@ -43,6 +45,8 @@ afterAll(async () => {
   invoiceQueue.service.stopBackgroundWorker();
   if (originalSecret === undefined) delete process.env.ADMIN_JWT_SECRET;
   else process.env.ADMIN_JWT_SECRET = originalSecret;
+  if (originalAdminEmails === undefined) delete process.env.ADMIN_EMAILS;
+  else process.env.ADMIN_EMAILS = originalAdminEmails;
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
@@ -133,7 +137,11 @@ it('pins a valid JSON metadata connection to its checked address and bounds resp
 
 async function authorization() {
   const authTime = Math.floor(Date.now() / 1000);
-  const getFirebaseUser = vi.fn().mockResolvedValue({ customClaims: { admin: true } });
+  const getFirebaseUser = vi.fn().mockResolvedValue({
+    email: 'admin@wawasan.test',
+    emailVerified: true,
+    customClaims: { admin: true },
+  });
   const helpers = createMcpOAuthHelpers(getFirebaseUser),
     issuer = 'https://wawasan.example',
     redirect = 'https://example.org/callback';

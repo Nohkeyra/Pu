@@ -102,7 +102,14 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
 
   describe('Admin update field constraints', () => {
     it('returns a bounded generic error when database initialization fails', async () => {
-      vi.spyOn(firebaseAdminModule, 'getFirestore').mockImplementation(() => { throw new Error('private database configuration'); });
+      const originalGetFirestore = firebaseAdminModule.getFirestore;
+      let calls = 0;
+      vi.spyOn(firebaseAdminModule, 'getFirestore').mockImplementation(() => {
+        calls += 1;
+        // First call is the fail-closed revocation check in verifyAdminToken; second call is inside the route handler.
+        if (calls === 1) return originalGetFirestore();
+        throw new Error('private database configuration');
+      });
       const response = await fetch(`${baseUrl}/api/admin/orders`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
         body: JSON.stringify({ action: 'fetch' }), signal: AbortSignal.timeout(2000),

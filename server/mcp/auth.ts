@@ -5,6 +5,7 @@ import {
   firebaseSessionRevocationId, getAdminApp, getFirestore, isFirebaseAdminIdentity,
   verifyFirebaseIdToken,
 } from '../firebaseAdmin.js';
+import { createDistributedRateLimiter } from '../distributedRateLimit.js';
 import { fetchPublicJson } from '../services/remoteResource.js';
 
 // One vendor-neutral scope for this private admin connector. The OAuth login
@@ -271,6 +272,47 @@ export function createMcpOAuthHelpers(
     return { id, clientName: client.client_name || 'MCP client', scope };
   }
 
+  async function consumeAuthorizationTransaction(id: string) {
+    if (!id || typeof id !== 'string' || id.length > 512) {
+      throw new Error('Authorization session expired.');
+    }
+    const db = getDb();
+    const ref = db.collection('mcp_oauth_transactions').doc(sha256(id));
+    return db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new Error('Authorization session expired.');
+      const data = snap.data()!;
+      const expiresAt = data.expiresAt?.toMillis?.() ?? new Date(data.expiresAt).getTime();
+      if (!Number.isFinite(expiresAt) || expiresAt <= now()) throw new Error('Authorization session expired.');
+      tx.delete(ref);
+      return {
+        clientId: String(data.clientId),
+        redirectUri: String(data.redirectUri),
+        codeChallenge: String(data.codeChallenge),
+        scope: String(data.scope || MCP_SCOPE),
+        resource: String(data.resource),
+        state: String(data.state || ''),
+      };
+    });
+  }
+
+  async function issueAuthorizationCode(
+    data: { clientId: string; redirectUri: string; codeChallenge: string; scope: string; resource: string; state: string },
+    email: string,
+    uid: string,
+    authTime: number,
+  ) {
+    if (!firebaseSessionRevocationId({ uid, auth_time: authTime })) throw new Error('Invalid admin session.');
+    const db = getDb();
+    const code = randomToken();
+    await db.collection('mcp_oauth_codes').doc(sha256(code)).set({
+      clientId: data.clientId, redirectUri: data.redirectUri, codeChallenge: data.codeChallenge,
+      scope: data.scope || MCP_SCOPE, resource: data.resource, uid, email, authTime,
+      createdAt: new Date(), expiresAt: new Date(now() + OAUTH_CODE_TTL_MS),
+    });
+    return { code, redirectUri: data.redirectUri, state: data.state };
+  }
+
   async function completeAuthorization(id: string, email: string, uid: string, authTime: number) {
     if (!firebaseSessionRevocationId({ uid, auth_time: authTime })) throw new Error('Invalid admin session.');
     const db = getDb();
@@ -404,11 +446,30 @@ export function createMcpOAuthHelpers(
     };
   }
 
-  return { createAuthorizationTransaction, completeAuthorization, exchangeCode, refresh, verifyAccessToken, revoke, registerClient, firebasePasswordLogin, verifyAdminIdToken };
+  return { createAuthorizationTransaction, consumeAuthorizationTransaction, issueAuthorizationCode, completeAuthorization, exchangeCode, refresh, verifyAccessToken, revoke, registerClient, firebasePasswordLogin, verifyAdminIdToken };
 }
 
-export function mountMcpOAuth(app: import('express').Express): void {
-  const helpers = createMcpOAuthHelpers();
+export function createMcpOAuthLoginLimiter() {
+  return createDistributedRateLimiter({
+    prefix: 'mcp_oauth_login',
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    handler: (_req, res) => {
+      res.status(429).type('html').send(
+        '<h2>Too many sign-in attempts</h2><p>Please wait before trying again.</p>',
+      );
+    },
+  });
+}
+
+export function mountMcpOAuth(
+  app: import('express').Express,
+  helpers = createMcpOAuthHelpers(),
+  loginLimiter = createMcpOAuthLoginLimiter(),
+): void {
 
   const protectedResourceHandler = (req: Request, res: Response) => {
     try {
@@ -455,17 +516,22 @@ export function mountMcpOAuth(app: import('express').Express): void {
     }
   });
 
-  app.post('/oauth/authorize/login', async (req, res) => {
+  app.post('/oauth/authorize/login', loginLimiter, async (req, res) => {
     try {
       const email = String(req.body?.email || '').trim();
       const password = String(req.body?.password || '');
       const tx = String(req.body?.tx || '');
-      if (!email || !password || !tx) return res.status(400).send('Missing login information.');
+      if (!email || !password || !tx || email.length > 254 || tx.length > 512) {
+        return res.status(400).send('Missing login information.');
+      }
 
+      // Consume the single-use authorization transaction before verifying credentials
+      // so failed or replayed submissions cannot reuse one transaction or probe Firebase.
+      const consumedTx = await helpers.consumeAuthorizationTransaction(tx);
       const idToken = await helpers.firebasePasswordLogin(email, password);
       const decoded = await helpers.verifyAdminIdToken(idToken);
       if (typeof decoded.auth_time !== 'number') throw new Error('Invalid admin session.');
-      const completed = await helpers.completeAuthorization(tx, decoded.email || email, decoded.uid, decoded.auth_time);
+      const completed = await helpers.issueAuthorizationCode(consumedTx, decoded.email || email, decoded.uid, decoded.auth_time);
       const url = new URL(completed.redirectUri);
       url.searchParams.set('code', completed.code);
       if (completed.state) url.searchParams.set('state', completed.state);

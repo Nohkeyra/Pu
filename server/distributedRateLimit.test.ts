@@ -130,6 +130,45 @@ describe('distributed rate-limit counters', () => {
       await renewed.delete();
     }
   });
+
+  it('cleans up more than 100 expired rate_limits entries across cursor-paginated batches', async () => {
+    const now = Date.now();
+    const ids = Array.from({ length: 230 }, (_, i) => `cleanup_batch_${String(i).padStart(3, '0')}`);
+    for (let i = 0; i < ids.length; i += 1) {
+      await db.collection('rate_limits').doc(ids[i]).set({ resetTimeMs: now - 1_000_000 - i });
+    }
+    try {
+      const deleted = await cleanupExpiredRateLimits(now, { batchSize: 100, maxBatches: 5 });
+      expect(deleted).toBe(230);
+      for (const id of ids) {
+        expect((await db.collection('rate_limits').doc(id).get()).exists).toBe(false);
+      }
+    } finally {
+      for (const id of ids) await db.collection('rate_limits').doc(id).delete().catch(() => {});
+    }
+  });
+
+  it('does not log raw IP addresses or IPv6 subnets when Firestore operations fail', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const originalCollection = db.collection.bind(db);
+    vi.spyOn(db, 'collection').mockImplementation(((path: string) => {
+      if (path === 'rate_limits') throw new Error('simulated failure');
+      return originalCollection(path);
+    }) as typeof db.collection);
+
+    const store = new FirestoreDistributedStore('pii_log_check');
+    await store.increment('203.0.113.42');
+    await store.decrement('2001:db8:cafe::/56');
+    await store.get('198.51.100.77');
+    await store.resetKey('192.0.2.99');
+
+    const warnings = JSON.stringify(warnSpy.mock.calls);
+    expect(warnings).not.toContain('203.0.113.42');
+    expect(warnings).not.toContain('2001:db8:cafe::/56');
+    expect(warnings).not.toContain('198.51.100.77');
+    expect(warnings).not.toContain('192.0.2.99');
+    expect(warnings).toContain('pii_log_check_');
+  });
 });
 
 describe('proxy-aware rate-limit key generation', () => {

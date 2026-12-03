@@ -13,7 +13,11 @@ describe('Non-destructive PDF & Calendar diagnostics', () => {
   const originalEnv = { ...process.env };
 
   beforeEach(async () => {
-    process.env = { ...originalEnv, ADMIN_JWT_SECRET: 'diagnostic-route-test-secret' };
+    process.env = {
+      ...originalEnv,
+      ADMIN_JWT_SECRET: 'diagnostic-route-test-secret',
+      ADMIN_EMAILS: 'admin@wawasan.test',
+    };
     token = signAdminJwt({ uid: 'diagnostic_admin', admin: true });
     const app = express();
     app.use(express.json());

@@ -7,7 +7,7 @@ import {
   readInvoiceEmailPreview,
   readInvoicePreviewAttachments,
 } from './invoiceEmailPreviews.js';
-import { telemetry } from '../telemetry.js';
+import { telemetry, maskEmail } from '../telemetry.js';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { randomUUID, createHash } from 'crypto';
 
@@ -261,7 +261,7 @@ export class DurableInvoiceOutboxService {
         jobId,
         orderId: job.orderId,
         invoiceNo: job.invoiceNo,
-        recipient: job.recipientEmail,
+        recipient: maskEmail(job.recipientEmail),
       });
       this.wakeReady();
       return jobId;
@@ -325,7 +325,7 @@ export class DurableInvoiceOutboxService {
         resendOf,
         orderId: job.orderId,
         invoiceNo: job.invoiceNo,
-        requestedBy,
+        requestedBy: requestedBy.includes('@') ? maskEmail(requestedBy) : requestedBy,
       });
     } catch (err) {
       if (!this.isAlreadyExists(err)) throw err;
