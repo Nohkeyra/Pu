@@ -1,4 +1,5 @@
 import express from 'express';
+import helmet from 'helmet';
 import { createHash } from 'node:crypto';
 import type { Server } from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -27,6 +28,7 @@ describe('MCP OAuth login rate limiting & transaction single-use security', () =
     firebasePasswordLogin?: ReturnType<typeof vi.fn>;
     verifyAdminIdToken?: ReturnType<typeof vi.fn>;
     prefix?: string;
+    withHelmet?: boolean;
   } = {}) {
     process.env.MCP_OAUTH_ISSUER = 'https://wawasan.example';
     process.env.ADMIN_EMAILS = 'admin@wawasan.test';
@@ -53,6 +55,7 @@ describe('MCP OAuth login rate limiting & transaction single-use security', () =
     // Isolate rate-limit counter namespace per test server.
     const app = express();
     app.set('trust proxy', 1);
+    if (overrides.withHelmet) app.use(helmet());
     app.use(express.urlencoded({ extended: false }));
     mountMcpOAuth(app, patchedHelpers, limiter);
 
@@ -78,6 +81,8 @@ describe('MCP OAuth login rate limiting & transaction single-use security', () =
 
     return {
       baseUrl,
+      client,
+      verifier,
       helpers: patchedHelpers,
       firebasePasswordLogin,
       verifyAdminIdToken,
@@ -228,5 +233,27 @@ describe('MCP OAuth login rate limiting & transaction single-use security', () =
     await expect(
       helpers.refresh(token.refresh_token, client.client_id, `${issuer}/mcp`, issuer),
     ).rejects.toThrow('no longer authorized');
+  });
+  it('lets the sign-in form redirect to the registered OAuth callback despite helmet form-action', async () => {
+    // Regression: helmet's default `form-action 'self'` made browsers block the
+    // post-login 302 to the MCP client callback, so a second submit failed with
+    // "Authorization session expired".
+    const { baseUrl, client, verifier } = await startOAuthServer({ withHelmet: true });
+    const query = new URLSearchParams({
+      client_id: client.client_id,
+      redirect_uri: 'https://example.org/callback',
+      response_type: 'code',
+      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+      code_challenge_method: 'S256',
+      state: 'abc',
+    });
+    const res = await fetch(`${baseUrl}/oauth/authorize?${query}`);
+    expect(res.status).toBe(200);
+    const csp = res.headers.get('content-security-policy') || '';
+    const formActions = csp.split(';').filter(d => d.trim().startsWith('form-action'));
+    expect(formActions).toEqual(["form-action 'self' https://example.org"]);
+    // Other helmet directives stay intact.
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("script-src-attr 'none'");
   });
 });
