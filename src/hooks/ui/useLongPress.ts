@@ -11,8 +11,8 @@ export function useLongPress(
   onClick: (e: React.PointerEvent | React.TouchEvent | React.MouseEvent) => void,
   { isPreventDefault = true, delay = 500 }: UseLongPressOptions = {}
 ) {
-  const timeout = useRef<NodeJS.Timeout>();
-  const target = useRef<EventTarget>();
+  const timeout = useRef<NodeJS.Timeout | undefined>(undefined);
+  const target = useRef<EventTarget | undefined>(undefined);
   const isLongPress = useRef(false);
   const isCancelled = useRef(false);
 

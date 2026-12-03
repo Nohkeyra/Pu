@@ -7,7 +7,7 @@ interface SwitchProps extends React.ComponentProps<typeof SwitchPrimitives.Root>
 }
 
 const Switch = React.forwardRef<
-  React.ElementRef<typeof SwitchPrimitives.Root>,
+  React.ComponentRef<typeof SwitchPrimitives.Root>,
   SwitchProps
 >(({ className, size = "default", ...props }, ref) => {
   const sizeClasses = {

@@ -43,7 +43,7 @@ function PdfCanvasPage({
   document: PDFDocumentProxy;
   page: PdfPageDimensions;
   scale: number;
-  scrollRoot: RefObject<HTMLDivElement>;
+  scrollRoot: RefObject<HTMLDivElement | null>;
   language: string;
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
