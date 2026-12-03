@@ -1017,14 +1017,27 @@
   transform: none;
   padding: 24px;
 }
+.landing-page #experience {
+  --principle-icon-sparkle: #B45309;
+  --principle-icon-sparkle-twinkle: #D97706;
+  --principle-icon-heart: #C81E1E;
+  --principle-icon-flame-base: #C2410C;
+  --principle-icon-flame-tip: #D97706;
+  --principle-icon-hand: #8B4E24;
+}
+.dark .landing-page #experience {
+  --principle-icon-sparkle: #FACC15;
+  --principle-icon-sparkle-twinkle: #FDE047;
+  --principle-icon-heart: #F85A5A;
+  --principle-icon-flame-base: #FF6B2B;
+  --principle-icon-flame-tip: #FBBF24;
+  --principle-icon-hand: #E5A97C;
+}
 .landing-page #experience .principle-card > div {
   background: var(--landing-soft);
   border-color: var(--landing-line);
   box-shadow: none;
   transform: none;
-}
-.landing-page #experience .principle-card > div svg {
-  color: var(--landing-accent);
 }
 .landing-page #experience .principle-card h3 {
   color: var(--landing-ink);

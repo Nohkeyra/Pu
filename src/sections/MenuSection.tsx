@@ -64,7 +64,7 @@ export default function MenuSection() {
   const categories = [
     { id: 'all', label: bm ? 'Semua sajian' : 'All dishes', icon: UtensilsCrossed },
     { id: 'mains', label: bm ? 'Hidangan utama' : 'Mains', icon: Flame },
-    { id: 'breakfast', label: bm ? 'Sarapan & soto' : 'Breakfast & soups', icon: Sparkles },
+    { id: 'breakfast', label: bm ? 'Makanan' : 'Foods', icon: Sparkles },
     { id: 'drinks', label: bm ? 'Minuman' : 'Drinks', icon: Coffee },
   ];
   const items = useMemo(
