@@ -113,9 +113,9 @@ export function Step3ContactDetails({
       <div className="space-y-4">
         {/* Active Profile Session Auto-complete Notice */}
         {currentUser && (
-          <div className="bg-primary/10 border border-primary/20 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs text-primary font-semibold">
+          <div className="bg-primary/10 border border-primary/20 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ui-action-text)] font-semibold">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary shrink-0 animate-pulse" />
+              <Sparkles className="w-4 h-4 text-[var(--ui-action-text)] shrink-0 animate-pulse" />
               <span>
                 {tText(
                   'Corporate & billing details auto-filled from your active profile session.',
@@ -129,7 +129,7 @@ export function Step3ContactDetails({
                 onClick={handleSyncFromActiveProfile}
                 variant="outline"
                 size="sm"
-                className="h-8 px-2.5 text-xs font-bold rounded-lg shrink-0 border-primary/30 text-primary hover:bg-primary/15"
+                className="h-8 px-2.5 text-xs font-bold rounded-lg shrink-0 border-primary/30 text-[var(--ui-action-text)] hover:bg-primary/15"
               >
                 {tText('Re-sync Profile', 'Kemaskini daripada Profil')}
               </Button>
@@ -525,7 +525,7 @@ export function Step3ContactDetails({
                     >
                       {tText('Event Date', 'Tarikh Majlis *')}
                     </Label>
-                    <span className="text-xs font-semibold text-[var(--ui-action)]">
+                    <span className="text-xs font-semibold text-[var(--ui-action-text)]">
                       {requiresNotice ? tText('Min. 12 hours notice', 'Min. 12 jam awal') : tText('Same-day booking', 'Tempahan hari sama')}
                     </span>
                   </div>

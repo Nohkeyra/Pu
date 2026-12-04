@@ -99,7 +99,7 @@
 }
 .admin-control:hover, .admin-text-button:hover { background: var(--ui-raised); }
 .admin-control svg, .admin-text-button svg { flex: none; }
-.admin-text-button { color: var(--ui-action); text-align: start; }
+.admin-text-button { color: var(--ui-action-text); text-align: start; }
 .dark .admin-text-button { color: var(--ui-yellow); }
 
 .wawasan-admin-content {

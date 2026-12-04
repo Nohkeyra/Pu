@@ -36,7 +36,7 @@ const buttonVariants = cva(
         outline:
           "border border-[var(--ui-border)] bg-card text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] hover:border-[var(--ui-action)] dark:text-[var(--ui-legacy-white)] dark:border-white/10",
         link:
-          "text-[var(--color-sunshine-cta)] underline-offset-4 hover:underline font-bold",
+          "text-[var(--ui-action-text)] underline-offset-4 hover:underline font-bold",
       },
       size: {
         sm:      "h-10  min-h-[48px] px-4 rounded-md text-xs gap-1.5",

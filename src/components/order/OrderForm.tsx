@@ -2,7 +2,7 @@ import { minimumServingQuantity } from '@/lib/bookingPolicy';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { Button } from '@/components/ui/button';
-import { Check, Phone, User as UserIcon, Ghost, CircleHelp, ChevronDown, Share2 } from 'lucide-react';
+import { Check, Phone, User as UserIcon, Ghost, CircleHelp, ChevronDown, Share2, X } from 'lucide-react';
 import { safeCopyToClipboard, getAssetUrl, safeJsonStringify } from '@/lib/utils';
 import { CustomerInvoicePreviewModal } from '@/components/order/CustomerInvoicePreviewModal';
 import { motion, useReducedMotion } from 'motion/react';
@@ -1317,7 +1317,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                 <span className="text-stone-300 microcopy-12 font-medium uppercase tracking-wider">
                   {tText('Pricing Basis:', 'Asas Harga:')}
                 </span>
-                <span className="font-bold text-[var(--color-sunshine-cta)] text-xs uppercase tracking-wider">
+                <span className="font-bold text-[var(--ui-action-text)] text-xs uppercase tracking-wider">
                   {tText('Inquiry / Custom Quote', 'Pertanyaan / Sebut Harga')}
                 </span>
               </div>
@@ -1645,7 +1645,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
             onClick={handleEndDemo}
             className="bg-stone-900/90 hover:bg-black text-white px-3.5 py-1.5 h-auto rounded-full text-xs font-bold shadow-lg border border-white/20 flex items-center gap-1.5 backdrop-blur-md cursor-pointer active:scale-95"
           >
-            <span>{tText('Skip demo', 'Langkau demo')} ✕</span>
+            <span>{tText('Skip demo', 'Langkau demo')}</span><X className="w-3.5 h-3.5" aria-hidden="true" />
           </Button>
         </div>
       )}

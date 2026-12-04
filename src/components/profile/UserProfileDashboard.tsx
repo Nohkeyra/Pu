@@ -595,7 +595,7 @@ export default function UserProfileDashboard({
         <div className="px-6 border-b border-border flex items-center justify-between pt-[var(--sat)] h-[calc(76px+var(--sat))] relative overflow-hidden bg-white dark:bg-card">
           <div className="absolute inset-0 pattern-dots opacity-20 pointer-events-none"></div>
           <div className="flex items-center gap-3 relative z-10">
-            <div className="w-10 h-10 rounded-full bg-[var(--color-sunshine-cta)]/10 border border-[var(--color-sunshine-cta)]/20 flex items-center justify-center text-[var(--color-sunshine-cta)]">
+            <div className="w-10 h-10 rounded-full bg-[var(--color-sunshine-cta)]/10 border border-[var(--color-sunshine-cta)]/20 flex items-center justify-center text-[var(--ui-action-text)]">
               <UserIcon className="w-5 h-5" />
             </div>
             <div>
@@ -688,7 +688,7 @@ export default function UserProfileDashboard({
           aria-label={tGlobal('share_order_btn')}
           className="min-h-[44px] rounded-xl gap-2 shrink-0 border-[var(--profile-border)] bg-[var(--ui-surface)] text-xs font-semibold text-deep-forest dark:text-white"
         >
-          <Share2 className="w-4 h-4 text-[var(--color-sunshine-cta)]" aria-hidden="true" />
+          <Share2 className="w-4 h-4 text-[var(--ui-action-text)]" aria-hidden="true" />
           <span>{tGlobal('share_order_btn')}</span>
         </Button>
       </div>

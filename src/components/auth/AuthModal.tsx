@@ -600,7 +600,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                             </option>
                           ))}
                         </optgroup>
-                        <option value="other" className="text-sunshine-cta bg-background font-semibold">{t('Other (Specify)', 'Lain-lain (Nyatakan)')}</option>
+                        <option value="other" className="text-[var(--ui-action-text)] bg-background font-semibold">{t('Other (Specify)', 'Lain-lain (Nyatakan)')}</option>
                       </select>
                       <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                     </div>
@@ -710,7 +710,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                       <button
                         type="button"
                         onClick={() => handleModeChange('forgot')}
-                        className="microcopy-12-upper text-sunshine-cta hover:underline"
+                        className="microcopy-12-upper text-[var(--ui-action-text)] hover:underline"
                       >
                         {t('Forgot Password?', 'Lupa Kata Laluan?')}
                       </button>
@@ -738,10 +738,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                         type="checkbox"
                         checked={rememberBiometrics}
                         onChange={(e) => setRememberBiometrics(e.target.checked)}
-                        className="h-4 w-4 rounded border-stone-300 dark:border-white/10 text-primary focus:ring-primary/40 focus:ring-1 cursor-pointer"
+                        className="h-4 w-4 rounded border-stone-300 dark:border-white/10 text-[var(--ui-action-text)] focus:ring-primary/40 focus:ring-1 cursor-pointer"
                       />
                       <label htmlFor="remember-biometrics" className="text-xs font-semibold text-stone-600 dark:text-stone-400 cursor-pointer flex items-center gap-1.5">
-                        <Fingerprint className="w-3.5 h-3.5 text-[var(--color-sunshine-cta)] animate-pulse shrink-0" />
+                        <Fingerprint className="w-3.5 h-3.5 text-[var(--ui-action-text)] animate-pulse shrink-0" />
                         <span>{t('Use Fingerprint / Face ID next time', 'Guna Cap Jari / Face ID lain kali')}</span>
                       </label>
                     </div>
@@ -773,7 +773,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                   disabled={isLoading}
                   className="w-full mt-3 font-semibold flex items-center justify-center gap-2"
                 >
-                  <Fingerprint className="w-5 h-5 text-[var(--color-sunshine-cta)] shrink-0" />
+                  <Fingerprint className="w-5 h-5 text-[var(--ui-action-text)] shrink-0" />
                   <span>
                     {isAdminAuth
                       ? t('Unlock Admin with Fingerprint / Face ID', 'Buka Kunci Admin dengan Cap Jari / Wajah')
@@ -805,7 +805,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                     <button
                       type="button"
                       onClick={() => handleModeChange('signup')}
-                      className="text-sunshine-cta font-semibold hover:underline"
+                      className="text-[var(--ui-action-text)] font-semibold hover:underline"
                     >
                       {t('Register account', 'Daftar akaun')}
                     </button>
@@ -817,7 +817,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                     <button
                       type="button"
                       onClick={() => handleModeChange('signin')}
-                      className="text-sunshine-cta font-semibold hover:underline"
+                      className="text-[var(--ui-action-text)] font-semibold hover:underline"
                     >
                       {t('Sign in here', 'Log masuk di sini')}
                     </button>
@@ -827,7 +827,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                   <button
                     type="button"
                     onClick={() => handleModeChange('signin')}
-                    className="text-sunshine-cta font-semibold hover:underline"
+                    className="text-[var(--ui-action-text)] font-semibold hover:underline"
                   >
                     {t('Back to sign in', 'Kembali ke log masuk')}
                   </button>

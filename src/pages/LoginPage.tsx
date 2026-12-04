@@ -78,14 +78,14 @@ export default function LoginPage() {
             onClick={toggleTheme}
             aria-label={theme === 'light' ? tLocal('Switch to dark theme', 'Tukar ke tema gelap') : tLocal('Switch to light theme', 'Tukar ke tema cerah')}
           >
-            {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5 text-[var(--color-sunshine-cta)]" />}
+            {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5 text-[var(--ui-action-text)]" />}
           </Button>
 
           <Button
             variant="ghost"
             size="icon"
             onClick={handleAdminAccess}
-            className="text-deep-forest/50 hover:text-[var(--color-sunshine-cta)]"
+            className="text-deep-forest/50 hover:text-[var(--ui-action-text)]"
             aria-label={tLocal('Admin Access', 'Akses Pentadbir')}
             id="admin-secret-trigger"
           >
@@ -132,7 +132,7 @@ export default function LoginPage() {
                 </p>
                 <div className="mx-auto max-w-sm text-sm font-medium leading-relaxed text-deep-forest/80 dark:text-white/80 space-y-0.5">
                   <p>{tLocal('Keep your personal and event details organised.', 'Urus maklumat diri dan tempahan dengan mudah.')}</p>
-                  <p className="font-bold text-[var(--color-sunshine-cta)] pt-1 flex items-center justify-center gap-1">{tLocal('Sign in or create an account', 'Log masuk atau daftar akaun')} <ArrowDown className="w-4 h-4" aria-hidden="true" /><Sparkles className="w-4 h-4" aria-hidden="true" /></p>
+                  <p className="font-bold text-[var(--ui-action-text)] pt-1 flex items-center justify-center gap-1">{tLocal('Sign in or create an account', 'Log masuk atau daftar akaun')} <ArrowDown className="w-4 h-4" aria-hidden="true" /><Sparkles className="w-4 h-4" aria-hidden="true" /></p>
                 </div>
               </div>
 
@@ -176,7 +176,7 @@ export default function LoginPage() {
                   }}
                   className="w-full rounded-2xl min-h-[52px] gap-3 text-base font-semibold"
                 >
-                  <ShoppingBag className="h-5 w-5 text-[var(--color-sunshine-cta)]" />
+                  <ShoppingBag className="h-5 w-5 text-[var(--ui-action-text)]" />
                   {tLocal('Prepare a Draft', 'Sediakan Draf')}
                 </Button>
 
@@ -188,7 +188,7 @@ export default function LoginPage() {
                   }}
                   className="w-full rounded-2xl min-h-[44px] gap-2 text-sm"
                 >
-                  <Compass className="h-4.5 w-4.5 text-[var(--color-sunshine-cta)]" />
+                  <Compass className="h-4.5 w-4.5 text-[var(--ui-action-text)]" />
                   {tLocal('Explore dishes & prepare a draft', 'Teroka hidangan & sediakan draf')}
                 </Button>
               </div>

@@ -422,7 +422,7 @@ export function AdminTablesTab({
                 onClick={() => setShowColumnPicker(!showColumnPicker)}
                 className="flex items-center gap-1.5 px-3 h-9 bg-cream/60 dark:bg-background/40 border border-stone/15 dark:border-white/10 rounded-xl text-xs font-semibold text-deep-forest dark:text-white hover:bg-stone/10 transition-all"
               >
-                <Columns className="w-3.5 h-3.5 text-[var(--color-sunshine-cta)]" />
+                <Columns className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
                 <span>{isBm ? 'Lajur' : 'Columns'}</span>
                 <ChevronDown className="w-3 h-3 text-deep-forest/50 dark:text-stone/50" />
               </button>
@@ -438,7 +438,7 @@ export function AdminTablesTab({
                       </span>
                       <button
                         onClick={() => setVisibleColumns(new Set(ALL_COLUMNS.map((c) => c.key)))}
-                        className="microcopy-12-upper text-[var(--color-sunshine-cta)] hover:underline font-semibold"
+                        className="microcopy-12-upper text-[var(--ui-action-text)] hover:underline font-semibold"
                       >
                         {isBm ? 'Pilih Semua' : 'Select All'}
                       </button>
@@ -456,7 +456,7 @@ export function AdminTablesTab({
                             type="checkbox"
                             checked={visibleColumns.has(col.key)}
                             onChange={() => toggleColumn(col.key)}
-                            className="rounded border-stone/30 text-[var(--color-sunshine-cta)] focus:ring-[var(--color-sunshine-cta)] cursor-pointer"
+                            className="rounded border-stone/30 text-[var(--ui-action-text)] focus:ring-[var(--color-sunshine-cta)] cursor-pointer"
                           />
                         </label>
                       ))}
@@ -528,7 +528,7 @@ export function AdminTablesTab({
         {selectedIds.size > 0 && (
           <div className="bg-charcoal text-white px-4 py-3 flex items-center justify-between text-xs">
             <div className="flex items-center gap-3">
-              <Check className="w-4 h-4 text-[var(--color-sunshine-cta)]" />
+              <Check className="w-4 h-4 text-[var(--ui-action-text)]" />
               <span className="font-semibold">
                 {selectedIds.size} {isBm ? 'rekod dipilih' : 'rows selected'}
               </span>
@@ -843,7 +843,7 @@ export function AdminTablesTab({
                       paginatedOrders.filter((o) => !!o.id).every((o) => selectedIds.has(o.id!))
                     }
                     onChange={handleSelectAll}
-                    className="rounded border-stone/30 text-[var(--color-sunshine-cta)] focus:ring-[var(--color-sunshine-cta)]"
+                    className="rounded border-stone/30 text-[var(--ui-action-text)] focus:ring-[var(--color-sunshine-cta)]"
                   />
                 </th>
 
@@ -1053,7 +1053,7 @@ export function AdminTablesTab({
                           checked={isSelected}
                           disabled={!order.id}
                           onChange={() => handleSelectRow(order.id)}
-                          className="rounded border-stone/30 text-[var(--color-sunshine-cta)] focus:ring-[var(--color-sunshine-cta)]"
+                          className="rounded border-stone/30 text-[var(--ui-action-text)] focus:ring-[var(--color-sunshine-cta)]"
                         />
                       </td>
 
@@ -1063,7 +1063,7 @@ export function AdminTablesTab({
                           className={`${densityCellPadding} text-deep-forest/80 dark:text-stone/80 whitespace-nowrap`}
                         >
                           <div className="flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-[var(--color-sunshine-cta)] shrink-0" />
+                            <Calendar className="w-3.5 h-3.5 text-[var(--ui-action-text)] shrink-0" />
                             <span>
                               {formatAdminEvent(order, language) || '—'}
                             </span>
@@ -1196,7 +1196,7 @@ export function AdminTablesTab({
                         >
                           <button
                             onClick={() => openOrderDetail(order)}
-                            className="hover:text-[var(--color-sunshine-cta)] text-left underline-offset-2 hover:underline transition-colors"
+                            className="hover:text-[var(--ui-action-text)] text-left underline-offset-2 hover:underline transition-colors"
                           >
                             {getDisplayInvoiceNo(order)}
                           </button>
@@ -1251,7 +1251,7 @@ export function AdminTablesTab({
                           {order.email ? (
                             <a
                               href={`mailto:${order.email}`}
-                              className="hover:text-[var(--color-sunshine-cta)] hover:underline"
+                              className="hover:text-[var(--ui-action-text)] hover:underline"
                             >
                               {order.email}
                             </a>
@@ -1288,7 +1288,7 @@ export function AdminTablesTab({
                                 >
                                   <button
                                     onClick={() => openOrderDetail(order)}
-                                    className="flex flex-col items-center gap-0.5 p-1.5 hover:bg-stone/10 rounded-lg text-deep-forest/70 dark:text-stone/70 hover:text-[var(--color-sunshine-cta)] transition-colors min-w-[44px]"
+                                    className="flex flex-col items-center gap-0.5 p-1.5 hover:bg-stone/10 rounded-lg text-deep-forest/70 dark:text-stone/70 hover:text-[var(--ui-action-text)] transition-colors min-w-[44px]"
                                     title="View Full Submission Details"
                                     aria-label={isBm ? 'Lihat' : 'View'}
                                   >
@@ -1347,7 +1347,7 @@ export function AdminTablesTab({
                               className={`p-2 rounded-full transition-all duration-300 ${
                                 openActionRowId === order.id
                                   ? 'bg-stone/10 text-deep-forest dark:text-white'
-                                  : 'text-[var(--color-sunshine-cta)] hover:bg-[var(--color-sunshine-cta)]/10'
+                                  : 'text-[var(--ui-action-text)] hover:bg-[var(--color-sunshine-cta)]/10'
                               }`}
                               title={
                                 openActionRowId === order.id

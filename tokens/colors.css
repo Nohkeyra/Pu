@@ -13,6 +13,8 @@
   --ui-border: #D1C9BC;
   --ui-action-base: #C05712;
   --ui-action: var(--ui-action-base);
+  /* Text-only action colour: 4.5:1+ on canvas, raised and surface. Fills keep --ui-action. */
+  --ui-action-text: color-mix(in srgb, var(--ui-action) 80%, var(--ui-ink));
   --ui-on-action: var(--ui-surface);
   --ui-on-accent: var(--ui-surface);
   --ui-on-yellow: var(--ui-ink);
@@ -144,6 +146,7 @@
   --color-destructive-foreground: var(--ui-on-action);
 }
 .dark {
+  --ui-action-text: var(--ui-action);
   --ui-orange: #E83D20;
   --ui-yellow: #FFB02E;
   --ui-green: #186B45;
@@ -204,7 +207,7 @@
   --ui-tw-orange-300: color-mix(in srgb, var(--ui-orange) 42%, var(--ui-canvas));
   --ui-tw-orange-400: color-mix(in srgb, var(--ui-orange) 72%, var(--ui-canvas));
   --ui-tw-orange-500: var(--ui-orange);
-  --ui-tw-orange-600: var(--ui-action);
+  --ui-tw-orange-600: var(--ui-action-text);
   --ui-tw-orange-700: color-mix(in srgb, var(--ui-orange) 67%, var(--ui-ink));
   --ui-tw-orange-800: color-mix(in srgb, var(--ui-orange) 46%, var(--ui-ink));
   --ui-tw-orange-900: color-mix(in srgb, var(--ui-orange) 28%, var(--ui-ink));
@@ -309,4 +312,6 @@
 :root[data-wawasan-accent='yellow'] { --ui-action: rgb(from var(--ui-yellow) calc(r * .54) calc(g * .54) calc(b * .54)); }
 :root[data-wawasan-accent='green'] { --ui-action: rgb(from var(--ui-green) calc(r * .78) calc(g * .78) calc(b * .78)); }
 .dark[data-wawasan-accent='yellow'] { --ui-action: var(--ui-yellow); }
+/* Dark green accent text needs lifting to reach 4.5:1 on raised dark surfaces. */
+.dark[data-wawasan-accent='green'] { --ui-action-text: color-mix(in srgb, var(--ui-action) 75%, var(--ui-paper)); }
 .dark[data-wawasan-accent='green'] { --ui-action: color-mix(in srgb, var(--ui-green) 45%, var(--ui-yellow)); }

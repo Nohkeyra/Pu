@@ -250,7 +250,7 @@ export function SendInvoiceModal({
                         ? 'Lampiran PDF Sokongan (pilihan, maksimum 10 fail · jumlah emel ≤ 20 MB)'
                         : 'Supporting PDF Attachments (optional, max 10 files · total email ≤ 20 MB)'}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {bm
                         ? 'Fail .pdf sahaja diterima mengikut susunan. Fail ZIP tidak dibenarkan.'
                         : 'Ordered .pdf files only. ZIP archives are rejected.'}
@@ -308,7 +308,7 @@ export function SendInvoiceModal({
                   ))}
                 </ol>
                 {supportingFiles.length > 0 && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {bm ? 'Saiz fail sokongan:' : 'Supporting files size:'}{' '}
                     {formatByteSize(supportingTotalBytes)} / 20.00 MB
                   </p>

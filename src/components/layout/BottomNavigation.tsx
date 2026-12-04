@@ -147,7 +147,7 @@ export default function BottomNavigation() {
               }}
               className={cn(
                 'relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)] focus-visible:ring-offset-2 focus-visible:ring-offset-background min-h-[44px] px-1 sm:px-2 select-none cursor-pointer',
-                isActive ? 'text-[var(--color-sunshine-cta)]' : 'text-stone-600 dark:text-stone-300 hover:text-deep-forest dark:hover:text-[var(--ui-legacy-white)]'
+                isActive ? 'text-[var(--ui-action-text)]' : 'text-stone-600 dark:text-stone-300 hover:text-deep-forest dark:hover:text-[var(--ui-legacy-white)]'
               )}
             >
               <div className="relative flex h-8 sm:h-9 w-12 sm:w-14 items-center justify-center shrink-0">
@@ -173,9 +173,9 @@ export default function BottomNavigation() {
                 animate={reduceMotion ? { y: 0, opacity: 1 } : isActive ? { y: 0, opacity: 1 } : { y: 0.5, opacity: 0.85 }}
                 transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }}
                 className={cn(
-                  'nav-label relative z-10 transition-colors duration-200 text-[11px] sm:text-xs leading-tight tracking-normal text-center max-w-full px-0.5 break-words',
+                  'nav-label relative z-10 transition-colors duration-200 text-xs leading-tight tracking-normal text-center max-w-full px-0.5 break-words',
                   isActive
-                    ? 'nav-label-active text-[var(--color-sunshine-cta)] font-bold'
+                    ? 'nav-label-active text-[var(--ui-action-text)] font-bold'
                     : 'nav-label-inactive text-deep-forest/85 dark:text-[var(--ui-legacy-white)]/80 font-medium'
                 )}
               >

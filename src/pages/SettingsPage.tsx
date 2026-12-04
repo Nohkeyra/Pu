@@ -1811,9 +1811,6 @@ export default function SettingsPage() {
                 : (language === 'bm' ? 'Semak Kemaskini' : 'Check for Updates')}
             </Button>
 
-            <p className="settings-app-info-copyright text-xs text-stone-400 dark:text-stone-500">
-              &copy; {new Date().getFullYear()} Restoran Wawasan. All rights reserved.
-            </p>
           </div>
         </div>
 

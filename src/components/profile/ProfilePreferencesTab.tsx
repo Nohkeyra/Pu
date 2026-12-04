@@ -48,7 +48,7 @@ export function ProfilePreferencesTab({
         <Card variant="outlined" className="profile-preference flex items-center justify-between p-4 rounded-xl bg-stone-50/50 dark:bg-stone-900/30 border border-stone-200/80 dark:border-white/10 shadow-none">
           <div className="space-y-0.5 pr-4">
             <Label className="text-sm font-bold text-deep-forest dark:text-white flex items-center gap-2 cursor-pointer">
-              <Bell className="w-4 h-4 text-primary shrink-0" />
+              <Bell className="w-4 h-4 text-[var(--ui-action-text)] shrink-0" />
               <span>{t('Order Status Alerts', 'Notifikasi Status Tempahan')}</span>
             </Label>
             <p className="microcopy-12 text-stone-500 dark:text-stone-400 font-normal mt-0.5 leading-relaxed">
@@ -69,7 +69,7 @@ export function ProfilePreferencesTab({
         <Card variant="outlined" className="profile-preference flex items-center justify-between p-4 rounded-xl bg-stone-50/50 dark:bg-stone-900/30 border border-stone-200/80 dark:border-white/10 shadow-none">
           <div className="space-y-0.5 pr-4">
             <Label className="text-sm font-bold text-deep-forest dark:text-white flex items-center gap-2 cursor-pointer">
-              <Mail className="w-4 h-4 text-primary shrink-0" />
+              <Mail className="w-4 h-4 text-[var(--ui-action-text)] shrink-0" />
               <span>{t('Automated Invoice Email Dispatch', 'Pemberitahuan Emel Invois')}</span>
             </Label>
             <p className="microcopy-12 text-stone-500 dark:text-stone-400 font-normal mt-0.5 leading-relaxed">
@@ -90,7 +90,7 @@ export function ProfilePreferencesTab({
         <Card variant="outlined" className="profile-preference flex items-center justify-between p-4 rounded-xl bg-stone-50/50 dark:bg-stone-900/30 border border-stone-200/80 dark:border-white/10 shadow-none">
           <div className="space-y-0.5 pr-4">
             <Label className="text-sm font-bold text-deep-forest dark:text-white flex items-center gap-2 cursor-pointer">
-              <Ban className="w-4 h-4 text-primary shrink-0" />
+              <Ban className="w-4 h-4 text-[var(--ui-action-text)] shrink-0" />
               <span>{t('Cancellation Request Outcome Alerts', 'Notifikasi Keputusan Pembatalan')}</span>
             </Label>
             <p className="microcopy-12 text-stone-500 dark:text-stone-400 font-normal mt-0.5 leading-relaxed">
@@ -118,7 +118,7 @@ export function ProfilePreferencesTab({
             onClick={() => navigate('/settings')}
             className="w-full flex items-center justify-center gap-2 rounded-xl border-stone-300 dark:border-white/15 py-3 font-semibold text-deep-forest dark:text-white hover:bg-stone-100 dark:hover:bg-stone-800"
           >
-            <SettingsIcon className="w-4 h-4 text-[var(--color-sunshine-cta)]" />
+            <SettingsIcon className="w-4 h-4 text-[var(--ui-action-text)]" />
             <span>{t('Device & sign-in settings', 'Tetapan peranti & log masuk')}</span>
           </Button>
         </div>

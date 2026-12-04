@@ -23,7 +23,7 @@ const badgeVariants = cva(
         success:
           "border-transparent bg-[var(--color-success-soft)] text-[var(--color-success)] border border-[var(--color-success)]/20 [a&]:hover:bg-[var(--color-success-soft)]/80",
         warning:
-          "border-transparent bg-[var(--color-warning-soft)] text-[var(--color-accent-deep)] border border-[var(--color-warning)]/30 [a&]:hover:bg-[var(--color-warning-soft)]/80",
+          "border-transparent bg-[var(--color-warning-soft)] text-[var(--ui-action-text)] border border-[var(--color-warning)]/30 [a&]:hover:bg-[var(--color-warning-soft)]/80",
         danger:
           "border-transparent bg-[var(--color-error-soft)] text-[var(--color-danger)] border border-[var(--color-danger)]/30 [a&]:hover:bg-[var(--color-error-soft)]/80",
         destructive:
@@ -37,7 +37,7 @@ const badgeVariants = cva(
         sage:
           "border-transparent bg-forest-green/15 text-forest-green border border-forest-green/20 [a&]:hover:bg-forest-green/25",
         sunshine:
-          "border-transparent bg-[var(--color-sunshine-cta)]/15 text-[var(--color-sunshine-cta)] border border-[var(--color-sunshine-cta)]/30 [a&]:hover:bg-[var(--color-sunshine-cta)]/25",
+          "border-transparent bg-[var(--color-sunshine-cta)]/15 text-[var(--ui-action-text)] border border-[var(--color-sunshine-cta)]/30 [a&]:hover:bg-[var(--color-sunshine-cta)]/25",
         kiwi:
           "border-transparent bg-kiwi/15 text-kiwi border border-kiwi/30 [a&]:hover:bg-kiwi/25",
         carrot:

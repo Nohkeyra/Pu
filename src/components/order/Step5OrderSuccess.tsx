@@ -95,7 +95,7 @@ export function Step5OrderSuccess({
             />
             <motion.span
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-[6%] right-[6%] z-10 flex min-h-[3.6rem] min-w-[7.5rem] flex-col items-center justify-center rounded-md border-[3px] border-double border-[var(--ui-action)] bg-[var(--ui-surface)] px-2 py-1 text-[var(--ui-action)] shadow-md"
+              className="pointer-events-none absolute bottom-[6%] right-[6%] z-10 flex min-h-[3.6rem] min-w-[7.5rem] flex-col items-center justify-center rounded-md border-[3px] border-double border-[var(--ui-action)] bg-[var(--ui-surface)] px-2 py-1 text-[var(--ui-action-text)] shadow-md"
               initial={reduceMotion ? false : { opacity: 0, scale: 1.38, rotate: -22 }}
               animate={{ opacity: 1, scale: 1, rotate: -9 }}
               transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 440, damping: 22, delay: 0.2 }}
@@ -216,7 +216,7 @@ export function Step5OrderSuccess({
 
           {emailStatus === 'success' && (
             <p className="flex items-center gap-1.5 text-deep-forest font-semibold">
-              <span className="text-deep-forest">✓</span>
+              <Check className="w-4 h-4 shrink-0 text-deep-forest" aria-hidden="true" />
               <span>{tText(`E-mailed copy successfully to ${orderState.email}`, `Salinan invois emel berjaya dihantar ke ${orderState.email}`)}</span>
             </p>
           )}

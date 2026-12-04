@@ -765,7 +765,7 @@
   .icon-button-soft:hover {
     transform: translateY(-2px);
     border-color: color-mix(in srgb, var(--ui-orange) 40.0%, transparent);
-    color: var(--color-sunshine-cta);
+    color: var(--ui-action-text);
     box-shadow: 0 10px 24px color-mix(in srgb, var(--ui-shadow-ink) 20.0%, transparent);
   }
   .icon-button-soft:active {
@@ -792,7 +792,7 @@
   }
   .nav-pill:hover {
     background-color: color-mix(in srgb, var(--ui-yellow) 12.0%, transparent);
-    color: var(--color-sunshine-cta);
+    color: var(--ui-action-text);
   }
   .dark .nav-pill:hover {
     background-color: color-mix(in srgb, var(--ui-surface) 10.0%, transparent);

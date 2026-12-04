@@ -87,7 +87,7 @@ export default function ProfilePage() {
         {!currentUser ? (
           <Card className="customer-profile-access batik-header">
             <div className="customer-profile-symbol">
-              <UserIcon className="w-8 h-8 text-[var(--color-sunshine-cta)]" />
+              <UserIcon className="w-8 h-8 text-[var(--ui-action-text)]" />
             </div>
             <h2 className="customer-profile-access-title">
               {language === 'bm' ? 'Tempahan anda, lebih teratur.' : 'Your orders, all in one place.'}
@@ -128,7 +128,7 @@ export default function ProfilePage() {
                   }}
                   className="customer-profile-register w-full min-h-12 rounded-xl text-sm font-bold flex items-center justify-center gap-2"
                 >
-                  <UserPlus className="w-5 h-5 text-[var(--color-sunshine-cta)]" />
+                  <UserPlus className="w-5 h-5 text-[var(--ui-action-text)]" />
                   <span>{language === 'bm' ? 'Daftar Akaun' : 'Sign Up'}</span>
                 </Button>
               </div>
@@ -144,7 +144,7 @@ export default function ProfilePage() {
                       ? 'Sediakan draf tanpa akaun'
                       : 'Prepare a draft without an account'}
                   </span>
-                  <ArrowRight className="w-4 h-4 text-[var(--color-sunshine-cta)] shrink-0 transition-transform group-hover:translate-x-1" />
+                  <ArrowRight className="w-4 h-4 text-[var(--ui-action-text)] shrink-0 transition-transform group-hover:translate-x-1" />
                 </Button>
               </div>
             </div>

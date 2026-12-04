@@ -44,7 +44,7 @@
   background: radial-gradient(ellipse at 84% 9%, color-mix(in srgb, var(--ui-surface) 23.1%, transparent), transparent 43%), linear-gradient(150deg, color-mix(in srgb, var(--ui-surface) 12.5%, transparent), transparent 65%);
 }
 .lc-paper-copy { position: relative; z-index: 4; max-width: 62%; padding: 0; pointer-events: auto; }
-.lc-paper-tag { display: inline-block; max-width: 100%; border: 0; border-radius: 99px; padding: 0; background: transparent; color: var(--lc-copy); font-size: .6875rem; line-height: 1.2; font-weight: 850; letter-spacing: .08em; }
+.lc-paper-tag { display: inline-block; max-width: 100%; border: 0; border-radius: 99px; padding: 0; background: transparent; color: var(--lc-copy); font-size: .75rem; line-height: 1.2; font-weight: 850; letter-spacing: .08em; }
 .lc-paper-copy h2 { color: var(--lc-copy); font: 750 clamp(1.25rem, 3vw, 2rem)/1.12 var(--font-display); letter-spacing: -.045em; text-wrap: balance; margin: 10px 0 8px; text-shadow: none; }
 .lc-paper-copy p { color: var(--lc-copy); font-size: .8125rem; line-height: 1.52; max-width: 33ch; margin: 0; }
 .lc-paper-art { position: absolute; z-index: 3; pointer-events: none; top: -30px; right: 8px; width: clamp(145px, 32%, 245px); filter: drop-shadow(0 18px 12px color-mix(in srgb, var(--ui-shadow-ink) 33.3%, transparent)); transform-origin: 60% 64%; transition: transform .7s cubic-bezier(.2,.85,.2,1); }
@@ -78,13 +78,13 @@
 .lc-paper-pips i { display: block; width: 19px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ui-surface) 39.6%, transparent); }
 .lc-paper-pips i.on { background: var(--ui-surface); }
 .lc-paper-slips { position: absolute; z-index: 6; right: 9px; bottom: 44px; display: flex; justify-content: flex-end; gap: 5px; flex-wrap: wrap; max-width: 43%; pointer-events: none; }
-.lc-paper-slip { display: inline-flex; max-width: 100%; padding: 5px 8px; border-radius: 6px 10px 6px 10px; color: var(--ui-action); background: var(--ui-yellow); box-shadow: 0 5px 0 color-mix(in srgb, var(--ui-shadow-ink) 12.5%, transparent), 0 8px 12px color-mix(in srgb, var(--ui-shadow-ink) 14.5%, transparent); font-size: 10px; font-weight: 850; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: lc-paper-in .35s cubic-bezier(.15,1.4,.3,1) both; }
+.lc-paper-slip { display: inline-flex; max-width: 100%; padding: 5px 8px; border-radius: 6px 10px 6px 10px; color: var(--ui-action-text); background: var(--ui-yellow); box-shadow: 0 5px 0 color-mix(in srgb, var(--ui-shadow-ink) 12.5%, transparent), 0 8px 12px color-mix(in srgb, var(--ui-shadow-ink) 14.5%, transparent); font-size: 10px; font-weight: 850; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: lc-paper-in .35s cubic-bezier(.15,1.4,.3,1) both; }
 .lc-paper-slip:nth-child(even) { transform: rotate(6deg); }
 .lc-paper-scene[data-mode="packed"] .lc-paper-slips { display: none; }
 .lc-paper-stamp { position: absolute; z-index: 4; right: 18px; bottom: 42px; display: grid; place-items: center; width: 83px; height: 83px; border-radius: 50%; border: 2px dashed var(--ui-yellow); color: var(--ui-yellow); font-size: 12px; font-weight: 900; transform: rotate(-13deg); }
 .lc-paper-journey { display: none; align-items: center; gap: 11px; margin: 17px 3px 2px; color: var(--customer-muted); font-size: 10px; font-weight: 850; letter-spacing: .035em; }
 .lc-paper-journey span { white-space: nowrap; }
-.lc-paper-journey span.active { color: var(--customer-accent); }
+.lc-paper-journey span.active { color: var(--customer-accent-text); }
 .lc-paper-journey i { flex: 1; height: 1px; background: var(--customer-line); }
 @keyframes lc-paper-in { from { opacity: 0; translate: 0 16px; scale: .65; } to { opacity: 1; translate: 0 0; scale: 1; } }
 /* Mobile composition: edge-to-edge editorial card with content-led height.
@@ -119,7 +119,7 @@ html.wawasan-native .lc-order-experience .lc-paper-stamp { width: 60px; height: 
 /* APK intro is a compact signpost. The form immediately below repeats the
    initial instruction; later stages retain their preview/status explanation.
    No fixed height, clipping, font scaling or scroll lock is used. */
-html.wawasan-native .lc-order-experience .lc-paper-tag { display: block; font-size: .625rem; line-height: 1.2; }
+html.wawasan-native .lc-order-experience .lc-paper-tag { display: block; font-size: .75rem; line-height: 1.2; }
 html.wawasan-native .lc-order-experience .lc-paper-scene[data-stage="home"] .lc-paper-copy p { display: none; }
 html.wawasan-native .lc-order-experience button.lc-paper-action { margin-top: 8px; padding: 8px 10px; }
 
