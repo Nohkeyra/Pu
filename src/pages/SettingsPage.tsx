@@ -1429,7 +1429,7 @@ export default function SettingsPage() {
                 description={language === 'bm' ? 'Bar jam dan bateri di bahagian atas app Android.' : 'The clock and battery bar at the top of the Android app.'}
                 isLast={true}
                 action={
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center -mr-2.5">
                     {(theme === 'dark' ? [
                       { name: 'Vermilion', hex: '#E83D20' },
                       { name: 'Amber', hex: '#FFB02E' },
@@ -1683,7 +1683,7 @@ export default function SettingsPage() {
                       <Paintbrush className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                       {language === 'bm' ? 'Warna Aksen' : 'Accent Color'}
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center -mr-2.5">
                       {[
                         { name: 'Tangerine / Vermilion', role: 'orange', hex: 'var(--ui-orange)' },
                         { name: 'Sunshine / Amber', role: 'yellow', hex: 'var(--ui-yellow)' },

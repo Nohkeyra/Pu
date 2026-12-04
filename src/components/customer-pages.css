@@ -92,8 +92,9 @@
 .customer-page .settings-row-action [role=tab] {min-width:44px;font-weight:500;color:var(--customer-muted)}
 .customer-page .settings-row-action [role=tab][aria-selected=true] {color:var(--customer-accent);background:var(--customer-surface);font-weight:700}
 .customer-settings-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Wrapping flex keeps every label whole: tabs move to a new line instead of splitting words. */
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 5px;
   border: 1px solid var(--customer-line);
@@ -102,6 +103,7 @@
   box-shadow: none;
 }
 .customer-settings-tabs button {
+  flex: 1 1 auto;
   min-height: 44px;
   border-radius: 12px;
   padding: 8px 4px;
@@ -109,7 +111,7 @@
   font-weight: 600;
   color: var(--customer-muted);
   background: transparent;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
@@ -241,8 +243,7 @@
 }
 /* At 320–359px, four equal tab tracks force long Malay labels into tiny columns. */
 @media(max-width:359px) {
-  .customer-settings-tabs {grid-template-columns: repeat(2, minmax(0,1fr));}
-  .customer-settings-tabs button {font-size:0.8125rem;min-height:48px;}
+  .customer-settings-tabs button {flex-basis:calc(50% - 2px);font-size:0.8125rem;min-height:48px;}
   .customer-brand-caption {letter-spacing:0.12em;}
   .customer-page .customer-review-actions {
     display: grid;

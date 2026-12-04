@@ -44,18 +44,28 @@ export const ColorSwatch = React.forwardRef<HTMLButtonElement, ColorSwatchProps>
         type="button"
         title={title}
         aria-label={title || `Color ${value}`}
+        aria-pressed={selected}
         onClick={handleClick}
-        style={{ backgroundColor: value, ...style }}
         className={cn(
-          'rounded-full transition-transform cursor-pointer select-none',
-          sizeClasses,
-          selected
-            ? 'ring-2 ring-[var(--color-accent)] scale-110 shadow-2xs'
-            : 'opacity-75 hover:opacity-100',
+          // 44px hit area around the smaller visual dot, so adjacent swatches stay tappable.
+          'group inline-grid h-11 w-11 shrink-0 cursor-pointer select-none place-items-center rounded-full',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ui-surface)]',
           className
         )}
         {...props}
-      />
+      >
+        <span
+          aria-hidden="true"
+          style={{ backgroundColor: value, ...style }}
+          className={cn(
+            'block rounded-full transition-transform motion-reduce:transition-none',
+            sizeClasses,
+            selected
+              ? 'ring-2 ring-[var(--color-accent)] scale-110 shadow-2xs'
+              : 'opacity-75 group-hover:opacity-100'
+          )}
+        />
+      </button>
     );
   }
 );

@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { useCustomerOrders } from '@/hooks/ui/useCustomerOrders';
 import { useRegisterPullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
+import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
 import { User as UserIcon, X, LogOut, Share2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
@@ -134,6 +135,9 @@ export default function UserProfileDashboard({
   };
 
   const t = (en: string, bm: string) => (language === 'bm' ? bm : en);
+  const combineModalRef = useRef<HTMLDivElement>(null);
+  const closeCombineModal = useCallback(() => setShowCombineModal(false), []);
+  useOverlayAccessibility({ isOpen: showCombineModal, onClose: closeCombineModal, containerRef: combineModalRef });
 
   const fetchUserProfile = useCallback(async (user: User) => {
     setIsLoadingProfile(true);
@@ -816,13 +820,18 @@ export default function UserProfileDashboard({
             className="absolute inset-0 bg-charcoal/60 backdrop-blur-sm"
           />
           <motion.div
+            ref={combineModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-combine-modal-title"
+            tabIndex={-1}
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
             className="relative w-full max-w-sm bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-2xl p-6 shadow-2xl space-y-6"
           >
             <div className="space-y-2">
-              <h3 className="font-display font-bold text-lg text-deep-forest dark:text-white">
+              <h3 id="profile-combine-modal-title" className="font-display font-bold text-lg text-deep-forest dark:text-white">
                 {t('Invoice Layout', 'Susun Atur Invois')}
               </h3>
               <p className="text-xs text-stone dark:text-stone/75 leading-relaxed">
@@ -855,8 +864,10 @@ export default function UserProfileDashboard({
             </div>
 
             <button
+              type="button"
               onClick={() => setShowCombineModal(false)}
-              className="absolute top-4 right-4 p-2 text-stone hover:text-deep-forest hover:bg-black/5 rounded-xl transition-colors"
+              aria-label={t('Close', 'Tutup')}
+              className="absolute top-3 right-3 grid h-11 w-11 place-items-center text-stone hover:text-deep-forest hover:bg-black/5 rounded-xl transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

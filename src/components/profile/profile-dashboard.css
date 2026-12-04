@@ -80,8 +80,9 @@
 .profile-order-meta span { display: inline-flex; align-items: center; gap: 5px; }
 .profile-order-dishes { font-size: 13px; color: var(--profile-muted); line-height: 1.7; margin-top: 10px; overflow-wrap: anywhere; }
 .profile-order-footer {
+  /* One row: text actions shrink (and wrap their own label) instead of pushing More to a new line. */
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-2);
   border-top: 1px solid var(--profile-border);
@@ -95,6 +96,7 @@
   border-radius: var(--radius-xl);
   white-space: normal;
 }
+.profile-order-footer > button:not(.profile-order-more) { flex: 0 1 auto; min-width: 0; }
 .profile-order-more { flex-shrink: 0; margin-inline-start: auto; }
 .profile-order-action-sheet { max-height: calc(100dvh - 32px); overflow-y: auto; z-index: 1600; }
 .profile-order-edit-sheet, .profile-customer-dialog { z-index: 1600; max-height: calc(100dvh - 32px); overflow-y: auto; }
@@ -156,6 +158,7 @@ html.wawasan-native .profile-order-footer button { padding-inline: var(--space-2
   .profile-tabs {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.2fr);
   }
+  .profile-order-footer { gap: var(--space-1); }
   .profile-order-footer button { padding-inline: var(--space-2); }
 }
 /* Booking list views: one list, no duplicated data or action handlers. */

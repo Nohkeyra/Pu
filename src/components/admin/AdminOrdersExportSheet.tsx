@@ -1,11 +1,12 @@
 import { createPortal } from 'react-dom';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { X, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Order } from '@/types';
 import type { ToastVariant } from '@/components/ui/Toast';
 import { exportOrdersAsExcelTemplate, exportOrdersAsExcelStandard } from '@/lib/exportUtils';
 import { triggerLightImpact, triggerNotification, NotificationType } from '@/lib/haptics';
+import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
 
 interface AdminOrdersExportSheetProps {
   isOpen: boolean;
@@ -57,6 +58,8 @@ export function AdminOrdersExportSheet({
 }: AdminOrdersExportSheetProps) {
   const [busyFormat, setBusyFormat] = useState<ActiveFormat>(null);
   const isBm = language === 'bm';
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useOverlayAccessibility({ isOpen, onClose, containerRef: sheetRef });
 
   if (!isOpen) return null;
 
@@ -138,7 +141,7 @@ export function AdminOrdersExportSheet({
         }}
         className="absolute inset-0 bg-charcoal/60 backdrop-blur-sm"
       />
-      <div className="relative w-full md:max-w-md bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-t-3xl md:rounded-2xl p-5 pb-[calc(1.25rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] shadow-2xl space-y-1">
+      <div ref={sheetRef} tabIndex={-1} className="relative w-full md:max-w-md bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-t-3xl md:rounded-2xl p-5 pb-[calc(1.25rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] shadow-2xl space-y-1">
         <div className="flex items-center justify-between pb-3 border-b border-stone/10 dark:border-white/10">
           <div>
             <h3 id="export-sheet-title" className="font-display font-bold text-lg text-deep-forest dark:text-white">
