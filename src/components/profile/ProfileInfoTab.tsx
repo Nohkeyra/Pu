@@ -112,7 +112,7 @@ export function ProfileInfoTab({
         {/* Full Name */}
         <div className="space-y-1.5">
           <Label htmlFor="profile-fullname" className="text-xs font-bold text-stone dark:text-stone-300 flex items-center gap-1.5">
-            <UserIcon className="w-3.5 h-3.5 text-primary" />
+            <UserIcon className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
             <span>{t('Full name *', 'Nama penuh *')}</span>
           </Label>
           {isEditing ? (
@@ -133,7 +133,7 @@ export function ProfileInfoTab({
         {/* Contact Phone */}
         <div className="space-y-1.5">
           <Label htmlFor="profile-phone" className="text-xs font-bold text-stone dark:text-stone-300 flex items-center gap-1.5">
-            <Phone className="w-3.5 h-3.5 text-primary" />
+            <Phone className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
             <span>{t('Phone number *', 'Nombor telefon *')}</span>
           </Label>
           {isEditing ? (
@@ -165,7 +165,7 @@ export function ProfileInfoTab({
         {/* Company / Ministry */}
         <div className="space-y-1.5">
           <Label htmlFor="profile-company-select" className="text-xs font-bold text-stone dark:text-stone-300 flex items-center gap-1.5">
-            <Building className="w-3.5 h-3.5 text-primary" />
+            <Building className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
             <span>{t('Company / Ministry', 'Syarikat / kementerian')}</span>
           </Label>
           {isEditing ? (
@@ -287,7 +287,7 @@ export function ProfileInfoTab({
         {/* Division / Department */}
         <div className="space-y-1.5">
           <Label htmlFor="profile-department" className="text-xs font-bold text-stone dark:text-stone-300 flex items-center gap-1.5">
-            <Briefcase className="w-3.5 h-3.5 text-primary" />
+            <Briefcase className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
             <span>{t('Division / Department', 'Bahagian / jabatan')}</span>
           </Label>
           {isEditing ? (
@@ -308,7 +308,7 @@ export function ProfileInfoTab({
         {/* Attn / Attention */}
         <div className="space-y-1.5">
           <Label htmlFor="profile-attn" className="text-xs font-bold text-stone dark:text-stone-300 flex items-center gap-1.5">
-            <UserIcon className="w-3.5 h-3.5 text-primary" />
+            <UserIcon className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
             <span>{t('Attn / U.P', 'Attn / U.P')}</span>
           </Label>
           {isEditing ? (

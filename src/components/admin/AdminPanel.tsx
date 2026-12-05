@@ -471,7 +471,7 @@ export default function AdminPanel({
       >
         <div className="bg-white dark:bg-card shadow-premium rounded-full px-3.5 py-2 border border-[var(--color-sunshine-cta)]/20 flex items-center gap-2">
           <RefreshCw
-            className={`w-4 h-4 text-[var(--color-sunshine-cta)] ${isRefreshing ? 'animate-spin' : ''}`}
+            className={`w-4 h-4 text-[var(--ui-action-text)] ${isRefreshing ? 'animate-spin' : ''}`}
           />
           <span className="microcopy-12-upper font-black text-deep-forest dark:text-[var(--ui-ink)]">
             {isRefreshing

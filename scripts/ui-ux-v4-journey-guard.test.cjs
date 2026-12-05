@@ -69,7 +69,9 @@ test('order and operator actions are semantically legible in both themes', () =>
 
 test('small-screen settings tabs, native safe-area dialogs and reduced-motion controls have grounded guards', () => {
   const customer = src('src/components/customer-pages.css');
-  assert.match(customer, /@media\(max-width:359px\)\s*\{\s*\.customer-settings-tabs\s*\{grid-template-columns: repeat\(2/);
+  // Two tabs per row below 360px; the row wraps instead of clipping long Malay labels.
+  assert.match(customer, /\.customer-settings-tabs\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap/);
+  assert.match(customer, /@media\(max-width:359px\)\s*\{\s*\.customer-settings-tabs button\s*\{flex-basis:calc\(50% - 2px\)/);
   assert.match(src('src/components/ui/presentation.css'), /max-height:calc\(100dvh - 2rem - var\(--sat, 0px\) - var\(--sab, 0px\)\)/);
   assert.match(src('src/components/ui/dialog.tsx'), /motion-reduce:animate-none/);
   assert.match(src('src/components/layout/CustomerPageHeader.tsx'), /typeof ResizeObserver === 'undefined'/);

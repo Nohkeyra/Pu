@@ -54,7 +54,7 @@
 }
 .customer-brand-footer__copyright {
   color: var(--customer-muted, var(--ui-action));
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 @media (max-width: 639px) {

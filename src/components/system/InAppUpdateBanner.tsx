@@ -33,12 +33,12 @@ export default function InAppUpdateBanner({
         >
           <div className="flex items-center justify-between gap-3 p-3 sm:p-3.5 rounded-2xl bg-deep-forest/95 dark:bg-stone-900/95 text-white shadow-2xl border border-amber-500/30 backdrop-blur-xl">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-2 rounded-xl bg-[var(--color-sunshine-cta)]/20 text-[var(--color-sunshine-cta)] shrink-0">
+              <div className="p-2 rounded-xl bg-[var(--color-sunshine-cta)]/20 text-[var(--ui-action-text)] shrink-0">
                 <Sparkles className="w-4 h-4 animate-pulse" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--color-sunshine-cta)]">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--ui-action-text)]">
                     {isBM ? 'Kemaskini Tersedia' : 'Update Ready'}
                   </span>
                   <span className="text-xs font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-bold">

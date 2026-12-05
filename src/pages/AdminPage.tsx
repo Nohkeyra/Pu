@@ -89,7 +89,7 @@ export default function AdminPage() {
     return (
       <div className="wawasan-login-shell min-h-screen bg-cream dark:bg-background pattern-dots flex flex-col items-center justify-center relative p-4">
         <Card className="panel-surface p-8 max-w-md w-full text-center space-y-6 z-10 shadow-xl rounded-2xl border border-amber-500/20">
-          <div className="w-16 h-16 rounded-full bg-amber-500/10 dark:bg-amber-400/10 text-[var(--color-sunshine-cta)] mx-auto flex items-center justify-center border border-amber-500/20 shadow-inner">
+          <div className="w-16 h-16 rounded-full bg-amber-500/10 dark:bg-amber-400/10 text-[var(--ui-action-text)] mx-auto flex items-center justify-center border border-amber-500/20 shadow-inner">
             <Lock className="w-8 h-8" />
           </div>
 

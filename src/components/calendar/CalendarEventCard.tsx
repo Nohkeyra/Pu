@@ -84,7 +84,7 @@ export function CalendarEventCard({
         onPointerCancel={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium">
+        <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
           {tl('Hold for quick actions', 'Tekan lama untuk menu pantas')}
         </span>
         <div className="flex items-center gap-2">

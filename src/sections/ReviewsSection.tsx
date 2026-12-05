@@ -135,7 +135,7 @@ const ReviewsSection = React.memo(() => {
           
           <motion.div variants={headerItemVariants} className="review-header flex items-center justify-center gap-6 mt-8 md:mt-0">
             <div className="flex items-center gap-3 bg-cream-dark/60 dark:bg-card/80 backdrop-blur-md border border-deep-forest/10 dark:border-white/10 rounded-2xl px-5 py-3 shadow-lg">
-              <Star className="w-5 h-5 text-[var(--color-sunshine-cta)] fill-sunshine animate-pulse" />
+              <Star className="w-5 h-5 text-[var(--ui-action-text)] fill-sunshine animate-pulse" />
               <div className="flex flex-col">
                 <span className="font-bold text-deep-forest dark:text-white leading-none">{REVIEWS.length}</span>
                 <span className="text-[var(--ui-muted)] microcopy-12-upper uppercase font-bold tracking-widest mt-1">{language === 'bm' ? 'Petikan ulasan' : 'Review excerpts'}</span>

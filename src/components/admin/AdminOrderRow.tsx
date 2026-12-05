@@ -91,7 +91,7 @@ export function AdminOrderRow({
                 {clientName}
               </h3>
               <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="min-w-0 break-words text-[11px] font-medium text-stone-600 dark:text-stone-300">
+                <span className="min-w-0 break-words text-xs font-medium text-stone-600 dark:text-stone-300">
                   {formattedHeaderDate}
                 </span>
                 {getStatusBadge(order.status)}

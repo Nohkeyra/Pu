@@ -15,7 +15,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center;
   align-content: center; text-align: center; padding: 40px 32px;
 }
-.heritage-hero-eyebrow { grid-column: 1; align-self: end; justify-self: center; color: var(--landing-accent); font: 700 .75rem/1.5 var(--font-body); letter-spacing: .16em; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+.heritage-hero-eyebrow { grid-column: 1; align-self: end; justify-self: center; color: var(--landing-accent-text); font: 700 .75rem/1.5 var(--font-body); letter-spacing: .16em; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
 .heritage-hero-eyebrow::before { content: ''; display: block; width: 28px; height: 2px; background: var(--landing-accent); }
 .landing-page .heritage-hero-title { grid-column: 1; max-width: 11ch; margin: 0 0 20px; font-family: var(--font-artistic); font-size: clamp(2.7rem, 5.5vw, 5rem); font-weight: 400; letter-spacing: -.025em; line-height: 1.08; color: var(--landing-ink); text-shadow: none; text-wrap: balance; }
 .landing-page .heritage-hero-description { grid-column: 1; max-width: 46ch; margin: 0 0 24px; padding: 0; border: 0; background: transparent; color: var(--landing-muted); font-size: 1rem; font-weight: 500; line-height: 1.7; box-shadow: none; text-wrap: pretty; }

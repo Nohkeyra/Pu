@@ -73,10 +73,10 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
       <div className="max-w-md mx-auto w-full space-y-8 pt-8">
         <div className="text-center space-y-2">
           <div className="w-16 h-16 bg-[var(--color-sunshine-cta)]/15 dark:bg-amber-500/10 rounded-2xl flex items-center justify-center mx-auto border border-[var(--color-sunshine-cta)]/30">
-            <AlertTriangle className="w-8 h-8 text-[var(--color-sunshine-cta)]" />
+            <AlertTriangle className="w-8 h-8 text-[var(--ui-action-text)]" />
           </div>
           <h1 className="text-2xl font-black text-deep-forest dark:text-stone-50 tracking-tight uppercase">
-            Wawasan <span className="text-[var(--color-sunshine-cta)]">Safe Mode</span>
+            Wawasan <span className="text-[var(--ui-action-text)]">Safe Mode</span>
           </h1>
           <p className="microcopy-14-upper text-stone">
             Diagnostic & Fallback Console
@@ -124,7 +124,7 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
               <span className="block text-sm text-deep-forest dark:text-stone-50">Log Masuk Pelanggan (Guest)</span>
               <span className="microcopy-14 text-stone font-medium">Teruskan sebagai tetamu untuk tempahan katering</span>
             </div>
-            <User className="w-5 h-5 text-[var(--color-sunshine-cta)]" />
+            <User className="w-5 h-5 text-[var(--ui-action-text)]" />
           </button>
 
           <button
@@ -136,7 +136,7 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
               <span className="block text-sm text-deep-forest dark:text-stone-50">Panel Pentadbir (Admin)</span>
               <span className="microcopy-14 text-stone font-medium">Urus pesanan dan jana invois (RM)</span>
             </div>
-            <Shield className="w-5 h-5 text-[var(--color-sunshine-cta)]" />
+            <Shield className="w-5 h-5 text-[var(--ui-action-text)]" />
           </button>
 
           <div className="grid grid-cols-2 gap-3.5 pt-2">

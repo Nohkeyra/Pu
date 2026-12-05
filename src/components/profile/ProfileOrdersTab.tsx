@@ -250,7 +250,7 @@ function OrderItem({
             size="sm"
             className="rounded-lg border-stone-200 dark:border-stone-800 text-deep-forest dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs gap-1.5 h-8 px-3"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-primary" />
+            <RotateCcw className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
             <span>{t('Reorder', 'Pesan Semula')}</span>
           </Button>
 
@@ -462,7 +462,7 @@ export function ProfileOrdersTab({
       <CardHeader className="profile-section-header batik-header flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-200/80 dark:border-white/10 font-sans p-0 space-y-0">
         <div>
           <CardTitle className="text-base sm:text-lg font-bold text-deep-forest dark:text-white flex items-center gap-2">
-            <History className="w-5 h-5 text-primary" />
+            <History className="w-5 h-5 text-[var(--ui-action-text)]" />
             <span>{t('Your orders', 'Tempahan anda')}</span>
           </CardTitle>
         </div>

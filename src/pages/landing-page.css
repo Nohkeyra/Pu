@@ -7,6 +7,7 @@
   --landing-muted: var(--ui-muted);
   --landing-line: var(--ui-border);
   --landing-accent: var(--ui-action);
+  --landing-accent-text: var(--ui-action-text);
   background: var(--landing-canvas);
   color: var(--landing-ink);
 }
@@ -18,6 +19,7 @@
   --landing-muted: var(--ui-muted);
   --landing-line: var(--ui-border);
   --landing-accent: var(--ui-action);
+  --landing-accent-text: var(--ui-action-text);
 }
 .landing-page .content-container {
   max-width: 1280px;
@@ -103,7 +105,7 @@
   align-items: center;
   gap: 9px;
   color: var(--ui-yellow);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.2px;
   margin-bottom: 20px;
@@ -172,7 +174,7 @@
   flex-wrap: wrap;
   margin-top: 27px;
   color: var(--ui-legacy-white);
-  font-size: 10px;
+  font-size: 12px;
 }
 .landing-hero-since {
   margin-left: 8px;
@@ -237,7 +239,7 @@
   align-items: center;
   gap: 20px;
   color: var(--landing-muted);
-  font-size: 10px;
+  font-size: 12px;
   padding: 15px 2px;
   line-height: 1.6;
 }
@@ -247,7 +249,7 @@
   gap: 6px;
   min-height: 44px;
   white-space: nowrap;
-  color: var(--landing-accent);
+  color: var(--landing-accent-text);
   font-weight: 700;
 }
 .landing-highlights {
@@ -277,7 +279,7 @@
   border-color: var(--landing-accent);
 }
 .landing-highlight-icon {
-  color: var(--landing-accent);
+  color: var(--landing-accent-text);
   flex: none;
   padding-top: 5px;
 }
@@ -288,7 +290,7 @@
   padding-right: 8px;
 }
 .landing-highlight-copy small {
-  font-size: 9px;
+  font-size: 12px;
   color: var(--landing-muted);
   margin-bottom: 7px;
   letter-spacing: 1px;
@@ -300,7 +302,7 @@
   font-weight: 650;
 }
 .landing-highlight-copy > span {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--landing-muted);
   margin-top: 7px;
@@ -325,12 +327,12 @@
 .landing-eyebrow,
 .landing-page .section-subtitle-artistic {
   font-family: var(--font-body);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.6px;
   font-weight: 650;
   line-height: 1.5;
   text-transform: uppercase;
-  color: var(--landing-accent);
+  color: var(--landing-accent-text);
   background: none;
   border: 0;
   box-shadow: none;
@@ -378,7 +380,7 @@
   border: 1px solid var(--landing-line);
   border-radius: 14px;
   color: var(--landing-ink);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   background: var(--landing-surface);
   white-space: nowrap;
@@ -446,7 +448,7 @@
   flex-shrink: 0;
 }
 .landing-menu-count {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--landing-muted);
   margin: 15px 0;
@@ -516,7 +518,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
 }
 .landing-menu-overlay {
@@ -553,7 +555,7 @@
 }
 .landing-menu-footer small {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--ui-legacy-white);
 }
@@ -570,7 +572,7 @@
   border: 1px solid color-mix(in srgb, var(--ui-border) 26.0%, transparent);
   border-radius: 12px;
   padding: 10px 13px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ui-legacy-white);
   background: color-mix(in srgb, var(--ui-surface) 13.0%, transparent);
@@ -612,7 +614,7 @@
   border: 1px solid var(--landing-line);
   border-radius: 12px;
   font-size: 12px;
-  color: var(--landing-accent);
+  color: var(--landing-accent-text);
 }
 .landing-order-callout {
   position: relative;
@@ -738,7 +740,7 @@
     gap: 10px;
   }
   .landing-button {
-    font-size: 11px;
+    font-size: 12px;
     padding: 12px 14px;
   }
   .landing-highlights-grid {
@@ -802,7 +804,7 @@
     align-self: stretch;
   }
   .landing-hero-kicker {
-    font-size: 10px;
+    font-size: 12px;
     margin-bottom: 16px;
   }
   .landing-hero-description {
@@ -827,7 +829,7 @@
   }
   .landing-hero-location {
     margin-top: 21px;
-    font-size: 9px;
+    font-size: 12px;
   }
   .landing-hero-since {
     margin-left: auto;
@@ -850,7 +852,7 @@
     opacity: 0.12;
   }
   .landing-hero-note {
-    font-size: 9px;
+    font-size: 12px;
     gap: 12px;
     padding-block: 9px;
   }
@@ -882,7 +884,7 @@
     grid-row: span 2;
     margin: 0;
     align-self: center;
-    font-size: 9px;
+    font-size: 12px;
   }
   .landing-highlight-copy strong {
     font-size: 12px;
@@ -890,7 +892,7 @@
   .landing-highlight-copy > span {
     grid-column: 2;
     margin: 0;
-    font-size: 10px;
+    font-size: 12px;
   }
   .landing-highlight-icon {
     padding: 0;

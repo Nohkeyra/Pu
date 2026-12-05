@@ -17,11 +17,11 @@ export default function ReviewCard({ text, name, rating, date, tag, source = 'Go
       <div>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 dark:bg-white/5 border border-amber-500/25 dark:border-white/10 text-xs font-semibold text-deep-forest/85 dark:text-white/70 whitespace-nowrap">
-            <MapPin className="w-3 h-3 text-[var(--color-sunshine-cta)]" />
+            <MapPin className="w-3 h-3 text-[var(--ui-action-text)]" />
             <span>{source}</span>
           </div>
           <div className="opacity-30 group-hover:opacity-100 transition-opacity">
-            <Quote className="w-6 h-6 text-[var(--color-sunshine-cta)]" strokeWidth={1.5} />
+            <Quote className="w-6 h-6 text-[var(--ui-action-text)]" strokeWidth={1.5} />
           </div>
         </div>
         
@@ -31,7 +31,7 @@ export default function ReviewCard({ text, name, rating, date, tag, source = 'Go
               key={i}
               className={`w-4 h-4 transition-all duration-300 ${
                 i < rating 
-                  ? 'text-[var(--color-sunshine-cta)] fill-sunshine' 
+                  ? 'text-[var(--ui-action-text)] fill-sunshine' 
                   : 'text-stone-300 dark:text-white/10'
               }`}
             />
@@ -58,7 +58,7 @@ export default function ReviewCard({ text, name, rating, date, tag, source = 'Go
       
       <div className="mt-6 pt-4 border-t border-stone/10 dark:border-white/10 flex items-center gap-3.5">
         <div className="w-10 h-10 rounded-full bg-deep-forest/[0.06] dark:bg-white/10 border border-deep-forest/10 dark:border-white/10 flex items-center justify-center shrink-0">
-          <span className="font-display font-bold text-base text-[var(--color-sunshine-cta)]">
+          <span className="font-display font-bold text-base text-[var(--ui-action-text)]">
             {name.charAt(0)}
           </span>
         </div>

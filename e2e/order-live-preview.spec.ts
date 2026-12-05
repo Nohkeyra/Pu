@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { DEFAULT_MENU_ITEMS } from '../src/constants/menu';
+import { isRestrictedBookingDay } from '../src/lib/bookingPolicy';
 
 async function openOrder(page: Page, theme: string, native = true, entry?: { state: Record<string, unknown>; holdMenu?: Promise<void> }) {
   await page.route('**/*', async route => {
@@ -369,7 +370,12 @@ test('light: final order review opens the selected paper bowl already folded', a
   await page.locator('#contact-phone').fill('0100000000');
   await page.locator('#contact-email').fill('review@example.invalid');
   await page.locator('#contact-confirm-email').fill('review@example.invalid');
-  const future = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+  // Weekends and Putrajaya public holidays need 60 pax, more than this order has.
+  // A fixed offset lands on one of those days whenever the run date lines up.
+  let future = '';
+  for (let days = 14; !future || isRestrictedBookingDay(future); days++) {
+    future = new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  }
   await page.locator('#event-date').fill(future);
   await page.locator('#contact-location').fill('Lokasi simulasi');
   // OrderForm resets scroll on step changes (smooth in normal-motion mode).

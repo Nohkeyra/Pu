@@ -115,7 +115,7 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
             await triggerLightImpact();
             onClose();
           }}
-          className="absolute right-6 top-[calc(1rem+var(--sat))] flex h-11 w-11 items-center justify-center rounded-2xl border border-[rgba(223,113,15,0.20)] bg-white/90 text-deep-forest shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:text-[var(--color-sunshine-cta)] dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)]"
+          className="absolute right-6 top-[calc(1rem+var(--sat))] flex h-11 w-11 items-center justify-center rounded-2xl border border-[rgba(223,113,15,0.20)] bg-white/90 text-deep-forest shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:text-[var(--ui-action-text)] dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)]"
           aria-label={language === 'bm' ? 'Tutup menu' : 'Close menu'}
         >
           <X className="h-5 w-5" />
@@ -172,10 +172,10 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
                   key={link.href}
                   href={link.href}
                   onClick={onClose}
-                  className="flex min-h-[48px] items-center justify-between rounded-2xl border border-transparent px-4 py-3 text-lg font-semibold text-deep-forest dark:text-[var(--ui-legacy-white)] transition-all duration-200 hover:border-[var(--color-sunshine-cta)]/20 hover:bg-stone-100/80 hover:text-[var(--color-sunshine-cta)] dark:hover:bg-[var(--ui-canvas)] dark:hover:text-[var(--color-sunshine-cta)] active:scale-[0.99]"
+                  className="flex min-h-[48px] items-center justify-between rounded-2xl border border-transparent px-4 py-3 text-lg font-semibold text-deep-forest dark:text-[var(--ui-legacy-white)] transition-all duration-200 hover:border-[var(--color-sunshine-cta)]/20 hover:bg-stone-100/80 hover:text-[var(--ui-action-text)] dark:hover:bg-[var(--ui-canvas)] dark:hover:text-[var(--ui-action-text)] active:scale-[0.99]"
                 >
                   <span>{t(link.label as Parameters<typeof t>[0]) || link.label}</span>
-                  <ArrowRight className="h-4 w-4 text-[var(--color-sunshine-cta)]" />
+                  <ArrowRight className="h-4 w-4 text-[var(--ui-action-text)]" />
                 </a>
               );
             })}
@@ -199,7 +199,7 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
                 </>
               ) : (
                 <>
-                  <UserIcon className="h-4 w-4 text-[var(--color-sunshine-cta)]" />
+                  <UserIcon className="h-4 w-4 text-[var(--ui-action-text)]" />
                   <span>{language === 'bm' ? 'Log Masuk Ahli' : 'Member Sign In'}</span>
                 </>
               )}
@@ -215,9 +215,9 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
                 className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone/15 bg-white text-sm font-semibold text-deep-forest shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:bg-stone-50 dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)] dark:hover:bg-[var(--ui-canvas)]"
               >
                 <span className="tracking-wider text-xs">
-                  <span className={language === 'en' ? 'text-[var(--color-sunshine-cta)] font-extrabold' : 'text-stone-400 dark:text-stone-500'}>EN</span>
+                  <span className={language === 'en' ? 'text-[var(--ui-action-text)] font-extrabold' : 'text-stone-400 dark:text-stone-500'}>EN</span>
                   <span className="mx-1 text-stone-300 dark:text-stone-600">/</span>
-                  <span className={language === 'bm' ? 'text-[var(--color-sunshine-cta)] font-extrabold' : 'text-stone-400 dark:text-stone-500'}>BM</span>
+                  <span className={language === 'bm' ? 'text-[var(--ui-action-text)] font-extrabold' : 'text-stone-400 dark:text-stone-500'}>BM</span>
                 </span>
               </Button>
 
@@ -230,12 +230,12 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
               >
                 {theme === 'dark' ? (
                   <>
-                    <Sun className="h-4 w-4 text-[var(--color-sunshine-cta)]" />
+                    <Sun className="h-4 w-4 text-[var(--ui-action-text)]" />
                     <span className="text-xs">{language === 'bm' ? 'Cerah' : 'Light'}</span>
                   </>
                 ) : (
                   <>
-                    <Moon className="h-4 w-4 text-[var(--color-sunshine-cta)]" />
+                    <Moon className="h-4 w-4 text-[var(--ui-action-text)]" />
                     <span className="text-xs">{language === 'bm' ? 'Gelap' : 'Dark'}</span>
                   </>
                 )}
@@ -250,7 +250,7 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
               onClick={onClose}
               className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone/15 bg-white text-sm font-semibold text-deep-forest shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:bg-stone-50 active:scale-[0.99] transition-all dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)] dark:hover:bg-[var(--ui-canvas)]"
             >
-              <Download className="h-4 w-4 text-[var(--color-sunshine-cta)]" />
+              <Download className="h-4 w-4 text-[var(--ui-action-text)]" />
               <span>{language === 'bm' ? 'Muat turun APK' : 'Download APK'}</span>
             </a>
 
@@ -260,7 +260,7 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
               onClick={onClose}
               className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone/15 bg-white text-sm font-medium text-stone-600 shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:bg-stone-50 active:scale-[0.99] transition-all dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)]/80 dark:hover:bg-[var(--ui-canvas)]"
             >
-              <Shield className="h-4 w-4 text-[var(--color-sunshine-cta)]" />
+              <Shield className="h-4 w-4 text-[var(--ui-action-text)]" />
               <span>{t('admin_login')}</span>
             </Link>
           </div>

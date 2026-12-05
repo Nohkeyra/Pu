@@ -192,7 +192,7 @@ export default function PageShell({
               aria-label={t('nav_settings') || 'Settings'}
               title={t('nav_settings') || 'Settings'}
             >
-              <SettingsIcon className="h-5 w-5 text-[var(--color-sunshine-cta)]" />
+              <SettingsIcon className="h-5 w-5 text-[var(--ui-action-text)]" />
             </Button>
             <Button
               variant="ghost"
@@ -205,7 +205,7 @@ export default function PageShell({
               {theme === 'light' ? (
                 <Moon className="h-5 w-5" />
               ) : (
-                <Sun className="h-5 w-5 text-[var(--color-sunshine-cta)]" />
+                <Sun className="h-5 w-5 text-[var(--ui-action-text)]" />
               )}
             </Button>
             <Button
@@ -231,7 +231,7 @@ export default function PageShell({
       {/* ---- Eyebrow (optional) ---- */}
       {eyebrow ? (
         <div className="page-shell__main pt-4">
-          <div className="microcopy-12-upper text-[var(--color-sunshine-cta)]">
+          <div className="microcopy-12-upper text-[var(--ui-action-text)]">
             {eyebrow}
           </div>
         </div>

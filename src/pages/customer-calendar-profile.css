@@ -26,8 +26,8 @@
 .customer-calendar-date-actions button {height:auto;min-height:44px;border-radius:12px;white-space:normal}
 .customer-calendar-weekdays {background:var(--customer-soft);border-bottom:1px solid var(--customer-line);position:relative}
 .customer-calendar-weekdays .pattern-batik {opacity:.08;mix-blend-mode:normal;background-size:clamp(100px, 20vw, 140px) auto}
-.customer-calendar-weekday {color:var(--customer-muted);font-size:.6875rem;font-weight:700;letter-spacing:.04em;text-shadow:none}
-.customer-calendar-weekday[data-weekend=true] {color:var(--ui-action)}
+.customer-calendar-weekday {color:var(--customer-muted);font-size:.75rem;font-weight:700;letter-spacing:.04em;text-shadow:none}
+.customer-calendar-weekday[data-weekend=true] {color:var(--ui-action-text)}
 .dark .customer-calendar-weekday[data-weekend=true] {color:color-mix(in srgb, var(--ui-orange) 45%, var(--ui-yellow))}
 .customer-calendar-day {background:var(--customer-surface);box-shadow:none}
 .customer-calendar-day:hover {background:var(--customer-soft)}
@@ -35,7 +35,7 @@
 :root:not(.dark) .customer-calendar-day-number { color: var(--ui-ink); }
 :root:not(.dark) .customer-calendar-day[data-weekend] .customer-calendar-day-number { color: var(--ui-muted); }
 :root:not(.dark) .customer-calendar-day:is([aria-pressed="true"], [data-holiday]) .customer-calendar-day-number,
-:root:not(.dark) .customer-calendar-holiday-label { color: var(--ui-action); }
+:root:not(.dark) .customer-calendar-holiday-label { color: var(--ui-action-text); }
 :root:not(.dark) .customer-calendar-today-number {
   background-color: var(--ui-action);
   color: var(--ui-on-action);
@@ -70,7 +70,7 @@
   inset: 0 0 auto 0;
   height: 180px;
 }
-.customer-profile-symbol {display:grid;place-items:center;width:48px;height:48px;border:1px solid color-mix(in srgb, var(--ui-orange) 25.0%, transparent);background:var(--customer-selected);color:var(--customer-accent);border-radius:16px;margin-bottom:14px;box-shadow:none}
+.customer-profile-symbol {display:grid;place-items:center;width:48px;height:48px;border:1px solid color-mix(in srgb, var(--ui-orange) 25.0%, transparent);background:var(--customer-selected);color:var(--customer-accent-text);border-radius:16px;margin-bottom:14px;box-shadow:none}
 .customer-profile-symbol>svg {width:24px;height:24px;color:inherit}
 .customer-profile-access-title {font-family:var(--font-display);font-size:1.5rem;font-weight:700;line-height:1.2;letter-spacing:-.5px;margin:0 0 10px;color:var(--customer-ink)}
 .customer-profile-access-description {font-size:.875rem;line-height:1.7;color:var(--customer-ink);margin:0}
@@ -80,7 +80,7 @@
 .customer-profile-benefits span {flex:1;min-width:0}
 .customer-profile-page .customer-profile-signin {min-height:48px;background:var(--color-sunshine-cta,var(--ui-orange));color:var(--color-sunshine-cta-fg,var(--ui-legacy-white));box-shadow:none}
 .customer-profile-page .customer-profile-register {min-height:48px;background:var(--customer-surface);border:1px solid var(--customer-line);color:var(--customer-ink);box-shadow:none}
-.customer-profile-register svg {color:var(--customer-accent)}
+.customer-profile-register svg {color:var(--customer-accent-text)}
 .customer-profile-entry-actions>div:last-child {border-color:var(--customer-line)}
 .customer-profile-entry-actions>div:last-child button {color:var(--customer-muted);font-size:.8125rem}
 .customer-profile-member {min-width:0}
@@ -92,7 +92,7 @@
 .customer-calendar-error>div {flex:1 1 13rem;min-width:0}
 .customer-calendar-error p {font-size:.875rem;font-weight:700;color:var(--customer-ink);margin:0 0 4px}
 .customer-calendar-error span {font-size:.75rem;line-height:1.6;color:var(--customer-muted)}
-.customer-calendar-error button {min-height:44px;background:var(--customer-surface);border-color:var(--customer-line);color:var(--customer-accent);box-shadow:none}
+.customer-calendar-error button {min-height:44px;background:var(--customer-surface);border-color:var(--customer-line);color:var(--customer-accent-text);box-shadow:none}
 
 /* Date grid stays compact on APK; its agenda remains in normal flow. */
 html.wawasan-native .customer-calendar-content { gap: 12px; }

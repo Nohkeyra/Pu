@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { useCustomerOrders } from '@/hooks/ui/useCustomerOrders';
 import { useRegisterPullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
+import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
 import { User as UserIcon, X, LogOut, Share2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
@@ -134,6 +135,9 @@ export default function UserProfileDashboard({
   };
 
   const t = (en: string, bm: string) => (language === 'bm' ? bm : en);
+  const combineModalRef = useRef<HTMLDivElement>(null);
+  const closeCombineModal = useCallback(() => setShowCombineModal(false), []);
+  useOverlayAccessibility({ isOpen: showCombineModal, onClose: closeCombineModal, containerRef: combineModalRef });
 
   const fetchUserProfile = useCallback(async (user: User) => {
     setIsLoadingProfile(true);
@@ -591,7 +595,7 @@ export default function UserProfileDashboard({
         <div className="px-6 border-b border-border flex items-center justify-between pt-[var(--sat)] h-[calc(76px+var(--sat))] relative overflow-hidden bg-white dark:bg-card">
           <div className="absolute inset-0 pattern-dots opacity-20 pointer-events-none"></div>
           <div className="flex items-center gap-3 relative z-10">
-            <div className="w-10 h-10 rounded-full bg-[var(--color-sunshine-cta)]/10 border border-[var(--color-sunshine-cta)]/20 flex items-center justify-center text-[var(--color-sunshine-cta)]">
+            <div className="w-10 h-10 rounded-full bg-[var(--color-sunshine-cta)]/10 border border-[var(--color-sunshine-cta)]/20 flex items-center justify-center text-[var(--ui-action-text)]">
               <UserIcon className="w-5 h-5" />
             </div>
             <div>
@@ -684,7 +688,7 @@ export default function UserProfileDashboard({
           aria-label={tGlobal('share_order_btn')}
           className="min-h-[44px] rounded-xl gap-2 shrink-0 border-[var(--profile-border)] bg-[var(--ui-surface)] text-xs font-semibold text-deep-forest dark:text-white"
         >
-          <Share2 className="w-4 h-4 text-[var(--color-sunshine-cta)]" aria-hidden="true" />
+          <Share2 className="w-4 h-4 text-[var(--ui-action-text)]" aria-hidden="true" />
           <span>{tGlobal('share_order_btn')}</span>
         </Button>
       </div>
@@ -816,13 +820,18 @@ export default function UserProfileDashboard({
             className="absolute inset-0 bg-charcoal/60 backdrop-blur-sm"
           />
           <motion.div
+            ref={combineModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-combine-modal-title"
+            tabIndex={-1}
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
             className="relative w-full max-w-sm bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-2xl p-6 shadow-2xl space-y-6"
           >
             <div className="space-y-2">
-              <h3 className="font-display font-bold text-lg text-deep-forest dark:text-white">
+              <h3 id="profile-combine-modal-title" className="font-display font-bold text-lg text-deep-forest dark:text-white">
                 {t('Invoice Layout', 'Susun Atur Invois')}
               </h3>
               <p className="text-xs text-stone dark:text-stone/75 leading-relaxed">
@@ -855,8 +864,10 @@ export default function UserProfileDashboard({
             </div>
 
             <button
+              type="button"
               onClick={() => setShowCombineModal(false)}
-              className="absolute top-4 right-4 p-2 text-stone hover:text-deep-forest hover:bg-black/5 rounded-xl transition-colors"
+              aria-label={t('Close', 'Tutup')}
+              className="absolute top-3 right-3 grid h-11 w-11 place-items-center text-stone hover:text-deep-forest hover:bg-black/5 rounded-xl transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

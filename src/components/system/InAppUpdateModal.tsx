@@ -150,7 +150,7 @@ export default function InAppUpdateModal({
 
           {/* Header Icon & Tag */}
           <div className="flex items-center gap-3">
-            <div className={`p-3 rounded-2xl ${isForceUpdate ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20' : 'bg-[var(--color-sunshine-cta)]/15 text-[var(--color-sunshine-cta)] border border-[var(--color-sunshine-cta)]/20'}`}>
+            <div className={`p-3 rounded-2xl ${isForceUpdate ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20' : 'bg-[var(--color-sunshine-cta)]/15 text-[var(--ui-action-text)] border border-[var(--color-sunshine-cta)]/20'}`}>
               {isForceUpdate ? (
                 <AlertTriangle className="w-6 h-6 animate-pulse" />
               ) : (
@@ -158,7 +158,7 @@ export default function InAppUpdateModal({
               )}
             </div>
             <div>
-              <span className={`text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-block ${isForceUpdate ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-[var(--color-sunshine-cta)]/20 text-[var(--color-sunshine-cta)]'}`}>
+              <span className={`text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-block ${isForceUpdate ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-[var(--color-sunshine-cta)]/20 text-[var(--ui-action-text)]'}`}>
                 {isForceUpdate 
                   ? (isBM ? 'Kemaskini Penting Diperlukan' : 'Critical Update Required') 
                   : (isBM ? 'Kemaskini Terus Aplikasi' : 'Live In-App Update')}
@@ -180,13 +180,13 @@ export default function InAppUpdateModal({
               </span>
             </div>
 
-            <ArrowRight className="w-4 h-4 text-[var(--color-sunshine-cta)]" />
+            <ArrowRight className="w-4 h-4 text-[var(--ui-action-text)]" />
 
             <div className="space-y-0.5 text-right">
               <span className="text-stone dark:text-stone/70 block text-xs uppercase tracking-wider">
                 {isBM ? 'Versi Terkini' : 'Latest Version'}
               </span>
-              <span className="text-[var(--color-sunshine-cta)] font-mono text-sm font-bold">
+              <span className="text-[var(--ui-action-text)] font-mono text-sm font-bold">
                 v{config.latestVersion}
               </span>
             </div>
@@ -195,7 +195,7 @@ export default function InAppUpdateModal({
           {/* Release Notes */}
           <div className="space-y-2">
             <span className="text-xs font-bold uppercase tracking-wider text-deep-forest dark:text-white flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[var(--color-sunshine-cta)]" />
+              <ShieldCheck className="w-4 h-4 text-[var(--ui-action-text)]" />
               {isBM ? 'Perubahan & Penambahbaikan:' : 'What\'s New in this Release:'}
             </span>
             <ul className="space-y-2 text-xs text-stone dark:text-stone/80 leading-relaxed max-h-36 overflow-y-auto pr-1">

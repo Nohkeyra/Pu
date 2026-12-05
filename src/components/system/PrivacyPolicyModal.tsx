@@ -72,7 +72,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-[var(--color-sunshine-cta)]" />
+                    <ShieldCheck className="w-4 h-4 text-[var(--ui-action-text)]" />
                     <h2 id="privacy-policy-title" className="font-display font-bold text-lg text-white leading-tight">
                       {language === 'bm' ? 'Dasar Privasi & Terma' : 'Privacy Policy & Terms'}
                     </h2>
@@ -94,7 +94,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
                 className="flex items-center gap-1.5 px-3 py-1.5 h-auto rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-colors shrink-0 touch-target"
                 aria-label="Tukar bahasa"
               >
-                <Globe className="w-3.5 h-3.5 text-[var(--color-sunshine-cta)]" />
+                <Globe className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
                 <span>{language === 'bm' ? 'EN' : 'BM'}</span>
               </Button>
             </div>

@@ -297,3 +297,29 @@ for (const theme of ['light', 'dark']) {
     await page.screenshot({ path: info.outputPath('botanical-reference.png') });
   });
 }
+
+// Regression: at the common 360px Android width, four equal tab tracks split
+// "Notifications" mid-word. Each label must stay on a single line, whole.
+for (const [width, language, fontSize] of [[320, 'en', null], [360, 'en', null], [360, 'bm', null], [390, 'en', '22']] as const) {
+  test(`settings section tabs keep whole labels at ${width}px (${language}${fontSize ? `, ${fontSize}px text` : ''})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.addInitScript(({ language, fontSize }) => {
+      localStorage.setItem('wawasan_language', language);
+      if (fontSize) {
+        localStorage.setItem('app_custom_font_size_px', fontSize);
+        localStorage.setItem('CapacitorStorage.app_custom_font_size_px', fontSize);
+      }
+    }, { language, fontSize });
+    await openScreen(page, '/settings', 'light', false);
+    const tabs = page.locator('.customer-settings-tabs button');
+    await expect(tabs).toHaveCount(4);
+    const labels = await tabs.evaluateAll(buttons => buttons.map(button => {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const lineTops = new Set([...range.getClientRects()].filter(rect => rect.width > 1).map(rect => Math.round(rect.top)));
+      return { text: button.textContent?.trim(), lines: lineTops.size, clipped: button.scrollWidth > button.clientWidth + 1 };
+    }));
+    for (const label of labels) expect(label, JSON.stringify(label)).toMatchObject({ lines: 1, clipped: false });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}

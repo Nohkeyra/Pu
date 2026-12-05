@@ -12,6 +12,7 @@ import {
   RotateCcw,
   AlertCircle,
   X,
+  Lightbulb,
 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -296,8 +297,8 @@ export function LocationAutocompletePicker({
     }
     setPinStatus(
       tText(
-        `📍 Venue pinned to ${suggestion.title}`,
-        `📍 Lokasi dipinkan di ${suggestion.title}`
+        `Venue pinned to ${suggestion.title}`,
+        `Lokasi dipinkan di ${suggestion.title}`
       )
     );
   };
@@ -354,7 +355,7 @@ export function LocationAutocompletePicker({
           type="button"
           onClick={() => void detectLocation()}
           disabled={isDetectingLocation}
-          className="inline-flex items-center gap-1 microcopy-12 font-bold text-[var(--ui-action)] hover:underline transition-colors disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-1 microcopy-12 font-bold text-[var(--ui-action-text)] hover:underline transition-colors disabled:opacity-50 cursor-pointer"
         >
           {isDetectingLocation ? (
             <>
@@ -407,7 +408,7 @@ export function LocationAutocompletePicker({
       {/* Address Textarea with Autocomplete Input Controls */}
       <div className="relative space-y-2">
         <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-2.5 text-xs text-stone-700 dark:text-stone-300 flex items-start gap-2">
-          <span className="text-amber-600 dark:text-amber-400 font-bold shrink-0">💡 Tip:</span>
+          <span className="text-amber-600 dark:text-amber-400 font-bold shrink-0 inline-flex items-center gap-1"><Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />{tText('Tip:', 'Petua:')}</span>
           <span>
             {tText(
               'Enter the venue address or use Search address to find it on the map. Editing an address clears its pin so you can choose the correct location.',
@@ -474,12 +475,12 @@ export function LocationAutocompletePicker({
             aria-label={tText('Address suggestions', 'Cadangan alamat')}
             className="absolute z-50 left-0 right-0 mt-1.5 max-h-64 overflow-y-auto rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xl overflow-hidden p-1.5 space-y-1 divide-y divide-stone-100 dark:divide-stone-800 animate-in fade-in-50 duration-150"
           >
-            <div className="px-3 py-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            <div className="px-3 py-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
               <span className="flex items-center gap-1">
-                <MapPin className="w-3 h-3 text-[var(--ui-action)]" />
-                {tText('Location Suggestions (Tap to Pin 📍)', 'Cadangan Lokasi (Pilih untuk Pin 📍)')}
+                <MapPin className="w-3 h-3 text-[var(--ui-action-text)]" />
+                {tText('Location Suggestions (tap to pin)', 'Cadangan Lokasi (pilih untuk pin)')}
               </span>
-              <span className="text-[9px] font-normal normal-case text-stone-400">
+              <span className="text-xs font-normal normal-case text-stone-400">
                 OpenStreetMap (Percuma)
               </span>
             </div>
@@ -506,7 +507,7 @@ export function LocationAutocompletePicker({
                   <p className="font-semibold text-xs leading-snug truncate text-deep-forest dark:text-stone-100">
                     {item.title}
                   </p>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400 leading-tight mt-0.5 line-clamp-1">
+                  <p className="text-xs text-stone-500 dark:text-stone-400 leading-tight mt-0.5 line-clamp-1">
                     {item.subtitle || item.displayName}
                   </p>
                 </div>
@@ -521,10 +522,11 @@ export function LocationAutocompletePicker({
         <div className="px-3 py-2 bg-stone-100/70 dark:bg-stone-800/50 border-b border-stone-200/70 dark:border-white/5 flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span className="font-bold text-[11px] text-deep-forest dark:text-stone-200 truncate">
+            <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--ui-action-text)]" aria-hidden="true" />
+            <span className="font-bold text-xs text-deep-forest dark:text-stone-200 truncate">
               {coordinates
-                ? tText('📍 Location Pinned', '📍 Lokasi Dipinkan')
-                : tText('📍 Tap map to set pin', '📍 Sentuh peta untuk letak pin')}
+                ? tText('Location Pinned', 'Lokasi Dipinkan')
+                : tText('Tap map to set pin', 'Sentuh peta untuk letak pin')}
             </span>
           </div>
 
@@ -563,11 +565,11 @@ export function LocationAutocompletePicker({
           )}
         />
 
-        <div className="px-3 py-2 bg-white dark:bg-card border-t border-stone-200/70 dark:border-white/5 flex items-center justify-between gap-2 text-[11px]">
+        <div className="px-3 py-2 bg-white dark:bg-card border-t border-stone-200/70 dark:border-white/5 flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-1.5 text-stone-600 dark:text-stone-300 min-w-0">
             {isReverseGeocoding ? (
               <>
-                <Loader2 className="w-3 h-3 text-[var(--ui-action)] animate-spin shrink-0" />
+                <Loader2 className="w-3 h-3 text-[var(--ui-action-text)] animate-spin shrink-0" />
                 <span className="truncate">{tText('Updating address...', 'Mengemas kini alamat...')}</span>
               </>
             ) : coordinates ? (
@@ -586,7 +588,7 @@ export function LocationAutocompletePicker({
               </>
             )}
           </div>
-          <span className="text-[10px] font-semibold text-stone-400 shrink-0">
+          <span className="text-xs font-semibold text-stone-400 shrink-0">
             OpenStreetMap
           </span>
         </div>

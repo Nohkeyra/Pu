@@ -75,7 +75,7 @@ const StorySection = React.memo(() => {
               <div className="absolute -bottom-8 -right-4 sm:-right-8 bg-white/95 dark:bg-card/95 backdrop-blur-md rounded-2xl p-6 border border-white/10 shadow-xl hidden sm:block max-w-[280px]">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 shrink-0 rounded-xl bg-[var(--color-sunshine-cta)]/10 flex items-center justify-center border border-[var(--color-sunshine-cta)]/10">
-                    <Award className="w-6 h-6 text-[var(--color-sunshine-cta)]" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                    <Award className="w-6 h-6 text-[var(--ui-action-text)]" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
                   </div>
                   <div>
                     <p className="font-display font-medium text-deep-forest dark:text-white text-base leading-tight mb-1">

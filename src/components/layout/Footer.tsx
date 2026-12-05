@@ -57,7 +57,7 @@ export default function Footer() {
             <Link to="/" className="flex items-center gap-3.5 group min-h-[44px]">
               <BrandMark />
               <div>
-                <span className="font-display font-semibold text-2xl text-white tracking-tight group-hover:text-[var(--color-sunshine-cta)] transition-colors drop-shadow-sm">
+                <span className="font-display font-semibold text-2xl text-white tracking-tight group-hover:text-[var(--ui-action-text)] transition-colors drop-shadow-sm">
                   Restoran Wawasan
                 </span>
                 <span className="microcopy-12-upper block text-[var(--color-sunshine-cta)] mt-0.5 font-semibold">
@@ -88,7 +88,7 @@ export default function Footer() {
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="inline-flex min-h-[44px] items-center text-white/80 dark:text-[var(--ui-legacy-white)]/80 hover:text-[var(--color-sunshine-cta)] dark:hover:text-[var(--color-sunshine-cta)] transition-colors text-sm font-medium"
+                    className="inline-flex min-h-[44px] items-center text-white/80 dark:text-[var(--ui-legacy-white)]/80 hover:text-[var(--ui-action-text)] dark:hover:text-[var(--ui-action-text)] transition-colors text-sm font-medium"
                   >
                     {link.label}
                   </a>
@@ -105,11 +105,11 @@ export default function Footer() {
             <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('app:open-privacy-policy'))}
-              className="hover:text-white transition-colors min-h-[44px] inline-flex items-center text-white/75 hover:text-[var(--color-sunshine-cta)] cursor-pointer"
+              className="hover:text-white transition-colors min-h-[44px] inline-flex items-center text-white/75 hover:text-[var(--ui-action-text)] cursor-pointer"
             >
               {bm ? 'Dasar Privasi' : 'Privacy Policy'}
             </button>
-            <Link to="/order" className="hover:text-white transition-colors min-h-[44px] inline-flex items-center text-white/75 hover:text-[var(--color-sunshine-cta)]">
+            <Link to="/order" className="hover:text-white transition-colors min-h-[44px] inline-flex items-center text-white/75 hover:text-[var(--ui-action-text)]">
               {bm ? 'Tempah Dalam Talian' : 'Order Online'}
             </Link>
           </div>

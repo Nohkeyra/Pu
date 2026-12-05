@@ -61,7 +61,7 @@
 .rider-actions>button,.rider-actions>a { display:flex; justify-content:center; align-items:center; gap:7px; flex:1; min-height:44px; border:1px solid var(--rider-line); background:var(--rider-card); border-radius:13px; font-size:11px; font-weight:700; }
 .rider-complete,.rider-arrival,.rider-retry { display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; width:100%; font-size:11px; margin-top:9px; font-weight:700; }
 .rider-arrival { color:var(--rider-orange); }
-.rider-warning { padding:12px; background:var(--ui-yellow); color:var(--ui-action); border:1px solid var(--ui-orange); border-radius:12px; font-size:11px; line-height:1.6; margin:12px 0; }
+.rider-warning { padding:12px; background:var(--ui-yellow); color:var(--ui-action-text); border:1px solid var(--ui-orange); border-radius:12px; font-size:11px; line-height:1.6; margin:12px 0; }
 .rider-confirm { border:1px solid var(--rider-line); background:var(--rider-card); border-radius:16px; padding:15px; margin-top:14px; font-size:12px; }
 .rider-confirm p { font-size:11px; color:var(--rider-muted); margin-top:6px; }
 .rider-confirm>div { display:flex; gap:10px; margin-top:10px; }

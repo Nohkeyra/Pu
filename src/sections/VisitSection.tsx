@@ -75,7 +75,7 @@ const VisitSection = React.memo(() => {
             <div className="grid sm:grid-cols-2 gap-8">
               <motion.div variants={itemVariants} className="flex gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-[var(--color-sunshine-cta)]/10 flex items-center justify-center shrink-0">
-                  <MapPin className="w-6 h-6 text-[var(--color-sunshine-cta)]" />
+                  <MapPin className="w-6 h-6 text-[var(--ui-action-text)]" />
                 </div>
                 <div>
                   <h3 className="font-bold text-deep-forest dark:text-white mb-1">
@@ -89,7 +89,7 @@ const VisitSection = React.memo(() => {
 
               <motion.div variants={itemVariants} className="flex gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-[var(--color-sunshine-cta)]/10 flex items-center justify-center shrink-0">
-                  <Phone className="w-6 h-6 text-[var(--color-sunshine-cta)]" />
+                  <Phone className="w-6 h-6 text-[var(--ui-action-text)]" />
                 </div>
                 <div>
                   <h3 className="font-bold text-deep-forest dark:text-white mb-1">
@@ -104,7 +104,7 @@ const VisitSection = React.memo(() => {
 
               <motion.div variants={itemVariants} className="flex gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-[var(--color-sunshine-cta)]/10 flex items-center justify-center shrink-0">
-                  <Clock className="w-6 h-6 text-[var(--color-sunshine-cta)]" />
+                  <Clock className="w-6 h-6 text-[var(--ui-action-text)]" />
                 </div>
                 <div>
                   <h3 className="font-bold text-deep-forest dark:text-white mb-1">
@@ -119,7 +119,7 @@ const VisitSection = React.memo(() => {
 
               <motion.div variants={itemVariants} className="flex gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-[var(--color-sunshine-cta)]/10 flex items-center justify-center shrink-0">
-                  <Mail className="w-6 h-6 text-[var(--color-sunshine-cta)]" />
+                  <Mail className="w-6 h-6 text-[var(--ui-action-text)]" />
                 </div>
                 <div>
                   <h3 className="font-bold text-deep-forest dark:text-white mb-1">
@@ -169,7 +169,7 @@ const VisitSection = React.memo(() => {
                   <MapPin className="w-4 h-4 text-deep-forest" />
                 </div>
                 <div className="min-w-0">
-                  <p className="microcopy-12-upper uppercase tracking-widest font-bold text-[var(--color-sunshine-cta)] mb-0.5">
+                  <p className="microcopy-12-upper uppercase tracking-widest font-bold text-[var(--ui-action-text)] mb-0.5">
                     {isBm ? 'Lokasi Kami' : 'Find Us At'}
                   </p>
                   <p className="text-xs sm:text-sm font-bold text-deep-forest dark:text-white truncate">

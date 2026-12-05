@@ -99,7 +99,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
 
   const desktopActionClass = isScrolled
     ? 'icon-button-soft touch-target-row h-11 px-4 font-bold'
-    : 'inline-flex h-11 items-center justify-center rounded-2xl border border-tomato-burst/50 bg-deep-forest/40 px-4 text-white font-bold shadow-md backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:bg-deep-forest/60 hover:text-[var(--color-sunshine-cta)] active:scale-[0.98] drop-shadow-[0_1px_2px_rgba(12,69,60,0.80)]';
+    : 'inline-flex h-11 items-center justify-center rounded-2xl border border-tomato-burst/50 bg-deep-forest/40 px-4 text-white font-bold shadow-md backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:bg-deep-forest/60 hover:text-[var(--ui-action-text)] active:scale-[0.98] drop-shadow-[0_1px_2px_rgba(12,69,60,0.80)]';
 
   const mobileActionClass = isScrolled
     ? 'icon-button-soft h-10 w-10 sm:h-11 sm:w-11 font-bold'
@@ -158,7 +158,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
                 className={
                   isScrolled
                     ? 'nav-pill'
-                    : 'rounded-full px-3.5 py-1.5 microcopy-14-upper text-white transition-all duration-300 hover:bg-white/20 hover:text-[var(--color-sunshine-cta)] drop-shadow-[0_1px_2px_rgba(12,69,60,0.80)]'
+                    : 'rounded-full px-3.5 py-1.5 microcopy-14-upper text-white transition-all duration-300 hover:bg-white/20 hover:text-[var(--ui-action-text)] drop-shadow-[0_1px_2px_rgba(12,69,60,0.80)]'
                 }
               >
                 {t(link.label as Parameters<typeof t>[0]) || link.label.charAt(0).toUpperCase() + link.label.slice(1)}
@@ -179,7 +179,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
               aria-label={language === 'bm' ? 'Tetapan' : 'Settings'}
               title={language === 'bm' ? 'Tetapan' : 'Settings'}
             >
-              <SettingsIcon className="h-4.5 w-4.5 text-[var(--color-sunshine-cta)]" />
+              <SettingsIcon className="h-4.5 w-4.5 text-[var(--ui-action-text)]" />
             </Button>
 
             <Button
@@ -190,7 +190,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
               className={desktopActionClass}
               aria-label={theme === 'light' ? (language === 'bm' ? 'Tukar ke tema gelap' : 'Switch to dark theme') : (language === 'bm' ? 'Tukar ke tema cerah' : 'Switch to light theme')}
             >
-              {theme === 'light' ? <Moon className="h-4.5 w-4.5" /> : <Sun className="h-4.5 w-4.5 text-[var(--color-sunshine-cta)]" />}
+              {theme === 'light' ? <Moon className="h-4.5 w-4.5" /> : <Sun className="h-4.5 w-4.5 text-[var(--ui-action-text)]" />}
             </Button>
 
             <Button
@@ -201,9 +201,9 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
               className={`${desktopActionClass} gap-1.5 text-xs font-bold`}
               aria-label="Toggle Language"
             >
-              <span className={language === 'en' ? 'text-[var(--color-sunshine-cta)]' : ''}>EN</span>
+              <span className={language === 'en' ? 'text-[var(--ui-action-text)]' : ''}>EN</span>
               <span className={isScrolled ? 'text-deep-forest/25 dark:text-white/25' : 'text-white/30'}>/</span>
-              <span className={language === 'bm' ? 'text-[var(--color-sunshine-cta)]' : ''}>BM</span>
+              <span className={language === 'bm' ? 'text-[var(--ui-action-text)]' : ''}>BM</span>
             </Button>
 
             <NotificationBell
@@ -230,7 +230,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
                 </>
               ) : (
                 <>
-                  <UserIcon className="h-4.5 w-4.5 text-[var(--color-sunshine-cta)]" />
+                  <UserIcon className="h-4.5 w-4.5 text-[var(--ui-action-text)]" />
                   <span>{language === 'bm' ? 'Log Masuk' : 'Sign In'}</span>
                 </>
               )}
@@ -246,7 +246,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
               className={`${mobileActionClass} landing-header-theme focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)]/40`}
               aria-label={theme === 'light' ? (language === 'bm' ? 'Tukar ke tema gelap' : 'Switch to dark theme') : (language === 'bm' ? 'Tukar ke tema cerah' : 'Switch to light theme')}
             >
-              {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5 text-[var(--color-sunshine-cta)]" />}
+              {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5 text-[var(--ui-action-text)]" />}
             </Button>
 
             <NotificationBell

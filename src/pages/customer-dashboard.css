@@ -67,7 +67,7 @@
 }
 
 .customer-dashboard-verify svg {
-  color: var(--ui-action);
+  color: var(--ui-action-text);
 }
 
 .customer-dashboard-grid,
@@ -221,7 +221,7 @@
   block-size: var(--space-8);
   border-radius: var(--radius-lg);
   background: var(--ui-raised);
-  color: var(--ui-action);
+  color: var(--ui-action-text);
 }
 
 .customer-dashboard-action-icon svg,
@@ -231,7 +231,7 @@
 }
 
 .customer-dashboard-action-arrow {
-  color: var(--ui-action);
+  color: var(--ui-action-text);
 }
 
 .customer-dashboard-action-copy {

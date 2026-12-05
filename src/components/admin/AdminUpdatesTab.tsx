@@ -212,7 +212,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
       {/* Top Banner */}
       <div className="p-6 rounded-3xl bg-gradient-to-r from-[var(--color-sunshine-cta)]/10 via-[var(--color-sunshine)]/10 to-amber-500/10 border border-[var(--color-sunshine-cta)]/20 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="p-3 rounded-2xl bg-[var(--color-sunshine-cta)]/20 text-[var(--color-sunshine-cta)]">
+          <div className="p-3 rounded-2xl bg-[var(--color-sunshine-cta)]/20 text-[var(--ui-action-text)]">
             <Radio className="w-6 h-6 animate-pulse" />
           </div>
           <div>
@@ -261,7 +261,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
               <span className="text-xs uppercase text-stone dark:text-stone/70 block">
                 {isBM ? 'Versi Terkini' : 'Latest Version'}
               </span>
-              <span className="font-mono text-base font-bold text-[var(--color-sunshine-cta)]">
+              <span className="font-mono text-base font-bold text-[var(--ui-action-text)]">
                 v{currentConfig.latestVersion}
               </span>
             </div>
@@ -300,7 +300,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
       <form onSubmit={handlePublish} className="p-6 rounded-3xl bg-white dark:bg-card border border-border shadow-sm space-y-6">
         <div className="flex items-center justify-between border-b border-border/60 pb-3 gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-[var(--color-sunshine-cta)]" />
+            <Sparkles className="w-5 h-5 text-[var(--ui-action-text)]" />
             <h4 className="font-bold text-deep-forest dark:text-white">
               {isBM ? 'Bina & Siarkan Kemaskini Baru' : 'Publish New Live Release'}
             </h4>
@@ -422,7 +422,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold flex items-center justify-between">
               <span>{isBM ? 'Pautan Capgo OTA Zip Bundle (Pilihan / Instant)' : 'Capgo OTA Zip Bundle URL (Optional / Instant)'}</span>
-              <span className="text-xs text-[var(--color-sunshine-cta)] font-bold">Capgo Live</span>
+              <span className="text-xs text-[var(--ui-action-text)] font-bold">Capgo Live</span>
             </Label>
             <div className="relative">
               <Input
@@ -431,7 +431,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
                 placeholder="https://my-bucket.com/dist-v1.2.5.zip"
                 className="rounded-xl font-mono text-xs pr-10"
               />
-              <Radio className="w-4 h-4 text-[var(--color-sunshine-cta)] absolute right-3 top-3" />
+              <Radio className="w-4 h-4 text-[var(--ui-action-text)] absolute right-3 top-3" />
             </div>
           </div>
         </div>
@@ -473,7 +473,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
             onClick={handlePreview}
             className="w-full sm:w-auto rounded-2xl min-h-[44px] font-bold flex items-center justify-center gap-2"
           >
-            <Eye className="w-4 h-4 text-[var(--color-sunshine-cta)]" />
+            <Eye className="w-4 h-4 text-[var(--ui-action-text)]" />
             {isBM ? 'Pra-Tonton Dialog Dialog In-App' : 'Preview Live Update Dialog'}
           </Button>
 
