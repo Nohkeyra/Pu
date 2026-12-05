@@ -483,6 +483,8 @@ html.wawasan-native .customer-progress-extras button { padding-block: 4px; }
 .customer-order-summary > summary::-webkit-details-marker,
 .settings-advanced > summary::-webkit-details-marker { display: none; }
 .customer-order-help[open] { flex: 1 1 100%; }
+/* An open Help panel takes its own full-width line instead of squeezing Share Form. */
+.customer-order-tools:has(> .customer-order-help[open]) { flex: 1 1 100%; }
 .customer-order-help-content { padding-top: 8px; display: grid; gap: 8px; }
 .customer-order-help-content > button { justify-self: start; }
 .customer-order-summary-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-height: 44px; cursor: pointer; list-style: none; color: var(--customer-ink); }

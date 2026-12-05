@@ -187,8 +187,7 @@ export const ResponsiveImage: React.FC<ResponsiveImageProps> = ({
         alt={alt}
         width={width}
         height={height}
-        // @ts-expect-error React 18 types fetchPriority as camelCase or lowercase depending on exact DOM definition
-        fetchpriority={fetchPriority}
+        fetchPriority={fetchPriority}
         loading={lazy ? 'lazy' : 'eager'}
         decoding="async"
         onLoad={(e) => {

@@ -1398,7 +1398,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
               ) : (
                 <span />
               )}
-              <div className="flex items-center gap-1 ml-auto">
+              <div className="customer-order-tools flex flex-wrap items-center justify-end gap-1 ml-auto">
                 <button
                   type="button"
                   onClick={() => { void shareOrder(); }}
