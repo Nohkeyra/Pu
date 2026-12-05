@@ -59,7 +59,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByText('Tiada tempahan untuk tarikh ini.', { exact: true })).toHaveCount(0);
     await page.locator('.customer-calendar-day[aria-label*=", 26 "]').click();
     const toolbar = page.locator('.customer-calendar-toolbar');
-    await expect(toolbar.getByRole('button', { name: 'Mulakan draf' })).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: 'Mulakan tempahan' })).toBeVisible();
     await expect(toolbar.getByRole('button', { name: 'Tempah untuk tarikh ini' })).toHaveCount(0);
     scenario.unavailable = false;
     await error.getByRole('button', { name: 'Cuba lagi', exact: true }).click();

@@ -849,8 +849,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       toast({
         title: tText('Sign in to send', 'Log masuk untuk menghantar'),
         description: tText(
-          'Your draft stays here. Sign in or register before sending your catering request.',
-          'Draf kekal di sini. Log masuk atau daftar sebelum menghantar permohonan katering.'
+          'Your order details stay here. Sign in or register before sending your catering request.',
+          'Butiran tempahan anda kekal di sini. Log masuk atau daftar sebelum menghantar permohonan katering.'
         ),
         variant: 'info',
       });
@@ -1096,8 +1096,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         toast({
           title: tText('Order could not be sent', 'Tempahan tidak dapat dihantar'),
           description: tText(
-            'Your draft is still open. Review your details and try again.',
-            'Draf anda masih terbuka. Semak butiran dan cuba lagi.'
+            'Your order details are still here. Review them and try again.',
+            'Butiran tempahan anda masih di sini. Semak dan cuba lagi.'
           ),
           variant: 'error',
         });
@@ -1394,7 +1394,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           {!demoActive && !initialData && (
             <div className="customer-progress-extras">
               {draftSavedAt && !initialData ? (
-                <span>{tText('Event & menu saved', 'Draf majlis & menu disimpan')}</span>
+                <span>{tText('Event & menu saved', 'Majlis & menu disimpan')}</span>
               ) : (
                 <span />
               )}
@@ -1417,7 +1417,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                   <div className="customer-order-help-content">
                     <OrderFormTip language={language} />
                     <p className="text-xs text-[var(--ui-muted)]">{tText('Contact details are not saved on this device. Re-enter them when you return.', 'Maklumat hubungan tidak disimpan pada peranti ini. Masukkan semula apabila kembali.')}</p>
-                    {draftSavedAt && <Button variant="ghost" type="button" onClick={handleDiscardDraft}>{tText('Clear draft', 'Padam draf')}</Button>}
+                    {draftSavedAt && <Button variant="ghost" type="button" onClick={handleDiscardDraft}>{tText('Start over', 'Mula semula')}</Button>}
                     <Button
                       variant="ghost"
                       type="button"
@@ -1437,7 +1437,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           <div className="customer-guest-banner">
             <span>
               <UserIcon className="h-4 w-4" aria-hidden="true" />
-              {tText('Draft mode — sign in to submit', 'Mod draf — log masuk untuk hantar')}
+              {tText('Guest mode — sign in to send', 'Mod tetamu — log masuk untuk hantar')}
             </span>
             <div className="flex items-center gap-1">
               <Button

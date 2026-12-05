@@ -177,7 +177,7 @@ export default function LoginPage() {
                   className="w-full rounded-2xl min-h-[52px] gap-3 text-base font-semibold"
                 >
                   <ShoppingBag className="h-5 w-5 text-[var(--ui-action-text)]" />
-                  {tLocal('Prepare a Draft', 'Sediakan Draf')}
+                  {tLocal('Continue as Guest', 'Teruskan sebagai Tetamu')}
                 </Button>
 
                 <Button
@@ -189,7 +189,7 @@ export default function LoginPage() {
                   className="w-full rounded-2xl min-h-[44px] gap-2 text-sm"
                 >
                   <Compass className="h-4.5 w-4.5 text-[var(--ui-action-text)]" />
-                  {tLocal('Explore dishes & prepare a draft', 'Teroka hidangan & sediakan draf')}
+                  {tLocal('Explore dishes & start an order without an account', 'Teroka hidangan & mulakan tempahan tanpa akaun')}
                 </Button>
               </div>
             </div>

@@ -39,9 +39,9 @@ const MenuCard = React.memo(
           <button
             type="button"
             onClick={onOrder}
-            aria-label={bm ? 'Mulakan draf katering' : 'Start a catering draft'}
+            aria-label={bm ? 'Mulakan tempahan katering' : 'Start a catering order'}
           >
-            <span>{bm ? 'Draf katering' : 'Catering draft'}</span>
+            <span>{bm ? 'Tempah' : 'Order'}</span>
             <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
@@ -188,8 +188,8 @@ export default function MenuSection() {
             </h3>
             <p>
               {bm
-                ? 'Teroka menu dan sediakan draf katering. Log masuk serta sahkan e-mel sebelum menghantar permohonan.'
-                : 'Explore the menu and prepare a catering draft. Sign in and verify your email to send your request.'}
+                ? 'Teroka menu dan mulakan tempahan katering. Log masuk serta sahkan e-mel sebelum menghantar permohonan.'
+                : 'Explore the menu and start your catering order. Sign in and verify your email to send your request.'}
             </p>
           </div>
           <Link to="/order" className="landing-button landing-button-primary">

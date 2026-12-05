@@ -81,10 +81,10 @@ export function Step1EventMeal({
       transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
       className="customer-step-one text-left"
     >
-      <div className="customer-step-heading batik-header">
-        <span>{tText('START WITH YOUR EVENT', 'MULAKAN DENGAN MAJLIS ANDA')}</span>
+      {/* The Living Paper scene and the step progress above already introduce this step,
+          so only the question remains here: a compact heading, not another card. */}
+      <div className="customer-step-heading">
         <h2>{tText('What are you planning?', 'Untuk acara yang mana?')}</h2>
-        <p>{tText('Choose your event type and the meals you need.', 'Pilih jenis majlis dan sajian yang diperlukan.')}</p>
       </div>
 
       {/* Event Type option cards */}

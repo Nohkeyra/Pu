@@ -141,8 +141,8 @@ export default function ProfilePage() {
                 >
                   <span>
                     {language === 'bm'
-                      ? 'Sediakan draf tanpa akaun'
-                      : 'Prepare a draft without an account'}
+                      ? 'Mulakan tempahan tanpa akaun'
+                      : 'Start an order without an account'}
                   </span>
                   <ArrowRight className="w-4 h-4 text-[var(--ui-action-text)] shrink-0 transition-transform group-hover:translate-x-1" />
                 </Button>
