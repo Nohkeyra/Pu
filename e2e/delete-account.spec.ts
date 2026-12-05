@@ -522,7 +522,26 @@ for (const [theme, width] of [['light', 390], ['dark', 1280]] as const) {
     const navigation = page.getByRole('navigation', { name: 'Admin navigation' });
     await expect(navigation).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('main')).toHaveCount(1);
-    await expect(page.getByRole('button', { name: 'Log out', exact: true })).toBeVisible();
+    // Log out sits in the account menu, never one stray tap away.
+    await expect(page.getByRole('button', { name: 'Log out', exact: true })).toHaveCount(0);
+    const account = page.getByRole('button', { name: 'Account and preferences', exact: true });
+    await account.click();
+    await expect(page.getByRole('menu', { name: 'Account and preferences' }).getByRole('menuitem'))
+      .toHaveText([
+        // The calendar fixture is not connected. Phones hide the bar's calendar status, so the menu carries it.
+        ...(width < 768 ? ['Set up calendar'] : []),
+        'Tukar ke Bahasa Melayu', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme', 'Settings', 'Log out',
+      ]);
+    await expect(page.getByRole('menuitem').first()).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(account).toBeFocused();
+    // With nothing waiting, Today says so once instead of listing zero counts.
+    const main = page.getByRole('main');
+    await expect(main.getByRole('status').filter({ hasText: 'All clear. Nothing needs attention.' })).toBeVisible();
+    await expect(main.getByRole('button', { name: /New orders/ })).toHaveCount(0);
     for (const name of ['Schedule', 'More', 'Orders', 'Today']) {
       const button = navigation.getByRole('button', { name, exact: true });
       await button.click();
@@ -597,6 +616,11 @@ for (const [width, height, theme] of [[320, 640, 'dark'], [393, 780, 'light'], [
       await expect(delivery).toBeFocused();
     }
 
+    // Today covers today only; ranges and form sharing live on Schedule and More.
+    await expect(main.getByRole('button', { name: 'Tomorrow', exact: true })).toHaveCount(0);
+    await expect(main.getByRole('button', { name: 'Share Form', exact: true })).toHaveCount(0);
+    // Needs attention lists only what is waiting.
+    await expect(main.getByRole('button', { name: /^Cancel requests/ })).toHaveCount(0);
     await nav.getByRole('button', { name: 'Schedule', exact: true }).click();
     await main.getByRole('button', { name: 'Tomorrow', exact: true }).click();
     await expect(main.getByText('1 event · 40 event guests', { exact: true })).toBeVisible();
@@ -922,7 +946,10 @@ test('Android administrator can open Settings and return without signing out', a
 
   const adminNavigation = page.getByRole('navigation', { name: 'Navigasi admin' });
   await expect(adminNavigation).toBeVisible();
-  const settings = page.locator('.admin-topbar').getByRole('link', { name: 'Tetapan' });
+  const account = page.locator('.admin-topbar').getByRole('button', { name: 'Akaun dan pilihan' });
+  await expect(account).toBeInViewport();
+  await account.click();
+  const settings = page.getByRole('menuitem', { name: 'Tetapan' });
   await expect(settings).toBeInViewport();
   await settings.click();
 

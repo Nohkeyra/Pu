@@ -1,8 +1,7 @@
 import { useMemo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { animate, useReducedMotion } from 'motion/react';
-import { ArrowRight, CalendarDays, ChevronRight, CirclePlus, FileWarning, MapPin, RefreshCw, Share2, Truck, Users, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, CirclePlus, FileWarning, MapPin, RefreshCw, Truck, Users, XCircle } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import {
   adminSessions, getAdminAgenda, matchesAdminOrderFilter, type AdminScheduleRange,
 } from '@/lib/adminOrderFilters';
@@ -68,9 +67,9 @@ export function AdminOverview({
   orders, today, range, onRangeChange, conflictIds, onOpenOrder, onOpenOrders, onOpenDelivery, onOpenSchedule, compact = false,
 }: AdminOverviewProps) {
   const { t, language } = useLanguage();
-  const { shareOrder, isSharing } = useShareOrderLink();
-  const agenda = useMemo(() => getAdminAgenda(orders, today, range), [orders, today, range]);
   const todayAgenda = useMemo(() => getAdminAgenda(orders, today, 'today'), [orders, today]);
+  const rangeAgenda = useMemo(() => getAdminAgenda(orders, today, range), [orders, today, range]);
+  const agenda = compact ? todayAgenda : rangeAgenda;
   const deliveries = orders.filter((order) => matchesAdminOrderFilter(order, 'in_transit', today));
   const shown = compact ? agenda.events.slice(0, 4) : agenda.events;
   const lead = shown.find(({ order }) => !matchesAdminOrderFilter(order, 'in_transit', today) &&
@@ -81,6 +80,8 @@ export function AdminOverview({
   const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'Asia/Kuala_Lumpur' });
   const todayDate = new Date(`${today}T00:00:00+08:00`);
   const count = (filter: string) => orders.filter((order) => matchesAdminOrderFilter(order, filter, today, conflictIds)).length;
+  // Only what has something waiting is listed; an empty list says so plainly.
+  const actions = actionFilters.map((action) => ({ ...action, total: count(action.filter) })).filter(({ total }) => total > 0);
   const rangeControls = (
     <div className="admin-range" role="group" aria-label={t('admin_event_schedule')}>
       {(['today', 'tomorrow', 'week'] as const).map((value) => (
@@ -91,17 +92,17 @@ export function AdminOverview({
     </div>
   );
   const schedule = (
-    <OverviewPanel className="admin-agenda" title={t('admin_event_schedule')}
+    <OverviewPanel className="admin-agenda" title={t(compact ? 'admin_events_today' : 'admin_event_schedule')}
       subtitle={`${agenda.events.length} ${t(agenda.events.length === 1 ? 'admin_event_single' : 'admin_events')} · ${agenda.pax} ${t(agenda.pax === 1 ? 'admin_event_guest_single' : 'admin_event_guests')}`}
-      action={rangeControls}>
-      <dl className="admin-meal-grid">
+      action={compact ? undefined : rangeControls}>
+      {agenda.events.length > 0 && <dl className="admin-meal-grid">
         {adminSessions.map((session) => (
           <div key={session}>
             <dt>{t(`admin_${session}`)}</dt>
             <dd>{agenda.sessions[session]} <small>pax</small></dd>
           </div>
         ))}
-      </dl>
+      </dl>}
       {shown.length ? (
         <ul className="admin-event-list">
           {shown.map((event) => (
@@ -125,7 +126,7 @@ export function AdminOverview({
             </li>
           ))}
         </ul>
-      ) : <p className="admin-overview-empty">{t('admin_no_events')}</p>}
+      ) : <p className="admin-overview-empty">{t(compact ? 'admin_no_events_today' : 'admin_no_events')}</p>}
       {compact && <div className="admin-panel-footer"><button type="button" className="admin-text-button" onClick={onOpenSchedule}>{t('admin_open_schedule')} <ArrowRight size={15} /></button></div>}
     </OverviewPanel>
   );
@@ -140,17 +141,6 @@ export function AdminOverview({
           <h1>{t('admin_today')}</h1>
         </div>
         <div className="admin-hero-actions">
-          <button
-            type="button"
-            className="admin-hero-share"
-            onClick={() => { void shareOrder(); }}
-            disabled={isSharing}
-            aria-label={t('share_order_btn')}
-            title={t('share_order_btn')}
-          >
-            <Share2 size={16} aria-hidden="true" />
-            <span>{t('share_order_btn')}</span>
-          </button>
           <button type="button" className="admin-hero-button" onClick={() => onOpenOrders('all')}>
             {t('admin_open_orders')} <ArrowRight size={16} aria-hidden="true" />
           </button>
@@ -171,18 +161,22 @@ export function AdminOverview({
       </section>
       <div className="admin-workspace">
         <OverviewPanel className="admin-actions" title={t('admin_needs_attention')}>
-          <ul className="admin-action-list">
-            {actionFilters.map(({ filter, icon: Icon, tone }) => (
+          {actions.length ? <ul className="admin-action-list">
+            {actions.map(({ filter, icon: Icon, tone, total }) => (
               <li key={filter}>
                 <button type="button" className="admin-action-row" onClick={() => onOpenOrders(filter)}>
                   <span className="admin-tone-icon" data-tone={tone}><Icon size={18} aria-hidden="true" /></span>
                   <span>{t(`admin_filter_${filter}`)}</span>
-                  <strong>{count(filter)}</strong>
+                  <strong>{total}</strong>
                   <ChevronRight className="admin-action-arrow" size={15} aria-hidden="true" />
                 </button>
               </li>
             ))}
-          </ul>
+          </ul> : (
+            <p className="admin-overview-empty admin-all-clear" role="status">
+              <CheckCircle2 size={16} aria-hidden="true" /> {t('admin_all_clear')}
+            </p>
+          )}
         </OverviewPanel>
         {schedule}
         <OverviewPanel className="admin-deliveries" title={t('admin_filter_in_transit')} action={deliveries.length > 1 && (
