@@ -156,11 +156,11 @@ const GUSSETS = [-1, 1].flatMap(side => [-1, 1].map(end => {
   const corner: Point = [side * RIM_X, HEIGHT, end * RIM_Z];
   const fold: Point = [side * (RIM_X - 0.063 * TAPER_X / HEIGHT), HEIGHT - 0.063, end * (RIM_Z - 0.42)];
   const web = [foot, corner, fold];
-  if (side * end > 0) web.reverse();
-  // Both halves collapse onto the same side wall after the diagonal fold.
+  if (side * end < 0) web.reverse();
+  // Both halves are pinched inward and lie flat against the inside of the short side wall.
   const offset = ([x, y, z]: Point, distance: number): Point => [
-    x + side * Math.cos(WALL_ANGLE_X) * distance,
-    y - Math.sin(WALL_ANGLE_X) * distance,
+    x - side * Math.cos(WALL_ANGLE_X) * distance,
+    y + Math.sin(WALL_ANGLE_X) * distance,
     z,
   ];
   const first = web.map(point => offset(point, GUSSET_OFFSET));
@@ -186,8 +186,9 @@ function Crease({ points }: { points: Point[] }) {
   );
 }
 
-// Four flaps hinge on the rim: two short side flaps, a front flap and a
-// longer back closure flap whose tab tucks over the front edge.
+// Four flaps hinge on the rim: the two plain side flaps fold in first, then the
+// two wide locking flaps meet in the middle, where the back tab locks into the
+// front flap's slot.
 const FLAP_INSET = 0.03;
 const FLAP_CHAMFER = 0.14;
 const SIDE_FLAP_LENGTH = 0.42;
@@ -197,8 +198,11 @@ const SIDE_FLAP: Point[] = [
   [0, SIDE_FLAP_LENGTH, SIDE_HALF - SIDE_FLAP_LENGTH], [0, 0, SIDE_HALF],
 ];
 const LEFT_SIDE_FLAP = [...SIDE_FLAP].reverse();
-const FRONT_FLAP_LENGTH = RIM_Z * 0.98;
-const BACK_FLAP_LENGTH = RIM_Z * 1.24;
+const LOCK_FLAP_LENGTH = RIM_Z - 0.012;
+const TAB_NECK = 0.08;
+// The back flap rides one board thickness higher so its tab neck clears the front flap.
+const BACK_FLAP_LIFT = 0.009;
+const SLOT_Y = LOCK_FLAP_LENGTH - (TAB_NECK - 0.024);
 
 function longFlap(length: number): Point[] {
   const half = RIM_X - FLAP_INSET;
@@ -207,15 +211,18 @@ function longFlap(length: number): Point[] {
     [half - FLAP_CHAMFER, length, 0], [-half + FLAP_CHAMFER, length, 0], [-half, length - FLAP_CHAMFER, 0],
   ];
 }
-const FRONT_FLAP = longFlap(FRONT_FLAP_LENGTH);
-const BACK_FLAP = longFlap(BACK_FLAP_LENGTH).reverse();
-const BACK_TAB: Point[] = ([
-  [-0.22, 0, 0], [0.22, 0, 0], [0.16, 0.13, 0], [-0.16, 0.13, 0],
+const FRONT_FLAP = longFlap(LOCK_FLAP_LENGTH);
+const BACK_FLAP = longFlap(LOCK_FLAP_LENGTH).reverse();
+const TAB_NECK_PANEL: Point[] = ([
+  [-0.09, 0, 0], [0.09, 0, 0], [0.09, TAB_NECK, 0], [-0.09, TAB_NECK, 0],
+] as Point[]).reverse();
+const TAB_HEAD: Point[] = ([
+  [-0.17, 0, 0], [0.17, 0, 0], [0.2, 0.05, 0], [0.14, 0.12, 0], [-0.14, 0.12, 0], [-0.2, 0.05, 0],
 ] as Point[]).reverse();
 
 const FOOD_HEIGHT = HEIGHT * 0.72;
 const FOOD_CROP = 1.22;
-const FOOD_WIDTH = 2 * (BASE_X + TAPER_X * 0.72 - 0.012);
+const FOOD_WIDTH = 2 * (BASE_X + TAPER_X * 0.72 - 0.03);
 const FOOD_DEPTH = 2 * (BASE_Z + TAPER_Z * 0.72 - 0.012);
 const FOOD_ASPECT = FOOD_WIDTH / FOOD_DEPTH;
 const FOOD_TEXTURE_WIDTH = 768;
@@ -435,7 +442,7 @@ function CartonPrint({ sticker = false, texture }: { sticker?: boolean; texture?
   if (!texture) return null;
   return (
     <mesh
-      position={sticker ? [0, BACK_FLAP_LENGTH - 0.25, -0.006] : [0, HEIGHT / 2, BASE_Z + TAPER_Z / 2 + 0.007]}
+      position={sticker ? [0, LOCK_FLAP_LENGTH - 0.24, -0.006] : [0, HEIGHT / 2, BASE_Z + TAPER_Z / 2 + 0.007]}
       rotation={sticker ? [0, Math.PI, Math.PI] : [WALL_ANGLE_Z, 0, 0]}
     >
       <planeGeometry args={sticker ? [0.68, 0.26] : [1.12, 0.40]} />
@@ -515,9 +522,9 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
     const sides = MathUtils.lerp(-0.85, Math.PI / 2, foldSegment(t, 0, 0.38));
     leftFlap.current!.rotation.z = -sides;
     rightFlap.current!.rotation.z = sides;
-    frontFlap.current!.rotation.x = MathUtils.lerp(1.4, -(Math.PI / 2 - 0.012), foldSegment(t, 0.28, 0.66));
-    backFlap.current!.rotation.x = MathUtils.lerp(-0.5, Math.PI / 2 - 0.03, foldSegment(t, 0.55, 0.96));
-    backTab.current!.rotation.x = 0.9 * foldSegment(t, 0.86, 1);
+    frontFlap.current!.rotation.x = MathUtils.lerp(1.4, -(Math.PI / 2 - 0.012), foldSegment(t, 0.26, 0.62));
+    backFlap.current!.rotation.x = MathUtils.lerp(-0.5, Math.PI / 2 - 0.012, foldSegment(t, 0.5, 0.9));
+    backTab.current!.rotation.x = 1.25 * foldSegment(t, 0.84, 1);
     if (t === target && t !== previous) {
       if (folded && !reduceMotion) {
         bounceStarted.current = now;
@@ -538,7 +545,7 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
     webs.current.forEach((web, index) => {
       const { axis, side } = GUSSETS[index];
       const settled = MathUtils.smoothstep(intro, index * 0.08, 0.58 + index * 0.09);
-      web?.quaternion.setFromAxisAngle(axis, side * (1 - settled) * 0.62);
+      web?.quaternion.setFromAxisAngle(axis, -side * (1 - settled) * 0.62);
     });
     if (t !== target || intro < 1 || bounce < 1 || Math.abs(pose.position.x - offset) > 0.002 || Math.abs(pose.rotation.y - angle) > 0.002) invalidate();
   });
@@ -570,12 +577,19 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
       </group>
       <group ref={frontFlap} position={[0, HEIGHT, RIM_Z]}>
         <PaperPanel points={FRONT_FLAP} materials={materials} />
+        <mesh position={[0, SLOT_Y, THICKNESS / 2 + 0.001]}>
+          <planeGeometry args={[0.36, 0.018]} />
+          <meshStandardMaterial color="#3a2414" roughness={0.95} />
+        </mesh>
       </group>
-      <group ref={backFlap} position={[0, HEIGHT, -RIM_Z]}>
+      <group ref={backFlap} position={[0, HEIGHT + BACK_FLAP_LIFT, -RIM_Z]}>
         <PaperPanel points={BACK_FLAP} materials={materials} />
         <CartonPrint sticker texture={sticker} />
-        <group ref={backTab} position={[0, BACK_FLAP_LENGTH, 0]}>
-          <PaperPanel points={BACK_TAB} materials={materials} />
+        <group position={[0, LOCK_FLAP_LENGTH, 0]}>
+          <PaperPanel points={TAB_NECK_PANEL} materials={materials} />
+        </group>
+        <group ref={backTab} position={[0, LOCK_FLAP_LENGTH + TAB_NECK, 0]}>
+          <PaperPanel points={TAB_HEAD} materials={materials} />
         </group>
       </group>
     </group>
