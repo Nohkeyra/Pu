@@ -70,6 +70,10 @@
 .customer-profile-access::before {
   inset: 0 0 auto 0;
   height: 180px;
+  /* The top layer paints the card colour over the motif's lower half, so the band fades out. */
+  background:
+    linear-gradient(to bottom, transparent 45%, var(--customer-surface)),
+    linear-gradient(100deg, transparent 15%, color-mix(in srgb, var(--ui-batik-tint) var(--ui-batik-label-mid), transparent) 55%, color-mix(in srgb, var(--ui-batik-tint) var(--ui-batik-label-edge), transparent));
 }
 .customer-profile-symbol {display:grid;place-items:center;width:48px;height:48px;border:1px solid color-mix(in srgb, var(--ui-orange) 25.0%, transparent);background:var(--customer-selected);color:var(--customer-accent-text);border-radius:16px;margin-bottom:14px;box-shadow:none}
 .customer-profile-symbol>svg {width:24px;height:24px;color:inherit}
