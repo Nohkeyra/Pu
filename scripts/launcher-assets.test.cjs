@@ -84,10 +84,7 @@ test('onboarding mask preserves the closed logo body while removing its photogra
   assert.ok(cut / bright < .001, 'retain the owner-supplied tube cores, not detached wall reflections');
 });
 
-test('FCM uses the transparent stencil rather than the opaque launcher photograph', () => {
-  assert.match(fs.readFileSync(path.join(root, 'android/app/src/main/AndroidManifest.xml'), 'utf8'),
-    /default_notification_icon"\s+android:resource="@mipmap\/ic_launcher_monochrome"/);
-});
+// FCM's status-bar icon is checked in notification-icon.test.cjs.
 
 for (const [name, expected] of [
   ['day', 'e5f23453b7a50b51bee6c1999d4835ebdb35f30ec34c289ab0c55c7a60d5df60'],
