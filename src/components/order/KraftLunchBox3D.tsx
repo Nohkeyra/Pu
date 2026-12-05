@@ -8,6 +8,7 @@ import {
 import { triggerLightImpact } from '../../lib/haptics';
 import { CateringTableScene } from './CateringTableScene';
 import type { CateringPreviewItem } from './cateringTableLayout';
+import { dressPlateAsLiner, findPlateEllipse } from './cartonFoodLiner';
 
 type Point = [number, number, number];
 type PaperMaterials = [MeshStandardMaterial, MeshStandardMaterial, MeshStandardMaterial];
@@ -220,17 +221,19 @@ const TAB_HEAD: Point[] = ([
   [-0.17, 0, 0], [0.17, 0, 0], [0.2, 0.05, 0], [0.14, 0.12, 0], [-0.14, 0.12, 0], [-0.2, 0.05, 0],
 ] as Point[]).reverse();
 
-const FOOD_HEIGHT = HEIGHT * 0.72;
+// The carton is filled to about 80% of its height.
+const FOOD_FILL = 0.8;
+const FOOD_HEIGHT = HEIGHT * FOOD_FILL;
 const FOOD_CROP = 1.22;
-const FOOD_WIDTH = 2 * (BASE_X + TAPER_X * 0.72 - 0.03);
-const FOOD_DEPTH = 2 * (BASE_Z + TAPER_Z * 0.72 - 0.012);
+const FOOD_WIDTH = 2 * (BASE_X + TAPER_X * FOOD_FILL - 0.03);
+const FOOD_DEPTH = 2 * (BASE_Z + TAPER_Z * FOOD_FILL - 0.012);
 const FOOD_ASPECT = FOOD_WIDTH / FOOD_DEPTH;
 const FOOD_TEXTURE_WIDTH = 768;
 const FOOD_TEXTURE_HEIGHT = Math.round(FOOD_TEXTURE_WIDTH / FOOD_ASPECT);
 const FRONT_PRINT_ASPECT = 1.12 / 0.40;
 
 function buildFoodSurface() {
-  const surface = new PlaneGeometry(FOOD_WIDTH, FOOD_DEPTH, 24, 16);
+  const surface = new PlaneGeometry(FOOD_WIDTH, FOOD_DEPTH, 64, 44);
   surface.rotateX(-Math.PI / 2);
   const points = surface.getAttribute('position');
   const uv = surface.getAttribute('uv');
@@ -277,6 +280,61 @@ function buildBowlFoodSurface() {
   return surface;
 }
 
+// A soft mound under the food, so it does not sit flat like a sticker.
+const FOOD_RELIEF = 0.06;
+const RELIEF_SCALE = 8;
+const PLATE_SAMPLE = 128;
+
+function markForUpload(texture?: CanvasTexture) {
+  if (texture) texture.needsUpdate = true;
+}
+
+/** Turns the plate ring of a cropped dish illustration into liner and draws the food mound. */
+function dressCartonFood(
+  photo: HTMLCanvasElement, relief: HTMLCanvasElement, image: HTMLImageElement,
+  crop: { x: number; y: number; width: number; height: number },
+) {
+  const photoContext = photo.getContext('2d');
+  const reliefContext = relief.getContext('2d');
+  const sample = textureCanvas(PLATE_SAMPLE, PLATE_SAMPLE);
+  const sampleContext = sample.getContext('2d', { willReadFrequently: true });
+  if (!photoContext || !reliefContext || !sampleContext) return;
+  reliefContext.clearRect(0, 0, relief.width, relief.height);
+  try {
+    // Fit the plate on the whole illustration: the carton crop can clip its top and bottom.
+    sampleContext.drawImage(image, 0, 0, PLATE_SAMPLE, PLATE_SAMPLE);
+    const fitted = findPlateEllipse(sampleContext.getImageData(0, 0, PLATE_SAMPLE, PLATE_SAMPLE).data, PLATE_SAMPLE, PLATE_SAMPLE);
+    if (!fitted) return;
+    const scaleX = image.naturalWidth / PLATE_SAMPLE * photo.width / crop.width;
+    const scaleY = image.naturalHeight / PLATE_SAMPLE * photo.height / crop.height;
+    const plate = {
+      cx: fitted.cx * scaleX - crop.x * photo.width / crop.width,
+      cy: fitted.cy * scaleY - crop.y * photo.height / crop.height,
+      rx: fitted.rx * scaleX,
+      ry: fitted.ry * scaleY,
+    };
+    const pixels = photoContext.getImageData(0, 0, photo.width, photo.height);
+    const mound = dressPlateAsLiner(pixels.data, photo.width, photo.height, plate);
+    photoContext.putImageData(pixels, 0, 0);
+
+    const moundPixels = new ImageData(photo.width, photo.height);
+    mound.forEach((height, index) => {
+      const value = Math.round(height * 255);
+      moundPixels.data.set([value, value, value, 255], index * 4);
+    });
+    const full = textureCanvas(photo.width, photo.height);
+    full.getContext('2d')?.putImageData(moundPixels, 0, 0);
+    // Scaling down, then sampling up on the GPU, gives the mound soft edges.
+    reliefContext.imageSmoothingEnabled = true;
+    reliefContext.imageSmoothingQuality = 'high';
+    reliefContext.drawImage(full, 0, 0, relief.width, relief.height);
+  } catch (error) {
+    // A cross-origin image cannot be read back; show it unchanged rather than fail.
+    console.debug('Carton liner styling unavailable:', error);
+    reliefContext.clearRect(0, 0, relief.width, relief.height);
+  }
+}
+
 function FoodInBox({ url, selectionKey, bowl = false }: { url?: string; selectionKey: string; bowl?: boolean }) {
   const fillHeight = bowl ? BOWL_FOOD_HEIGHT : FOOD_HEIGHT;
   const aspect = bowl ? 1 : FOOD_ASPECT;
@@ -294,11 +352,14 @@ function FoodInBox({ url, selectionKey, bowl = false }: { url?: string; selectio
     texture.anisotropy = 16;
     texture.magFilter = LinearFilter;
     texture.minFilter = LinearMipmapLinearFilter;
-    return { canvas, previous, incoming, texture, geometry: bowl ? buildBowlFoodSurface() : buildFoodSurface() };
+    const relief = textureCanvas(canvas.width / RELIEF_SCALE, canvas.height / RELIEF_SCALE);
+    const reliefTexture = bowl ? undefined : new CanvasTexture(relief);
+    return { canvas, previous, incoming, texture, relief, reliefTexture, geometry: bowl ? buildBowlFoodSurface() : buildFoodSurface() };
   }, [bowl]);
 
   useEffect(() => () => {
     resources.texture.dispose();
+    resources.reliefTexture?.dispose();
     resources.geometry.dispose();
   }, [resources]);
 
@@ -325,8 +386,16 @@ function FoodInBox({ url, selectionKey, bowl = false }: { url?: string; selectio
           incoming.drawImage(image, (naturalWidth - cropWidth) / 2, (naturalHeight - cropHeight) / 2,
             cropWidth, cropHeight, 0, 0, width, height);
           incoming.restore();
+          if (!bowl) {
+            dressCartonFood(resources.incoming, resources.relief, image, {
+              x: (naturalWidth - cropWidth) / 2, y: (naturalHeight - cropHeight) / 2, width: cropWidth, height: cropHeight,
+            });
+          }
         }
+      } else {
+        resources.relief.getContext('2d')?.clearRect(0, 0, resources.relief.width, resources.relief.height);
       }
+      markForUpload(resources.reliefTexture);
       nextImage.current = image;
       progress.current = 0;
       invalidate();
@@ -341,7 +410,7 @@ function FoodInBox({ url, selectionKey, bowl = false }: { url?: string; selectio
       start(null);
     }
     return () => { active = false; };
-  }, [url, selectionKey, resources, aspect, invalidate]);
+  }, [url, selectionKey, resources, aspect, bowl, invalidate]);
 
   useFrame((_, delta) => {
     if (progress.current === 1) return;
@@ -374,6 +443,8 @@ function FoodInBox({ url, selectionKey, bowl = false }: { url?: string; selectio
         map={resources.texture}
         bumpMap={resources.texture}
         bumpScale={0.025}
+        displacementMap={resources.reliefTexture}
+        displacementScale={FOOD_RELIEF}
         roughness={0.58}
         envMapIntensity={0.5}
         vertexColors
