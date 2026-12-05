@@ -5,6 +5,7 @@ import {
   BufferGeometry, CanvasTexture, CircleGeometry, Float32BufferAttribute, Group, LinearFilter, LinearMipmapLinearFilter, MathUtils,
   Mesh, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector2, Vector3,
 } from 'three';
+import { triggerLightImpact } from '../../lib/haptics';
 import { CateringTableScene } from './CateringTableScene';
 import type { CateringPreviewItem } from './cateringTableLayout';
 
@@ -13,15 +14,17 @@ type PaperMaterials = [MeshStandardMaterial, MeshStandardMaterial, MeshStandardM
 
 const THICKNESS = 0.008;
 const GUSSET_OFFSET = 0.006;
-const HEIGHT = 0.51;
-const BASE_X = 1.13;
-const BASE_Z = 0.77;
-const WALL_ANGLE = MathUtils.degToRad(13.5);
-const TAPER = HEIGHT * Math.tan(WALL_ANGLE);
-const RIM_X = BASE_X + TAPER;
-const RIM_Z = BASE_Z + TAPER;
-const LID_X = RIM_X - 0.046;
-const LID_DEPTH = 2 * RIM_Z - 0.048;
+// Large four-flap carton: 160 x 115 mm base, 195 x 140 mm opening, 62.5 mm tall.
+const MM = 1.3 / 97.5;
+const HEIGHT = 62.5 * MM;
+const BASE_X = 80 * MM;
+const BASE_Z = 57.5 * MM;
+const RIM_X = 97.5 * MM;
+const RIM_Z = 70 * MM;
+const TAPER_X = RIM_X - BASE_X;
+const TAPER_Z = RIM_Z - BASE_Z;
+const WALL_ANGLE_X = Math.atan(TAPER_X / HEIGHT);
+const WALL_ANGLE_Z = Math.atan(TAPER_Z / HEIGHT);
 const CREASE = '#9e784d';
 
 interface PreviewProps {
@@ -151,13 +154,13 @@ const WALLS: Point[][] = [
 const GUSSETS = [-1, 1].flatMap(side => [-1, 1].map(end => {
   const foot: Point = [side * BASE_X, 0, end * BASE_Z];
   const corner: Point = [side * RIM_X, HEIGHT, end * RIM_Z];
-  const fold: Point = [side * (RIM_X - 0.015), HEIGHT - 0.063, end * (RIM_Z - 0.39)];
+  const fold: Point = [side * (RIM_X - 0.063 * TAPER_X / HEIGHT), HEIGHT - 0.063, end * (RIM_Z - 0.42)];
   const web = [foot, corner, fold];
   if (side * end > 0) web.reverse();
   // Both halves collapse onto the same side wall after the diagonal fold.
   const offset = ([x, y, z]: Point, distance: number): Point => [
-    x + side * Math.cos(WALL_ANGLE) * distance,
-    y - Math.sin(WALL_ANGLE) * distance,
+    x + side * Math.cos(WALL_ANGLE_X) * distance,
+    y - Math.sin(WALL_ANGLE_X) * distance,
     z,
   ];
   const first = web.map(point => offset(point, GUSSET_OFFSET));
@@ -183,26 +186,37 @@ function Crease({ points }: { points: Point[] }) {
   );
 }
 
-const DUST_FLAP: Point[] = [
-  [0, 0, -RIM_Z + 0.052], [0, 0.35, -RIM_Z + 0.19],
-  [0, 0.35, 0.30], [0, 0, 0.51],
+// Four flaps hinge on the rim: two short side flaps, a front flap and a
+// longer back closure flap whose tab tucks over the front edge.
+const FLAP_INSET = 0.03;
+const FLAP_CHAMFER = 0.14;
+const SIDE_FLAP_LENGTH = 0.42;
+const SIDE_HALF = RIM_Z - FLAP_INSET;
+const SIDE_FLAP: Point[] = [
+  [0, 0, -SIDE_HALF], [0, SIDE_FLAP_LENGTH, -SIDE_HALF + SIDE_FLAP_LENGTH],
+  [0, SIDE_FLAP_LENGTH, SIDE_HALF - SIDE_FLAP_LENGTH], [0, 0, SIDE_HALF],
 ];
-const LEFT_DUST_FLAP = [...DUST_FLAP].reverse();
-const LID: Point[] = ([
-  [-LID_X, 0, 0], [LID_X, 0, 0], [LID_X, LID_DEPTH - 0.085, 0],
-  [LID_X - 0.09, LID_DEPTH, 0], [-LID_X + 0.09, LID_DEPTH, 0],
-  [-LID_X, LID_DEPTH - 0.085, 0],
+const LEFT_SIDE_FLAP = [...SIDE_FLAP].reverse();
+const FRONT_FLAP_LENGTH = RIM_Z * 0.98;
+const BACK_FLAP_LENGTH = RIM_Z * 1.24;
+
+function longFlap(length: number): Point[] {
+  const half = RIM_X - FLAP_INSET;
+  return [
+    [-half, 0, 0], [half, 0, 0], [half, length - FLAP_CHAMFER, 0],
+    [half - FLAP_CHAMFER, length, 0], [-half + FLAP_CHAMFER, length, 0], [-half, length - FLAP_CHAMFER, 0],
+  ];
+}
+const FRONT_FLAP = longFlap(FRONT_FLAP_LENGTH);
+const BACK_FLAP = longFlap(BACK_FLAP_LENGTH).reverse();
+const BACK_TAB: Point[] = ([
+  [-0.22, 0, 0], [0.22, 0, 0], [0.16, 0.13, 0], [-0.16, 0.13, 0],
 ] as Point[]).reverse();
-const FRONT_TAB: Point[] = ([
-  [-0.64, 0, 0], [0.64, 0, 0], [0.52, 0.195, 0], [-0.52, 0.195, 0],
-] as Point[]).reverse();
-const SIDE_TAB: Point[] = [[0, 0.235, 0], [0.16, 0.19, 0], [0.16, 0.055, 0], [0, 0, 0]];
-const LEFT_TAB = SIDE_TAB.map(([x, y, z]): Point => [-x, y, z]).reverse();
 
 const FOOD_HEIGHT = HEIGHT * 0.72;
 const FOOD_CROP = 1.22;
-const FOOD_WIDTH = 2 * (BASE_X + TAPER * 0.72 - 0.012);
-const FOOD_DEPTH = 2 * (BASE_Z + TAPER * 0.72 - 0.012);
+const FOOD_WIDTH = 2 * (BASE_X + TAPER_X * 0.72 - 0.012);
+const FOOD_DEPTH = 2 * (BASE_Z + TAPER_Z * 0.72 - 0.012);
 const FOOD_ASPECT = FOOD_WIDTH / FOOD_DEPTH;
 const FOOD_TEXTURE_WIDTH = 768;
 const FOOD_TEXTURE_HEIGHT = Math.round(FOOD_TEXTURE_WIDTH / FOOD_ASPECT);
@@ -421,8 +435,8 @@ function CartonPrint({ sticker = false, texture }: { sticker?: boolean; texture?
   if (!texture) return null;
   return (
     <mesh
-      position={sticker ? [0, LID_DEPTH * 0.54, -0.006] : [0, 0.255, BASE_Z + TAPER / 2 + 0.007]}
-      rotation={sticker ? [0, Math.PI, Math.PI] : [WALL_ANGLE, 0, 0]}
+      position={sticker ? [0, BACK_FLAP_LENGTH - 0.25, -0.006] : [0, HEIGHT / 2, BASE_Z + TAPER_Z / 2 + 0.007]}
+      rotation={sticker ? [0, Math.PI, Math.PI] : [WALL_ANGLE_Z, 0, 0]}
     >
       <planeGeometry args={sticker ? [0.68, 0.26] : [1.12, 0.40]} />
       <meshStandardMaterial map={texture} alphaTest={0.15} roughness={0.91} />
@@ -452,12 +466,11 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
   const lastStep = useRef(step);
   const lastSelection = useRef(selectionKey);
   const bounceStarted = useRef(-1000);
-  const leftDust = useRef<Group>(null);
-  const rightDust = useRef<Group>(null);
-  const lid = useRef<Group>(null);
-  const frontTab = useRef<Group>(null);
-  const leftTab = useRef<Group>(null);
-  const rightTab = useRef<Group>(null);
+  const leftFlap = useRef<Group>(null);
+  const rightFlap = useRef<Group>(null);
+  const frontFlap = useRef<Group>(null);
+  const backFlap = useRef<Group>(null);
+  const backTab = useRef<Group>(null);
   const progress = useRef(0);
   const lastTarget = useRef(folded);
   const invalidate = useThree(state => state.invalidate);
@@ -498,15 +511,20 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
     const distance = Math.min(Math.abs(target - previous), elapsed / 1.28);
     progress.current = reduceMotion ? target : previous + Math.sign(target - previous) * distance;
     const t = progress.current;
-    const dust = Math.PI / 2 * foldSegment(t, 0, 0.38);
-    leftDust.current!.rotation.z = -dust;
-    rightDust.current!.rotation.z = dust;
-    lid.current!.rotation.x = MathUtils.lerp(-0.96, MathUtils.degToRad(89.5), foldSegment(t, 0.38, 1));
-    const tuck = foldSegment(t, 0.49, 0.92);
-    frontTab.current!.rotation.x = 1.54 * tuck + 0.27 * foldSegment(t, 0.87, 0.99);
-    leftTab.current!.rotation.y = 1.8 * tuck;
-    rightTab.current!.rotation.y = -1.8 * tuck;
-    if (t === target && t !== previous) onSettled?.(folded);
+    // Close in carton order: sides, front, then the back flap with its tab.
+    const sides = MathUtils.lerp(-0.85, Math.PI / 2, foldSegment(t, 0, 0.38));
+    leftFlap.current!.rotation.z = -sides;
+    rightFlap.current!.rotation.z = sides;
+    frontFlap.current!.rotation.x = MathUtils.lerp(1.4, -(Math.PI / 2 - 0.012), foldSegment(t, 0.28, 0.66));
+    backFlap.current!.rotation.x = MathUtils.lerp(-0.5, Math.PI / 2 - 0.03, foldSegment(t, 0.55, 0.96));
+    backTab.current!.rotation.x = 0.9 * foldSegment(t, 0.86, 1);
+    if (t === target && t !== previous) {
+      if (folded && !reduceMotion) {
+        bounceStarted.current = now;
+        if (manageContext) void triggerLightImpact();
+      }
+      onSettled?.(folded);
+    }
 
     const intro = reduceMotion || step !== 1 ? 1 : Math.min(1, (now - stepStarted.current) / 1850);
     const bounce = reduceMotion ? 1 : Math.min(1, (now - bounceStarted.current) / 425);
@@ -544,23 +562,20 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
       ))}
       <CartonPrint texture={front} />
       <FoodInBox url={foodImage} selectionKey={selectionKey} />
-      <group ref={leftDust} position={[-RIM_X, HEIGHT, 0]}>
-        <PaperPanel points={LEFT_DUST_FLAP} materials={materials} />
+      <group ref={leftFlap} position={[-RIM_X, HEIGHT - 0.012, 0]}>
+        <PaperPanel points={LEFT_SIDE_FLAP} materials={materials} />
       </group>
-      <group ref={rightDust} position={[RIM_X, HEIGHT, 0]}>
-        <PaperPanel points={DUST_FLAP} materials={materials} />
+      <group ref={rightFlap} position={[RIM_X, HEIGHT - 0.012, 0]}>
+        <PaperPanel points={SIDE_FLAP} materials={materials} />
       </group>
-      <group ref={lid} position={[0, HEIGHT, -RIM_Z]}>
-        <PaperPanel points={LID} materials={materials} />
+      <group ref={frontFlap} position={[0, HEIGHT, RIM_Z]}>
+        <PaperPanel points={FRONT_FLAP} materials={materials} />
+      </group>
+      <group ref={backFlap} position={[0, HEIGHT, -RIM_Z]}>
+        <PaperPanel points={BACK_FLAP} materials={materials} />
         <CartonPrint sticker texture={sticker} />
-        <group ref={frontTab} position={[0, LID_DEPTH, 0]}>
-          <PaperPanel points={FRONT_TAB} materials={materials} />
-        </group>
-        <group ref={leftTab} position={[-LID_X, LID_DEPTH - 0.35, 0]}>
-          <PaperPanel points={LEFT_TAB} materials={materials} />
-        </group>
-        <group ref={rightTab} position={[LID_X, LID_DEPTH - 0.35, 0]}>
-          <PaperPanel points={SIDE_TAB} materials={materials} />
+        <group ref={backTab} position={[0, BACK_FLAP_LENGTH, 0]}>
+          <PaperPanel points={BACK_TAB} materials={materials} />
         </group>
       </group>
     </group>
@@ -666,7 +681,7 @@ function PreviewObjects(props: PreviewProps) {
 
 const TABLE_CAMERA: ComponentProps<typeof Canvas>['camera'] = { position: [4.5, 6, 8], fov: 40, near: .1, far: 150 };
 
-const CAMERA: ComponentProps<typeof Canvas>['camera'] = { position: [3.45, 3.25, 4.95], fov: 36, zoom: 1.16, near: 0.1, far: 25 };
+const CAMERA: ComponentProps<typeof Canvas>['camera'] = { position: [3.45, 3.25, 4.95], fov: 36, zoom: 0.95, near: 0.1, far: 25 };
 
 export default function KraftLunchBox3D(props: PreviewProps) {
   return (
@@ -694,7 +709,7 @@ export default function KraftLunchBox3D(props: PreviewProps) {
       <PreviewObjects {...props} />
       {!props.miniature && !props.tableItems && <ContactShadows position={[0, -0.012, 0]} scale={5.5} opacity={0.55} blur={2.6} far={1.6} resolution={96} smooth={false} />}
       {!props.miniature && !props.tableItems && <OrbitControls
-        target={[0, 0.45, -0.19]}
+        target={[-0.14, 0.5, -0.12]}
         enableDamping
         enablePan={false}
         minDistance={4.2}
