@@ -151,6 +151,9 @@
 .customer-progress-extras {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;color:var(--customer-muted);font-size:0.75rem;position:relative;z-index:1}
 .customer-progress-extras > span { flex: 1 1 120px; }
 .customer-page .customer-progress-extras button {min-height:44px;color:var(--customer-accent-text);font-size:0.75rem;padding:5px 8px;background:transparent}
+/* The batik is strongest at the card's right edge, behind Share and Help. On the light theme their
+   accent text is deepened slightly so it stays at WCAG AA over the motif. */
+html.light .customer-page .customer-progress-extras :is(button, .customer-order-help > summary) {color:color-mix(in srgb, var(--customer-accent-text) 85%, var(--ui-ink))}
 @media (max-width: 600px) {
   .customer-page .customer-order-form { gap: 10px; }
   .customer-page .customer-order-progress:not([data-preview-docked="true"]) { padding: 8px 12px; }
@@ -172,9 +175,9 @@
 }
 .customer-step-content {padding:15px}
 .customer-step-one {display:flex;flex-direction:column;gap:20px}
-/* A one-line heading shows only a thin slice of the shared label batik, so this band is a little
-   taller and its tint stronger than on card headers. The left side stays clear behind the text. */
-.customer-step-heading {padding:10px 12px;border-radius:12px;--ui-batik-label-mid:32%;--ui-batik-label-edge:85%}
+/* Same band as the Settings section labels (12px vertical, 12px radius). No left inset, so the
+   question lines up with the field labels below it; the batik fades out on the left anyway. */
+.customer-step-heading {padding:12px 14px 12px 0;border-radius:12px}
 .customer-step-heading h2 {margin:0;font-family:var(--font-display);font-size:clamp(1.25rem, 2.5vw, 1.625rem);font-weight:700;line-height:1.2;letter-spacing:-.025em;color:var(--customer-ink)}
 .customer-step-banner {background:var(--customer-soft);color:var(--customer-ink);border-color:var(--customer-line)}
 .customer-step-one .customer-choice {

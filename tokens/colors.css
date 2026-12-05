@@ -28,8 +28,8 @@
   /* Botanical Oatmeal: warm depth and readable decorative motifs. */
   --ui-shadow-warm: color-mix(in srgb, var(--ui-border) 84%, var(--ui-muted));
   --ui-batik-tint: color-mix(in srgb, var(--ui-action-base) 25%, var(--ui-ink));
-  --ui-batik-label-mid: 18%;
-  --ui-batik-label-edge: 60%;
+  --ui-batik-label-mid: 30%;
+  --ui-batik-label-edge: 80%;
   --ui-botanical-opacity: .90;
   --ui-selected-glow: color-mix(in srgb, var(--ui-action-base) 26%, transparent);
   --ui-selected-edge: color-mix(in srgb, var(--ui-action-base) 65%, var(--ui-yellow));
@@ -173,8 +173,8 @@
   /* Botanical Espresso: keep the approved dark palette, add bronze depth. */
   --ui-shadow-warm: black;
   --ui-batik-tint: color-mix(in srgb, var(--ui-yellow) 48%, var(--ui-paper));
-  --ui-batik-label-mid: 15%;
-  --ui-batik-label-edge: 55%;
+  --ui-batik-label-mid: 28%;
+  --ui-batik-label-edge: 78%;
   --ui-botanical-opacity: .62;
   --ui-selected-glow: color-mix(in srgb, var(--ui-yellow) 20%, transparent);
   --ui-selected-edge: var(--ui-yellow);
