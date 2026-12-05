@@ -680,17 +680,6 @@ export default function UserProfileDashboard({
             </h2>
           </div>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isSharing}
-          onClick={() => { void shareOrder(); }}
-          aria-label={tGlobal('share_order_btn')}
-          className="min-h-[44px] rounded-xl gap-2 shrink-0 border-[var(--profile-border)] bg-[var(--ui-surface)] text-xs font-semibold text-deep-forest dark:text-white"
-        >
-          <Share2 className="w-4 h-4 text-[var(--ui-action-text)]" aria-hidden="true" />
-          <span>{tGlobal('share_order_btn')}</span>
-        </Button>
       </div>
       <ProfileNavigation idPrefix={profileId} value={activeTab} onChange={onTabChange ?? setDrawerTab} t={t} />
 

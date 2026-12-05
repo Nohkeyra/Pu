@@ -17,7 +17,7 @@ export function ProfileNavigation({ idPrefix, value, onChange, t }: ProfileNavig
     { value: 'orders', label: t('Orders', 'Tempahan') },
     { value: 'profile', label: t('Profile', 'Profil') },
     { value: 'locations', label: t('Locations', 'Lokasi') },
-    { value: 'preferences', label: t('Preferences', 'Pilihan') },
+    { value: 'preferences', label: t('Notifications', 'Notifikasi') },
   ];
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
