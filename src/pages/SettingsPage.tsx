@@ -50,6 +50,7 @@ import { useCustomerBiometricEnrollment } from '@/hooks/native/useBiometricEnrol
 import { BiometricEnrollDialog } from '@/components/auth/BiometricEnrollDialog';
 import { DeleteAccountDialog } from '@/components/auth/DeleteAccountDialog';
 import { clearAdminSession } from '@/services/authService';
+import { isAnalyticsEnabled, setAnalyticsEnabled } from '@/services/analyticsService';
 import { triggerLightImpact, triggerMediumImpact, playClickSound } from '@/lib/haptics';
 import { Capacitor } from '@capacitor/core';
 import { getCustomerHomePath } from '@/lib/appEntryRoutes';
@@ -302,6 +303,9 @@ export default function SettingsPage() {
   };
 
   // Handle Sign Out
+  // Usage Analytics is its own stored choice, applied to Firebase Analytics at once.
+  const [usageAnalytics, setUsageAnalytics] = useState(isAnalyticsEnabled);
+
   const hasCustomerAccount = Boolean(currentUser && !isAdmin &&
     currentUser.uid !== 'admin' && !isUserAdmin(currentUser.email));
 
@@ -1207,11 +1211,12 @@ export default function SettingsPage() {
               isLast={true}
               action={
                 <Switch
-                  checked={!developerMode}
+                  checked={usageAnalytics}
                   aria-label={language === 'bm' ? 'Analitik Penggunaan' : 'Usage Analytics'}
                   onCheckedChange={async (checked) => {
                     await triggerLightImpact();
-                    setDeveloperMode(!checked);
+                    setUsageAnalytics(checked);
+                    await setAnalyticsEnabled(checked);
                   }}
                 />
               }

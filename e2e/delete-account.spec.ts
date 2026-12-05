@@ -438,6 +438,24 @@ for (const theme of ['dark', 'light'] as const) {
   });
 }
 
+for (const theme of ['dark', 'light'] as const) {
+  test(`${theme}: the Usage Analytics switch stores its own choice and keeps it after reload`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCommonRoutes(page, { simulateCustomer: true });
+    await seedAppStorage(page, { language: 'en', theme });
+    await page.goto('/#/settings');
+    const analytics = page.getByRole('switch', { name: 'Usage Analytics' });
+    await expect(analytics).toHaveAttribute('aria-checked', 'true', { timeout: 20_000 });
+    await analytics.click();
+    await expect(analytics).toHaveAttribute('aria-checked', 'false');
+    const stored = () => page.evaluate(() => [localStorage.getItem('wawasan_usage_analytics'), localStorage.getItem('developerMode')]);
+    // The choice no longer rides on the unrelated developer-mode setting.
+    await expect.poll(stored).toEqual(['false', 'false']);
+    await page.reload();
+    await expect(page.getByRole('switch', { name: 'Usage Analytics' })).toHaveAttribute('aria-checked', 'false', { timeout: 20_000 });
+  });
+}
+
 test('delete account flow handles offline guard, wrong password error, and ordered permanent deletion', async ({
   page,
   context,
