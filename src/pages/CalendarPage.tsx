@@ -870,7 +870,7 @@ export default function CalendarPage() {
                     >
                       <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                       {calendarDataError
-                        ? tl('Start a draft', 'Mulakan draf')
+                        ? tl('Start an order', 'Mulakan tempahan')
                         : tl('Book for this date', 'Tempah untuk tarikh ini')}
                     </Button>
                   )}

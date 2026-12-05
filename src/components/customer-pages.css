@@ -172,10 +172,10 @@
 }
 .customer-step-content {padding:15px}
 .customer-step-one {display:flex;flex-direction:column;gap:20px}
-.customer-step-heading {border:1px solid var(--customer-line);padding:14px;border-radius:14px;background:var(--customer-soft)}
-.customer-step-heading>span {font-size:0.75rem;font-weight:700;letter-spacing:1px;color:color-mix(in srgb, var(--customer-accent) 60%, var(--customer-ink))}
-.customer-step-heading h2 {margin:6px 0;font-family:var(--font-display);font-size:clamp(1.375rem, 2.5vw, 1.875rem);font-weight:700;line-height:1.2;letter-spacing:-.025em;color:var(--customer-ink)}
-.customer-step-heading p {font-size:0.75rem;line-height:1.5;color:var(--customer-ink)}
+/* A one-line heading shows only a thin slice of the shared label batik, so this band is a little
+   taller and its tint stronger than on card headers. The left side stays clear behind the text. */
+.customer-step-heading {padding:10px 12px;border-radius:12px;--ui-batik-label-mid:32%;--ui-batik-label-edge:85%}
+.customer-step-heading h2 {margin:0;font-family:var(--font-display);font-size:clamp(1.25rem, 2.5vw, 1.625rem);font-weight:700;line-height:1.2;letter-spacing:-.025em;color:var(--customer-ink)}
 .customer-step-banner {background:var(--customer-soft);color:var(--customer-ink);border-color:var(--customer-line)}
 .customer-step-one .customer-choice {
   display: flex;
@@ -447,8 +447,7 @@ html.wawasan-native .customer-page .customer-order-form { gap: 10px; }
 html.wawasan-native .customer-page .customer-order-progress:not([data-preview-docked="true"]) { padding: 10px 12px; }
 html.wawasan-native .customer-page .customer-progress-track { margin-top: 8px; }
 html.wawasan-native .customer-page .customer-step-one { gap: 14px; }
-html.wawasan-native .customer-page .customer-step-heading { padding-bottom: 12px; }
-html.wawasan-native .customer-page .customer-step-heading h2 { font-size: 1.375rem; }
+html.wawasan-native .customer-page .customer-step-heading h2 { font-size: 1.25rem; }
 html.wawasan-native .customer-page .customer-step-one .customer-choice { min-height: 80px; padding: 10px; gap: 6px; }
 html.wawasan-native .customer-page .customer-step-one .customer-meal-choice { min-height: 72px; padding: 8px 4px; }
 html.wawasan-native .customer-page .customer-step-one .customer-serving-choice { min-height: 56px; }
@@ -687,3 +686,19 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   .customer-choice-check { animation: wawasan-content-reveal var(--motion-fast, 120ms) ease-out both; }
   .customer-order-summary[open] .customer-order-summary-content { animation: wawasan-content-reveal var(--motion-standard, 180ms) ease-out both; }
 }
+
+/* Narrow phones (iPhone SE, Moto G4): keep the saved status and the order tools on one row,
+   so the first event choice is not pushed further below the fold.
+   The Share button keeps its accessible name; only its visible label is dropped. */
+@media (max-width: 399px) {
+  .customer-page .customer-progress-extras:not(:has(.customer-order-help[open])) { flex-wrap: nowrap; }
+  .customer-page .customer-progress-extras:not(:has(.customer-order-help[open])) > span { flex: 1 1 0; min-width: 0; }
+  .customer-page .customer-progress-extras:not(:has(.customer-order-help[open])) .customer-order-tools { flex: 0 0 auto; flex-wrap: nowrap; }
+  .customer-page .customer-progress-extras .customer-share-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .customer-page .customer-progress-extras button:has(.customer-share-label) { min-width: 44px; justify-content: center; }
+}
+/* The guest notice wraps inside its own column instead of dropping the sign-in links to a new row. */
+html .customer-page .customer-guest-banner { flex-wrap: nowrap; }
+html .customer-page .customer-guest-banner > span { flex: 1 1 0; min-width: 0; line-height: 1.35; }
+html .customer-page .customer-guest-banner > div { flex: 0 0 auto; }
+html .customer-page .customer-guest-banner > span > svg { flex-shrink: 0; }
