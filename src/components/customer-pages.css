@@ -172,7 +172,9 @@
 }
 .customer-step-content {padding:15px}
 .customer-step-one {display:flex;flex-direction:column;gap:20px}
-.customer-step-heading {padding:2px 2px 0;border-radius:10px}
+/* A one-line heading shows only a thin slice of the shared label batik, so this band is a little
+   taller and its tint stronger than on card headers. The left side stays clear behind the text. */
+.customer-step-heading {padding:10px 12px;border-radius:12px;--ui-batik-label-mid:32%;--ui-batik-label-edge:85%}
 .customer-step-heading h2 {margin:0;font-family:var(--font-display);font-size:clamp(1.25rem, 2.5vw, 1.625rem);font-weight:700;line-height:1.2;letter-spacing:-.025em;color:var(--customer-ink)}
 .customer-step-banner {background:var(--customer-soft);color:var(--customer-ink);border-color:var(--customer-line)}
 .customer-step-one .customer-choice {
