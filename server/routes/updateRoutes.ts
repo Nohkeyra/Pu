@@ -32,10 +32,10 @@ export function isAllowedApkUrl(value: string): boolean {
 const INVALID_APK_URL_MESSAGE = 'apkUrl must be an .apk asset from this repository\'s GitHub releases.';
 
 const DEFAULT_VERSION_CONFIG = {
-  latestVersion: '1.3.346',
+  latestVersion: '1.3.347',
   minVersion: '1.2.0',
-  buildNumber: 478,
-  apkUrl: 'https://github.com/Nohkeyra/Pu/releases/download/v1.3.346/app-release-signed.apk',
+  buildNumber: 479,
+  apkUrl: 'https://github.com/Nohkeyra/Pu/releases/download/v1.3.347/app-release-signed.apk',
   bundleUrl: '',
   releaseNotes: [
     'Prestasi aplikasi & kestabilan haptik dipertingkatkan.',
