@@ -456,9 +456,9 @@ html.wawasan-native .customer-page .customer-step-one .customer-meal-choice { mi
 html.wawasan-native .customer-page .customer-step-one .customer-serving-choice { min-height: 56px; }
 html.wawasan-native .customer-page .customer-settings-content { gap: 16px; }
 html.wawasan-native .customer-page .settings-row { min-height: 60px; padding: 8px 13px; }
-.customer-settings-page .device-os-settings-card { padding: 18px; background: var(--customer-surface); border: 1px solid var(--customer-line); border-radius: 18px; }
-.customer-settings-page .device-os-settings-card > div:first-child { flex-wrap: wrap; }
-.customer-settings-page .device-os-settings-card p { overflow-wrap: anywhere; }
+/* Expanded guidance under a Settings row (battery saver): same inset as the row copy. */
+.customer-page .settings-row-note { padding: 0 14px 14px 61px; color: var(--customer-muted); font-size: .75rem; line-height: 1.55; }
+.customer-page .settings-row-note ul { margin-top: 6px; padding-left: 16px; list-style: disc; display: grid; gap: 4px; }
 .customer-order-page .customer-live-summary { background: var(--customer-surface); color: var(--customer-ink); border: 1px solid var(--customer-line); border-radius: 20px; box-shadow: var(--rw-paper-shadow); }
 .customer-order-page .customer-quote-box { background: var(--customer-soft); border: 1px solid var(--customer-line); color: var(--customer-ink); }
 .customer-order-page .customer-quote-box > div:not(.customer-quote-batik) > span { color: var(--customer-ink); }
