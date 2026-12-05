@@ -33,7 +33,8 @@
 .customer-calendar-day:hover {background:var(--customer-soft)}
 .customer-calendar-day[aria-pressed=true] {background:var(--customer-selected);box-shadow:inset 0 0 0 2px var(--customer-accent)}
 :root:not(.dark) .customer-calendar-day-number { color: var(--ui-ink); }
-:root:not(.dark) .customer-calendar-day[data-weekend] .customer-calendar-day-number { color: var(--ui-muted); }
+/* Weekends are red in both themes (dark uses rose-400 from the component); rose-600 keeps 4.5:1 on light cells. */
+:root:not(.dark) .customer-calendar-day[data-weekend] .customer-calendar-day-number { color: var(--color-rose-600); }
 :root:not(.dark) .customer-calendar-day:is([aria-pressed="true"], [data-holiday]) .customer-calendar-day-number,
 :root:not(.dark) .customer-calendar-holiday-label { color: var(--ui-action-text); }
 :root:not(.dark) .customer-calendar-today-number {
