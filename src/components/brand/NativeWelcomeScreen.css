@@ -152,14 +152,15 @@
 .native-welcome__neon-power { z-index: 2; }
 .native-welcome__neon-tubes {
   display: block;
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   border-radius: inherit;
   object-fit: contain;
   -webkit-user-drag: none;
 }
+.native-welcome__neon-tubes--leaves { z-index: 1; }
 .native-welcome__neon-spill {
   z-index: 0;
   width: 100%;
@@ -174,6 +175,11 @@
   mask-composite: intersect;
   -webkit-user-drag: none;
 }
+.native-welcome[data-theme='dark'] .native-welcome__neon-spill {
+  /* A dark room takes on the sign's colour: a stronger reflection, kept to
+     the plate's own geometry so it never reads as a second outline. */
+  filter: brightness(1.3) saturate(1.15);
+}
 .native-welcome[data-theme='dark'] :is(.native-welcome__neon-power, .native-welcome__neon-spill) {
   display: block;
 }
@@ -182,22 +188,29 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .native-welcome[data-theme='dark'][data-ready='true'][data-sign-ready='true'] :is(.native-welcome__neon-power, .native-welcome__neon-spill) {
-    /* Glow-starter-inspired rhythm: two brief failed strikes grow stronger
-       before the final catch. This UI timing is not an electrical model;
-       real starting times vary (Philips Fluorescent Gear guide, section 5.2;
-       https://elm-chan.org/works/fldrv2/report.html, figure 3a/movie).
-       A shared keyframe sequence drives the tubes and wall spill in sync. */
-    animation: native-wawasan-neon-start 1400ms step-end both;
+  /* Neon on an electronic transformer lights almost at once, circuit by
+     circuit, with a brief flutter as each tube's gas settles; it has no
+     fluorescent starter cycle. The leaves catch first, the lettering
+     follows. The orange wall reflection belongs to the lettering, which
+     carries nearly all of the sign's light, so it shares that circuit. */
+  .native-welcome[data-theme='dark'][data-ready='true'][data-sign-ready='true'] .native-welcome__neon-tubes--leaves {
+    animation: native-wawasan-neon-leaves 900ms step-end both;
+  }
+  .native-welcome[data-theme='dark'][data-ready='true'][data-sign-ready='true'] :is(.native-welcome__neon-tubes--lettering, .native-welcome__neon-spill) {
+    animation: native-wawasan-neon-lettering 900ms step-end both;
   }
 }
-@keyframes native-wawasan-neon-start {
+@keyframes native-wawasan-neon-leaves {
   0% { opacity: 0; }
-  15% { opacity: .48; }  /* 210ms: weak first strike. */
-  20% { opacity: 0; }
-  40% { opacity: .82; }  /* 560ms: stronger second strike. */
-  47% { opacity: 0; }
-  70%, 100% { opacity: 1; } /* 980ms: catches and stays on. */
+  13% { opacity: 1; }    /* 117ms: the leaf circuit lights. */
+  20% { opacity: .55; }  /* 180ms: a brief flutter. */
+  24%, 100% { opacity: 1; }
+}
+@keyframes native-wawasan-neon-lettering {
+  0% { opacity: 0; }
+  42% { opacity: 1; }    /* 378ms: the lettering and rim light. */
+  52% { opacity: .6; }   /* 468ms: a brief flutter. */
+  56%, 100% { opacity: 1; }
 }
 
 .native-welcome__content {

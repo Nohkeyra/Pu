@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const sharp = require('sharp');
-const { DENSITIES } = require('./regenerate-icons.cjs');
+const { DENSITIES, leavesCircuitMask } = require('./regenerate-icons.cjs');
 const root = path.resolve(__dirname, '..');
 const res = path.join(root, 'android/app/src/main/res');
 
@@ -114,4 +114,25 @@ test('day mask keeps the supplied neutral glass tubes, not the warm cream wall',
   assert.ok(tube > 1000);
   assert.ok(cut / tube < .001, 'do not clip the original grey/white glass');
   assert.equal(mask.data[3], 0);
+});
+
+test('leaf circuit mask selects the green tubes and none of the orange lettering', async () => {
+  const file = path.join(root, 'public/assets/illustrations/wawasan-native-neon-leaves-mask.webp');
+  const mask = await pixels(file);
+  const source = await sharp(path.join(root, 'assets/onboarding-sign-night.webp')).resize(mask.info.width, mask.info.height).removeAlpha().raw().toBuffer();
+  let green = 0, greenCut = 0, orange = 0, orangeKept = 0;
+  for (let i = 0; i < mask.info.width * mask.info.height; i++) {
+    const [r, g, b] = [source[i * 3], source[i * 3 + 1], source[i * 3 + 2]];
+    const alpha = mask.data[i * 4 + 3];
+    if (g > 120 && g > r + 40 && g > b + 60) { green++; if (alpha < 200) greenCut++; }
+    if (r > 200 && r > g + 60 && b < 80) { orange++; if (alpha > 128) orangeKept++; }
+  }
+  assert.ok(green > 1000, 'the night plate has a visible leaf circuit');
+  assert.ok(greenCut / green < .01, 'every bright leaf tube is in the leaf circuit');
+  assert.ok(orange > 10000);
+  assert.ok(orangeKept / orange < .02, 'the orange lettering stays on its own circuit');
+  // The committed mask is exactly what the export script produces.
+  const regenerated = await (await leavesCircuitMask(path.join(root, 'assets/onboarding-sign-night.webp'))).raw().toBuffer();
+  const committed = await sharp(file).raw().toBuffer();
+  assert.ok(regenerated.equals(committed));
 });

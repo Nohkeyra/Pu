@@ -10,6 +10,30 @@ const DENSITIES = [
   ['xhdpi', 96, 216], ['xxhdpi', 144, 324], ['xxxhdpi', 192, 432],
 ];
 
+// The green leaf tubes are a separate circuit on the night plate, so the
+// welcome screen can ignite them before the orange lettering. Select the
+// plate's green glass, then grow it slightly to include each tube's own glow.
+const LEAVES_MASK_SIZE = 640;
+async function leavesCircuitMask(photo, size = LEAVES_MASK_SIZE) {
+  const data = await sharp(photo).resize(size, size).removeAlpha().raw().toBuffer();
+  const green = new Uint8Array(size * size);
+  for (let i = 0; i < size * size; i++) {
+    const r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2];
+    if (g > 70 && g > r + 12 && g > b + 25) green[i] = 1;
+  }
+  const radius = 5;
+  const mask = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    if (!green[y * size + x]) continue;
+    for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+      const X = x + dx, Y = y + dy;
+      if (dx * dx + dy * dy > radius * radius || X < 0 || Y < 0 || X >= size || Y >= size) continue;
+      mask.fill(255, (Y * size + X) * 4, (Y * size + X) * 4 + 4);
+    }
+  }
+  return sharp(mask, { raw: { width: size, height: size, channels: 4 } }).blur(2).webp({ lossless: true, effort: 6 });
+}
+
 // Export packaging only: the owner's supplied on-state is never redrawn.
 async function regenerateIcons(root = ROOT) {
   const source = path.join(root, 'assets/launcher-logo.webp');
@@ -133,6 +157,7 @@ async function regenerateIcons(root = ROOT) {
       .webp({ lossless: true, effort: 6 });
   };
   const illustrations = path.join(root, 'public/assets/illustrations');
+  await (await leavesCircuitMask(welcomeNight)).toFile(path.join(illustrations, 'wawasan-native-neon-leaves-mask.webp'));
   await (await boardMask(welcomeNight, false)).toFile(path.join(illustrations, 'wawasan-native-neon-mask.webp'));
   await (await boardMask(welcomeDay, true)).toFile(path.join(illustrations, 'wawasan-native-neon-day-mask.webp'));
   await sharp(welcomeNight).resize(960, 960).webp({ quality: 91, effort: 6 })
@@ -146,7 +171,7 @@ async function regenerateIcons(root = ROOT) {
   console.log('Generated launcher assets and the owner-supplied day/night welcome plates.');
 }
 
-module.exports = { regenerateIcons, DENSITIES };
+module.exports = { regenerateIcons, leavesCircuitMask, DENSITIES };
 if (require.main === module) regenerateIcons().catch(error => {
   console.error(error);
   process.exitCode = 1;

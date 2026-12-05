@@ -55,7 +55,7 @@ async function openWelcome(page: Page) {
 
 test.use({ viewport: { width: 393, height: 851 }, video: { mode: 'on', size: { width: 393, height: 851 } } });
 
-test('night starter runs once, stays lit, and a locale rerender never restarts it', async ({ page }) => {
+test('night ignition runs once, stays lit, and a locale rerender never restarts it', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -66,9 +66,12 @@ test('night starter runs once, stays lit, and a locale rerender never restarts i
   await expect(power).toHaveCSS('opacity', '0');
   await page.evaluate(() => (window as unknown as { __welcomeReady: () => void }).__welcomeReady());
   await expect(page.getByRole('button', { name: 'Get Started' })).toBeEnabled();
-  await expect(power).toHaveCSS('animation-duration', '1.4s');
-  await expect(power).toHaveCSS('animation-iteration-count', '1');
-  await expect.poll(() => power.evaluate(el => el.getAnimations().filter(a => a.playState === 'running').length), { timeout: 4500 }).toBe(0);
+  const lettering = power.locator('.native-welcome__neon-tubes--lettering');
+  await expect(lettering).toHaveCSS('animation-duration', '0.9s');
+  await expect(lettering).toHaveCSS('animation-iteration-count', '1');
+  await expect(power.locator('.native-welcome__neon-tubes--leaves')).toHaveCSS('animation-iteration-count', '1');
+  await expect.poll(() => power.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length), { timeout: 4500 }).toBe(0);
+  for (const circuit of await power.locator('.native-welcome__neon-tubes').all()) await expect(circuit).toHaveCSS('opacity', '1');
   await expect(power).toHaveCSS('opacity', '1');
   await page.screenshot({ path: test.info().outputPath('sign-night-steady.png') });
   await page.evaluate(() => (window as unknown as { __welcomeMalay: () => void }).__welcomeMalay());
@@ -78,21 +81,24 @@ test('night starter runs once, stays lit, and a locale rerender never restarts i
   expect(errors).toEqual([]);
 });
 
-test('the tube and actual wall reflection share each starter pulse while the contact shadow stays fixed', async ({ page }) => {
+test('the leaf circuit lights before the lettering, and the wall reflection follows the lettering', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openWelcome(page);
   await page.evaluate(() => (window as unknown as { __welcomeReady: () => void }).__welcomeReady());
   const power = page.locator('.native-welcome__neon-power');
-  await expect(power).toHaveCSS('animation-name', 'native-wawasan-neon-start');
-  expect(await power.locator('.native-welcome__neon-tubes').count()).toBe(1);
-  const lights = page.locator(':is(.native-welcome__neon-power, .native-welcome__neon-spill)');
+  const leaves = power.locator('.native-welcome__neon-tubes--leaves');
+  await expect(leaves).toHaveCSS('animation-name', 'native-wawasan-neon-leaves');
+  await expect(power.locator('.native-welcome__neon-tubes--lettering')).toHaveCSS('animation-name', 'native-wawasan-neon-lettering');
+  await expect(page.locator('.native-welcome__neon-spill')).toHaveCSS('animation-name', 'native-wawasan-neon-lettering');
+  // DOM order: reflection, lettering, leaves. All three start together.
+  const lights = page.locator(':is(.native-welcome__neon-tubes--leaves, .native-welcome__neon-tubes--lettering, .native-welcome__neon-spill)');
   const startTimes = await lights.evaluateAll(async (elements) => {
     const animations = elements.map((element) => element.getAnimations()[0]);
     await Promise.all(animations.map((animation) => animation.ready));
     return animations.map((animation) => animation.startTime);
   });
-  expect(startTimes).toHaveLength(2);
-  expect(startTimes[0]).toBe(startTimes[1]);
+  expect(startTimes).toHaveLength(3);
+  expect(new Set(startTimes).size).toBe(1);
   const shadow = await page.locator('.native-welcome__board').evaluate(el => getComputedStyle(el).filter);
   expect(shadow).toContain('drop-shadow');
   const seek = (time: number) => lights.evaluateAll(async (elements, ms) => {
@@ -104,15 +110,15 @@ test('the tube and actual wall reflection share each starter pulse while the con
     await new Promise(requestAnimationFrame);
     return elements.map((element) => Number(getComputedStyle(element).opacity));
   }, time);
-  // Sample both sides of every ignition edge. A smooth opacity ramp or a
-  // residual glow during the thermal gaps must fail this regression.
-  const samples = [
-    [0, 0], [209, 0], [211, .48], [245, .48], [279, .48],
-    [281, 0], [559, 0], [561, .82], [610, .82], [657, .82],
-    [659, 0], [979, 0], [981, 1], [1400, 1], [4000, 1],
+  // [leaves, lettering] on both sides of every edge; the reflection follows the lettering. Neon lights
+  // crisply: a smooth ramp, or the lettering lighting with the leaves, fails.
+  const samples: Array<[number, number, number]> = [
+    [0, 0, 0], [116, 0, 0], [118, 1, 0], [179, 1, 0], [181, .55, 0], [215, .55, 0],
+    [217, 1, 0], [377, 1, 0], [379, 1, 1], [467, 1, 1], [469, 1, .6], [503, 1, .6],
+    [505, 1, 1], [900, 1, 1], [4000, 1, 1],
   ];
-  for (const [time, expected] of samples) {
-    expect(await seek(time)).toEqual([expected, expected]);
+  for (const [time, leaf, letters] of samples) {
+    expect(await seek(time)).toEqual([letters, letters, leaf]);
     expect(await page.locator('.native-welcome__board').evaluate(el => getComputedStyle(el).filter)).toBe(shadow);
     expect(await page.locator('.native-welcome__wall').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   }
@@ -130,24 +136,27 @@ test('the tube and actual wall reflection share each starter pulse while the con
   };
   await seek(0);
   const off = await page.screenshot({ clip });
-  const offFrame = await page.screenshot({ path: test.info().outputPath('sign-starter-off.png') });
-  await seek(245);
-  const firstStrike = await page.screenshot({ clip });
-  await seek(610);
-  const secondStrike = await page.screenshot({ clip });
-  await seek(981);
+  const offFrame = await page.screenshot({ path: test.info().outputPath('sign-ignition-off.png') });
+  await seek(150);
+  const leavesOnly = await page.screenshot({ clip });
+  await page.screenshot({ path: test.info().outputPath('sign-ignition-leaves.png') });
+  await seek(480);
+  const flutter = await page.screenshot({ clip });
+  await seek(900);
   const on = await page.screenshot({ clip });
-  const onFrame = await page.screenshot({ path: test.info().outputPath('sign-starter-on.png') });
+  const onFrame = await page.screenshot({ path: test.info().outputPath('sign-ignition-on.png') });
   const sharp = (await import('sharp')).default;
   const brightness = async (buffer: Buffer) => {
     const { data } = await sharp(buffer).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     return data.reduce((sum, value) => sum + value, 0) / data.length;
   };
-  const [offLight, firstLight, secondLight, steadyLight] =
-    await Promise.all([off, firstStrike, secondStrike, on].map(brightness));
-  expect(firstLight).toBeGreaterThan(offLight + .5);
-  expect(secondLight).toBeGreaterThan(firstLight + .5);
-  expect(steadyLight).toBeGreaterThan(secondLight + .5);
+  const [offLight, leavesLight, flutterLight, steadyLight] =
+    await Promise.all([off, leavesOnly, flutter, on].map(brightness));
+  // The top rim belongs to the lettering circuit: the leaves alone barely
+  // touch it, its flutter dims it, and it is brightest once steady.
+  expect(leavesLight).toBeLessThan(offLight + 3);
+  expect(flutterLight).toBeGreaterThan(leavesLight + .5);
+  expect(steadyLight).toBeGreaterThan(flutterLight + .5);
   const [unlitWall, illuminatedWall] = await Promise.all(
     [offFrame, onFrame].map(async (frame) =>
       sharp(frame).extract(belowSign).removeAlpha().raw().toBuffer()
@@ -168,11 +177,11 @@ test('daylight has no powered tubes, spill, flicker or hidden delayed relight', 
   await expect(page.locator('.native-welcome__neon-power')).toBeHidden();
   await expect(page.locator('.native-welcome__neon-spill')).toBeHidden();
   await expect(page.locator('.native-welcome__sign')).toHaveAttribute('src', /neon-unlit\.webp(?:\?|$)/);
-  expect(await page.locator('.native-welcome').evaluate(el => el.getAnimations({ subtree: true }).some(a => a instanceof CSSAnimation && a.animationName === 'native-wawasan-neon-start'))).toBe(false);
+  expect(await page.locator('.native-welcome').evaluate(el => el.getAnimations({ subtree: true }).some(a => a instanceof CSSAnimation && a.animationName.startsWith('native-wawasan-neon')))).toBe(false);
   await expect(page.locator('.native-welcome__wall-image--night')).toHaveCSS('opacity', '0');
   await page.screenshot({ path: test.info().outputPath('sign-day-off.png') });
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
-  await expect(page.locator('.native-welcome__neon-power')).toHaveCSS('animation-name', 'native-wawasan-neon-start');
+  await expect(page.locator('.native-welcome__neon-tubes--lettering')).toHaveCSS('animation-name', 'native-wawasan-neon-lettering');
   await page.getByRole('button', { name: 'Switch to light mode' }).click();
   await expect(page.locator('.native-welcome__neon-power')).toBeHidden();
   await expect(page.locator('.native-welcome__neon-spill')).toBeHidden();
@@ -200,8 +209,9 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 851, height: 393 }
     await openWelcome(page);
     await page.evaluate(() => (window as unknown as { __welcomeReady: () => void }).__welcomeReady());
     const sign = await page.locator('.native-welcome__sign').boundingBox();
-    const tubes = await page.locator('.native-welcome__neon-tubes').boundingBox();
-    expect(tubes).toEqual(sign);
+    for (const circuit of await page.locator('.native-welcome__neon-tubes').all()) {
+      expect(await circuit.boundingBox()).toEqual(sign);
+    }
     await expect(page.getByRole('button', { name: 'Get Started' })).toBeInViewport();
     const geometry = await page.locator('.native-welcome__scroll').evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
     expect(geometry.scroll).toBeLessThanOrEqual(geometry.client + 1);
