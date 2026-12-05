@@ -1045,6 +1045,7 @@ export default function SettingsPage() {
                   iconBg="bg-rose-500/10"
                   iconColor="text-rose-600 dark:text-rose-400"
                   title={language === 'bm' ? 'Log Keluar' : 'Sign Out'}
+                  isLast={true}
                   action={
                     <Button
                       type="button"
@@ -1057,33 +1058,6 @@ export default function SettingsPage() {
                       className="h-8 px-3 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 rounded-xl"
                     >
                       {language === 'bm' ? 'Keluar' : 'Sign Out'}
-                    </Button>
-                  }
-                />
-
-                <SettingsRow
-                  icon={Trash2}
-                  iconBg="bg-[var(--color-danger-soft)]"
-                  iconColor="text-[var(--ui-danger)]"
-                  title={language === 'bm' ? 'Padam Akaun & Data' : 'Delete Account & Data'}
-                  description={
-                    language === 'bm'
-                      ? 'Padam profil, nota peribadi dan akaun log masuk secara kekal.'
-                      : 'Permanently delete your profile, personal notes and login account.'
-                  }
-                  isLast={true}
-                  action={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="compact"
-                      onClick={async () => {
-                        await triggerLightImpact();
-                        setDeleteAccountModalOpen(true);
-                      }}
-                      className="rounded-xl text-xs font-bold border-[var(--ui-danger)]/45 bg-[var(--customer-surface)] text-[var(--ui-danger)] hover:bg-[var(--color-danger-soft)] hover:border-[var(--ui-danger)] shadow-none transition-colors"
-                    >
-                      {language === 'bm' ? 'Padam Akaun' : 'Delete Account'}
                     </Button>
                   }
                 />
@@ -1543,6 +1517,38 @@ export default function SettingsPage() {
               }
             />
           </SettingsSection>
+
+          {/* Irreversible actions sit last, apart from everyday account controls. */}
+          {hasCustomerAccount && (
+            <SettingsSection id="settings-danger" title={language === 'bm' ? 'Zon Bahaya' : 'Danger Zone'}>
+              <SettingsRow
+                icon={Trash2}
+                iconBg="bg-[var(--color-danger-soft)]"
+                iconColor="text-[var(--ui-danger)]"
+                title={language === 'bm' ? 'Padam Akaun & Data' : 'Delete Account & Data'}
+                description={
+                  language === 'bm'
+                    ? 'Padam profil, nota peribadi dan akaun log masuk secara kekal.'
+                    : 'Permanently delete your profile, personal notes and login account.'
+                }
+                isLast={true}
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="compact"
+                    onClick={async () => {
+                      await triggerLightImpact();
+                      setDeleteAccountModalOpen(true);
+                    }}
+                    className="rounded-xl text-xs font-bold border-[var(--ui-danger)]/45 bg-[var(--customer-surface)] text-[var(--ui-danger)] hover:bg-[var(--color-danger-soft)] hover:border-[var(--ui-danger)] shadow-none transition-colors"
+                  >
+                    {language === 'bm' ? 'Padam Akaun' : 'Delete Account'}
+                  </Button>
+                }
+              />
+            </SettingsSection>
+          )}
 
           {isAdmin && (
             <>

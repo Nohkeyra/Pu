@@ -416,6 +416,28 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
+for (const theme of ['dark', 'light'] as const) {
+  test(`${theme}: account deletion sits apart in the last section and Profile keeps one share entry`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCommonRoutes(page, { simulateCustomer: true });
+    await seedAppStorage(page, { language: 'en', theme });
+    await page.goto('/#/settings');
+    const account = page.locator('#settings-account');
+    await expect(account.getByRole('button', { name: 'Sign Out', exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(account.getByRole('button', { name: 'Delete Account', exact: true })).toHaveCount(0);
+    const danger = page.locator('#settings-danger');
+    await expect(danger.getByRole('heading', { name: 'Danger Zone' })).toBeAttached();
+    await expect(danger.getByRole('button', { name: 'Delete Account', exact: true })).toBeVisible();
+    // The danger zone follows every everyday customer section.
+    const order = await page.locator('main section.settings-section h2').allTextContents();
+    expect(order.at(-1)).toBe('Danger Zone');
+
+    await page.goto('/#/profile');
+    await expect(page.getByRole('tab', { name: 'Notifications', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Share Form', exact: true })).toHaveCount(0);
+  });
+}
+
 test('delete account flow handles offline guard, wrong password error, and ordered permanent deletion', async ({
   page,
   context,
@@ -1270,7 +1292,7 @@ test('customer settings opens the existing preferences and saves notification fi
   await page.goto('/#/settings');
   await page.getByRole('button', { name: 'Account notification preferences', exact: true }).click();
   await expect(page).toHaveURL(/#\/profile\?tab=preferences$/);
-  const preferences = page.getByRole('tab', { name: 'Preferences', exact: true });
+  const preferences = page.getByRole('tab', { name: 'Notifications', exact: true });
   await expect(preferences).toHaveAttribute('aria-selected', 'true');
   const preferencesPanel = page.getByRole('tabpanel');
   const switchControl = preferencesPanel.getByRole('switch').first();
