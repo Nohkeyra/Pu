@@ -43,6 +43,37 @@ describe('release asset verification', () => {
     expect(await verifyPublishedRelease('1.3.141', apk, 'https://example.com/bundle.zip', mock(fixture))).toBe('missing');
     expect(await verifyPublishedRelease('1.3.141', apk, '', mock({}, 503))).toBe('unavailable');
   });
+
+  it('falls back to direct release verification when api.github.com is rate-limited', async () => {
+    const rateLimitedFetcher = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.startsWith('https://api.github.com/')) {
+        return new Response(JSON.stringify({ message: 'API rate limit exceeded' }), { status: 403 });
+      }
+      if (url === 'https://github.com/Nohkeyra/Pu/releases/tag/v1.3.141') {
+        return new Response(null, { status: 200 });
+      }
+      if (url === apk) {
+        return new Response(null, { status: 200, headers: { 'content-length': '62413135' } });
+      }
+      return new Response(null, { status: 404 });
+    }) as unknown as typeof fetch;
+
+    expect(await verifyPublishedRelease('1.3.141', apk, '', rateLimitedFetcher)).toBe('verified');
+
+    const missingApkFetcher = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.startsWith('https://api.github.com/')) {
+        return new Response(null, { status: 429 });
+      }
+      if (url === 'https://github.com/Nohkeyra/Pu/releases/tag/v1.3.141') {
+        return new Response(null, { status: 200 });
+      }
+      return new Response(null, { status: 404 });
+    }) as unknown as typeof fetch;
+
+    expect(await verifyPublishedRelease('1.3.141', apk, '', missingApkFetcher)).toBe('missing');
+  });
 });
 
 describe('GET /api/app-version read-only behavior', () => {

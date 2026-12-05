@@ -86,6 +86,7 @@ export function LocationAutocompletePicker({
   const mapInstanceRef = useRef<ReturnType<typeof L.map> | null>(null);
   const markerRef = useRef<ReturnType<typeof L.marker> | null>(null);
   const lookupRef = useRef<AbortController | null>(null);
+  const expandInvalidateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initialCoordsRef = useRef(coordinates);
   const handleReverseGeocodeRef = useRef<(lat: number, lng: number) => Promise<void>>(async () => {});
 
@@ -100,6 +101,10 @@ export function LocationAutocompletePicker({
   useEffect(() => () => {
     lookupRef.current?.abort();
     lookupRef.current = null;
+    if (expandInvalidateTimerRef.current !== null) {
+      clearTimeout(expandInvalidateTimerRef.current);
+      expandInvalidateTimerRef.current = null;
+    }
   }, []);
 
   const cancelLookup = useCallback(() => {
@@ -240,7 +245,7 @@ export function LocationAutocompletePicker({
 
     // Handle resize observer
     const observer = new ResizeObserver(() => {
-      instance.invalidateSize();
+      instance.invalidateSize({ animate: false });
     });
     observer.observe(mapElement);
 
@@ -536,17 +541,26 @@ export function LocationAutocompletePicker({
               onClick={handleRecenter}
               className="p-1 rounded-lg text-stone-500 hover:text-deep-forest dark:hover:text-white hover:bg-white dark:hover:bg-stone-700 transition-colors"
               title={tText('Recenter pin', 'Pusatkan pin')}
+              aria-label={tText('Recenter pin', 'Pusatkan pin')}
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               onClick={() => {
-                setIsMapExpanded(!isMapExpanded);
-                setTimeout(() => mapInstanceRef.current?.invalidateSize(), 200);
+                setIsMapExpanded((prev) => !prev);
+                if (expandInvalidateTimerRef.current !== null) {
+                  clearTimeout(expandInvalidateTimerRef.current);
+                }
+                expandInvalidateTimerRef.current = setTimeout(() => {
+                  expandInvalidateTimerRef.current = null;
+                  mapInstanceRef.current?.invalidateSize({ animate: false });
+                }, 240);
               }}
               className="p-1 rounded-lg text-stone-500 hover:text-deep-forest dark:hover:text-white hover:bg-white dark:hover:bg-stone-700 transition-colors"
               title={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
+              aria-label={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
+              aria-expanded={isMapExpanded}
             >
               {isMapExpanded ? (
                 <Minimize2 className="w-3.5 h-3.5" />
@@ -557,13 +571,23 @@ export function LocationAutocompletePicker({
           </div>
         </div>
 
+        {/* Keep dynamic height/transition on a wrapper so React never overwrites Leaflet's imperative classes on mapElementRef. */}
         <div
-          ref={mapElementRef}
           className={cn(
-            'w-full transition-all duration-200 relative z-0',
+            'w-full transition-[height] duration-200 relative overflow-hidden',
             isMapExpanded ? 'h-72 sm:h-80' : 'h-44 sm:h-52'
           )}
-        />
+          onTransitionEnd={(event) => {
+            if (event.target === event.currentTarget && event.propertyName === 'height') {
+              mapInstanceRef.current?.invalidateSize({ animate: false });
+            }
+          }}
+        >
+          <div
+            ref={mapElementRef}
+            className="w-full h-full relative z-0"
+          />
+        </div>
 
         <div className="px-3 py-2 bg-white dark:bg-card border-t border-stone-200/70 dark:border-white/5 flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-1.5 text-stone-600 dark:text-stone-300 min-w-0">

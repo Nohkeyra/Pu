@@ -47,6 +47,28 @@ const DEFAULT_VERSION_CONFIG = {
   publishedBy: 'System Admin'
 };
 
+async function verifyDirectReleaseUrl(url: string, fetcher: typeof fetch, requireContentLength = false): Promise<'verified' | 'missing' | 'unavailable'> {
+  try {
+    const response = await fetcher(url, {
+      method: 'HEAD',
+      headers: { 'User-Agent': 'RestoranWawasan-Server/1.0' },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (response.status === 404) return 'missing';
+    if (!response.ok) return 'unavailable';
+    if (requireContentLength) {
+      const rawLength = response.headers?.get?.('content-length');
+      if (rawLength !== null && rawLength !== undefined) {
+        const size = Number(rawLength);
+        if (!Number.isFinite(size) || size <= 0) return 'missing';
+      }
+    }
+    return 'verified';
+  } catch {
+    return 'unavailable';
+  }
+}
+
 // Only publish an uploaded asset from the exact stable GitHub release.
 export async function verifyPublishedRelease(version: string, apkUrl: string, bundleUrl = '', fetcher = fetch): Promise<'verified' | 'missing' | 'unavailable'> {
   if (!semver.valid(version) || !isAllowedApkUrl(apkUrl)
@@ -59,18 +81,46 @@ export async function verifyPublishedRelease(version: string, apkUrl: string, bu
           || !url.pathname.endsWith('.zip')) return 'missing';
     } catch { return 'missing'; }
   }
+
+  const encodedVersion = encodeURIComponent(version);
+  const apiHeaders: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'RestoranWawasan-Server/1.0',
+  };
+  const githubToken = (process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim();
+  if (githubToken) {
+    apiHeaders.Authorization = `Bearer ${githubToken}`;
+  }
+
+  let apiUnavailableReason: string | null = null;
   try {
-    const response = await fetcher(`https://api.github.com/repos/Nohkeyra/Pu/releases/tags/v${encodeURIComponent(version)}`, {
-      headers: { Accept: 'application/vnd.github+json' },
+    const response = await fetcher(`https://api.github.com/repos/Nohkeyra/Pu/releases/tags/v${encodedVersion}`, {
+      headers: apiHeaders,
       signal: AbortSignal.timeout(10_000),
     });
     if (response.status === 404) return 'missing';
-    if (!response.ok) return 'unavailable';
-    const release = await response.json() as { tag_name?: string; draft?: boolean; prerelease?: boolean; assets?: { state?: string; browser_download_url?: string; size?: number }[] };
-    if (release.tag_name !== `v${version}` || release.draft !== false || release.prerelease !== false || !Array.isArray(release.assets)) return 'missing';
-    const hasAsset = (url: string) => release.assets?.some(asset => asset.state === 'uploaded' && typeof asset.size === 'number' && asset.size > 0 && asset.browser_download_url === url);
-    return hasAsset(apkUrl) && (!bundleUrl || hasAsset(bundleUrl)) ? 'verified' : 'missing';
-  } catch { return 'unavailable'; }
+    if (response.ok) {
+      const release = await response.json() as { tag_name?: string; draft?: boolean; prerelease?: boolean; assets?: { state?: string; browser_download_url?: string; size?: number }[] };
+      if (release.tag_name !== `v${version}` || release.draft !== false || release.prerelease !== false || !Array.isArray(release.assets)) return 'missing';
+      const hasAsset = (url: string) => release.assets?.some(asset => asset.state === 'uploaded' && typeof asset.size === 'number' && asset.size > 0 && asset.browser_download_url === url);
+      return hasAsset(apkUrl) && (!bundleUrl || hasAsset(bundleUrl)) ? 'verified' : 'missing';
+    }
+    apiUnavailableReason = `HTTP ${response.status}`;
+  } catch (err) {
+    apiUnavailableReason = err instanceof Error ? err.message : 'network error';
+  }
+
+  // Render shares egress IPs across tenants, so unauthenticated api.github.com calls can hit the
+  // 60 req/hr IP rate limit (HTTP 403/429). Verify the published tag and release asset URLs directly.
+  console.warn(`[UpdateRoutes] GitHub API release check failed (${apiUnavailableReason}); falling back to direct release verification.`);
+  const tagStatus = await verifyDirectReleaseUrl(`https://github.com/Nohkeyra/Pu/releases/tag/v${encodedVersion}`, fetcher);
+  if (tagStatus !== 'verified') return tagStatus;
+  const apkStatus = await verifyDirectReleaseUrl(apkUrl, fetcher, true);
+  if (apkStatus !== 'verified') return apkStatus;
+  if (bundleUrl) {
+    return verifyDirectReleaseUrl(bundleUrl, fetcher, true);
+  }
+  return 'verified';
 }
 
 function validVersionMetadata(version: string, minVersion: string, buildNumber: number): boolean {
