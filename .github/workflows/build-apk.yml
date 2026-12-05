@@ -68,12 +68,12 @@ jobs:
       version_code: ${{ steps.version.outputs.version_code }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '22'
           cache: 'npm'
@@ -203,21 +203,21 @@ jobs:
       # Only check out trusted release branches. Never use a job output as a checkout ref.
       - name: Checkout main release branch
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: refs/heads/main
           persist-credentials: false
 
       - name: Checkout master release branch
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: refs/heads/master
           persist-credentials: false
 
       - name: Checkout original event commit for non-release build
         if: github.event_name == 'pull_request' || (github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master')
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
 
@@ -234,7 +234,7 @@ jobs:
           fi
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '22'
           cache: 'npm'
@@ -269,7 +269,7 @@ jobs:
           validate-wrappers: true
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools'
 
@@ -431,7 +431,7 @@ jobs:
 
       - name: Upload debug APK
         if: github.event_name == 'workflow_dispatch' && inputs.build_mode == 'full'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: app-debug
           path: android/app/build/outputs/apk/debug/*.apk
@@ -461,7 +461,7 @@ jobs:
           ls -la
 
       - name: Upload release APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: app-release-signed
           path: android/app/build/outputs/apk/release/app-release-signed.apk
@@ -471,7 +471,7 @@ jobs:
       - name: Upload Release Bundle
         id: bundle-upload
         if: github.event_name == 'workflow_dispatch' && inputs.build_mode == 'full'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: app-release-bundle
           path: android/app/build/outputs/bundle/release/*.aab
@@ -488,14 +488,14 @@ jobs:
       # Only check out trusted release branches. Never use a job output as a checkout ref.
       - name: Checkout main release branch
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: refs/heads/main
           persist-credentials: false
 
       - name: Checkout master release branch
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: refs/heads/master
           persist-credentials: false
@@ -513,7 +513,7 @@ jobs:
           fi
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '22'
           cache: 'npm'
@@ -526,7 +526,7 @@ jobs:
 
       # Cache only browser binaries; Linux system dependencies are still installed.
       - name: Cache Playwright Chromium
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
           key: playwright-ubuntu24-chromium-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
@@ -538,7 +538,7 @@ jobs:
 
       - name: Upload browser failure results
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: release-browser-failure
           path: test-results/
@@ -558,14 +558,14 @@ jobs:
       RELEASE_SHA: ${{ needs.prepare.outputs.release_sha }}
     steps:
       - name: Download signed APK from this run
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: app-release-signed
           path: android/app/build/outputs/apk/release
 
       - name: Download optional AAB from this run
         if: ${{ needs.build.outputs.bundle_artifact_id != '' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: app-release-bundle
           path: android/app/build/outputs/bundle/release
@@ -578,7 +578,7 @@ jobs:
       # =============================================
       - name: Create GitHub Release
         if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && success()
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             android/app/build/outputs/apk/release/*.apk

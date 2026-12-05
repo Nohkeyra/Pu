@@ -52,19 +52,19 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test e2e/motion-completion.spec.ts e2e/motion-foundation.spec.ts e2e/mascot-transition.spec.ts e2e/rider-map-reveal.spec.ts e2e/welcome-sign-light.spec.ts --project=chromium --workers=2 --retries=0 --reporter=line
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: welcome-sign-light-proof
           path: test-results/welcome-sign-light-*/
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: rider-map-motion-proof
           path: test-results/rider-map-reveal-*/
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: motion-browser-failure
