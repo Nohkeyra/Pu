@@ -1089,6 +1089,26 @@
   mask-image: linear-gradient(to bottom, transparent 0px, color-mix(in srgb, var(--ui-ink) 12.0%, transparent) 55px, color-mix(in srgb, var(--ui-ink) 48.0%, transparent) 125px, color-mix(in srgb, var(--ui-ink) 85.0%, transparent) 195px, black 260px);
   transform-origin: center;
 }
+/* Readability scrim between the batik artwork and the footer text. The
+   artwork stays visible but is darkened enough for white and sunshine text
+   to keep WCAG AA contrast over its brightest petals in both themes. It
+   reaches full strength by 120px, ahead of the artwork mask (0–260px),
+   so the brand line near the top is covered before the petals appear. */
+.landing-page #app-footer .landing-footer-scrim {
+  --landing-footer-scrim-color: color-mix(in srgb, var(--ui-green) 30%, black);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0px,
+    color-mix(in srgb, var(--landing-footer-scrim-color) var(--landing-footer-scrim-strength, 65%), transparent) 120px
+  );
+}
+.landing-page #app-footer .content-container {
+  text-shadow: 0 1px 2px color-mix(in srgb, black 55%, transparent);
+}
 .landing-page #app-footer .landing-footer-batik img {
   display: block;
   width: 100%;

@@ -49,6 +49,7 @@ export default function Footer() {
       <div className="landing-footer-batik" aria-hidden="true" style={{ opacity: 0.68 }}>
         <img src={getAssetUrl('/assets/heritage/batik_vector_pattern.jpg')} alt="" draggable={false} />
       </div>
+      <div className="landing-footer-scrim" aria-hidden="true" />
 
       <div className="content-container relative z-20">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 items-start mb-16">
@@ -60,7 +61,7 @@ export default function Footer() {
                 <span className="font-display font-semibold text-2xl text-white tracking-tight group-hover:text-[var(--ui-action-text)] transition-colors drop-shadow-sm">
                   Restoran Wawasan
                 </span>
-                <span className="microcopy-12-upper block text-[var(--color-sunshine-cta)] mt-0.5 font-semibold">
+                <span className="microcopy-12-upper block text-[var(--ui-yellow)] mt-0.5 font-semibold">
                   Pak Usop
                 </span>
               </div>
