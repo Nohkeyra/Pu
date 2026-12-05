@@ -17,12 +17,20 @@ for (const theme of ['light', 'dark']) {
       localStorage.setItem('wawasan_ghost_demo_seen_v1','1');localStorage.setItem('wawasan_privacy_acknowledged','true');
       sessionStorage.setItem('wawasan_session_started','true');sessionStorage.setItem('wawasan_guest_allowed','true');
     },theme);
-    // The step buttons sit below the fold. Scrolling to them docks the progress bar a
-    // frame later, which shrinks it and moves the button; on a busy CPU that landed
-    // between pointerdown and click. Scroll first and let it dock, as a user would.
+    // A scroll that docks the progress bar shrinks it a frame later and moves the page;
+    // on a busy CPU that landed between pointerdown and click. Scroll first and wait until
+    // the dock state matches the scroll position, as a user would. On tall phones the step
+    // button is pinned above the navigation, so it may need no scroll and no dock at all.
     const tapStepButton = async (button: Locator) => {
       await button.scrollIntoViewIfNeeded();
-      await expect(page.locator('.customer-order-progress')).toHaveAttribute('data-preview-docked', 'true');
+      await expect.poll(() => page.evaluate(() => {
+        const nav = document.querySelector('.customer-order-progress');
+        const anchor = document.querySelector('.customer-order-preview-anchor');
+        if (!nav || !anchor) return true;
+        const headerBottom = document.querySelector('.customer-page-header')?.getBoundingClientRect().bottom ?? 0;
+        const shouldDock = anchor.getBoundingClientRect().bottom <= headerBottom + 6;
+        return nav.getAttribute('data-preview-docked') === String(shouldDock);
+      })).toBe(true);
       await button.click();
     };
     await page.goto('/#/order');

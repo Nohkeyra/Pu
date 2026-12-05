@@ -718,7 +718,7 @@ export function Step3ContactDetails({
       )}
 
       {/* Buttons Navigation */}
-      <ResponsiveButtonGroup stackOnMobile={false} className="pt-2">
+      <ResponsiveButtonGroup stackOnMobile={false} className="customer-sticky-action pt-2">
         <Button
           onClick={() => {
             void triggerLightImpact();

@@ -314,7 +314,7 @@ export function Step2DishSelection({
 
       {fieldError && <FormError message={fieldError} />}
 
-      <ResponsiveButtonGroup stackOnMobile={false} className="pt-2">
+      <ResponsiveButtonGroup stackOnMobile={false} className="customer-sticky-action pt-2">
         <Button
           onClick={() => { void triggerLightImpact(); setCurrentStep(1); }}
           variant="outline"
