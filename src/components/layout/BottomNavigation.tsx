@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { Home, Utensils, Settings, User, Shield, Calendar } from 'lucide-react';
@@ -52,6 +52,25 @@ export default function BottomNavigation() {
   const { t, language } = useLanguage();
   const reduceMotion = useReducedMotion();
   const { isKeyboardVisible } = useMobileKeyboard();
+  const dock = useRef<HTMLDivElement>(null);
+
+  // Publish the space the dock occupies so page actions can sit just above it,
+  // whatever the safe area, platform layout or system text size.
+  useEffect(() => {
+    const element = dock.current;
+    const root = document.documentElement;
+    if (!element) return;
+    const measure = () => root.style.setProperty('--bottom-nav-occupied', `${element.offsetHeight}px`);
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined;
+    observer?.observe(element);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      root.style.removeProperty('--bottom-nav-occupied');
+    };
+  }, [isKeyboardVisible]);
 
   const [signedIn, setSignedIn] = useState(() => Boolean(auth.currentUser));
   const [isAdmin, setIsAdmin] = useState(() => {
@@ -105,7 +124,7 @@ export default function BottomNavigation() {
   if (isKeyboardVisible) return null;
 
   return (
-    <div className="wawasan-navigation-dock fixed bottom-0 left-0 right-0 z-[100] pointer-events-none flex justify-center">
+    <div ref={dock} className="wawasan-navigation-dock fixed bottom-0 left-0 right-0 z-[100] pointer-events-none flex justify-center">
       <motion.div
         initial={reduceMotion ? false : { y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}

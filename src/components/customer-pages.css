@@ -275,6 +275,30 @@ html.light .customer-page .customer-progress-extras :is(button, .customer-order-
 @media(max-width:350px) {.customer-header-frame,.customer-content{padding-inline:16px}.customer-brand{gap:7px}.customer-brand-logo{width:34px;height:34px}.customer-brand-name{font-size:13px}.customer-brand-actions{gap:0}.customer-step-content{padding:14px}.customer-step-heading h2{font-size:1.3125rem}.customer-step-one .customer-choice-title{font-size:0.75rem}.customer-step-one .customer-choice-description{font-size:0.75rem}.customer-page .settings-row{padding-inline:11px}}
 @media(max-width:1023px) {
   .customer-step-one .customer-step-next { display: flex; }
+}
+/* Keep each step's main action reachable just above the bottom navigation while its card is on screen.
+   Short viewports (landscape phones, tiny windows) keep the inline button: a pinned bar would cover the fields. */
+@media(max-width:1023px) and (min-height:600px) {
+  .customer-order-form:not([data-keyboard-visible="true"]) .customer-sticky-action {
+    position: sticky;
+    bottom: calc(var(--bottom-nav-occupied, var(--sab, 0px)) + 10px);
+    z-index: 20;
+  }
+  /* Back + next rows carry a card-coloured backing so the outline button stays legible over content. */
+  .customer-order-form:not([data-keyboard-visible="true"]) div.customer-sticky-action {
+    margin-inline: -8px;
+    padding: 8px;
+    width: calc(100% + 16px);
+    border-radius: 16px;
+    background: var(--customer-surface);
+    box-shadow: 0 -6px 18px color-mix(in srgb, var(--ui-shadow-ink) 12%, transparent);
+  }
+}
+@media(max-width:1023px) {
+  /* overflow:hidden would make the card the sticky scroller; clip keeps the rounded clipping without that. */
+  @supports (overflow: clip) {
+    .customer-order-form :is(.customer-form-panel, .customer-step-content) { overflow: clip; }
+  }
   .customer-order-page > .customer-content { padding-bottom: calc(96px + var(--sab,0px)); }
 }
 @media(prefers-reduced-motion:reduce) {.customer-page :is(button,input){transition:none!important}}
