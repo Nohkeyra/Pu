@@ -3,6 +3,7 @@ import { motion, type Variants } from 'motion/react';
 import { MapPin, Phone, Mail, Clock, ExternalLink } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
+import { RESTORAN_CONTACT } from '@/constants/contact';
 
 const VisitSection = React.memo(() => {
   const { language } = useLanguage();
@@ -111,7 +112,7 @@ const VisitSection = React.memo(() => {
                     {isBm ? 'Waktu Operasi' : 'Hours'}
                   </h3>
                   <p className="text-stone/80 dark:text-stone-400 text-sm">
-                    {isBm ? 'Isnin - Jumaat' : 'Mon - Fri'}: 7:30 AM - 5:30 PM<br />
+                    {isBm ? 'Isnin - Jumaat' : 'Mon - Fri'}: {RESTORAN_CONTACT.operatingHours.weekdays}<br />
                     {isBm ? 'Sabtu - Ahad' : 'Sat - Sun'}: {isBm ? 'Tutup (Kecuali Tempahan)' : 'Closed (Except Catering)'}
                   </p>
                 </div>

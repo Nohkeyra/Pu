@@ -167,7 +167,8 @@ const translations: Translation = {
   explore_menu: { en: 'Explore Our Menu', bm: 'Terokai Menu Kami' },
   established: { en: 'Established', bm: 'Ditubuhkan' },
   years_service: { en: 'Years of Service', bm: 'Tahun Berkhidmat' },
-  star_rating: { en: 'Star Rating', bm: 'Penarafan Bintang' },
+  // Owner-confirmed Google rating (4.9 in StorySection); update the month when the figure is re-checked.
+  star_rating: { en: 'Google Rating · Dec 2026', bm: 'Penarafan Google · Dis 2026' },
   
   // Hero Section
   hero_title: { en: 'Restoran Wawasan', bm: 'Restoran Wawasan' },
