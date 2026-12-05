@@ -237,7 +237,7 @@ function CameraFit({ width, depth, positions }: {
 
     // Fit the envelopes of the containers, leaving tabletop edges free to fall outside the shot.
     for (const [x, y, z] of positions) {
-      for (const dx of [-1.27, 1.27]) for (const dy of [0, 2.1]) for (const dz of [-2.12, 1.21]) {
+      for (const dx of [-1.61, 1.61]) for (const dy of [0, 2.1]) for (const dz of [-2.12, 1.84]) {
         point.set(x + dx, y + dy, z + dz).sub(target);
         const framing = Math.max(Math.abs(point.dot(right)) / horizontal, Math.abs(point.dot(up)) / vertical);
         distance = Math.max(distance, point.dot(direction) + framing * 1.12);
