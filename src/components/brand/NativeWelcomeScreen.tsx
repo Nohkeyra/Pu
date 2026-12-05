@@ -23,7 +23,7 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
   const [exiting, setExiting] = useState(false);
   const [loadedImages, setLoadedImages] = useState(0);
   const signImages = useRef<Array<HTMLImageElement | null>>([]);
-  const signReady = loadedImages === 31;
+  const signReady = loadedImages === 0b111111;
   const imageLoaded = (index: number) => setLoadedImages(value => value | (1 << index));
   const exitTimer = useRef<number | null>(null);
   const completion = useRef(onComplete);
@@ -32,6 +32,8 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
   // A second, cold URL can leave the first short strike without visible tubes.
   const dayMask = getAssetUrl('/assets/illustrations/wawasan-native-neon-day-mask.webp');
   const nightMask = getAssetUrl('/assets/illustrations/wawasan-native-neon-mask.webp');
+  const leavesMask = getAssetUrl('/assets/illustrations/wawasan-native-neon-leaves-mask.webp');
+  const tubes = getAssetUrl('/assets/illustrations/wawasan-native-neon.webp');
   const themeLabel = theme === 'light'
     ? (isMalay ? 'Tukar ke mod gelap' : 'Switch to dark mode')
     : (isMalay ? 'Tukar ke mod cerah' : 'Switch to light mode');
@@ -100,6 +102,14 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
               onLoad={() => imageLoaded(4)}
             />
             <img
+              ref={image => { signImages.current[5] = image; }}
+              src={leavesMask}
+              className="native-welcome__mask-source"
+              alt=""
+              aria-hidden="true"
+              onLoad={() => imageLoaded(5)}
+            />
+            <img
               ref={image => { signImages.current[1] = image; }}
               src={getAssetUrl('/assets/illustrations/wawasan-native-neon-spill.webp')}
               className="native-welcome__neon-spill"
@@ -125,11 +135,12 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
                 onLoad={() => imageLoaded(0)}
               />
             </div>
+            {/* Two circuits of one plate: the lettering and rim, then the green leaves on top. */}
             <div className="native-welcome__neon-power" aria-hidden="true">
               <img
                 ref={image => { signImages.current[2] = image; }}
-                src={getAssetUrl('/assets/illustrations/wawasan-native-neon.webp')}
-                className="native-welcome__neon-tubes"
+                src={tubes}
+                className="native-welcome__neon-tubes native-welcome__neon-tubes--lettering"
                 style={{ '--welcome-board-mask': `url("${nightMask}")` } as CSSProperties}
                 alt=""
                 width={960}
@@ -137,6 +148,16 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
                 draggable={false}
                 decoding="sync"
                 onLoad={() => imageLoaded(2)}
+              />
+              <img
+                src={tubes}
+                className="native-welcome__neon-tubes native-welcome__neon-tubes--leaves"
+                style={{ '--welcome-board-mask': `url("${leavesMask}")` } as CSSProperties}
+                alt=""
+                width={960}
+                height={960}
+                draggable={false}
+                decoding="sync"
               />
             </div>
           </div>
