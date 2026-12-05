@@ -1407,7 +1407,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                   aria-label={t('share_order_btn')}
                 >
                   <Share2 className="h-4 w-4" aria-hidden="true" />
-                  <span>{t('share_order_btn')}</span>
+                  <span className="customer-share-label">{t('share_order_btn')}</span>
                 </button>
                 <details className="customer-order-help">
                   <summary>

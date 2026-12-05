@@ -172,7 +172,7 @@
 }
 .customer-step-content {padding:15px}
 .customer-step-one {display:flex;flex-direction:column;gap:20px}
-.customer-step-heading {padding:2px 2px 0}
+.customer-step-heading {padding:2px 2px 0;border-radius:10px}
 .customer-step-heading h2 {margin:0;font-family:var(--font-display);font-size:clamp(1.25rem, 2.5vw, 1.625rem);font-weight:700;line-height:1.2;letter-spacing:-.025em;color:var(--customer-ink)}
 .customer-step-banner {background:var(--customer-soft);color:var(--customer-ink);border-color:var(--customer-line)}
 .customer-step-one .customer-choice {
@@ -684,3 +684,19 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   .customer-choice-check { animation: wawasan-content-reveal var(--motion-fast, 120ms) ease-out both; }
   .customer-order-summary[open] .customer-order-summary-content { animation: wawasan-content-reveal var(--motion-standard, 180ms) ease-out both; }
 }
+
+/* Narrow phones (iPhone SE, Moto G4): keep the saved status and the order tools on one row,
+   so the first event choice is not pushed further below the fold.
+   The Share button keeps its accessible name; only its visible label is dropped. */
+@media (max-width: 399px) {
+  .customer-page .customer-progress-extras:not(:has(.customer-order-help[open])) { flex-wrap: nowrap; }
+  .customer-page .customer-progress-extras:not(:has(.customer-order-help[open])) > span { flex: 1 1 0; min-width: 0; }
+  .customer-page .customer-progress-extras:not(:has(.customer-order-help[open])) .customer-order-tools { flex: 0 0 auto; flex-wrap: nowrap; }
+  .customer-page .customer-progress-extras .customer-share-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .customer-page .customer-progress-extras button:has(.customer-share-label) { min-width: 44px; justify-content: center; }
+}
+/* The guest notice wraps inside its own column instead of dropping the sign-in links to a new row. */
+html .customer-page .customer-guest-banner { flex-wrap: nowrap; }
+html .customer-page .customer-guest-banner > span { flex: 1 1 0; min-width: 0; line-height: 1.35; }
+html .customer-page .customer-guest-banner > div { flex: 0 0 auto; }
+html .customer-page .customer-guest-banner > span > svg { flex-shrink: 0; }

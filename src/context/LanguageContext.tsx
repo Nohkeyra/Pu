@@ -274,7 +274,7 @@ const translations: Translation = {
     en: 'The form link has been copied to your clipboard.', 
     bm: 'Pautan borang telah disalin ke papan klip anda.' 
   },
-  share_order_btn: { en: 'Share Form', bm: 'Share Form' },
+  share_order_btn: { en: 'Share Form', bm: 'Kongsi Borang' },
   share_order_short: { en: 'Share Form', bm: 'Share Form' },
   share_order_card_desc: {
     en: 'Send the catering order form link to friends or guests.',
