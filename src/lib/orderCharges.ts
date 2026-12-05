@@ -40,6 +40,19 @@ export function orderFoodSubtotal(prices: Record<string, number>, quantity: numb
 }
 
 /** Authoritative pricing for new billing operations; never used to rewrite issued records. */
+/**
+ * The number of people an order serves. `quantity` is the field the order
+ * form and server always write; older records may carry only `guests` or
+ * `pax`. Returns null when none holds a positive whole number.
+ */
+export function orderGuestCount(order: { quantity?: unknown; guests?: unknown; pax?: unknown }): number | null {
+  for (const value of [order.quantity, order.guests, order.pax]) {
+    const count = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+    if (Number.isSafeInteger(count) && count > 0) return count;
+  }
+  return null;
+}
+
 export interface OrderPricingInput extends OrderChargeFields {
   quantity?: unknown;
   guests?: unknown;

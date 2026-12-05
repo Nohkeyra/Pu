@@ -38,6 +38,12 @@ const config: CapacitorConfig = {
       showSpinner: false,
       spinnerColor: '#FFB02E'
     },
+    LocalNotifications: {
+      // White "W" silhouette in res/drawable; without it Android shows a
+      // generic info icon in the status bar.
+      smallIcon: 'ic_stat_wawasan',
+      iconColor: '#FF6B00'
+    },
     PushNotifications: {
       presentationOptions: ["badge", "sound", "alert"]
     },

@@ -8,7 +8,6 @@ import {
   Sparkles,
   Building2,
   Check,
-  PlusCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,19 +17,14 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/Skeleton';
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/select';
 import { SAVED_COMPANIES } from '@/constants/companies';
 import { getMalaysiaHolidayInfo } from '@/constants/malaysiaHolidays';
 import { getBookingNoticeHours, getEarliestBookingSlot } from '@/lib/dateUtils';
 import { handleRadioGroupKeyDown } from '@/lib/radioGroup';
 import { LocationAutocompletePicker } from '@/components/order/LocationAutocompletePicker';
 import { PetronasCompanyFieldNotice } from '@/components/order/PetronasCompanyFieldNotice';
+import { OrganizationCombobox, OTHER_ORGANIZATION } from '@/components/order/OrganizationCombobox';
+import { buildOrganizationOptions } from '@/components/order/organizationSearch';
 import {
   PETRONAS_COMPANIES,
   applyCanonicalCompanyName,
@@ -62,6 +56,13 @@ interface Step3ContactDetailsProps {
   fieldErrors: OrderContactErrors;
   clearFieldError: (field: OrderContactField) => void;
 }
+
+// Built once: the saved panels and PETRONAS entities never change at runtime.
+const organizationOptions = buildOrganizationOptions(
+  SAVED_COMPANIES,
+  PETRONAS_COMPANIES,
+  (value) => resolveVerifiedPetronasCode(value).companyCode,
+);
 
 const deliveryOptionClass = 'group relative flex min-h-[105px] cursor-pointer select-none flex-col items-center justify-between rounded-2xl border border-[color:var(--ui-border)] bg-[var(--ui-surface)] p-3 text-center transition-all duration-200 hover:bg-[var(--ui-raised)] aria-checked:border-[color:var(--ui-order-selection)] aria-checked:ring-1 aria-checked:ring-[var(--ui-order-selection)]/30 active:scale-[0.99]';
 const deliverySelectionMarkClass = 'absolute end-2.5 top-2.5 hidden size-4 text-[color:var(--ui-order-selection)] group-aria-checked:block';
@@ -168,7 +169,7 @@ export function Step3ContactDetails({
             </div>
             {/* Ministry / Main Organization */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider flex items-center justify-between">
+              <Label htmlFor="order-company-select" className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider flex items-center justify-between">
                 <span>
                   {tText(
                     'Company / Ministry / Main Agency *',
@@ -180,13 +181,18 @@ export function Step3ContactDetails({
                 <Skeleton className="h-11 w-full rounded-xl" />
               ) : (
                 <>
-                  <Select
+                  <OrganizationCombobox
+                    id="order-company-select"
                     value={orderState.companyName}
-                    onValueChange={(val) => {
+                    options={organizationOptions}
+                    invalid={Boolean(fieldErrors.companyName)}
+                    describedBy={fieldErrors.companyName ? 'company-error' : undefined}
+                    tText={tText}
+                    onSelect={(val) => {
                       clearFieldError('companyName');
                       const isSavedPreset = SAVED_COMPANIES.includes(val);
                       const verified =
-                        val === 'other' ? { companyCode: '' } : resolveVerifiedPetronasCode(val);
+                        val === OTHER_ORGANIZATION ? { companyCode: '' } : resolveVerifiedPetronasCode(val);
                       setOrderState((prev) => ({
                         ...prev,
                         companyName: val,
@@ -194,100 +200,14 @@ export function Step3ContactDetails({
                         billingAddress:
                           isSavedPreset && val.includes(',')
                             ? val.slice(val.indexOf(',') + 1).trim()
-                            : val === 'other'
+                            : val === OTHER_ORGANIZATION
                               ? prev.billingAddress
                               : isSavedPreset
                                 ? ''
                                 : prev.billingAddress,
                       }));
                     }}
-                    required
-                  >
-                    <SelectTrigger
-                      id="order-company-select"
-                      aria-invalid={Boolean(fieldErrors.companyName)}
-                      aria-describedby={fieldErrors.companyName ? 'company-error' : undefined}
-                      className="w-full h-11 rounded-xl border-stone-200 dark:border-stone-700/80 bg-white dark:bg-stone-950/60 text-deep-forest dark:text-[var(--ui-legacy-white)] focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs text-sm font-medium"
-                    >
-                      <SelectValue
-                        placeholder={`-- ${tText('Select Organization', 'Pilih Jabatan')} --`}
-                      />
-                    </SelectTrigger>
-                    <SelectContent
-                      className="w-[var(--radix-select-trigger-width)] max-h-64 sm:max-h-72 overflow-y-auto rounded-xl border border-stone-200 dark:border-stone-700/80 bg-white dark:bg-stone-900 shadow-2xl p-1.5 z-[var(--rw-z-popover)]"
-                      position="popper"
-                      sideOffset={4}
-                    >
-                      <div className="px-2.5 py-1.5 border-b border-stone-100 dark:border-stone-800/70 mb-1">
-                        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                          {tText(
-                            'Select Registered Panel / Agency',
-                            'Pilih Panel / Agensi Berdaftar'
-                          )}
-                        </span>
-                      </div>
-                      {SAVED_COMPANIES.map((company, idx) => {
-                        const parts = company.split(', ');
-                        const mainTitle = parts[0];
-                        const subAddress = parts.slice(1).join(', ');
-                        return (
-                          <SelectItem
-                            key={idx}
-                            value={company}
-                            className="py-2.5 px-2.5 my-0.5 rounded-lg text-deep-forest dark:text-[var(--ui-legacy-white)] focus:bg-amber-500/10 dark:focus:bg-amber-500/15 cursor-pointer text-left"
-                          >
-                            <div className="flex flex-col text-left pr-2 max-w-full overflow-hidden">
-                              <span className="font-semibold text-xs sm:text-sm text-stone-900 dark:text-stone-100 leading-snug truncate">
-                                {mainTitle}
-                              </span>
-                              {subAddress ? (
-                                <span className="text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5 leading-tight">
-                                  {subAddress}
-                                </span>
-                              ) : null}
-                            </div>
-                          </SelectItem>
-                        );
-                      })}
-                      <div className="h-px bg-stone-200/80 dark:bg-stone-800 my-1" />
-                      <div className="px-2.5 py-1.5 border-b border-stone-100 dark:border-stone-800/70 mb-1">
-                        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                          {tText('PETRONAS Group Entities', 'Entiti Kumpulan PETRONAS')}
-                        </span>
-                      </div>
-                      {PETRONAS_COMPANIES.map((entity) => (
-                        <SelectItem
-                          key={entity.code}
-                          value={entity.name}
-                          className="py-2 px-2.5 my-0.5 rounded-lg text-deep-forest dark:text-[var(--ui-legacy-white)] focus:bg-amber-500/10 dark:focus:bg-amber-500/15 cursor-pointer text-left"
-                        >
-                          <div className="flex items-center gap-2 text-left pr-2 max-w-full overflow-hidden">
-                            <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300 shrink-0">
-                              {entity.code}
-                            </span>
-                            <span className="font-medium text-xs sm:text-sm text-stone-900 dark:text-stone-100 truncate">
-                              {entity.name}
-                            </span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                      <div className="h-px bg-stone-200/80 dark:bg-stone-800 my-1" />
-                      <SelectItem
-                        value="other"
-                        className="text-amber-600 dark:text-amber-400 font-bold py-2.5 px-2.5 rounded-lg focus:bg-amber-500/10 dark:focus:bg-amber-500/15 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2">
-                          <PlusCircle className="w-4 h-4 shrink-0" />
-                          <span>
-                            {tText(
-                              'Other Organization (Type Manually)',
-                              'Syarikat Lain (Taip Manual)'
-                            )}
-                          </span>
-                        </div>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
+                  />
 
                   {orderState.companyName === 'other' && (
                     <>

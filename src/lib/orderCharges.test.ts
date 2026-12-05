@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateOrderCharges, initialOrderCharges, orderFoodSubtotal, calculateOrderPricing, verifyRecordedOrderPricing } from './orderCharges';
+import { calculateOrderCharges, initialOrderCharges, orderFoodSubtotal, calculateOrderPricing, verifyRecordedOrderPricing, orderGuestCount } from './orderCharges';
 
 describe('Wawasan invoice charges', () => {
   it('calculates service charge on food only, separately from delivery', () => {
@@ -47,5 +47,20 @@ describe('authoritative order pricing', () => {
     expect(verifyRecordedOrderPricing({ ...order, prices, totalAmount: 1500 }).totalAmount).toBe(1500);
     expect(() => verifyRecordedOrderPricing({ ...order, prices, totalAmount: 1499 })).toThrow(/total does not match/);
     expect(() => verifyRecordedOrderPricing({ ...order, prices: {}, totalAmount: 0 })).toThrow();
+  });
+});
+
+describe('order guest count', () => {
+  it('reads quantity first, then the older guests and pax fields', () => {
+    expect(orderGuestCount({ quantity: 30 })).toBe(30);
+    expect(orderGuestCount({ quantity: 30, guests: 25 })).toBe(30);
+    expect(orderGuestCount({ guests: 25 })).toBe(25);
+    expect(orderGuestCount({ pax: '40' })).toBe(40);
+  });
+
+  it('returns null rather than a blank or zero when no field holds a count', () => {
+    expect(orderGuestCount({})).toBeNull();
+    expect(orderGuestCount({ quantity: 0, guests: undefined })).toBeNull();
+    expect(orderGuestCount({ quantity: 'abc', guests: -3, pax: 2.5 })).toBeNull();
   });
 });

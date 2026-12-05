@@ -994,6 +994,22 @@ test('signed-in profile distinguishes history failure from an empty result', asy
   await expect(page.getByText('No Past Orders Found', { exact: true })).toBeVisible();
 });
 
+for (const theme of ['dark', 'light'] as const) {
+  test(`${theme}: profile booking cards show the guest count of every record shape`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await setupCommonRoutes(page, { simulateCustomer: true, customerOrders: [
+      { id: 'quantity-only', userId: 'cust_e2e_1', createdAt: '2026-11-24', date: '2026-12-20', status: 'approved', quantity: 30 },
+      { id: 'guests-only', userId: 'cust_e2e_1', createdAt: '2026-11-23', date: '2026-12-21', status: 'approved', guests: 45 } as never,
+    ] });
+    await seedAppStorage(page, { language: 'en', theme });
+    await page.goto('/#/profile');
+    const cards = page.locator('.profile-order-card');
+    await expect(cards).toHaveCount(2, { timeout: 15_000 });
+    await expect(cards.filter({ hasText: '30 guests' })).toHaveCount(1);
+    await expect(cards.filter({ hasText: '45 guests' })).toHaveCount(1);
+  });
+}
+
 test('cached empty history waits for server confirmation without showing an error', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupCommonRoutes(page, { simulateCustomer: true, recoverCachedHistory: true });

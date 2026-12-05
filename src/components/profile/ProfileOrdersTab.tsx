@@ -39,6 +39,7 @@ import type { Order } from '@/types';
 import { getDisplayInvoiceNo, formatDateDisplay } from '@/lib/utils';
 import { RESTORAN_CONTACT } from '@/constants/contact';
 import { launchWhatsApp } from '@/lib/nativeService';
+import { orderGuestCount } from '@/lib/orderCharges';
 
 interface ProfileOrdersTabProps {
   orders: Order[];
@@ -182,7 +183,7 @@ function OrderItem({
           </h4>
           <div className="profile-order-meta">
             <span><CalendarDays className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{formatDateDisplay(order.eventDate || order.dateTime || order.date || order.createdAt)}</span>
-            <span><Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{order.guests} {t('guests', 'orang')}</span>
+            <span><Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{orderGuestCount(order) ?? '–'} {t('guests', 'orang')}</span>
           </div>
           {menu && <p className="profile-order-dishes line-clamp-2">{menu}</p>}
         </div>
@@ -272,7 +273,7 @@ function OrderItem({
               e.stopPropagation();
               const invNo = getDisplayInvoiceNo(order);
               const formattedDateStr = formatDateDisplay(order.date || order.eventDate || order.dateTime);
-              const message = `Salam Restoran Wawasan Pak Usop, saya ingin bertanyakan tentang pesanan #${invNo} (${order.eventType === 'pejabat' ? 'Jamuan Pejabat' : 'Majlis Katering'}, ${order.guests} pax, Tarikh: ${formattedDateStr}).`;
+              const message = `Salam Restoran Wawasan Pak Usop, saya ingin bertanyakan tentang pesanan #${invNo} (${order.eventType === 'pejabat' ? 'Jamuan Pejabat' : 'Majlis Katering'}, ${orderGuestCount(order) ?? '-'} pax, Tarikh: ${formattedDateStr}).`;
               launchWhatsApp({
                 phone: RESTORAN_CONTACT.whatsappRaw,
                 message,
