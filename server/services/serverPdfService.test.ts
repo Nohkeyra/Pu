@@ -8,6 +8,7 @@ import {
   generatePersistedConsolidatedInvoicePdf,
   generateServerInvoicePdf,
   SSM_REGISTRATION_TEXT,
+  splitMenuItems,
   withCurrentSsmRegistration,
 } from './serverPdfService';
 
@@ -261,7 +262,10 @@ it('paginates long multi-row menus cleanly and keeps signature only on the final
   const embeds = decoded.streams.map(stream => (stream.match(/\/[^\s]+\s+Do\b/g)||[]).length);
   expect(embeds.filter(count=>count===3)).toHaveLength(1);
   expect(embeds.filter(count=>count===2)).toHaveLength(decoded.pageCount-1);
-  expect(decoded.pageTexts[1].join(' ')).toContain('Encik Faris');
+  // PIC follows the financial pages: the last page when the table continues.
+  expect(decoded.pageTexts[decoded.pageCount-1].join(' ')).toContain('Encik Faris');
+  // Dishes print one per line and a carried-over row repeats its title.
+  expect(decoded.text).toContain('- Hidangan Istimewa Nombor 1 dengan Sambal Tradisional');
 });
 
 it('itemises both charges separately in the official single invoice', async () => {
@@ -322,18 +326,28 @@ describe('approved individual invoice', () => {
       fs.writeFileSync('invoice-visual-artifacts/individual-refined-bm.pdf',bytes);
     }
   },15000);
-  it('keeps page two for PIC when a long menu needs continuation; never repeats the amount',async()=>{
+  it('puts PIC after the financial pages when a long menu needs continuation; never repeats the amount',async()=>{
     const order={...fixture,lang:'en',menu:Array.from({length:160},(_,i)=>'Menu item '+i+' with traditional accompaniment').join(', ')};
     const bytes=await generateServerInvoicePdf(order,true);
     const decoded=await inspectPdf(bytes);
     expect(decoded.pageCount).toBeGreaterThan(2);
-    expect(decoded.pageTexts[1].join(' ')).toContain('PIC EXAMPLE UNIQUE');
+    expect(decoded.pageTexts[decoded.pageCount-1].join(' ')).toContain('PIC EXAMPLE UNIQUE');
+    expect(decoded.pageTexts[1].join(' ')).toContain('(continued)');
     // PDF text extraction preserves physical line breaks, so "Menu item"
     // can span two lines or pages. Check every numbered item in order.
     const items = Array.from(decoded.text.matchAll(/\bitem\s+(\d+)\b/g), match => Number(match[1]));
     expect(items).toEqual(Array.from({length:160},(_,i)=>i));
     expect(decoded.pageTexts.flat().filter(v=>v==='185.00')).toHaveLength(1);
     expect(decoded.pageTexts.flat().filter(v=>v==='RM 192.25')).toHaveLength(1);
+    // Continuation pages fill to the footer instead of stopping halfway to keep
+    // room for a summary that is printed only once (previously ~20 dishes a page).
+    const financial = decoded.pageTexts.slice(0, -1);
+    const dishesOn = (page: string[]) => (page.join(' ').match(/\bitem\s+\d+\b/g) || []).length;
+    for (const page of financial.slice(1, -1)) expect(dishesOn(page)).toBeGreaterThanOrEqual(30);
+    // The grand total never stands alone: the final row moves with it.
+    const last = financial[financial.length-1].join(' ');
+    expect(last).toContain('Service Charge');
+    expect(last).toContain('GRAND TOTAL');
     if(process.env.CI) {
       fs.mkdirSync('invoice-visual-artifacts',{recursive:true});
       fs.writeFileSync('invoice-visual-artifacts/individual-refined-long-en.pdf',bytes);
@@ -386,4 +400,12 @@ it('patches the SSM registration literal in the approved master header stream', 
   expect(patched).toContain('(200803075852 \\(001759062-V\\))Tj');
   expect(patched).not.toContain(' (001759062-V)Tj');
   expect(() => withCurrentSsmRegistration('BT (other)Tj ET', 'Test master')).toThrow(/SSM registration/);
+});
+
+it('splits a menu into dishes without breaking bracketed notes', () => {
+  expect(splitMenuItems('Nasi Lemak (sambal, telur), Teh Tarik; Kopi O | Menu Lain: Kek Batik')).toEqual([
+    'Nasi Lemak (sambal, telur)', 'Teh Tarik', 'Kopi O', 'Menu Lain: Kek Batik',
+  ]);
+  expect(splitMenuItems('Set Box Makanan nasi goreng ayam kunyit')).toEqual(['Set Box Makanan nasi goreng ayam kunyit']);
+  expect(splitMenuItems(' , ,')).toEqual([]);
 });

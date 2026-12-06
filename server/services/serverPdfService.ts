@@ -492,6 +492,27 @@ interface TableRowItem {
   rateText: string;
   amountText: string;
   rowHeight: number;
+  /** Individual invoice only: the menu split into dishes, printed one per line. */
+  menuItems?: string[];
+}
+
+/**
+ * Split a menu string into dishes for a one-per-line list. Commas, semicolons,
+ * line breaks and the " | " section separator end an item, except inside
+ * brackets, so "Nasi Lemak (sambal, telur)" stays one dish.
+ */
+export function splitMenuItems(menu: string): string[] {
+  const items: string[] = [];
+  let depth = 0, current = '';
+  const push = () => { const item = current.replace(/\s+/g, ' ').trim(); if (item) items.push(item); current = ''; };
+  for (const ch of String(menu ?? '')) {
+    if (ch === '(' || ch === '[') depth++;
+    else if ((ch === ')' || ch === ']') && depth > 0) depth--;
+    if (depth === 0 && (ch === ',' || ch === ';' || ch === '\n' || ch === '|')) { push(); continue; }
+    current += ch;
+  }
+  push();
+  return items;
 }
 
 const C_ESPRESSO = rgb(0.160784, 0.101961, 0.090196);
@@ -885,36 +906,69 @@ async function renderRefinedIndividualInvoice(
   y += eventH+6;
   card(firstPage,36,y,350,locH,t('LOKASI ACARA','EVENT LOCATION'),location);
   card(firstPage,400,y,159,locH,t('JENIS HIDANGAN','MEAL TYPE'),mealNames);
-  // Reserve page 2 now, even when the invoice table needs continuation.
-  const picPage = basePage();
   let p = firstPage, cursor = firstTableTop+24;
   drawTableHeader(p,firstTableTop);
+  const CONTINUATION_TOP = 173;
+  // Rows may use the whole page down to the footer. Space for the total, words,
+  // bank box and signature is reserved only where they are actually drawn.
+  const PAGE_ROW_LIMIT = 755;
   const newFinancialPage = () => {
     p = basePage();
     text(p,t('SAMBUNGAN INVOIS','INVOICE CONTINUATION'),36,136,bold,10,gold);
-    drawTableHeader(p,149);cursor=173;
+    drawTableHeader(p,149);cursor=CONTINUATION_TOP;
   };
-  for (const row of info.rows) {
-    const titleLines = lines(row.descriptionTitle,bold,9,292);
-    const desc = row.descriptionLines.flatMap(value=>lines(value,regular,9,292));
-    const all = [...titleLines.map(value=>({value, font:bold})),...desc.map(value=>({value,font:regular}))];
+  // Dishes print one per line ("- Nasi Minyak"); a long dish wraps under its own text.
+  const DESC_X = 44, ITEM_INDENT = 9;
+  const rowLines = info.rows.map(row => [
+    ...lines(row.descriptionTitle,bold,9,292).map(value=>({value, font:bold, x:DESC_X})),
+    ...(row.menuItems
+      ? row.menuItems.flatMap(item => lines(item,regular,9,292-ITEM_INDENT).map((value,i) =>
+          ({value: i === 0 ? '- '+value : value, font:regular, x: i === 0 ? DESC_X : DESC_X+ITEM_INDENT})))
+      : row.descriptionLines.flatMap(value=>lines(value,regular,9,292)).map(value=>({value,font:regular,x:DESC_X}))),
+  ]);
+  const rowHeight = (lineCount:number) => Math.max(23,10+lineCount*12);
+  const remainingHeight = (rowIndex:number, offset:number) =>
+    rowLines.slice(rowIndex).reduce((sum,all,i)=>sum+rowHeight(i===0?all.length-offset+(offset>0?1:0):all.length),0);
+  info.rows.forEach((row,rowIndex) => {
+    const all = rowLines[rowIndex];
+    const isLastRow = rowIndex === info.rows.length-1;
     let offset = 0;
     do {
-      const maxLines = Math.floor((rowBottomLimit-cursor-10)/12);
-      if (maxLines < 1) {newFinancialPage(); continue;}
-      const chunk = all.slice(offset,offset+maxLines);
-      const h = Math.max(23,10+chunk.length*12);
-      if (cursor+h > rowBottomLimit) {newFinancialPage();continue;}
+      const freshPage = cursor === CONTINUATION_TOP;
+      // Everything left, plus the closing summary, fits on this page.
+      const finishesHere = cursor + remainingHeight(rowIndex,offset) <= rowBottomLimit;
+      const limit = finishesHere ? rowBottomLimit : PAGE_ROW_LIMIT;
+      // A row carried over from the previous page repeats its title, marked "(sambungan)".
+      const continued = offset > 0;
+      const marker = continued
+        ? [{value: `${row.descriptionTitle} ${t('(sambungan)','(continued)')}`, font: bold, x: DESC_X}]
+        : [];
+      let maxLines = Math.floor((limit-cursor-10)/12) - marker.length;
+      const left = all.length-offset;
+      // When the summary must move on, keep at least one line of the final row
+      // with it so the grand total never stands alone under an empty table.
+      if (!finishesHere && isLastRow && maxLines >= left) maxLines = left-1;
+      const body = all.slice(offset,offset+Math.max(0,maxLines));
+      const chunk = [...marker, ...body];
+      const h = rowHeight(chunk.length);
+      if (maxLines < 1 || cursor+h > limit) {
+        if (freshPage) throw new Error('Invoice row cannot be placed on a continuation page.');
+        newFinancialPage(); continue;
+      }
       rect(p,36,cursor,523,h,cream,rule);
       line(p,344,cursor,cursor+h);line(p,452,cursor,cursor+h);
-      chunk.forEach(({value,font},i)=>text(p,value,44,cursor+14+i*12,font,9));
+      chunk.forEach(({value,font,x},i)=>text(p,value,x,cursor+14+i*12,font,9));
       if (offset===0) {
         right(p,row.rateText,444,cursor+14,bold,9);
         right(p,row.amountText,551,cursor+14,bold,9);
       }
-      cursor+=h;offset+=chunk.length;
+      cursor+=h;offset+=body.length;
+      // More of this row remains: it continues at the top of a new page.
+      if (offset<all.length) newFinancialPage();
     } while(offset<all.length);
-  }
+  });
+  // Rows end where the closing summary still fits.
+  if (cursor > rowBottomLimit) throw new Error('Invoice summary cannot be placed after the final row.');
   // The total follows the final actual row; no padded blank rows.
   rect(p,36,cursor,523,29,brown);
   line(p,452,cursor,cursor+29);
@@ -936,6 +990,10 @@ async function renderRefinedIndividualInvoice(
   text(p,t('* Sila nyatakan No. Invois sebagai rujukan pembayaran.','* Please quote the invoice number as payment reference.'),51,cursor+bankH-8,italic,8.5);
   cursor+=bankH+8;
   p.drawPage(signature,{x:400,y:H-cursor-103});
+
+  // PIC details follow the financial pages: page 2 for a one-page invoice,
+  // after the signature page when the table continues.
+  const picPage = basePage();
 
   // PIC and administration fields never appear on the financial first page.
   const fields = [
@@ -1085,6 +1143,7 @@ export async function generateServerInvoicePdf(
     if (isMonetaryFinal) computedSubtotal += subtotal;
 
     let descLines: string[] = [];
+    const menuItems = refined && idx === 0 && fullMenuText ? splitMenuItems(fullMenuText) : [];
     if (idx === 0 && fullMenuText) {
       descLines = wrapPdfText(fullMenuText, helvetica, refined ? 9 : 7.4, refined ? 292 : 196);
     }
@@ -1097,6 +1156,7 @@ export async function generateServerInvoicePdf(
           ? shortMeal
           : `${shortMeal}${order.preparationType === 'buffet' ? ' (Bufet)' : ''}`,
       descriptionLines: descLines,
+      ...(menuItems.length > 1 ? { menuItems } : {}),
       mealText: shortMeal,
       paxText: String(quantity || '-'),
       rateText: isMonetaryFinal && priceVal >= 0 ? priceVal.toFixed(2) : lang === 'bm' ? 'Menunggu' : 'Pending',
