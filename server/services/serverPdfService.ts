@@ -233,6 +233,7 @@ async function renderRefinedConsolidatedInvoice(batch: InvoiceBatch): Promise<Bu
     if(header.split(literal).length!==2)throw new Error('Consolidated master metadata changed: '+literal);
     header=header.replace(literal,literal.endsWith('TJ')?'[()]TJ':'()Tj');
   }
+  header=withCurrentSsmRegistration(header,'Consolidated master');
   source.node.set(master.context.obj('Contents'),master.context.obj([master.context.register(master.context.flateStream(header)),...refs.slice(1)]));
   const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true});
   doc.setCreationDate(new Date(batch.issuedAt));
@@ -417,6 +418,19 @@ function drawRoundedRectPath(
     color: fillColor,
     ...(borderColor ? { borderColor, borderWidth } : {}),
   });
+}
+
+// SSM registration as printed by SSM itself: new 12-digit number, old number in brackets.
+// Only the two Helvetica invoice masters are patched; the quotation template keeps
+// its approved artwork (its subset font may not contain the new digits).
+const SSM_MASTER_LITERAL = '(001759062-V)';
+export const SSM_REGISTRATION_TEXT = '200803075852 (001759062-V)';
+
+export function withCurrentSsmRegistration(header: string, masterName: string): string {
+  if (header.split(SSM_MASTER_LITERAL).length !== 2)
+    throw new Error(`${masterName} SSM registration text changed.`);
+  // Brackets are escaped so the PDF string literal stays well-formed.
+  return header.replace(SSM_MASTER_LITERAL, `(${SSM_REGISTRATION_TEXT.replace(/[()\\]/g, '\\$&')})`);
 }
 
 function stripTemplateStreamToBrandHeader(rawStream: string): string {
@@ -769,6 +783,7 @@ async function renderRefinedIndividualInvoice(
     if (header.split(literal).length !== 2) throw new Error('Refined master metadata changed: ' + literal);
     header = header.replace(literal, '()Tj');
   }
+  header = withCurrentSsmRegistration(header, 'Refined individual master');
   source.node.set(master.context.obj('Contents'), master.context.obj([
     master.context.register(master.context.flateStream(header)), ...refs.slice(1),
   ]));

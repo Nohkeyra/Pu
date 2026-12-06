@@ -5,6 +5,7 @@ These exact PDFs are the approved visual references:
 - server/assets/invoices/Wawasan_Master_Konsolidasi_Final_Border.pdf (A4 landscape)
 
 Do not change the approved artwork, Uncial Antiqua title, gold/brown palette, original signature, bank details, SSM or footer without approval. The master PDFs are visual references, not fixed-slot forms.
+- SSM registration (owner-approved 2026-12-07): both invoice masters print `200803075852 (001759062-V)` — the 12-digit number with the old number in brackets, as SSM displays it. The renderer patches the master literal (`withCurrentSsmRegistration` in `server/services/serverPdfService.ts`); the quotation template keeps its original artwork.
 
 ## Rendering contract
 - Individual headers PERIHAL, HARGA / PAX (RM), JUMLAH (RM) centered, uppercase and bold; vertical dividers aligned with columns and amount cell in total bar.
