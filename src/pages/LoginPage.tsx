@@ -95,7 +95,7 @@ export default function LoginPage() {
       </header>
 
       <div className="absolute inset-0">
-        <Batik3DMotion mode="img" src={getAssetUrl('/assets/heritage/batik_vector_pattern.jpg')} imgClassName="opacity-35 contrast-[1.12] saturate-[1.18] dark:opacity-28 dark:brightness-105" maxRotation={10} />
+        <Batik3DMotion mode="img" src={getAssetUrl('/assets/heritage/batik_vector_pattern.jpg')} imgClassName="opacity-15 contrast-[1.12] saturate-[1.18] dark:opacity-12 dark:brightness-105" maxRotation={10} />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(246,153,19,0.12),transparent_35%),linear-gradient(to_top,rgba(255,255,255,0.95),rgba(255,255,255,0.70),rgba(255,255,255,0.40))] dark:bg-[radial-gradient(circle_at_top,rgba(246,153,19,0.12),transparent_35%),linear-gradient(to_top,rgba(25,19,16,0.95),rgba(25,19,16,0.80),rgba(25,19,16,0.62))]" />
       </div>
 

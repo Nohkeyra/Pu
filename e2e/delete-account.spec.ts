@@ -456,6 +456,91 @@ for (const theme of ['dark', 'light'] as const) {
   });
 }
 
+for (const theme of ['dark', 'light'] as const) {
+  test(`${theme}: both privacy policy views describe analytics and where to switch it off`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCommonRoutes(page, { simulateCustomer: true });
+    await seedAppStorage(page, { language: 'en', theme });
+    await page.goto('/#/settings');
+    await expect(page.locator('#settings-account')).toBeVisible({ timeout: 20_000 });
+    // The footer's privacy link opens the full policy with this event.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('app:open-privacy-policy')));
+    const footerPolicy = page.getByRole('dialog', { name: 'Privacy Policy & Terms' });
+    await expect(footerPolicy.getByRole('heading', { name: /Usage Analytics & Error Reports$/ })).toBeVisible({ timeout: 20_000 });
+    await expect(footerPolicy).toContainText('Settings → Usage Analytics');
+    await expect(footerPolicy).not.toContainText('strictly used');
+    await footerPolicy.getByRole('button', { name: 'I Understand & Continue' }).click();
+    await expect(footerPolicy).toHaveCount(0);
+
+    await page.locator('.settings-row', { hasText: 'Privacy Policy' }).getByRole('button').click();
+    const settingsPolicy = page.getByRole('dialog', { name: 'Privacy Policy' });
+    await expect(settingsPolicy.getByRole('heading', { name: '5. Usage Analytics & Error Reports' })).toBeVisible();
+    await expect(settingsPolicy).toContainText('Settings → Usage Analytics');
+    await expect(settingsPolicy).not.toContainText('used exclusively');
+  });
+}
+
+// Light theme frames one brand block per screen in forest green with gold
+// highlights; dark keeps its existing colours.
+const FOREST = 'rgb(53, 74, 50)';
+for (const theme of ['light', 'dark'] as const) {
+  test(`${theme}: brand frame colours on Order, Profile and the privacy policy`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCommonRoutes(page, { simulateCustomer: true });
+    await seedAppStorage(page, { language: 'bm', theme });
+    const contrast = (fg: string, bg: string) => page.evaluate(([a, b]) => {
+      const lum = (c: string) => {
+        const [r, g, bl] = c.match(/[\d.]+/g)!.slice(0, 3).map(Number).map((v) => {
+          v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+      };
+      const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+      return (x + 0.05) / (y + 0.05);
+    }, [fg, bg]);
+    const colours = (selector: string, part: string) => page.locator(selector).first().evaluate((el, inner) => {
+      const target = inner ? el.querySelector(inner)! : el;
+      return { bg: getComputedStyle(el).backgroundColor, fg: getComputedStyle(target).color };
+    }, part);
+
+    await page.goto('/#/order');
+    await expect(page.locator('.lc-paper-tag')).toBeVisible({ timeout: 20_000 });
+    const scene = await colours('.lc-paper-scene', '.lc-paper-copy h2');
+    const tag = await colours('.lc-paper-scene', '.lc-paper-tag');
+    if (theme === 'light') {
+      expect(scene.bg).toBe(FOREST);
+      expect(await contrast(scene.fg, scene.bg)).toBeGreaterThanOrEqual(7);
+      expect(await contrast(tag.fg, tag.bg)).toBeGreaterThanOrEqual(4.5);
+    } else {
+      expect(scene.bg).not.toBe(FOREST);
+      expect(tag.fg).toBe(scene.fg);
+    }
+
+    await page.goto('/#/profile');
+    await expect(page.locator('.profile-welcome h2')).toBeVisible({ timeout: 20_000 });
+    const welcome = await colours('.profile-welcome', 'h2');
+    const greeting = await colours('.profile-welcome', 'p');
+    if (theme === 'light') {
+      expect(welcome.bg).toBe(FOREST);
+      expect(await contrast(welcome.fg, welcome.bg)).toBeGreaterThanOrEqual(7);
+      expect(await contrast(greeting.fg, greeting.bg)).toBeGreaterThanOrEqual(4.5);
+    } else {
+      expect(welcome.bg).toBe('rgba(0, 0, 0, 0)');
+    }
+
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('app:open-privacy-policy')));
+    const title = page.locator('#privacy-policy-title');
+    await expect(title).toBeVisible({ timeout: 20_000 });
+    const [icon, header] = await title.evaluate((el) => {
+      const head = el.closest('.bg-gradient-to-r')!;
+      return [getComputedStyle(el.parentElement!.querySelector('svg')!).color, getComputedStyle(head).backgroundImage];
+    });
+    // Icons are non-text graphics: 3:1 against the green header.
+    const green = header.match(/rgb\([^)]+\)/)![0];
+    expect(await contrast(icon, green)).toBeGreaterThanOrEqual(3);
+  });
+}
+
 test('delete account flow handles offline guard, wrong password error, and ordered permanent deletion', async ({
   page,
   context,

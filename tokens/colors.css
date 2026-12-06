@@ -30,7 +30,12 @@
   --ui-batik-tint: color-mix(in srgb, var(--ui-action-base) 25%, var(--ui-ink));
   --ui-batik-label-mid: 30%;
   --ui-batik-label-edge: 80%;
-  --ui-botanical-opacity: .90;
+  --ui-botanical-opacity: .40;
+  /* Brand frame (light only): forest green introduces, gold highlights,
+     orange stays the single action. Dark keeps its existing surfaces. */
+  --ui-frame: var(--ui-green);
+  --ui-on-frame: var(--ui-paper);
+  --ui-frame-accent: var(--ui-yellow);
   --ui-selected-glow: color-mix(in srgb, var(--ui-action-base) 26%, transparent);
   --ui-selected-edge: color-mix(in srgb, var(--ui-action-base) 65%, var(--ui-yellow));
   --ui-meal-selected-bg: var(--ui-yellow);
@@ -175,7 +180,7 @@
   --ui-batik-tint: color-mix(in srgb, var(--ui-yellow) 48%, var(--ui-paper));
   --ui-batik-label-mid: 28%;
   --ui-batik-label-edge: 78%;
-  --ui-botanical-opacity: .62;
+  --ui-botanical-opacity: .28;
   --ui-selected-glow: color-mix(in srgb, var(--ui-yellow) 20%, transparent);
   --ui-selected-edge: var(--ui-yellow);
   --ui-meal-selected-bg: color-mix(in srgb, var(--ui-yellow) 24%, var(--ui-surface));

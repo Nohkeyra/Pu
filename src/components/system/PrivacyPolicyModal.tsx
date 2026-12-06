@@ -57,7 +57,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
           className="relative z-10 w-full max-w-lg bg-cream dark:bg-[var(--ui-canvas)] border border-amber-500/30 dark:border-white/15 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
         >
           {/* Header */}
-          <div className="bg-gradient-to-r from-[var(--ui-green)] via-[var(--ui-green)] to-[var(--ui-green)] text-white p-5 sm:p-6 shrink-0 relative overflow-hidden">
+          <div className="bg-gradient-to-r from-[var(--ui-green)] via-[var(--ui-green)] to-[var(--ui-green)] text-white p-5 sm:p-6 shrink-0 relative overflow-hidden shadow-[inset_0_-3px_0_var(--ui-frame-accent)] dark:shadow-none">
             {/* Ambient pattern overlay */}
             <div className="absolute inset-0 opacity-10 pattern-dots pointer-events-none" />
             
@@ -72,7 +72,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-[var(--ui-action-text)]" />
+                    <ShieldCheck className="w-4 h-4 text-[var(--ui-frame-accent)]" />
                     <h2 id="privacy-policy-title" className="font-display font-bold text-lg text-white leading-tight">
                       {language === 'bm' ? 'Dasar Privasi & Terma' : 'Privacy Policy & Terms'}
                     </h2>
@@ -94,7 +94,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
                 className="flex items-center gap-1.5 px-3 py-1.5 h-auto rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-colors shrink-0 touch-target"
                 aria-label="Tukar bahasa"
               >
-                <Globe className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
+                <Globe className="w-3.5 h-3.5 text-[var(--ui-frame-accent)]" />
                 <span>{language === 'bm' ? 'EN' : 'BM'}</span>
               </Button>
             </div>
@@ -141,8 +141,8 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
               </h3>
               <p className="pl-7 text-deep-forest/80 dark:text-stone-300">
                 {language === 'bm'
-                  ? 'Data anda digunakan secara eksklusif untuk penyediaan sebut harga, pengesahan tempahan, dan makluman pesanan. Data disimpan selamat melalui infrastruktur awan disulitkan (Firebase & SSL/TLS).'
-                  : 'Your data is strictly used for quote generation, booking confirmation, and order updates. Data is securely stored using encrypted cloud infrastructure (Firebase & SSL/TLS).'}
+                  ? 'Data anda digunakan untuk penyediaan sebut harga, pengesahan tempahan, makluman pesanan, dan penambahbaikan aplikasi seperti di Seksyen 5. Data disimpan selamat melalui infrastruktur awan disulitkan (Firebase & SSL/TLS).'
+                  : 'Your data is used for quote generation, booking confirmation, order updates, and improving the app as described in Section 5. Data is securely stored using encrypted cloud infrastructure (Firebase & SSL/TLS).'}
               </p>
             </div>
 
@@ -176,11 +176,26 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
               </p>
             </div>
 
+            {/* Section 5 */}
+            <div className="space-y-1.5">
+              <h3 className="font-bold text-sm text-deep-forest dark:text-white flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[var(--ui-green)] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                  5
+                </span>
+                {language === 'bm' ? 'Analitik Penggunaan & Laporan Ralat' : 'Usage Analytics & Error Reports'}
+              </h3>
+              <p className="pl-7 text-deep-forest/80 dark:text-stone-300">
+                {language === 'bm'
+                  ? 'Untuk menambah baik aplikasi, kami menggunakan Google Firebase Analytics bagi merekod cara aplikasi digunakan, seperti skrin yang dibuka, langkah borang tempahan yang dilalui, serta nombor rujukan dan jumlah tempahan yang dihantar, bersama maklumat asas peranti. Rekod ini dikaitkan dengan ID akaun anda, tetapi tidak mengandungi nama, nombor telefon atau alamat anda. Anda boleh mematikannya pada bila-bila masa melalui Tetapan → Analitik Penggunaan. Selepas dimatikan, tiada lagi data penggunaan dihantar dari peranti tersebut. Laporan ralat teknikal (Firebase Crashlytics) dihantar apabila aplikasi mengalami masalah, supaya kami dapat membaikinya.'
+                  : 'To improve the app, we use Google Firebase Analytics to record how the app is used, such as screens opened, booking-form steps completed, and the reference number and total of submitted bookings, together with basic device information. These records are linked to your account ID but do not contain your name, phone number or address. You can switch this off at any time in Settings → Usage Analytics. Once it is off, no further usage data is sent from that device. Technical error reports (Firebase Crashlytics) are sent when the app runs into a problem, so we can fix it.'}
+              </p>
+            </div>
+
             {/* Document badge footer */}
             <div className="pt-2 border-t border-stone-200 dark:border-white/10 flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
               <span className="flex items-center gap-1 font-mono">
                 <FileText className="w-3.5 h-3.5 text-stone-400" />
-                PDPA-2010-MY-V1.3
+                PDPA-2010-MY-V1.4
               </span>
               <span>Putrajaya, Malaysia</span>
             </div>
