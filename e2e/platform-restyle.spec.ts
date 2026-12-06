@@ -278,7 +278,7 @@ for (const theme of ['light', 'dark']) {
         mask: style.maskImage, pointerEvents: style.pointerEvents, size: style.backgroundSize };
     });
     expect(canvas.image).toContain(name);
-    expect(canvas.opacity).toBeCloseTo(theme === 'light' ? .90 : .62, 2);
+    expect(canvas.opacity).toBeCloseTo(theme === 'light' ? .40 : .28, 2);
     expect(canvas.filter).toBe('none');
     expect(canvas.mask).toBe('none');
     expect(canvas.pointerEvents).toBe('none');
