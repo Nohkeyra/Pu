@@ -252,8 +252,10 @@ async function seedNativeLaunch(page: Page, options: {
   pauseSplash?: boolean;
   legacyCompleted?: boolean;
   failWelcomeWrite?: boolean;
+  /** Registers the StatusBar plugin and records its calls in window.__statusBarCalls. */
+  statusBar?: boolean;
 } = {}) {
-  await page.addInitScript(({ key, legacyKey, completed, pauseSplash, legacyCompleted, failWelcomeWrite }) => {
+  await page.addInitScript(({ key, legacyKey, completed, pauseSplash, legacyCompleted, failWelcomeWrite, statusBar }) => {
     if (completed) {
       sessionStorage.setItem(key, 'true');
       sessionStorage.setItem('wawasan_app_initialized', 'true');
@@ -275,8 +277,14 @@ async function seedNativeLaunch(page: Page, options: {
         PluginHeaders: [
           { name: 'Preferences', methods: ['get', 'set', 'remove'].map(name => ({ name, rtype: 'promise' })) },
           { name: 'SplashScreen', methods: [{ name: 'hide', rtype: 'promise' }] },
+          ...(statusBar ? [{ name: 'StatusBar', methods: ['show', 'hide', 'setStyle', 'setBackgroundColor', 'setOverlaysWebView'].map(name => ({ name, rtype: 'promise' })) }] : []),
         ],
         nativePromise: async (plugin: string, method: string, input?: { key: string; value: string }) => {
+          if (plugin === 'StatusBar') {
+            const calls = ((window as unknown as { __statusBarCalls?: unknown[] }).__statusBarCalls ??= []);
+            calls.push({ method, input });
+            return;
+          }
           if (plugin === 'SplashScreen') {
             if (!pauseSplash) return;
             return new Promise<void>(resolve => Object.assign(window, { __finishStartupSplash: resolve }));
@@ -1553,4 +1561,36 @@ test('customer settings opens the existing preferences and saves notification fi
   expect(await page.evaluate(() => (window as unknown as { __e2eOrderReads: number }).__e2eOrderReads)).toBe(1);
   await page.goBack();
   await expect(page).toHaveURL(/#\/settings$/);
+});
+
+// The Android status bar is transparent over the app's own top edge, so it
+// shows the colour on screen. Its icons follow the theme: dark in light,
+// light in dark. There is no longer a status bar colour setting.
+test('Android status bar shows the screen colour and its icons follow the theme', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 780 });
+  await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true });
+  await seedAppStorage(page, { language: 'en', theme: 'light' });
+  await seedNativeLaunch(page, { completed: true, statusBar: true });
+  await page.addInitScript(() => localStorage.setItem('statusBarColor', '#E83D20'));
+  await page.goto('/#/app');
+  await expect(page.locator('.customer-page-header')).toBeVisible({ timeout: 20_000 });
+
+  type Call = { method: string; input?: { style?: string; color?: string } };
+  const calls = () => page.evaluate(() => ((window as unknown as { __statusBarCalls?: unknown[] }).__statusBarCalls ?? []) as Call[]);
+  const lastStyle = async () => (await calls()).filter(call => call.method === 'setStyle').at(-1)?.input?.style;
+  await expect.poll(lastStyle).toBe('LIGHT');
+  await expect.poll(async () => (await calls()).filter(call => call.method === 'setBackgroundColor').map(call => call.input?.color)).toEqual(expect.arrayContaining(['#00000000']));
+  expect((await calls()).every(call => call.method !== 'setBackgroundColor' || call.input?.color === '#00000000')).toBe(true);
+  await expect(page.getByTestId('android-status-bar-backdrop')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('statusBarColor'))).toBeNull();
+  // The light header is one colour up to the very top, with no green strip.
+  expect(await page.locator('.customer-page-header').evaluate(el => getComputedStyle(el).backgroundImage)).toBe('none');
+
+  await page.locator('.customer-theme-toggle').click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect.poll(lastStyle).toBe('DARK');
+
+  await page.goto('/#/settings');
+  await expect(page.locator('#settings-account')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Status Bar Color', { exact: true })).toHaveCount(0);
 });

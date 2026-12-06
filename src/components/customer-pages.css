@@ -45,9 +45,6 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-:root:not(.dark) .customer-page-header {
-  background: linear-gradient(var(--ui-green) 0 var(--sat, 0px), var(--customer-canvas) var(--sat, 0px));
-}
 .customer-page-header::after {
   content: '';
   position: absolute;
