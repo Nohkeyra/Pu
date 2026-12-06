@@ -889,22 +889,42 @@ async function renderRefinedIndividualInvoice(
   const picPage = basePage();
   let p = firstPage, cursor = firstTableTop+24;
   drawTableHeader(p,firstTableTop);
+  const CONTINUATION_TOP = 173;
+  // Rows may use the whole page down to the footer. Space for the total, words,
+  // bank box and signature is reserved only where they are actually drawn.
+  const PAGE_ROW_LIMIT = 755;
   const newFinancialPage = () => {
     p = basePage();
     text(p,t('SAMBUNGAN INVOIS','INVOICE CONTINUATION'),36,136,bold,10,gold);
-    drawTableHeader(p,149);cursor=173;
+    drawTableHeader(p,149);cursor=CONTINUATION_TOP;
   };
-  for (const row of info.rows) {
-    const titleLines = lines(row.descriptionTitle,bold,9,292);
-    const desc = row.descriptionLines.flatMap(value=>lines(value,regular,9,292));
-    const all = [...titleLines.map(value=>({value, font:bold})),...desc.map(value=>({value,font:regular}))];
+  const rowLines = info.rows.map(row => [
+    ...lines(row.descriptionTitle,bold,9,292).map(value=>({value, font:bold})),
+    ...row.descriptionLines.flatMap(value=>lines(value,regular,9,292)).map(value=>({value,font:regular})),
+  ]);
+  const rowHeight = (lineCount:number) => Math.max(23,10+lineCount*12);
+  const remainingHeight = (rowIndex:number, offset:number) =>
+    rowLines.slice(rowIndex).reduce((sum,all,i)=>sum+rowHeight(i===0?all.length-offset:all.length),0);
+  info.rows.forEach((row,rowIndex) => {
+    const all = rowLines[rowIndex];
+    const isLastRow = rowIndex === info.rows.length-1;
     let offset = 0;
     do {
-      const maxLines = Math.floor((rowBottomLimit-cursor-10)/12);
-      if (maxLines < 1) {newFinancialPage(); continue;}
-      const chunk = all.slice(offset,offset+maxLines);
-      const h = Math.max(23,10+chunk.length*12);
-      if (cursor+h > rowBottomLimit) {newFinancialPage();continue;}
+      const freshPage = cursor === CONTINUATION_TOP;
+      // Everything left, plus the closing summary, fits on this page.
+      const finishesHere = cursor + remainingHeight(rowIndex,offset) <= rowBottomLimit;
+      const limit = finishesHere ? rowBottomLimit : PAGE_ROW_LIMIT;
+      let maxLines = Math.floor((limit-cursor-10)/12);
+      const left = all.length-offset;
+      // When the summary must move on, keep at least one line of the final row
+      // with it so the grand total never stands alone under an empty table.
+      if (!finishesHere && isLastRow && maxLines >= left) maxLines = left-1;
+      const chunk = all.slice(offset,offset+Math.max(0,maxLines));
+      const h = rowHeight(chunk.length);
+      if (maxLines < 1 || cursor+h > limit) {
+        if (freshPage) throw new Error('Invoice row cannot be placed on a continuation page.');
+        newFinancialPage(); continue;
+      }
       rect(p,36,cursor,523,h,cream,rule);
       line(p,344,cursor,cursor+h);line(p,452,cursor,cursor+h);
       chunk.forEach(({value,font},i)=>text(p,value,44,cursor+14+i*12,font,9));
@@ -913,8 +933,12 @@ async function renderRefinedIndividualInvoice(
         right(p,row.amountText,551,cursor+14,bold,9);
       }
       cursor+=h;offset+=chunk.length;
+      // More of this row remains: it continues at the top of a new page.
+      if (offset<all.length) newFinancialPage();
     } while(offset<all.length);
-  }
+  });
+  // Rows end where the closing summary still fits.
+  if (cursor > rowBottomLimit) throw new Error('Invoice summary cannot be placed after the final row.');
   // The total follows the final actual row; no padded blank rows.
   rect(p,36,cursor,523,29,brown);
   line(p,452,cursor,cursor+29);

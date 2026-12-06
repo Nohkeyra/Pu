@@ -334,6 +334,13 @@ describe('approved individual invoice', () => {
     expect(items).toEqual(Array.from({length:160},(_,i)=>i));
     expect(decoded.pageTexts.flat().filter(v=>v==='185.00')).toHaveLength(1);
     expect(decoded.pageTexts.flat().filter(v=>v==='RM 192.25')).toHaveLength(1);
+    // Continuation pages fill to the footer: 160 items fit on 5 pages (previously 6,
+    // when every page reserved room for the closing summary).
+    expect(decoded.pageCount).toBeLessThanOrEqual(5);
+    // The grand total never stands alone: the final row moves with it.
+    const last = decoded.pageTexts[decoded.pageCount-1].join(' ');
+    expect(last).toContain('Service Charge');
+    expect(last).toContain('GRAND TOTAL');
     if(process.env.CI) {
       fs.mkdirSync('invoice-visual-artifacts',{recursive:true});
       fs.writeFileSync('invoice-visual-artifacts/individual-refined-long-en.pdf',bytes);
