@@ -10,7 +10,8 @@ import { getApiUrl, fetchWithCache, invalidateFetchCache } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import { onAuthStateChanged, sendEmailVerification, type User } from 'firebase/auth';
 import { auth, db } from '@/firebaseConfig';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { profileBillingAddressUpdate } from '@/lib/profileBillingAddress';
 import AuthModal from '../auth/AuthModal';
 import { OrderFormTip } from '@/components/order/OrderFormTip';
 import { Step1EventMeal } from './Step1EventMeal';
@@ -288,6 +289,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   // Ghost Demo Shadow State
   const [contactFieldErrors, setContactFieldErrors] = useState<OrderContactErrors>({});
   const pendingContactFocus = useRef<OrderContactField | null>(null);
+  // Last profile read, used to decide whether this order's billing address is saved back.
+  const profileSnapshot = useRef<{ to?: unknown; billingAddress?: unknown } | null>(null);
   useEffect(() => {
     if (currentStep !== 3 || !pendingContactFocus.current) return;
     const targetId = ORDER_CONTACT_FOCUS_IDS[pendingContactFocus.current];
@@ -496,6 +499,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
 
   // Sync Logged-In User Profile details
   const syncProfileDataToState = (profile: any) => {
+    profileSnapshot.current = { to: profile.to, billingAddress: profile.billingAddress };
     const userTo = profile.to || '';
     const isKnownCompany =
       Boolean(userTo) && (SAVED_COMPANIES.includes(userTo) || Boolean(resolvePetronasCompany(userTo)));
@@ -516,6 +520,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         name: prev.name || profile.name || '',
         contact: prev.contact || profile.contact || '',
         email: prev.email || profile.email || '',
+        billingAddress:
+          prev.billingAddress || (typeof profile.billingAddress === 'string' ? profile.billingAddress : ''),
       };
     });
   };
@@ -1038,6 +1044,20 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       await removePendingOrder(submissionKey).catch(() => console.warn('Could not remove the saved booking.'));
       if (auth.currentUser?.uid !== signedInUser.uid) return;
       setSubmittedOrder(createdOrder);
+
+      // Keep the full billing address in the profile so the next order fills it in.
+      // Best effort: the booking already succeeded, so a failure here only logs.
+      const savedAddress = profileBillingAddressUpdate(orderData.to, orderData.billingAddress, profileSnapshot.current);
+      if (savedAddress) {
+        void updateDoc(doc(db, 'users', signedInUser.uid), {
+          billingAddress: savedAddress,
+          updatedAt: new Date().toISOString(),
+        })
+          .then(() => {
+            profileSnapshot.current = { ...profileSnapshot.current, billingAddress: savedAddress };
+          })
+          .catch((err) => console.warn('Could not save billing address to profile:', err));
+      }
 
       setEmailStatus('sending');
       clearOrderDraft();

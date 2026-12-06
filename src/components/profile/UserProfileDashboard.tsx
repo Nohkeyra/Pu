@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { normalizeLocationDetails } from '@/lib/locationDetails';
+import { normalizeBillingAddress } from '@/lib/profileBillingAddress';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, db } from '@/firebaseConfig';
 import { useLanguage } from '@/context/LanguageContext';
@@ -101,6 +102,7 @@ export default function UserProfileDashboard({
   const [editContact, setEditContact] = useState('');
   const [editTo, setEditTo] = useState('');
   const [editAttn, setEditAttn] = useState('');
+  const [editBillingAddress, setEditBillingAddress] = useState('');
   const [editDepartment, setEditDepartment] = useState('');
   const [editInitials, setEditInitials] = useState('');
   const [selectedCompany, setSelectedCompany] = useState('');
@@ -158,6 +160,7 @@ export default function UserProfileDashboard({
           (SAVED_COMPANIES.includes(userTo) || Boolean(resolvePetronasCompany(userTo)));
         setEditTo(userTo);
         setEditAttn(data.attn || '');
+        setEditBillingAddress(typeof data.billingAddress === 'string' ? data.billingAddress : '');
         setEditDepartment(data.department || data.division || '');
         setEditInitials(data.initials || data.initialIdentifier || '');
         setSelectedCompany(isKnownCompany ? userTo : userTo ? 'other' : '');
@@ -234,6 +237,10 @@ export default function UserProfileDashboard({
       to: editTo,
       companyCode: verifiedCode,
       attn: editAttn,
+      // Only sent when changed, so an older deployed rule set never blocks the other fields.
+      ...(normalizeBillingAddress(editBillingAddress) !== normalizeBillingAddress(profile?.billingAddress)
+        ? { billingAddress: normalizeBillingAddress(editBillingAddress) }
+        : {}),
       department: editDepartment,
       division: editDepartment,
       initials: editInitials,
@@ -754,6 +761,8 @@ export default function UserProfileDashboard({
               setEditTo={setEditTo}
               editAttn={editAttn}
               setEditAttn={setEditAttn}
+              editBillingAddress={editBillingAddress}
+              setEditBillingAddress={setEditBillingAddress}
               editDepartment={editDepartment}
               setEditDepartment={setEditDepartment}
               editInitials={editInitials}

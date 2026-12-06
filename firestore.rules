@@ -105,12 +105,13 @@ service cloud.firestore {
     function validProfileFields(data, changed) {
       return changed.hasOnly([
           'name', 'contact', 'to', 'companyCode', 'attn', 'department', 'division',
-          'initials', 'initialIdentifier', 'updatedAt', 'savedLocations',
+          'initials', 'initialIdentifier', 'updatedAt', 'savedLocations', 'billingAddress',
           'notifyOrderStatus', 'notifyBilledUpdates', 'notifyCancelApproval'
         ])
         && validProfileString(data, changed, 'name', 256)
         && validProfileString(data, changed, 'contact', 64)
         && validProfileString(data, changed, 'to', 512)
+        && validProfileString(data, changed, 'billingAddress', 1000)
         && validProfileString(data, changed, 'attn', 256)
         && validProfileString(data, changed, 'department', 256)
         && validProfileString(data, changed, 'division', 256)

@@ -1,9 +1,11 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { BILLING_ADDRESS_MAX_LENGTH } from '@/lib/profileBillingAddress';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { User as UserIcon, Phone, Building, Briefcase, Edit3, Check, Loader2 } from 'lucide-react';
+import { User as UserIcon, Phone, Building, Briefcase, Edit3, Check, Loader2, MapPin } from 'lucide-react';
 import type { UserProfile } from '@/types';
 import { SAVED_COMPANIES } from '@/constants/companies';
 import { PetronasCompanyFieldNotice } from '@/components/order/PetronasCompanyFieldNotice';
@@ -30,6 +32,8 @@ interface ProfileInfoTabProps {
   language?: string;
   editAttn: string;
   setEditAttn: (val: string) => void;
+  editBillingAddress: string;
+  setEditBillingAddress: (val: string) => void;
   editDepartment: string;
   setEditDepartment: (val: string) => void;
   editInitials?: string;
@@ -56,6 +60,8 @@ export function ProfileInfoTab({
   language = 'bm',
   editAttn,
   setEditAttn,
+  editBillingAddress,
+  setEditBillingAddress,
   editDepartment,
   setEditDepartment,
   isEditing,
@@ -322,6 +328,35 @@ export function ProfileInfoTab({
           ) : (
             <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-white bg-stone-50 dark:bg-stone-900/40 p-3 rounded-lg border border-stone-200/60 dark:border-white/5">
               {profile?.attn || '—'}
+            </p>
+          )}
+        </div>
+
+        {/* Billing address: printed in the invoice "KEPADA / TO" box */}
+        <div className="space-y-1.5">
+          <Label htmlFor="profile-billing-address" className="text-xs font-bold text-stone dark:text-stone-300 flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
+            <span>{t('Company billing address', 'Alamat bil syarikat')}</span>
+          </Label>
+          {isEditing ? (
+            <>
+              <Textarea
+                id="profile-billing-address"
+                value={editBillingAddress}
+                maxLength={BILLING_ADDRESS_MAX_LENGTH}
+                rows={3}
+                onChange={(e) => setEditBillingAddress(e.target.value)}
+                aria-describedby="profile-billing-address-hint"
+                placeholder={t('Full address, including postcode', 'Alamat penuh, termasuk poskod')}
+                className="rounded-lg bg-white dark:bg-card border-stone-200 dark:border-stone-800 text-sm font-semibold resize-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+              />
+              <p id="profile-billing-address-hint" className="text-xs text-stone dark:text-stone-400">
+                {t('Printed on your invoice and filled in on your next order.', 'Dicetak pada invois anda dan diisi automatik pada tempahan seterusnya.')}
+              </p>
+            </>
+          ) : (
+            <p className="profile-readonly whitespace-pre-line text-sm font-bold text-deep-forest dark:text-white bg-stone-50 dark:bg-stone-900/40 p-3 rounded-lg border border-stone-200/60 dark:border-white/5">
+              {profile?.billingAddress || '—'}
             </p>
           )}
         </div>
