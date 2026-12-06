@@ -541,6 +541,66 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
+// The owner's Jawi calligraphy sits under the text of each brand frame: faint
+// gold in light, carved dark into the orange Order card in dark.
+for (const theme of ['light', 'dark'] as const) {
+  test(`${theme}: Jawi calligraphy layers keep frame text readable`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCommonRoutes(page, { simulateCustomer: true });
+    await seedAppStorage(page, { language: 'bm', theme });
+    const mask = await page.request.get('/assets/heritage/jawi-calligraphy-mask.jpg');
+    expect(mask.ok()).toBe(true);
+    expect(mask.headers()['content-type']).toContain('image/jpeg');
+
+    // Worst case: a text pixel directly over a full-strength stroke.
+    const layer = (host: string, text: string) => page.locator(host).first().evaluate((el, inner) => {
+      const parse = (c: string) => c.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+      const lum = (rgb: number[]) => {
+        const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      const cal = el.querySelector(':scope > .jawi-calligraphy') as HTMLElement;
+      const style = getComputedStyle(cal);
+      const backdrop = getComputedStyle(el).backgroundImage.match(/rgb\([^)]+\)/)?.[0] ?? getComputedStyle(el).backgroundColor;
+      const opacity = Number(style.opacity);
+      const base = parse(backdrop);
+      const ink = parse(style.backgroundColor);
+      const under = base.map((v, i) => v * (1 - opacity) + ink[i] * opacity);
+      const fg = parse(getComputedStyle(el.querySelector(inner)!).color);
+      return { display: style.display, opacity, mask: style.maskImage, zIndex: style.zIndex, ink, worst: ratio(fg, under) };
+    }, text);
+
+    await page.goto('/#/order');
+    await expect(page.locator('.lc-paper-copy h2')).toBeVisible({ timeout: 20_000 });
+    const order = await layer('.lc-paper-scene', '.lc-paper-copy h2');
+    expect(order.display).toBe('block');
+    expect(order.mask).toContain('jawi-calligraphy-mask.jpg');
+    expect(order.zIndex).toBe('-1');
+    expect(order.opacity).toBeCloseTo(theme === 'light' ? 0.15 : 0.3, 2);
+    // Light uses gold strokes; dark carves them darker than the orange card.
+    if (theme === 'dark') expect(Math.max(...order.ink)).toBeLessThan(80);
+    expect(order.worst).toBeGreaterThanOrEqual(4.5);
+
+    await page.goto('/#/profile');
+    await expect(page.locator('.profile-welcome h2')).toBeVisible({ timeout: 20_000 });
+    const profileLayer = page.locator('.profile-welcome > .jawi-calligraphy');
+    if (theme === 'light') {
+      const profile = await layer('.profile-welcome', 'h2');
+      expect(profile.display).toBe('block');
+      expect(profile.worst).toBeGreaterThanOrEqual(4.5);
+    } else {
+      await expect(profileLayer).toBeHidden();
+    }
+
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('app:open-privacy-policy')));
+    await expect(page.locator('#privacy-policy-title')).toBeVisible({ timeout: 20_000 });
+    const privacy = await layer('.bg-gradient-to-r:has(#privacy-policy-title)', '#privacy-policy-title');
+    expect(privacy.display).toBe('block');
+    expect(privacy.worst).toBeGreaterThanOrEqual(4.5);
+  });
+}
+
 test('delete account flow handles offline guard, wrong password error, and ordered permanent deletion', async ({
   page,
   context,

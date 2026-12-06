@@ -15,6 +15,28 @@
   mask-mode: luminance;
   pointer-events: none;
 }
+/* The owner's Jawi calligraphy ("Restoran Wawasan") as a tinted texture
+   inside brand frames. Hosts set --jawi-ink and --jawi-opacity. Strokes sit
+   under the content and fade out over the left text column. Mask source:
+   scripts/build-jawi-mask.cjs. Shown only where masks can be combined;
+   otherwise the layer would paint a solid block. */
+.jawi-calligraphy { display: none; }
+@supports (mask-composite: intersect) {
+  .jawi-calligraphy {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--jawi-ink, var(--ui-frame-accent));
+    opacity: var(--jawi-opacity, .15);
+    mask:
+      url('/assets/heritage/jawi-calligraphy-mask.jpg') right center / auto 170% no-repeat luminance,
+      linear-gradient(to left, #000 30%, transparent 75%);
+    mask-composite: intersect;
+  }
+}
 .app-dialog-panel {max-height:calc(100dvh - 2rem - var(--sat, 0px) - var(--sab, 0px));border-radius:28px;box-shadow:0 24px 60px -10px color-mix(in srgb, var(--ui-shadow-ink) 18.0%, transparent),0 8px 24px -4px color-mix(in srgb, var(--ui-shadow-ink) 8.0%, transparent)}
 .app-dialog-panel [data-slot=dialog-header] {min-width:0}
 .app-dialog-panel [data-slot=dialog-title] {overflow-wrap:anywhere}

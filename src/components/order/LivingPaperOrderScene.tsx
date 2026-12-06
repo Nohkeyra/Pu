@@ -37,6 +37,7 @@ export function LivingPaperOrderScene({ step, language, selectedNames, guests, p
   return (
     <section className="lc-paper-wrap" aria-label={bm ? 'Living Paper, pratonton tempahan interaktif' : 'Living Paper interactive order preview'}>
       <div className="lc-paper-scene" data-mode={mode} data-stage={stage}>
+        <span className="jawi-calligraphy" aria-hidden="true" />
         <div className="lc-paper-copy">
           <span className="lc-paper-tag">{copy.tag}</span>
           <h2>{copy.title}</h2>

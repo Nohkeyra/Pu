@@ -181,6 +181,7 @@
   --ui-batik-label-mid: 28%;
   --ui-batik-label-edge: 78%;
   --ui-botanical-opacity: .28;
+  --ui-jawi-engrave: color-mix(in srgb, var(--ui-orange) 25%, black);
   --ui-selected-glow: color-mix(in srgb, var(--ui-yellow) 20%, transparent);
   --ui-selected-edge: var(--ui-yellow);
   --ui-meal-selected-bg: color-mix(in srgb, var(--ui-yellow) 24%, var(--ui-surface));

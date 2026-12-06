@@ -57,9 +57,8 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
           className="relative z-10 w-full max-w-lg bg-cream dark:bg-[var(--ui-canvas)] border border-amber-500/30 dark:border-white/15 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
         >
           {/* Header */}
-          <div className="bg-gradient-to-r from-[var(--ui-green)] via-[var(--ui-green)] to-[var(--ui-green)] text-white p-5 sm:p-6 shrink-0 relative overflow-hidden shadow-[inset_0_-3px_0_var(--ui-frame-accent)] dark:shadow-none">
-            {/* Ambient pattern overlay */}
-            <div className="absolute inset-0 opacity-10 pattern-dots pointer-events-none" />
+          <div className="bg-gradient-to-r from-[var(--ui-green)] via-[var(--ui-green)] to-[var(--ui-green)] text-white p-5 sm:p-6 shrink-0 relative isolate overflow-hidden shadow-[inset_0_-3px_0_var(--ui-frame-accent)] dark:shadow-none">
+            <span className="jawi-calligraphy" aria-hidden="true" />
             
             <div className="flex items-center justify-between gap-3 relative z-10">
               <div className="flex items-center gap-3">
