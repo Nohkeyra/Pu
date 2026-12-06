@@ -589,7 +589,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     // Worst case: a text pixel directly over a full-strength stroke.
     const layer = (host: string, text: string) => page.locator(host).first().evaluate((el, inner) => {
-      const parse = (c: string) => c.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+      const parse = (c: string) => c.match(/[\d.]+/g)!.slice(0, 3).map((v) => (c.startsWith('color(') ? Number(v) * 255 : Number(v)));
       const lum = (rgb: number[]) => {
         const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -616,6 +616,19 @@ for (const theme of ['light', 'dark'] as const) {
     // Light uses gold strokes; dark carves them darker than the orange card.
     if (theme === 'dark') expect(Math.max(...order.ink)).toBeLessThan(80);
     expect(order.worst).toBeGreaterThanOrEqual(4.5);
+
+    // Docked, the step bar carries the Discover frame and its calligraphy.
+    const steps = page.locator('#wawasan-order-wizard');
+    await expect(steps.locator(':scope > .jawi-calligraphy')).toBeHidden();
+    await page.mouse.wheel(0, 900);
+    await expect(steps).toHaveAttribute('data-preview-docked', 'true');
+    const bar = await layer('#wawasan-order-wizard', '.lc-preview-mini-copy strong');
+    expect(bar.display).toBe('block');
+    expect(bar.opacity).toBeCloseTo(theme === 'light' ? 0.15 : 0.3, 2);
+    expect(bar.worst).toBeGreaterThanOrEqual(4.5);
+    for (const line of ['.lc-preview-mini-copy strong span', '.lc-preview-live-count']) {
+      expect((await layer('#wawasan-order-wizard', line)).worst, line).toBeGreaterThanOrEqual(4.5);
+    }
 
     await page.goto('/#/profile');
     await expect(page.locator('.profile-welcome h2')).toBeVisible({ timeout: 20_000 });

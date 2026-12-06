@@ -185,6 +185,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
           if (!open) setSheetDishChoice(undefined);
         }}>
           <nav ref={progress} id="wawasan-order-wizard" className="customer-order-progress batik-header" aria-label={bm ? 'Kemajuan tempahan' : 'Order progress'} data-preview-docked={mini} data-actions-open={actionsOpen} data-keyboard-visible={isKeyboardVisible}>
+            <span className="jawi-calligraphy" aria-hidden="true" />
             <div className="lc-preview-mini-row">
               <div className="lc-preview-mini-art" aria-hidden="true">
                 {isBox ? (

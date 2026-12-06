@@ -155,6 +155,37 @@ html.wawasan-native .lc-order-experience button.lc-paper-action { margin-top: 8p
 .customer-order-progress[data-preview-docked="true"] .customer-progress-extras { display: none; }
 .customer-order-progress[data-preview-docked="true"][data-actions-open="true"] .customer-progress-extras { display: flex; }
 .customer-order-progress[data-preview-docked="true"] .customer-progress-track { margin-top: 2px; }
+/* Docked, the step bar carries the brand frame that the Discover scene shows
+   above it: forest green with a gold edge and gold calligraphy in light,
+   the feature orange with engraved calligraphy in dark. The APK always shows
+   it docked, because the scene itself is not shown there. Expanded, the bar
+   keeps its batik motif and no calligraphy. */
+.customer-order-progress:not([data-preview-docked="true"]) > .jawi-calligraphy { display: none; }
+.lc-order-experience .customer-order-progress[data-preview-docked="true"] {
+  --jawi-ink: var(--ui-frame-accent);
+  --jawi-opacity: .15;
+  border-color: transparent;
+  background: var(--ui-frame);
+  color: var(--ui-on-frame);
+  box-shadow: inset 0 -3px var(--ui-frame-accent), var(--rw-choice-shadow);
+}
+.dark .lc-order-experience .customer-order-progress[data-preview-docked="true"] {
+  --jawi-ink: var(--ui-jawi-engrave);
+  --jawi-opacity: .30;
+  background: var(--ui-feature);
+  color: var(--ui-on-feature);
+  box-shadow: var(--rw-choice-shadow);
+}
+.customer-order-progress[data-preview-docked="true"]::before { display: none; }
+.customer-order-progress[data-preview-docked="true"] :is(.lc-preview-trigger, .lc-preview-more, .lc-preview-mini-copy, .lc-preview-mini-copy *) { color: inherit; }
+/* The bar is far wider than it is tall: cover its width so the strokes
+   never stop at a hard edge, and keep the fade over the text on the left. */
+.customer-order-progress[data-preview-docked="true"] > .jawi-calligraphy { mask-size: cover, auto; }
+.customer-order-progress[data-preview-docked="true"] .customer-progress-track span { background: color-mix(in srgb, currentColor 28%, transparent); box-shadow: none; }
+.customer-order-progress[data-preview-docked="true"] .customer-progress-track span::after { background: var(--ui-frame-accent); }
+.dark .customer-order-progress[data-preview-docked="true"] .customer-progress-track span::after { background: currentColor; }
+html .customer-page .customer-order-progress[data-preview-docked="true"] .customer-progress-extras,
+html .customer-page .customer-order-progress[data-preview-docked="true"] .customer-progress-extras :is(button, .customer-order-help > summary) { color: inherit; }
 .customer-order-progress[data-keyboard-visible="true"] .lc-preview-mini-art,
 .customer-order-progress[data-keyboard-visible="true"] .lc-preview-mini-copy strong { display: none; }
 .customer-order-progress[data-keyboard-visible="true"] .lc-preview-trigger { min-height: 44px; padding-inline-start: 4px; }
