@@ -7,6 +7,8 @@ import {
   getBankDetails,
   generatePersistedConsolidatedInvoicePdf,
   generateServerInvoicePdf,
+  SSM_REGISTRATION_TEXT,
+  withCurrentSsmRegistration,
 } from './serverPdfService';
 
 describe('serverPdfService - Integrity & Validation', () => {
@@ -158,6 +160,7 @@ it('prints the account number, full address and standard notes in both invoice f
     expect(text).not.toContain('KLCC');
     expect(text).not.toContain('RG-420614');
   }
+
   // Individual footer is embedded from approved artwork.
   expect(single).toContain('PERIHAL');
   expect(batch).toContain('Jalan P2a');
@@ -372,4 +375,15 @@ describe('approved consolidated invoice',()=>{
     expect(()=>planInvoicePages([{id:'long',quantity:1,totalAmount:1,notes:'Too long '.repeat(2000)}],
       {layoutVersion:4,recipient:{company:'Example',address:'Address',email:'a@example.invalid'},issuedAt:'2026-11-28',lang:'en',includeNotes:true})).toThrow(/exceed one page/);
   });
+});
+
+it('patches the SSM registration literal in the approved master header stream', () => {
+  // Both invoice renderers call this on their master header and throw if the
+  // literal is missing, so every rendering test above also guards the patch.
+  const header = 'BT 1 0 0 1 112 747.89 Tm (W.P. Putrajaya)Tj T* ET BT (001759062-V)Tj T* ET';
+  const patched = withCurrentSsmRegistration(header, 'Test master');
+  expect(SSM_REGISTRATION_TEXT).toBe('200803075852 (001759062-V)');
+  expect(patched).toContain('(200803075852 \\(001759062-V\\))Tj');
+  expect(patched).not.toContain(' (001759062-V)Tj');
+  expect(() => withCurrentSsmRegistration('BT (other)Tj ET', 'Test master')).toThrow(/SSM registration/);
 });
