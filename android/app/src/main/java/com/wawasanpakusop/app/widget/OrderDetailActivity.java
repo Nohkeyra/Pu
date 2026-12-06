@@ -28,6 +28,7 @@ public class OrderDetailActivity extends Activity {
         String mealType = getIntent().getStringExtra("meal_type");
         String menu = getIntent().getStringExtra("menu");
         String location = getIntent().getStringExtra("location");
+        String locationDetails = getIntent().getStringExtra("location_details");
         int pax = getIntent().getIntExtra("pax", 0);
         String clientName = getIntent().getStringExtra("client_name");
         String status = getIntent().getStringExtra("status");
@@ -38,6 +39,7 @@ public class OrderDetailActivity extends Activity {
         TextView mealTypeText = findViewById(R.id.detail_meal_type);
         TextView menuText = findViewById(R.id.detail_menu);
         TextView locationText = findViewById(R.id.detail_location);
+        TextView locationDetailsText = findViewById(R.id.detail_location_details);
         Button closeBtn = findViewById(R.id.detail_close_btn);
         Button openAppBtn = findViewById(R.id.detail_open_app_btn);
 
@@ -72,6 +74,14 @@ public class OrderDetailActivity extends Activity {
 
         // 4. Location
         locationText.setText((location != null && !location.trim().isEmpty()) ? location : "Lokasi belum dinyatakan");
+
+        // 5. Block / floor / room for the rider (hidden when the customer left it empty)
+        if (locationDetails != null && !locationDetails.trim().isEmpty()) {
+            locationDetailsText.setText(locationDetails.trim());
+            locationDetailsText.setVisibility(View.VISIBLE);
+        } else {
+            locationDetailsText.setVisibility(View.GONE);
+        }
 
         closeBtn.setOnClickListener(v -> finish());
 

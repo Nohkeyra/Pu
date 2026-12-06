@@ -309,6 +309,9 @@ export function OrderDetailModal({
                       label: t('admin_location'),
                       value: selectedOrder.location?.trim() || t('admin_location_missing'),
                     },
+                    ...(selectedOrder.locationDetails?.trim()
+                      ? [{ label: t('admin_location_details'), value: selectedOrder.locationDetails.trim() }]
+                      : []),
                     {
                       label: t('admin_fulfilment'),
                       value: t(pickup ? 'admin_pickup' : 'admin_delivery'),

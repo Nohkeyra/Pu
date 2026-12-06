@@ -9,6 +9,7 @@ export interface SavedLocation {
   id: string;
   label: string;
   address: string;
+  details?: string;
   isDefault?: boolean;
 }
 
@@ -110,6 +111,8 @@ export interface Order {
   date?: string | Date;
   dateTime: string;
   location: string;
+  /** Customer's block / floor / room note for the rider. Never on invoices. */
+  locationDetails?: string;
   locationCoordinates?: { lat: number; lng: number };
   quantity: number;
   meals: ('breakfast' | 'lunch' | 'hi_tea' | string)[];

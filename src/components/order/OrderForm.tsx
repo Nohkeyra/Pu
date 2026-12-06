@@ -61,6 +61,8 @@ export interface OrderState {
   date: string;
   time: string;
   location: string;
+  /** Block / floor / room for the rider only; never on invoices. */
+  locationDetails: string;
   locationCoordinates?: { lat: number; lng: number };
   billingAddress: string;
   delivery: 'delivery' | 'pickup';
@@ -135,6 +137,7 @@ function parseStoredOrderDraft(value: string): Partial<OrderState> | null {
     'date',
     'time',
     'location',
+    'locationDetails',
     'billingAddress',
     'notes',
     'companyName',
@@ -237,6 +240,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       date: '',
       time: '12:00',
       location: '',
+      locationDetails: '',
       billingAddress: '',
       delivery: 'delivery',
       notes: '',
@@ -681,6 +685,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       date: '',
       time: '12:00',
       location: '',
+      locationDetails: '',
       billingAddress: '',
       delivery: 'delivery',
       notes: '',
@@ -968,6 +973,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         eventDate: formattedDateStr,
         time: orderState.time,
         location: orderState.location,
+        locationDetails: orderState.locationDetails.trim(),
         locationCoordinates: orderState.locationCoordinates,
         billingAddress: orderState.billingAddress.trim(),
         quantity: orderState.guests,
@@ -1118,6 +1124,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       date: '',
       time: '12:00',
       location: '',
+      locationDetails: '',
       billingAddress: '',
       delivery: 'delivery',
       notes: '',

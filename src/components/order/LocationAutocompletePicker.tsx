@@ -32,13 +32,15 @@ export interface SavedLocation {
   id: string;
   label: string;
   address: string;
+  details?: string;
   coordinates?: { lat: number; lng: number };
 }
 
 interface LocationAutocompletePickerProps {
   value: string;
   coordinates?: { lat: number; lng: number };
-  onChange: (address: string, coordinates?: { lat: number; lng: number }) => void;
+  /** `savedDetails` is passed only when a saved location is chosen. */
+  onChange: (address: string, coordinates?: { lat: number; lng: number }, savedDetails?: string) => void;
   onDetectLocation: (signal: AbortSignal) => Promise<{ lat: number; lng: number } | undefined>;
   isDetectingLocation: boolean;
   savedLocations?: SavedLocation[];
@@ -389,7 +391,7 @@ export function LocationAutocompletePicker({
                 cancelLookup();
                 setPinStatus(null);
                 setQuery(loc.address);
-                onChange(loc.address, loc.coordinates);
+                onChange(loc.address, loc.coordinates, loc.details ?? '');
                 if (loc.coordinates && mapInstanceRef.current) {
                   mapInstanceRef.current.setView(
                     [loc.coordinates.lat, loc.coordinates.lng],
