@@ -1814,8 +1814,8 @@ export default function SettingsPage() {
                 </h4>
                 <p>
                   {language === 'bm'
-                    ? 'Maklumat anda digunakan secara eksklusif untuk penyediaan sebut harga, pengesahan jadual katering, penjanaan invois PDF rasmi, penghantaran makanan ke lokasi majlis, dan komunikasi status pesanan.'
-                    : 'Your information is used exclusively to generate quotation proposals, schedule catering logistics, create official PDF invoices, arrange on-time food delivery to your venue, and send order status updates.'}
+                    ? 'Maklumat anda digunakan untuk penyediaan sebut harga, pengesahan jadual katering, penjanaan invois PDF rasmi, penghantaran makanan ke lokasi majlis, komunikasi status pesanan, dan penambahbaikan aplikasi seperti di Seksyen 5.'
+                    : 'Your information is used to generate quotation proposals, schedule catering logistics, create official PDF invoices, arrange on-time food delivery to your venue, send order status updates, and improve the app as described in Section 5.'}
                 </p>
               </div>
 
@@ -1838,6 +1838,17 @@ export default function SettingsPage() {
                   {language === 'bm'
                     ? 'Anda berhak untuk menyemak, mengemas kini, atau meminta pemadaman sepenuhnya rekod profil anda pada bila-bila masa melalui tetapan akaun aplikasi atau menghubungi pengurusan Restoran Wawasan.'
                     : 'You have the right to review, update, or request permanent deletion of your profile and cached data at any time via the in-app account settings or by contacting our management team.'}
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <h4 className="font-bold text-deep-forest dark:text-white text-sm">
+                  {language === 'bm' ? '5. Analitik Penggunaan & Laporan Ralat' : '5. Usage Analytics & Error Reports'}
+                </h4>
+                <p>
+                  {language === 'bm'
+                    ? 'Untuk menambah baik aplikasi, kami menggunakan Google Firebase Analytics bagi merekod cara aplikasi digunakan, seperti skrin yang dibuka, langkah borang tempahan yang dilalui, serta nombor rujukan dan jumlah tempahan yang dihantar, bersama maklumat asas peranti. Rekod ini dikaitkan dengan ID akaun anda, tetapi tidak mengandungi nama, nombor telefon atau alamat anda. Anda boleh mematikannya pada bila-bila masa melalui Tetapan → Analitik Penggunaan. Selepas dimatikan, tiada lagi data penggunaan dihantar dari peranti tersebut. Laporan ralat teknikal (Firebase Crashlytics) dihantar apabila aplikasi mengalami masalah, supaya kami dapat membaikinya.'
+                    : 'To improve the app, we use Google Firebase Analytics to record how the app is used, such as screens opened, booking-form steps completed, and the reference number and total of submitted bookings, together with basic device information. These records are linked to your account ID but do not contain your name, phone number or address. You can switch this off at any time in Settings → Usage Analytics. Once it is off, no further usage data is sent from that device. Technical error reports (Firebase Crashlytics) are sent when the app runs into a problem, so we can fix it.'}
                 </p>
               </div>
             </div>

@@ -456,6 +456,30 @@ for (const theme of ['dark', 'light'] as const) {
   });
 }
 
+for (const theme of ['dark', 'light'] as const) {
+  test(`${theme}: both privacy policy views describe analytics and where to switch it off`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCommonRoutes(page, { simulateCustomer: true });
+    await seedAppStorage(page, { language: 'en', theme });
+    await page.goto('/#/settings');
+    await expect(page.locator('#settings-account')).toBeVisible({ timeout: 20_000 });
+    // The footer's privacy link opens the full policy with this event.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('app:open-privacy-policy')));
+    const footerPolicy = page.getByRole('dialog', { name: 'Privacy Policy & Terms' });
+    await expect(footerPolicy.getByRole('heading', { name: /Usage Analytics & Error Reports$/ })).toBeVisible({ timeout: 20_000 });
+    await expect(footerPolicy).toContainText('Settings → Usage Analytics');
+    await expect(footerPolicy).not.toContainText('strictly used');
+    await footerPolicy.getByRole('button', { name: 'I Understand & Continue' }).click();
+    await expect(footerPolicy).toHaveCount(0);
+
+    await page.locator('.settings-row', { hasText: 'Privacy Policy' }).getByRole('button').click();
+    const settingsPolicy = page.getByRole('dialog', { name: 'Privacy Policy' });
+    await expect(settingsPolicy.getByRole('heading', { name: '5. Usage Analytics & Error Reports' })).toBeVisible();
+    await expect(settingsPolicy).toContainText('Settings → Usage Analytics');
+    await expect(settingsPolicy).not.toContainText('used exclusively');
+  });
+}
+
 test('delete account flow handles offline guard, wrong password error, and ordered permanent deletion', async ({
   page,
   context,
