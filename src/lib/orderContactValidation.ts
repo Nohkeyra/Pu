@@ -11,7 +11,6 @@ export interface OrderContactFields {
   name: string;
   contact: string;
   email: string;
-  confirmEmail: string;
   date: string;
   time: string;
   location: string;
@@ -20,7 +19,7 @@ export interface OrderContactFields {
 
 export type OrderContactField =
   | 'companyName' | 'customCompany' | 'name' | 'contact' | 'email'
-  | 'confirmEmail' | 'date' | 'time' | 'location' | 'delivery';
+  | 'date' | 'time' | 'location' | 'delivery';
 
 export type OrderContactErrors = Partial<Record<OrderContactField, string>>;
 
@@ -30,7 +29,6 @@ export const ORDER_CONTACT_FOCUS_IDS: Partial<Record<OrderContactField, string>>
   name: 'contact-name',
   contact: 'contact-phone',
   email: 'contact-email',
-  confirmEmail: 'contact-confirm-email',
   date: 'event-date',
   time: 'event-time',
   location: 'contact-location',
@@ -60,8 +58,6 @@ export function validateOrderContactDetails(
     errors.email = tText('Please enter your email for invoices.', 'Sila masukkan emel untuk invois.');
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     errors.email = tText('Please enter a valid email address.', 'Sila masukkan alamat emel yang sah.');
-  } else if (email.toLowerCase() !== (state.confirmEmail ?? '').trim().toLowerCase()) {
-    errors.confirmEmail = tText('Email confirmation does not match.', 'Pengesahan emel tidak sepadan.');
   }
   if (!state.date) errors.date = tText('Please select the event date.', 'Sila pilih tarikh majlis.');
   else if (isRestrictedBookingDay(state.date) && state.guests < MIN_RESTRICTED_DAY_PAX) errors.date = tText('Weekend and Putrajaya public holiday orders require at least 60 pax.', 'Tempahan hujung minggu dan cuti umum Putrajaya memerlukan minimum 60 pax.');

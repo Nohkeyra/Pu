@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import AuthModal from '../auth/AuthModal';
 import {
   getAssetUrl,
+  HERITAGE_BATIK_PATTERN_URL,
 } from '@/lib/utils';
 import { TransparentLogo } from '../brand/TransparentLogo';
 import { Batik3DMotion } from '../brand/Batik3DMotion';
@@ -252,7 +253,7 @@ export default function PageShell({
               maxRotation={4}
               imgClassName="opacity-25 dark:opacity-20 contrast-[1.12] saturate-[1.15]"
               mode="img"
-              src={getAssetUrl('/assets/heritage/batik_vector_pattern.jpg')}
+              src={HERITAGE_BATIK_PATTERN_URL}
             />
           </div>
         ) : null}

@@ -17,6 +17,13 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 // Helper for assets in the public folder (ensures correct root pathing across web routes and Capacitor)
+/**
+ * The heritage batik is referenced by plain URL in CSS and preloaded by plain
+ * URL in index.html. Components use the same URL, without getAssetUrl's cache
+ * buster, so the 450 KB image is downloaded once rather than twice.
+ */
+export const HERITAGE_BATIK_PATTERN_URL = '/assets/heritage/batik_vector_pattern.jpg';
+
 export function getAssetUrl(path: string): string {
   if (!path) return '';
   if (

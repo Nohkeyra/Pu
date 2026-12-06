@@ -1,5 +1,5 @@
 import { useLanguage } from '@/context/LanguageContext';
-import { getAssetUrl } from '@/lib/utils';
+import { HERITAGE_BATIK_PATTERN_URL } from '@/lib/utils';
 import '../../pages/customer-footer.css';
 
 /** Shared, theme-aware footer for customer workflows. BottomNavigation stays separate. */
@@ -11,7 +11,7 @@ export default function CustomerFooter() {
     <footer className="customer-brand-footer" aria-label={bm ? 'Maklumat restoran' : 'Restaurant information'}>
       <div
         className="customer-brand-footer__batik"
-        style={{ backgroundImage: `url(${getAssetUrl('/assets/heritage/batik_vector_pattern.jpg')})` }}
+        style={{ backgroundImage: `url(${HERITAGE_BATIK_PATTERN_URL})` }}
         aria-hidden="true"
       />
       <div className="customer-brand-footer__content">

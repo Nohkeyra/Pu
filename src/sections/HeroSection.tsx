@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, UtensilsCrossed } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { Batik3DMotion } from '@/components/brand/Batik3DMotion';
-import { getAssetUrl } from '@/lib/utils';
+import { HERITAGE_BATIK_PATTERN_URL } from '@/lib/utils';
 
 /** Static full-bleed batik with one-time editorial content reveal. */
 const HeroSection = React.memo(() => {
@@ -19,7 +19,7 @@ const HeroSection = React.memo(() => {
         <div className="heritage-hero-artwork">
           <Batik3DMotion
             mode="img"
-            src={getAssetUrl('/assets/heritage/batik_vector_pattern.jpg')}
+            src={HERITAGE_BATIK_PATTERN_URL}
             alt=""
             imgClassName="heritage-hero-batik-image"
           />

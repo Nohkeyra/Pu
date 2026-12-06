@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { Home, Utensils, Settings, User, Shield, Calendar } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { cn, getAssetUrl } from '@/lib/utils';
+import { cn, HERITAGE_BATIK_PATTERN_URL } from '@/lib/utils';
 import { auth } from '@/firebaseConfig';
 import { Capacitor } from '@capacitor/core';
 import { getCustomerHomePath } from '@/lib/appEntryRoutes';
@@ -139,7 +139,7 @@ export default function BottomNavigation() {
         <div
           className="pointer-events-none absolute top-0 left-0 right-0 h-[2px] opacity-75 z-20"
           style={{
-            backgroundImage: `url(${getAssetUrl('/assets/heritage/batik_vector_pattern.jpg')})`,
+            backgroundImage: `url(${HERITAGE_BATIK_PATTERN_URL})`,
             backgroundSize: '120px auto',
             backgroundRepeat: 'repeat',
           }}

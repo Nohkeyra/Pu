@@ -56,7 +56,7 @@ export default function SplashScreen({ isLoading, onComplete }: SplashScreenProp
       transition={{ duration: reduceMotion ? 0 : 0.18 }}
       aria-label={bm ? 'Skrin pembukaan Restoran Wawasan' : 'Restoran Wawasan opening screen'}
     >
-      <style>{`@font-face{font-family:'WawasanWelcome';src:url('${getAssetUrl('/assets/fonts/Pacifico-Regular.ttf')}') format('truetype');font-display:swap}`}</style>
+      <style>{`@font-face{font-family:'WawasanWelcome';src:url('${getAssetUrl('/assets/fonts/Pacifico-Regular.woff2')}') format('woff2');font-display:swap}`}</style>
       <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 720 1280" preserveAspectRatio="xMidYMid slice">
         <image href={getAssetUrl('/assets/illustrations/splash-wawasan-light.webp')} width="720" height="1280" className="dark:hidden" />
         <image href={getAssetUrl('/assets/illustrations/splash-wawasan-dark.webp')} width="720" height="1280" className="hidden dark:block" />

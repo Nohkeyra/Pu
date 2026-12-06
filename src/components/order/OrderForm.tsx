@@ -58,7 +58,6 @@ export interface OrderState {
   name: string;
   contact: string;
   email: string;
-  confirmEmail: string;
   date: string;
   time: string;
   location: string;
@@ -133,7 +132,6 @@ function parseStoredOrderDraft(value: string): Partial<OrderState> | null {
     'name',
     'contact',
     'email',
-    'confirmEmail',
     'date',
     'time',
     'location',
@@ -167,7 +165,7 @@ function parseStoredOrderDraft(value: string): Partial<OrderState> | null {
  */
 function getStorageSafeDraftState(state: OrderState): Partial<OrderState> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- sensitive fields omitted intentionally for storage security
-  const { name, contact, email, confirmEmail, billingAddress, attn, ...safeDraft } = state;
+  const { name, contact, email, billingAddress, attn, ...safeDraft } = state;
   return safeDraft;
 }
 
@@ -236,7 +234,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       name: '',
       contact: '',
       email: '',
-      confirmEmail: '',
       date: '',
       time: '12:00',
       location: '',
@@ -515,7 +512,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         name: prev.name || profile.name || '',
         contact: prev.contact || profile.contact || '',
         email: prev.email || profile.email || '',
-        confirmEmail: prev.confirmEmail || profile.email || '',
       };
     });
   };
@@ -566,7 +562,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
               ...prev,
               name: user.displayName || prev.name,
               email: user.email || prev.email,
-              confirmEmail: user.email || prev.confirmEmail,
               contact: user.phoneNumber || prev.contact,
             }));
             setSavedLocations([]);
@@ -683,7 +678,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       name: currentUser?.displayName || '',
       contact: currentUser?.phoneNumber || '',
       email: currentUser?.email || '',
-      confirmEmail: currentUser?.email || '',
       date: '',
       time: '12:00',
       location: '',
@@ -1121,7 +1115,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       name: '',
       contact: '',
       email: '',
-      confirmEmail: '',
       date: '',
       time: '12:00',
       location: '',

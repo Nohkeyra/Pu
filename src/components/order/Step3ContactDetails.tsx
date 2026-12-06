@@ -8,6 +8,7 @@ import {
   Sparkles,
   Building2,
   Check,
+  ChevronDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -280,48 +281,60 @@ export function Step3ContactDetails({
               )}
             </div>
 
-            {/* Division / Department (Optional) */}
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="order-department"
-                className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
-              >
-                {tText(
-                  'Division / Department / Branch (Optional)',
-                  'Bahagian / Jabatan / Cawangan (Pilihan)'
-                )}
-              </Label>
-              <Input
-                id="order-department"
-                value={orderState.department || ''}
-                onChange={(e) => setOrderState((prev) => ({ ...prev, department: e.target.value }))}
-                placeholder={tText(
-                  'e.g. Information Technology & Communications (Optional)',
-                  'Contoh: Bahagian Teknologi Maklumat & Komunikasi (Pilihan)'
-                )}
-                className="h-11 rounded-xl font-sans bg-white dark:bg-stone-950/60 border-stone-200 dark:border-stone-700/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
-              />
-            </div>
+            {/* Optional invoice details stay folded unless already filled. */}
+            <details
+              className="group rounded-xl border border-stone-200 dark:border-stone-700/80"
+              open={Boolean(orderState.department || orderState.attn) || undefined}
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-deep-forest dark:text-[var(--ui-legacy-white)] [&::-webkit-details-marker]:hidden">
+                {tText('Add more details (optional)', 'Tambah butiran lain (pilihan)')}
+                <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <div className="space-y-4 px-3 pb-3">
+                {/* Division / Department (Optional) */}
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="order-department"
+                    className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
+                  >
+                    {tText(
+                      'Division / Department / Branch (Optional)',
+                      'Bahagian / Jabatan / Cawangan (Pilihan)'
+                    )}
+                  </Label>
+                  <Input
+                    id="order-department"
+                    value={orderState.department || ''}
+                    onChange={(e) => setOrderState((prev) => ({ ...prev, department: e.target.value }))}
+                    placeholder={tText(
+                      'e.g. Information Technology & Communications (Optional)',
+                      'Contoh: Bahagian Teknologi Maklumat & Komunikasi (Pilihan)'
+                    )}
+                    className="h-11 rounded-xl font-sans bg-white dark:bg-stone-950/60 border-stone-200 dark:border-stone-700/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
+                  />
+                </div>
 
-            {/* Attention To */}
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="order-attn"
-                className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
-              >
-                {tText('Attn / U.P (Optional)', 'Attn / U.P (Pilihan)')}
-              </Label>
-              <Input
-                id="order-attn"
-                value={orderState.attn || ''}
-                onChange={(e) => setOrderState((prev) => ({ ...prev, attn: e.target.value }))}
-                placeholder={tText(
-                  'e.g. Encik Ahmad / Puan Rosnah (Optional)',
-                  'Contoh: Encik Ahmad / Puan Rosnah (Pilihan)'
-                )}
-                className="h-11 rounded-xl font-sans bg-white dark:bg-stone-950/60 border-stone-200 dark:border-stone-700/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
-              />
-            </div>
+                {/* Attention To */}
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="order-attn"
+                    className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
+                  >
+                    {tText('Attn / U.P (Optional)', 'Attn / U.P (Pilihan)')}
+                  </Label>
+                  <Input
+                    id="order-attn"
+                    value={orderState.attn || ''}
+                    onChange={(e) => setOrderState((prev) => ({ ...prev, attn: e.target.value }))}
+                    placeholder={tText(
+                      'e.g. Encik Ahmad / Puan Rosnah (Optional)',
+                      'Contoh: Encik Ahmad / Puan Rosnah (Pilihan)'
+                    )}
+                    className="h-11 rounded-xl font-sans bg-white dark:bg-stone-950/60 border-stone-200 dark:border-stone-700/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
+                  />
+                </div>
+              </div>
+            </details>
           </div>
         )}
 
@@ -376,7 +389,7 @@ export function Step3ContactDetails({
           {fieldErrors.contact && <FormError id="contact-error" message={fieldErrors.contact} />}
         </div>
 
-        {/* Email & Confirm Email Inputs */}
+        {/* Email Input */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <Label
@@ -392,7 +405,6 @@ export function Step3ContactDetails({
               value={orderState.email}
               onChange={(e) => {
                 clearFieldError('email');
-                clearFieldError('confirmEmail');
                 setOrderState((prev) => ({ ...prev, email: e.target.value }));
               }}
               placeholder={tText('e.g. ahmad@gmail.com', 'Contoh: ahmad@gmail.com')}
@@ -401,31 +413,6 @@ export function Step3ContactDetails({
               className="h-11 rounded-xl font-sans"
             />
             {fieldErrors.email && <FormError id="email-error" message={fieldErrors.email} />}
-          </div>
-          <div className="space-y-1.5">
-            <Label
-              htmlFor="contact-confirm-email"
-              className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
-            >
-              {tText('Confirm Email', 'Sahkan E-mel *')}
-            </Label>
-            <Input
-              id="contact-confirm-email"
-              data-tour="step3-confirm-email"
-              type="email"
-              value={orderState.confirmEmail}
-              onChange={(e) => {
-                clearFieldError('confirmEmail');
-                setOrderState((prev) => ({ ...prev, confirmEmail: e.target.value }));
-              }}
-              placeholder={tText('Re-type email address', 'Ulang alamat e-mel')}
-              aria-invalid={Boolean(fieldErrors.confirmEmail)}
-              aria-describedby={fieldErrors.confirmEmail ? 'confirm-email-error' : undefined}
-              className="h-11 rounded-xl font-sans"
-            />
-            {fieldErrors.confirmEmail && (
-              <FormError id="confirm-email-error" message={fieldErrors.confirmEmail} />
-            )}
           </div>
         </div>
 

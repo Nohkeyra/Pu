@@ -1,5 +1,5 @@
 import React from 'react';
-import { getAssetUrl } from '@/lib/utils';
+import { getAssetUrl, HERITAGE_BATIK_PATTERN_URL } from '@/lib/utils';
 
 interface Batik3DMotionProps {
   className?: string;
@@ -54,7 +54,7 @@ export const Batik3DMotion: React.FC<Batik3DMotionProps> = ({
             // Fallback to batik_vector_pattern.jpg if primary asset path is unavailable
             const target = e.currentTarget;
             if (!target.src.includes('batik_vector_pattern.jpg')) {
-              target.src = getAssetUrl('/assets/heritage/batik_vector_pattern.jpg');
+              target.src = HERITAGE_BATIK_PATTERN_URL;
             }
           }}
         />
