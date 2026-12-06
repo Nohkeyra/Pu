@@ -104,7 +104,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
             <div
               tabIndex={0}
               aria-label={language === 'bm' ? 'Kandungan dasar privasi' : 'Privacy policy content'}
-              className="p-5 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-deep-forest dark:text-stone-200 leading-relaxed flex-grow"
+              className="p-5 sm:p-6 overflow-y-auto overscroll-contain space-y-4 text-xs sm:text-sm text-deep-forest dark:text-stone-200 leading-relaxed flex-grow"
             >
               {/* Intro Notice */}
               <div className="p-3.5 rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/25 flex items-start gap-3 text-amber-900 dark:text-amber-200 text-xs font-medium">

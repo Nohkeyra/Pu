@@ -266,7 +266,7 @@ export function NotificationBell({ currentUser, onOpenProfileWithOrder, isScroll
             </div>
 
             {/* List */}
-            <div className="max-h-[360px] overflow-y-auto divide-y divide-stone-100 dark:divide-white/5">
+            <div className="max-h-[360px] overflow-y-auto overscroll-contain divide-y divide-stone-100 dark:divide-white/5">
               {notifications.length === 0 ? (
                 <div className="py-10 text-center px-4">
                   <Bell className="mx-auto h-8 w-8 text-stone-300 dark:text-stone-600 mb-2" />

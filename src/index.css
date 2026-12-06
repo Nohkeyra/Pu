@@ -485,9 +485,11 @@
     box-shadow: 0 6px 14px -2px color-mix(in srgb, var(--ui-shadow-ink) 35.0%, transparent);
     transition: background-color 0.18s ease, scale 0.15s ease-out, color 0.18s ease;
   }
-  .btn-cta:hover {
-    background-color: var(--color-sunshine-cta-hover);
-    color: var(--color-sunshine-cta-fg) !important;
+  @media (hover: hover) {
+    .btn-cta:hover {
+      background-color: var(--color-sunshine-cta-hover);
+      color: var(--color-sunshine-cta-fg) !important;
+    }
   }
   .btn-cta:active {
     background-color: var(--color-sunshine-cta-press);
@@ -513,9 +515,11 @@
     box-shadow: none;
     transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, scale 0.15s ease-out;
   }
-  .btn-secondary:hover {
-    background-color: color-mix(in srgb, var(--ui-orange) 8.0%, transparent);
-    border-color: color-mix(in srgb, var(--ui-orange) 35.0%, transparent);
+  @media (hover: hover) {
+    .btn-secondary:hover {
+      background-color: color-mix(in srgb, var(--ui-orange) 8.0%, transparent);
+      border-color: color-mix(in srgb, var(--ui-orange) 35.0%, transparent);
+    }
   }
   .btn-secondary:active {
     scale: 0.96;
@@ -524,9 +528,11 @@
     color: var(--ui-legacy-white);
     border-color: color-mix(in srgb, var(--ui-border) 15.0%, transparent);
   }
-  .dark .btn-secondary:hover {
-    background-color: color-mix(in srgb, var(--ui-yellow) 12.0%, transparent);
-    border-color: color-mix(in srgb, var(--ui-yellow) 35.0%, transparent);
+  @media (hover: hover) {
+    .dark .btn-secondary:hover {
+      background-color: color-mix(in srgb, var(--ui-yellow) 12.0%, transparent);
+      border-color: color-mix(in srgb, var(--ui-yellow) 35.0%, transparent);
+    }
   }
 
   .btn-ghost {
@@ -536,13 +542,17 @@
     font-weight: 700;
     transition: color 0.15s ease, background-color 0.15s ease;
   }
-  .btn-ghost:hover {
-    color: var(--color-deep-forest);
-    background: color-mix(in srgb, var(--ui-green) 6.0%, transparent);
+  @media (hover: hover) {
+    .btn-ghost:hover {
+      color: var(--color-deep-forest);
+      background: color-mix(in srgb, var(--ui-green) 6.0%, transparent);
+    }
   }
-  .dark .btn-ghost:hover {
-    color: var(--ui-legacy-white);
-    background: color-mix(in srgb, var(--ui-surface) 6.0%, transparent);
+  @media (hover: hover) {
+    .dark .btn-ghost:hover {
+      color: var(--ui-legacy-white);
+      background: color-mix(in srgb, var(--ui-surface) 6.0%, transparent);
+    }
   }
 
   .btn-cta:focus-visible,
@@ -699,21 +709,25 @@
       0 4px 12px -2px color-mix(in srgb, var(--ui-shadow-ink) 6.0%, transparent);
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .card-happening:hover {
-    border-color: color-mix(in srgb, var(--ui-orange) 38.0%, transparent);
-    box-shadow: 
+  @media (hover: hover) {
+    .card-happening:hover {
+      border-color: color-mix(in srgb, var(--ui-orange) 38.0%, transparent);
+      box-shadow: 
       0 20px 35px -8px color-mix(in srgb, var(--ui-shadow-ink) 18.0%, transparent),
       0 8px 18px -4px color-mix(in srgb, var(--ui-shadow-ink) 12.0%, transparent);
-    transform: translateY(-2px);
+      transform: translateY(-2px);
+    }
   }
   .dark .card-happening {
     background: var(--ui-canvas);
     border-color: color-mix(in srgb, var(--ui-orange) 14.0%, transparent);
     box-shadow: 0 10px 25px -5px color-mix(in srgb, var(--ui-shadow-ink) 40.0%, transparent);
   }
-  .dark .card-happening:hover {
-    border-color: color-mix(in srgb, var(--ui-orange) 35.0%, transparent);
-    box-shadow: 0 20px 35px -8px color-mix(in srgb, var(--ui-shadow-ink) 55.0%, transparent);
+  @media (hover: hover) {
+    .dark .card-happening:hover {
+      border-color: color-mix(in srgb, var(--ui-orange) 35.0%, transparent);
+      box-shadow: 0 20px 35px -8px color-mix(in srgb, var(--ui-shadow-ink) 55.0%, transparent);
+    }
   }
 
   .subtle-chip {
@@ -762,11 +776,13 @@
     background: color-mix(in srgb, var(--ui-surface) 5.0%, transparent);
     color: var(--ui-legacy-white);
   }
-  .icon-button-soft:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--ui-orange) 40.0%, transparent);
-    color: var(--ui-action-text);
-    box-shadow: 0 10px 24px color-mix(in srgb, var(--ui-shadow-ink) 20.0%, transparent);
+  @media (hover: hover) {
+    .icon-button-soft:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--ui-orange) 40.0%, transparent);
+      color: var(--ui-action-text);
+      box-shadow: 0 10px 24px color-mix(in srgb, var(--ui-shadow-ink) 20.0%, transparent);
+    }
   }
   .icon-button-soft:active {
     scale: 0.96;
@@ -790,13 +806,17 @@
   .dark .nav-pill {
     color: var(--ui-legacy-white);
   }
-  .nav-pill:hover {
-    background-color: color-mix(in srgb, var(--ui-yellow) 12.0%, transparent);
-    color: var(--ui-action-text);
+  @media (hover: hover) {
+    .nav-pill:hover {
+      background-color: color-mix(in srgb, var(--ui-yellow) 12.0%, transparent);
+      color: var(--ui-action-text);
+    }
   }
-  .dark .nav-pill:hover {
-    background-color: color-mix(in srgb, var(--ui-surface) 10.0%, transparent);
-    color: var(--color-sunshine);
+  @media (hover: hover) {
+    .dark .nav-pill:hover {
+      background-color: color-mix(in srgb, var(--ui-surface) 10.0%, transparent);
+      color: var(--color-sunshine);
+    }
   }
 }
 

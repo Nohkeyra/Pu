@@ -465,7 +465,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 overflow-y-auto scrollbar-hide">
+      <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 overflow-y-auto overscroll-contain scrollbar-hide">
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -506,7 +506,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
             <X className="w-5 h-5" />
           </Button>
 
-          <div className="relative p-6 sm:p-8 z-10 overflow-y-auto flex-1">
+          <div className="relative p-6 sm:p-8 z-10 overflow-y-auto overscroll-contain flex-1">
             {/* Header */}
             <div className="app-auth-heading text-left mb-6 pr-10">
               <h2 ref={modeHeadingRef} tabIndex={-1} className="font-display text-xl font-semibold text-foreground leading-tight">
