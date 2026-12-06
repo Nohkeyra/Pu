@@ -1,9 +1,11 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Only authenticated users can upload
+    // The app does not use Firebase Storage for user files (checked 2026-12-07:
+    // no firebase/storage import in src or server). Closed so a signed-in account
+    // cannot upload arbitrary, unlimited files to the bucket.
     match /users/{userId}/{allPaths=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if false;
     }
     // Public assets (logos, menu images) - read only
     match /public/{allPaths=**} {

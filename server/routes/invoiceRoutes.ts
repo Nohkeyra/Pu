@@ -14,7 +14,6 @@ import {
   generateServerInvoicePdf,
   generatePersistedConsolidatedInvoicePdf,
 } from '../services/serverPdfService.js';
-import { createDistributedRateLimiter } from '../distributedRateLimit.js';
 
 import {
   consolidatedOrderIds,
@@ -95,14 +94,6 @@ export function isOrderOwnedByCaller(order: Record<string, any>, auth: InvoiceCa
   return matchesEmail;
 }
 
-// Rate limiter for order forwarding
-const forwardOrderLimiter = createDistributedRateLimiter({
-  prefix: 'forward_order',
-  windowMs: 15 * 60 * 1000,
-  limit: 30,
-  message: { success: false, error: 'Too many requests. Please try again later.' },
-});
-
 // WhatsApp API Endpoint for Admin Invoice Sharing
 router.post('/send-invoice-whatsapp', verifyAdminToken, async (req, res) => {
   const {
@@ -138,39 +129,6 @@ router.post('/send-invoice-whatsapp', verifyAdminToken, async (req, res) => {
     return res.json(result);
   } catch (err: any) {
     return res.status(500).json({ success: false, error: String(err?.message || err) });
-  }
-});
-
-// WhatsApp API Endpoint for Order Forwarding
-router.post('/forward-order-whatsapp', forwardOrderLimiter, async (req, res) => {
-  const orderPayload = req.body || {};
-
-  if (!orderPayload.customerName || !orderPayload.contactNumber) {
-    return res.status(400).json({
-      success: false,
-      error: 'customerName and contactNumber are required to forward order.',
-    });
-  }
-
-  try {
-    const result = await whatsappBusinessService.forwardOrderToAdmin({
-      orderId: orderPayload.orderId || orderPayload.id,
-      customerName: orderPayload.customerName || orderPayload.name,
-      contactNumber: orderPayload.contactNumber || orderPayload.contact || orderPayload.phone,
-      eventDate: orderPayload.eventDate || orderPayload.date || 'Akan Dimaklumkan',
-      eventTime: orderPayload.eventTime || orderPayload.time || '12:00 PM',
-      pax: orderPayload.pax || orderPayload.guests || orderPayload.quantity || '-',
-      mealType: orderPayload.mealType || orderPayload.meal || 'Katering',
-      totalAmount: Number(orderPayload.totalAmount) || 0,
-      selectedDishes: orderPayload.selectedDishes || orderPayload.dishes || [],
-      deliveryAddress: orderPayload.deliveryAddress || orderPayload.address,
-      specialNotes: orderPayload.specialNotes || orderPayload.notes,
-    });
-
-    return res.json(result);
-  } catch (err: any) {
-    console.error('[invoiceRoutes] /forward-order-whatsapp:', err);
-    return res.status(500).json({ success: false, error: 'Internal server error' });
   }
 });
 
