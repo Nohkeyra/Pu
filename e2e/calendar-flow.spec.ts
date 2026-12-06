@@ -70,7 +70,7 @@ for (const theme of ['light', 'dark'] as const) {
 
   test(`${theme}: Home and Back labels match their destinations`, async ({ page }) => {
     await openCalendar(page, theme);
-    const home = () => page.locator('.customer-page-header').getByRole('button', { name: 'Restoran Wawasan — halaman utama', exact: true });
+    const home = () => page.locator('.customer-page-header').getByRole('button', { name: 'Restoran Wawasan Pak Usop — halaman utama', exact: true });
     await expect(home()).toBeVisible();
     await page.locator('#bottom-navigation').getByRole('button', { name: 'Profil', exact: true }).click();
     const back = page.locator('.customer-page-header').getByRole('button', { name: 'Kembali', exact: true });

@@ -553,7 +553,16 @@ const translations: Translation = {
   contact_support_whatsapp: { en: 'Contact Support on WhatsApp', bm: 'Hubungi Sokongan via WhatsApp' },
   location_saved_success: { en: 'Location saved successfully!', bm: 'Lokasi berjaya disimpan!' },
   location_deleted_success: { en: 'Location deleted successfully!', bm: 'Lokasi berjaya dipadam!' },
+  order_more_details: { en: 'Add more details (optional)', bm: 'Tambah butiran lain (pilihan)' },
+  order_preview_open_prefix: { en: 'Open order preview: ', bm: 'Buka pratonton tempahan: ' },
+  customer_brand_home: { en: 'Restoran Wawasan Pak Usop — home', bm: 'Restoran Wawasan Pak Usop — halaman utama' },
+  language_toggle_label: { en: 'EN / BM — switch language', bm: 'EN / BM — tukar bahasa' },
 };
+
+/** Looks up a translation key for components that receive the language as a prop. */
+export function translate(key: string, language: Language): string {
+  return translations[key]?.[language] ?? key;
+}
 
 interface LanguageContextType {
   language: Language;

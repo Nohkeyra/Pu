@@ -9,6 +9,7 @@ import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { usesPaperBowl } from './cateringTableLayout';
 import { KraftBoxViewport, KraftFoldPreview } from './KraftFoldPreview';
+import { translate } from '@/context/LanguageContext';
 import { LivingPaperOrderScene } from './LivingPaperOrderScene';
 
 interface OrderPreviewProgressProps {
@@ -192,7 +193,9 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
                   : <KraftLunchboxArtwork servingStyle={preparationType} />}
               </div>
               <DialogTrigger asChild>
-                <button type="button" className="lc-preview-trigger" aria-label={bm ? 'Buka pratonton tempahan' : 'Open order preview'}>
+                <button type="button" className="lc-preview-trigger">
+                  {/* WCAG 2.5.3: the visible step and count stay in the name, after the action. */}
+                  <span className="sr-only">{translate('order_preview_open_prefix', language)}</span>
                   <span className="lc-preview-mini-copy">
                     <strong>{bm ? 'Langkah' : 'Step'} {step}/4 <span>· {stepName || (preparationType === 'buffet' ? 'Buffet' : 'Pre-Pack')}</span></strong>
                     <span key={`${guests}-${selections.length}`} className="lc-preview-live-count">{guests} pax · {selections.length} {bm ? 'pilihan' : selections.length === 1 ? 'selection' : 'selections'}{stepName ? (preparationType === 'buffet' ? ' · Buffet' : ' · Pre-Pack') : ''}{isDemo ? ' · DEMO' : ''}</span>

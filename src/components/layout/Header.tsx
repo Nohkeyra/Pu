@@ -199,7 +199,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
               type="button"
               onClick={toggleLanguage}
               className={`${desktopActionClass} gap-1.5 text-xs font-bold`}
-              aria-label="Toggle Language"
+              aria-label={t('language_toggle_label')}
             >
               <span className={language === 'en' ? 'text-[var(--ui-action-text)]' : ''}>EN</span>
               <span className={isScrolled ? 'text-deep-forest/25 dark:text-white/25' : 'text-white/30'}>/</span>
