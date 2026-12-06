@@ -1,9 +1,61 @@
-import { getAnalytics, isSupported, logEvent as logWebEvent, setUserId as setWebUserId, setUserProperties as setWebUserProperties, Analytics } from "firebase/analytics";
+import { getAnalytics, isSupported, logEvent as logWebEvent, setAnalyticsCollectionEnabled, setUserId as setWebUserId, setUserProperties as setWebUserProperties, Analytics } from "firebase/analytics";
 import { FirebaseAnalytics } from "@capacitor-firebase/analytics";
 import { app, isNative } from "../firebaseConfig";
 
 let webAnalyticsInstance: Analytics | null = null;
 let isInitialized = false;
+let sessionChoice: boolean | null = null;
+
+/** The customer's "Usage Analytics" choice in Settings. */
+export const ANALYTICS_PREFERENCE_KEY = "wawasan_usage_analytics";
+// Before this preference existed, the Settings switch wrote the inverse into
+// "developerMode"; "true" there meant the person had switched analytics off.
+const LEGACY_OPT_OUT_KEY = "developerMode";
+
+/**
+ * Analytics is on unless the person switched it off on this device. An old
+ * opt-out is carried over once, so the admin-only Developer Mode switch, which
+ * shares that old key, never decides analytics afterwards.
+ */
+export function isAnalyticsEnabled(): boolean {
+  try {
+    const stored = localStorage.getItem(ANALYTICS_PREFERENCE_KEY);
+    if (stored !== null) return stored !== "false";
+    const enabled = localStorage.getItem(LEGACY_OPT_OUT_KEY) !== "true";
+    localStorage.setItem(ANALYTICS_PREFERENCE_KEY, String(enabled));
+    return enabled;
+  } catch {
+    return true;
+  }
+}
+
+const collecting = () => sessionChoice ?? isAnalyticsEnabled();
+
+/**
+ * Records the choice and applies it at once: native collection is switched
+ * on or off (Android keeps that across launches), web collection is paused,
+ * and no event, screen view or user property is sent while it is off.
+ */
+export async function setAnalyticsEnabled(enabled: boolean): Promise<void> {
+  try {
+    localStorage.setItem(ANALYTICS_PREFERENCE_KEY, String(enabled));
+  } catch {
+    // Storage may be unavailable; the choice still applies to this session.
+  }
+  sessionChoice = enabled;
+  try {
+    if (isNative) {
+      await FirebaseAnalytics.setEnabled({ enabled });
+    } else if (webAnalyticsInstance) {
+      setAnalyticsCollectionEnabled(webAnalyticsInstance, enabled);
+    } else if (enabled) {
+      isInitialized = false;
+      await initAnalytics();
+    }
+  } catch (err) {
+    console.warn("[Analytics] Could not apply the analytics choice:", err);
+  }
+}
 
 /**
  * Initialize Analytics for Web & Native platforms
@@ -11,12 +63,17 @@ let isInitialized = false;
 export async function initAnalytics(): Promise<void> {
   if (isInitialized) return;
   isInitialized = true;
+  const enabled = collecting();
 
   try {
     if (isNative) {
-      // Enable Capacitor native Firebase Analytics
-      await FirebaseAnalytics.setEnabled({ enabled: true }).catch(() => {});
-      console.log("[Analytics] Native Firebase Analytics initialized");
+      // Native collection follows the stored choice from the first launch on.
+      await FirebaseAnalytics.setEnabled({ enabled }).catch(() => {});
+      console.log(`[Analytics] Native Firebase Analytics ${enabled ? "enabled" : "disabled"}`);
+    } else if (!enabled) {
+      // getAnalytics() sends a page view as soon as it starts, so it is not
+      // started at all while the person has analytics switched off.
+      console.log("[Analytics] Web Analytics switched off by the user");
     } else {
       // Initialize Web Firebase Analytics if supported
       const supported = await isSupported().catch(() => false);
@@ -45,6 +102,7 @@ export async function logEvent(eventName: string, params: Record<string, any> = 
     platform: isNative ? "android_native" : "web",
   };
 
+  if (!collecting()) return;
   try {
     if (isNative) {
       await FirebaseAnalytics.logEvent({
@@ -64,6 +122,7 @@ export async function logEvent(eventName: string, params: Record<string, any> = 
  * Log a screen/page view
  */
 export async function logScreenView(screenName: string, screenClass: string = "AppPage"): Promise<void> {
+  if (!collecting()) return;
   try {
     if (isNative) {
       await FirebaseAnalytics.setCurrentScreen({
@@ -85,6 +144,7 @@ export async function logScreenView(screenName: string, screenClass: string = "A
  * Set current user ID for event attribution
  */
 export async function setAnalyticsUserId(userId: string | null): Promise<void> {
+  if (!collecting()) return;
   try {
     if (isNative) {
       await FirebaseAnalytics.setUserId({ userId }).catch(() => {});
@@ -100,6 +160,7 @@ export async function setAnalyticsUserId(userId: string | null): Promise<void> {
  * Set user property (e.g. role, language preference)
  */
 export async function setAnalyticsUserProperty(key: string, value: string): Promise<void> {
+  if (!collecting()) return;
   try {
     if (isNative) {
       await FirebaseAnalytics.setUserProperty({ key, value }).catch(() => {});
