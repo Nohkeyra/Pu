@@ -63,7 +63,7 @@ export default function ReviewCard({ text, name, rating, date, tag, source = 'Go
           </span>
         </div>
         <div className="min-w-0">
-          <p className="font-display font-semibold text-[15px] text-deep-forest dark:text-white truncate">
+          <p className="font-display font-semibold text-[15px] text-deep-forest dark:text-white [overflow-wrap:anywhere]">
             {name}
           </p>
           <span className="font-sans font-semibold text-xs text-[var(--ui-muted)] uppercase tracking-wider block">

@@ -85,15 +85,13 @@ test.describe('high-DPI carton rendering', () => {
       }), { timeout: 15_000 }).toBe(true);
     };
 
-    // The 3D carton loads only after the order preview opens; until then the flat artwork shows.
-    await expect(page.locator('.lc-preview-mini-art [data-kraft-still="true"]')).toBeVisible();
-    await expect(page.locator('.lc-preview-mini-art canvas')).toHaveCount(0);
+    await expectHighDpi(page.locator('.lc-preview-mini-art canvas'));
     await page.locator('[data-tour="step1-event-type"] button').last().click();
     await page.locator('[data-tour="step1-meal-sarapan"]').click();
     await page.locator('[data-tour="step1-next"]').click();
     await page.getByRole('button', { name: 'Roti Canai', exact: true }).click();
     await scrollPastScene(page);
-    const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+    const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
     await trigger.click();
     const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
     const scene = sheet.locator('.lc-fold-stage');
@@ -110,7 +108,6 @@ test.describe('high-DPI carton rendering', () => {
     await sheet.screenshot({ path: info.outputPath('high-dpi-carton.png') });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
-    await expectHighDpi(page.locator('.lc-preview-mini-art canvas'));
   });
 });
 
@@ -200,7 +197,7 @@ for (const theme of ['light', 'dark']) {
       await page.locator('#guests-input').fill('75');
       await page.locator('#guests-input').blur();
       await scrollPastScene(page);
-      const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+      const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
       await expect(trigger).toContainText('75 pax');
       await page.screenshot({ path: info.outputPath('mini-preview.png') });
       const geometry = await page.evaluate(() => {
@@ -255,11 +252,9 @@ for (const theme of ['light', 'dark']) {
     await asamLaksa.click();
     await meeKari.click();
     await scrollPastScene(page);
-    const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+    const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
     await expect(trigger).toContainText('2 pilihan');
-    // The 3D carton loads only after the order preview opens; until then the flat artwork shows.
-    await expect(page.locator('.lc-preview-mini-art [data-kraft-still="true"]')).toBeVisible();
-    await expect(page.locator('.lc-preview-mini-art canvas')).toHaveCount(0);
+    await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
     await trigger.click();
 
     const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
@@ -388,7 +383,7 @@ test('light: final order review opens the selected paper bowl already folded', a
   await page.locator('[data-tour="step3-next"]').click();
   await expect(page.locator('[data-tour="step4-submit"]')).toBeVisible();
   await scrollPastScene(page);
-  const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+  const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
   await expect(trigger).toBeVisible({ timeout: 15_000 });
   await trigger.click({ timeout: 15_000 });
   const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
@@ -414,9 +409,9 @@ test('full catering table shows a paper bowl, a carton and two drinks without ch
     await page.getByRole('button', { name, exact: true }).click();
   }
   await scrollPastScene(page);
-  const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+  const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
   await expect(trigger).toContainText('4 pilihan');
-  await expect(page.locator('.lc-preview-mini-art [data-kraft-still="true"]')).toBeVisible();
+  await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.lc-fold-stage[data-table-preview="true"]')).toHaveCount(0);
   await trigger.click();
   const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
@@ -463,7 +458,7 @@ test('reorder restores exact choices and preserves edits during delayed menu loa
     await page.locator('[data-tour="step1-next"]').click();
     await expect(page.getByPlaceholder('cth. Nasi Minyak dengan Ayam Masak Merah...')).toHaveValue('Jus khas');
     await scrollPastScene(page);
-    const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+    const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
     await trigger.click();
     const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
     const items = sheet.locator('.lc-preview-selected li');
@@ -494,7 +489,7 @@ test('calendar date entry starts with no inherited menu and retains chosen date'
   await expect(page.locator('[data-tour="step2-next"]')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await scrollPastScene(page);
-  const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
+  const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
   await trigger.click();
   const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
   await expect(sheet.locator('.lc-preview-selected li')).toHaveCount(0);

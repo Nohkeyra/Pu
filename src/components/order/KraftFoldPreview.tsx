@@ -1,34 +1,9 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { Package } from 'lucide-react';
-import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
 import { Button } from '@/components/ui/button';
 import { cateringTablePages, type CateringPreviewItem } from './cateringTableLayout';
 
 const KraftLunchBox3D = lazy(() => import('./KraftLunchBox3D'));
-
-/*
- * The 3D carton (three.js, about 900 KB) loads only after the customer opens the
- * order preview. Until then each viewport shows the flat carton artwork, so the
- * order page becomes usable without downloading or compiling the 3D scene.
- * Once requested, every viewport switches to 3D for the rest of the session.
- */
-let kraft3DRequested = false;
-const kraft3DListeners = new Set<() => void>();
-
-function requestKraft3D() {
-  if (kraft3DRequested) return;
-  kraft3DRequested = true;
-  kraft3DListeners.forEach(listener => listener());
-}
-
-function subscribeKraft3D(listener: () => void) {
-  kraft3DListeners.add(listener);
-  return () => { kraft3DListeners.delete(listener); };
-}
-
-function useKraft3DRequested() {
-  return useSyncExternalStore(subscribeKraft3D, () => kraft3DRequested, () => false);
-}
 
 class FoldSceneBoundary extends Component<{ onUnavailable: () => void; children: ReactNode }> {
   state = { failed: false };
@@ -70,19 +45,10 @@ export function KraftBoxViewport({
 }: ViewportProps) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const requested = useKraft3DRequested();
   const handleUnavailable = () => {
     setFailed(true);
     onUnavailable?.();
   };
-
-  if (!requested) {
-    return (
-      <div className="lc-kraft-viewport" aria-hidden="true" data-kraft-still="true">
-        <KraftLunchboxArtwork className="lc-kraft-still" closed={view.folded} servingStyle="meal_box" />
-      </div>
-    );
-  }
 
   return (
     <div className="lc-kraft-viewport" aria-hidden="true">
@@ -109,8 +75,6 @@ export function KraftFoldPreview({
   const [settled, setSettled] = useState(false);
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
-  // Opening the preview is the customer's request to see the 3D carton.
-  useEffect(() => { requestKraft3D(); }, []);
   const [pageChoice, setPageChoice] = useState<{ selectionKey: string; page: number }>();
   const tap = useRef<{ id: number; x: number; y: number } | null>(null);
   const pages = cateringTablePages(view.tableItems ?? []);

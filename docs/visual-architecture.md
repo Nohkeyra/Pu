@@ -77,11 +77,6 @@ is retained, and narrow screens allow wrapping without truncating the name.
 by the landing hero, order scene, login and customer dashboard. Each rendered
 SVG uses unique definition IDs, so multiple scenes cannot share the wrong gradient.
 
-The three.js carton in `components/order/KraftFoldPreview.tsx` (about 900 KB)
-loads only after the customer opens the order preview. Until then the scene card
-and the compact progress preview show the flat `KraftLunchboxArtwork` carton;
-once requested, every viewport uses the 3D carton for the rest of the session.
-
 `components/order/OrderPreviewProgress.tsx` owns the shared preview state and
 derives its labels, pax and serving style from OrderForm. Its initial scene
 scrolls normally; the existing progress navigation stays below the measured

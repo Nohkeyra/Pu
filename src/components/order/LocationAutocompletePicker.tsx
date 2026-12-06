@@ -360,7 +360,7 @@ export function LocationAutocompletePicker({
           type="button"
           onClick={() => void detectLocation()}
           disabled={isDetectingLocation}
-          className="inline-flex items-center gap-1 microcopy-12 font-bold text-[var(--ui-action-text)] hover:underline transition-colors disabled:opacity-50 cursor-pointer"
+          className="inline-flex min-h-6 items-center gap-1 microcopy-12 font-bold text-[var(--ui-action-text)] hover:underline transition-colors disabled:opacity-50 cursor-pointer"
         >
           {isDetectingLocation ? (
             <>
@@ -413,7 +413,7 @@ export function LocationAutocompletePicker({
       {/* Address Textarea with Autocomplete Input Controls */}
       <div className="relative space-y-2">
         <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-2.5 text-xs text-stone-700 dark:text-stone-300 flex items-start gap-2">
-          <span className="text-amber-600 dark:text-amber-400 font-bold shrink-0 inline-flex items-center gap-1"><Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />{tText('Tip:', 'Petua:')}</span>
+          <span className="text-amber-700 dark:text-amber-400 font-bold shrink-0 inline-flex items-center gap-1"><Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />{tText('Tip:', 'Petua:')}</span>
           <span>
             {tText(
               'Enter the venue address or use Search address to find it on the map. Editing an address clears its pin so you can choose the correct location.',
@@ -535,11 +535,11 @@ export function LocationAutocompletePicker({
             </span>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleRecenter}
-              className="p-1 rounded-lg text-stone-500 hover:text-deep-forest dark:hover:text-white hover:bg-white dark:hover:bg-stone-700 transition-colors"
+              className="p-[5px] rounded-lg text-stone-500 hover:text-deep-forest dark:hover:text-white hover:bg-white dark:hover:bg-stone-700 transition-colors"
               title={tText('Recenter pin', 'Pusatkan pin')}
               aria-label={tText('Recenter pin', 'Pusatkan pin')}
             >
@@ -557,7 +557,7 @@ export function LocationAutocompletePicker({
                   mapInstanceRef.current?.invalidateSize({ animate: false });
                 }, 240);
               }}
-              className="p-1 rounded-lg text-stone-500 hover:text-deep-forest dark:hover:text-white hover:bg-white dark:hover:bg-stone-700 transition-colors"
+              className="p-[5px] rounded-lg text-stone-500 hover:text-deep-forest dark:hover:text-white hover:bg-white dark:hover:bg-stone-700 transition-colors"
               title={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
               aria-label={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
               aria-expanded={isMapExpanded}
@@ -606,13 +606,13 @@ export function LocationAutocompletePicker({
             ) : (
               <>
                 <AlertCircle className="w-3 h-3 text-amber-500 shrink-0" />
-                <span className="truncate text-stone-500">
+                <span className="min-w-0 text-stone-500">
                   {tText('Drag or tap pin for exact drop-off spot', 'Tarik atau sentuh pin untuk lokasi tepat')}
                 </span>
               </>
             )}
           </div>
-          <span className="text-xs font-semibold text-stone-400 shrink-0">
+          <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 shrink-0">
             OpenStreetMap
           </span>
         </div>

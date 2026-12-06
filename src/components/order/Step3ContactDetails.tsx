@@ -287,7 +287,7 @@ export function Step3ContactDetails({
               open={Boolean(orderState.department || orderState.attn) || undefined}
             >
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-deep-forest dark:text-[var(--ui-legacy-white)] [&::-webkit-details-marker]:hidden">
-                {tText('Add more details (optional)', 'Tambah butiran lain (pilihan)')}
+                {t('order_more_details')}
                 <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
               </summary>
               <div className="space-y-4 px-3 pb-3">
@@ -448,7 +448,7 @@ export function Step3ContactDetails({
                     }}
                     aria-invalid={Boolean(fieldErrors.date)}
                     aria-describedby={fieldErrors.date ? 'date-error' : undefined}
-                    className="w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-white dark:bg-stone-800 rounded-xl font-sans text-sm focus:outline-none focus:border-crisp-carrot focus:ring-2 focus:ring-crisp-carrot/10"
+                    className="w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-white dark:bg-stone-800 rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
                   />
                   {fieldErrors.date && <FormError id="date-error" message={fieldErrors.date} />}
                 </div>
@@ -471,7 +471,7 @@ export function Step3ContactDetails({
                     }}
                     aria-invalid={Boolean(fieldErrors.time)}
                     aria-describedby={fieldErrors.time ? 'time-error' : undefined}
-                    className="w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-white dark:bg-stone-800 rounded-xl font-sans text-sm focus:outline-none focus:border-crisp-carrot focus:ring-2 focus:ring-crisp-carrot/10"
+                    className="w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-white dark:bg-stone-800 rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
                   />
                   {fieldErrors.time && <FormError id="time-error" message={fieldErrors.time} />}
                 </div>

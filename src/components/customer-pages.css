@@ -284,6 +284,11 @@ html.light .customer-page .customer-progress-extras :is(button, .customer-order-
 @media(max-width:1023px) {
   .customer-step-one .customer-step-next { display: flex; }
 }
+/* WCAG 2.4.11: keyboard focus scrolls clear of the bottom navigation and, on the order form, its pinned action. */
+html:has(.customer-page) { scroll-padding-block-end: calc(var(--bottom-nav-occupied, var(--sab, 0px)) + 16px); }
+@media(max-width:1023px) and (min-height:600px) {
+  html:has(.customer-order-form) { scroll-padding-block-end: calc(var(--bottom-nav-occupied, var(--sab, 0px)) + 96px); }
+}
 /* Keep each step's main action reachable just above the bottom navigation while its card is on screen.
    Short viewports (landscape phones, tiny windows) keep the inline button: a pinned bar would cover the fields. */
 @media(max-width:1023px) and (min-height:600px) {

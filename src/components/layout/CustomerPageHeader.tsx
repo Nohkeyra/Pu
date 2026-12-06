@@ -28,7 +28,7 @@ interface CustomerPageHeaderProps {
  * Shared customer page header. Page structure and footer are owned by CustomerPageLayout.
  */
 export function CustomerPageHeader({ title, subtitle, onBack, backDestination = 'history', showBack = true, actions }: CustomerPageHeaderProps) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -80,10 +80,10 @@ export function CustomerPageHeader({ title, subtitle, onBack, backDestination = 
             type="button"
             onClick={() => navigate(getCustomerHomePath(Capacitor.isNativePlatform(), Boolean(auth.currentUser)), { replace: true })}
             className="customer-brand"
-            aria-label={bm ? 'Restoran Wawasan — halaman utama' : 'Restoran Wawasan — home'}
+            aria-label={t('customer_brand_home')}
           >
             <span className="customer-brand-copy">
-              <span className="font-artistic customer-brand-name">Restoran Wawasan</span>
+              <span className="font-artistic customer-brand-name">Restoran Wawasan</span>{' '}
               <span className="customer-brand-caption">Pak Usop</span>
             </span>
           </button>
