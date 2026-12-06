@@ -1,10 +1,12 @@
 /* Living Paper Order stage and its compact presentation.
    This scene is linked to OrderForm state, not a separate checkout or demo. */
 .lc-order-experience .lc-paper-wrap {
-  --lc-orange: var(--ui-action);
-  --lc-green: var(--ui-action);
+  --lc-orange: var(--ui-frame);
+  --lc-green: var(--ui-frame);
   --lc-sun: var(--ui-yellow);
-  --lc-copy: var(--ui-on-action);
+  --lc-copy: var(--ui-on-frame);
+  --lc-tag: var(--ui-frame-accent);
+  --lc-edge: inset 0 -3px var(--ui-frame-accent);
   position: relative;
   width: 100%;
   margin: 20px auto 0;
@@ -15,6 +17,8 @@
   --lc-green: var(--ui-feature);
   --lc-sun: var(--ui-yellow);
   --lc-copy: var(--ui-on-feature);
+  --lc-tag: var(--lc-copy);
+  --lc-edge: 0 0 transparent;
 }
 .lc-paper-scene {
   --lc-scene: var(--lc-orange);
@@ -26,7 +30,7 @@
   border-radius: 20px 20px 8px 20px;
   background: var(--lc-scene);
   color: var(--lc-copy);
-  box-shadow: var(--rw-paper-shadow);
+  box-shadow: var(--lc-edge, 0 0 transparent), var(--rw-paper-shadow);
   transition: background .5s ease, box-shadow .5s ease;
   display: flex;
   flex-direction: column;
@@ -44,7 +48,7 @@
   background: radial-gradient(ellipse at 84% 9%, color-mix(in srgb, var(--ui-surface) 23.1%, transparent), transparent 43%), linear-gradient(150deg, color-mix(in srgb, var(--ui-surface) 12.5%, transparent), transparent 65%);
 }
 .lc-paper-copy { position: relative; z-index: 4; max-width: 62%; padding: 0; pointer-events: auto; }
-.lc-paper-tag { display: inline-block; max-width: 100%; border: 0; border-radius: 99px; padding: 0; background: transparent; color: var(--lc-copy); font-size: .75rem; line-height: 1.2; font-weight: 850; letter-spacing: .08em; }
+.lc-paper-tag { display: inline-block; max-width: 100%; border: 0; border-radius: 99px; padding: 0; background: transparent; color: var(--lc-tag, var(--lc-copy)); font-size: .75rem; line-height: 1.2; font-weight: 850; letter-spacing: .08em; }
 .lc-paper-copy h2 { color: var(--lc-copy); font: 750 clamp(1.25rem, 3vw, 2rem)/1.12 var(--font-display); letter-spacing: -.045em; text-wrap: balance; margin: 10px 0 8px; text-shadow: none; }
 .lc-paper-copy p { color: var(--lc-copy); font-size: .8125rem; line-height: 1.52; max-width: 33ch; margin: 0; }
 .lc-paper-art { position: absolute; z-index: 3; pointer-events: none; top: -30px; right: 8px; width: clamp(145px, 32%, 245px); filter: drop-shadow(0 18px 12px color-mix(in srgb, var(--ui-shadow-ink) 33.3%, transparent)); transform-origin: 60% 64%; transition: transform .7s cubic-bezier(.2,.85,.2,1); }

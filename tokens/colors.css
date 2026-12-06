@@ -31,6 +31,11 @@
   --ui-batik-label-mid: 30%;
   --ui-batik-label-edge: 80%;
   --ui-botanical-opacity: .40;
+  /* Brand frame (light only): forest green introduces, gold highlights,
+     orange stays the single action. Dark keeps its existing surfaces. */
+  --ui-frame: var(--ui-green);
+  --ui-on-frame: var(--ui-paper);
+  --ui-frame-accent: var(--ui-yellow);
   --ui-selected-glow: color-mix(in srgb, var(--ui-action-base) 26%, transparent);
   --ui-selected-edge: color-mix(in srgb, var(--ui-action-base) 65%, var(--ui-yellow));
   --ui-meal-selected-bg: var(--ui-yellow);

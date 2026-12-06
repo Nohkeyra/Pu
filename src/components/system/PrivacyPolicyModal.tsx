@@ -57,7 +57,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
           className="relative z-10 w-full max-w-lg bg-cream dark:bg-[var(--ui-canvas)] border border-amber-500/30 dark:border-white/15 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
         >
           {/* Header */}
-          <div className="bg-gradient-to-r from-[var(--ui-green)] via-[var(--ui-green)] to-[var(--ui-green)] text-white p-5 sm:p-6 shrink-0 relative overflow-hidden">
+          <div className="bg-gradient-to-r from-[var(--ui-green)] via-[var(--ui-green)] to-[var(--ui-green)] text-white p-5 sm:p-6 shrink-0 relative overflow-hidden shadow-[inset_0_-3px_0_var(--ui-frame-accent)] dark:shadow-none">
             {/* Ambient pattern overlay */}
             <div className="absolute inset-0 opacity-10 pattern-dots pointer-events-none" />
             
@@ -72,7 +72,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-[var(--ui-action-text)]" />
+                    <ShieldCheck className="w-4 h-4 text-[var(--ui-frame-accent)]" />
                     <h2 id="privacy-policy-title" className="font-display font-bold text-lg text-white leading-tight">
                       {language === 'bm' ? 'Dasar Privasi & Terma' : 'Privacy Policy & Terms'}
                     </h2>
@@ -94,7 +94,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
                 className="flex items-center gap-1.5 px-3 py-1.5 h-auto rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-colors shrink-0 touch-target"
                 aria-label="Tukar bahasa"
               >
-                <Globe className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
+                <Globe className="w-3.5 h-3.5 text-[var(--ui-frame-accent)]" />
                 <span>{language === 'bm' ? 'EN' : 'BM'}</span>
               </Button>
             </div>
