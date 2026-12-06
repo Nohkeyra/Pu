@@ -158,19 +158,6 @@ export function getDemoScript(): GhostAction[] {
       ),
     },
     {
-      action: ghost.type(
-        '[data-tour="step3-confirm-email"]',
-        'ali@example.com',
-        {
-          title: "Confirm email",
-          body: "Same address as above.",
-          position: "bottom",
-          duration: 1600,
-        },
-        { demoUpdate: { confirmEmail: 'ali@example.com' }, speed: 50 }
-      ),
-    },
-    {
       action: ghost.tap(
         '[data-tour="step3-location"]',
         {

@@ -77,7 +77,6 @@ const translations: Translation = {
   name: { en: 'Name', bm: 'Nama' },
   contact: { en: 'Contact Number', bm: 'No. Telefon' },
   email: { en: 'Email', bm: 'Emel' },
-  confirm_email: { en: 'Confirm Email', bm: 'Sahkan Emel' },
   email_mismatch: { en: 'Emails do not match.', bm: 'Alamat emel tidak sepadan.' },
   datetime: { en: 'Date & Time', bm: 'Tarikh & Masa' },
   location: { en: 'Event Location', bm: 'Lokasi Majlis' },

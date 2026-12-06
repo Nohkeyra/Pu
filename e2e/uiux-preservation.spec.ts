@@ -56,7 +56,6 @@ test('a restored review returns to missing contact details and retains the event
   await page.locator('#contact-name').fill('Contoh Ujian');
   await page.locator('#contact-phone').fill('0100000000');
   await page.locator('#contact-email').fill('review@example.invalid');
-  await page.locator('#contact-confirm-email').fill('review@example.invalid');
   await page.locator('#event-date').fill('2026-12-15');
   await page.locator('#contact-location').fill('Lokasi simulasi');
   await page.locator('[data-tour="step3-next"]').click();

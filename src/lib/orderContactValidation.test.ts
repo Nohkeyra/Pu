@@ -4,7 +4,7 @@ import { getValidOrderStep, validateOrderContactDetails, type OrderContactFields
 const english = (en: string) => en;
 const valid: OrderContactFields = {
   eventType: 'lain', guests: 29, companyName: '', customCompany: '', name: 'Amin',
-  contact: '0123456789', email: 'amin@example.com', confirmEmail: 'amin@example.com',
+  contact: '0123456789', email: 'amin@example.com',
   date: '2099-12-14', time: '12:00', location: 'Presint 2, Putrajaya', delivery: 'delivery',
 };
 
@@ -16,11 +16,12 @@ describe('Order contact validation used by both Next buttons', () => {
     expect(validateOrderContactDetails({ ...valid, contact: '12345' }, english).contact).toBeTruthy();
     expect(validateOrderContactDetails({ ...valid, contact: '' }, english).contact).toBeTruthy();
   });
-  it('rejects malformed email even if confirmation matches', () => {
-    expect(validateOrderContactDetails({ ...valid, email: 'not-an-email', confirmEmail: 'not-an-email' }, english).email).toBeTruthy();
+  it('rejects malformed and empty email', () => {
+    expect(validateOrderContactDetails({ ...valid, email: 'not-an-email' }, english).email).toBeTruthy();
+    expect(validateOrderContactDetails({ ...valid, email: '' }, english).email).toBeTruthy();
   });
-  it('rejects email mismatch', () => {
-    expect(validateOrderContactDetails({ ...valid, confirmEmail: 'another@example.com' }, english).confirmEmail).toBeTruthy();
+  it('does not ask customers to type their email twice', () => {
+    expect(Object.keys(validateOrderContactDetails(valid, english))).toEqual([]);
   });
   it('requires a company for corporate orders', () => {
     expect(validateOrderContactDetails({ ...valid, eventType: 'pejabat' }, english).companyName).toBeTruthy();
@@ -40,7 +41,7 @@ describe('Order contact validation used by both Next buttons', () => {
 describe('Restored order progress', () => {
   const state = { ...valid, mealTypes: ['tengahari'], guests: 50 };
   it('returns a partially saved review to contact details', () => {
-    expect(getValidOrderStep(4, { ...state, name: '', contact: '', email: '', confirmEmail: '' })).toBe(3);
+    expect(getValidOrderStep(4, { ...state, name: '', contact: '', email: '' })).toBe(3);
   });
   it('keeps complete reviews and earlier menu progress', () => {
     expect(getValidOrderStep(4, state)).toBe(4);

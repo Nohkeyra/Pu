@@ -143,7 +143,7 @@ export function restoreReorderState(order: Record<string, unknown>, catalog: rea
     preparationType: order.preparationType === 'meal_box' ? 'meal_box' : 'buffet',
     guests, ...restoreReorderMenu(order, catalog),
     name: text(order.name), contact: text(order.contact) || text(order.phone),
-    email, confirmEmail: email,
+    email,
     date: toISODateString(order.eventDate ?? order.date ?? order.dateTime) ?? '',
     time: /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : '12:00',
     location: text(order.location), billingAddress: text(order.billingAddress),

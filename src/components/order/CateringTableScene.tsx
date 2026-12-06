@@ -5,7 +5,7 @@ import {
   BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Group, MathUtils,
   PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3,
 } from 'three';
-import { getAssetUrl } from '@/lib/utils';
+import { HERITAGE_BATIK_PATTERN_URL } from '@/lib/utils';
 import { cateringTableLayout, type CateringPreviewItem } from './cateringTableLayout';
 
 const TARGET: [number, number, number] = [0, .7, -.44];
@@ -62,7 +62,7 @@ function useBatikTexture() {
       texture.needsUpdate = true;
       invalidate();
     };
-    image.src = getAssetUrl('/assets/heritage/batik_vector_pattern.jpg');
+    image.src = HERITAGE_BATIK_PATTERN_URL;
     return () => { active = false; texture.dispose(); };
   }, [texture, invalidate]);
   return texture;

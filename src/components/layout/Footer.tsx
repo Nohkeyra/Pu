@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
-import { getAssetUrl } from '../../lib/utils';
+import { getAssetUrl, HERITAGE_BATIK_PATTERN_URL } from '../../lib/utils';
 import { TransparentLogo } from '../brand/TransparentLogo';
 
 function FacebookGlyph({ className }: { className?: string }) {
@@ -47,7 +47,7 @@ export default function Footer() {
   return (
     <footer id="app-footer" className="bg-[var(--ui-canvas)] dark:bg-[var(--ui-canvas)] text-white/90 pt-16 pb-[calc(100px+env(safe-area-inset-bottom,16px))] relative overflow-hidden transition-colors duration-500 border-t border-amber-500/20">
       <div className="landing-footer-batik" aria-hidden="true" style={{ opacity: 0.68 }}>
-        <img src={getAssetUrl('/assets/heritage/batik_vector_pattern.jpg')} alt="" draggable={false} />
+        <img src={HERITAGE_BATIK_PATTERN_URL} alt="" draggable={false} />
       </div>
       <div className="landing-footer-scrim" aria-hidden="true" />
 

@@ -48,7 +48,8 @@ test('redesign preserves original branding and business boundaries', () => {
     assert.equal(asset.subarray(8, 12).toString('ascii'), 'WEBP');
   }
   assert.match(read('src/components/ui/presentation.css'), /batik_pattern\.jpg\?inline/, 'Preserve the original batik label mask');
-  assert.match(read('src/components/layout/CustomerFooter.tsx'), /batik_vector_pattern\.jpg/, 'Preserve footer heritage batik');
+  assert.match(read('src/components/layout/CustomerFooter.tsx'), /HERITAGE_BATIK_PATTERN_URL/, 'Preserve footer heritage batik');
+  assert.match(read('src/lib/utils.ts'), /HERITAGE_BATIK_PATTERN_URL = '\/assets\/heritage\/batik_vector_pattern\.jpg'/, 'Components share the plain batik URL used by CSS and the preload');
 });
 
 test('responsive and reduced motion controls remain explicit', () => {

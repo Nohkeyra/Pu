@@ -85,7 +85,9 @@ test.describe('high-DPI carton rendering', () => {
       }), { timeout: 15_000 }).toBe(true);
     };
 
-    await expectHighDpi(page.locator('.lc-preview-mini-art canvas'));
+    // The 3D carton loads only after the order preview opens; until then the flat artwork shows.
+    await expect(page.locator('.lc-preview-mini-art [data-kraft-still="true"]')).toBeVisible();
+    await expect(page.locator('.lc-preview-mini-art canvas')).toHaveCount(0);
     await page.locator('[data-tour="step1-event-type"] button').last().click();
     await page.locator('[data-tour="step1-meal-sarapan"]').click();
     await page.locator('[data-tour="step1-next"]').click();
@@ -108,6 +110,7 @@ test.describe('high-DPI carton rendering', () => {
     await sheet.screenshot({ path: info.outputPath('high-dpi-carton.png') });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
+    await expectHighDpi(page.locator('.lc-preview-mini-art canvas'));
   });
 });
 
@@ -254,7 +257,9 @@ for (const theme of ['light', 'dark']) {
     await scrollPastScene(page);
     const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
     await expect(trigger).toContainText('2 pilihan');
-    await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
+    // The 3D carton loads only after the order preview opens; until then the flat artwork shows.
+    await expect(page.locator('.lc-preview-mini-art [data-kraft-still="true"]')).toBeVisible();
+    await expect(page.locator('.lc-preview-mini-art canvas')).toHaveCount(0);
     await trigger.click();
 
     const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
@@ -369,7 +374,6 @@ test('light: final order review opens the selected paper bowl already folded', a
   await page.locator('#contact-name').fill('Contoh Ujian');
   await page.locator('#contact-phone').fill('0100000000');
   await page.locator('#contact-email').fill('review@example.invalid');
-  await page.locator('#contact-confirm-email').fill('review@example.invalid');
   // Weekends and Putrajaya public holidays need 60 pax, more than this order has.
   // A fixed offset lands on one of those days whenever the run date lines up.
   let future = '';
@@ -412,7 +416,7 @@ test('full catering table shows a paper bowl, a carton and two drinks without ch
   await scrollPastScene(page);
   const trigger = page.getByRole('button', { name: 'Buka pratonton tempahan', exact: true });
   await expect(trigger).toContainText('4 pilihan');
-  await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.lc-preview-mini-art [data-kraft-still="true"]')).toBeVisible();
   await expect(page.locator('.lc-fold-stage[data-table-preview="true"]')).toHaveCount(0);
   await trigger.click();
   const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
