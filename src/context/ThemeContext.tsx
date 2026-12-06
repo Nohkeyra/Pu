@@ -106,8 +106,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.classList.remove('dark');
     }
 
-    // Sync Capacitor Status Bar style on Android / iOS
-    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() !== 'android' && Capacitor.isPluginAvailable('StatusBar')) {
+    // The status bar is transparent over the app's own top edge, so its icons
+    // follow the theme: dark icons in light, light icons in dark.
+    if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('StatusBar')) {
       StatusBar.setStyle({
         style: theme === 'dark' ? Style.Dark : Style.Light,
       }).catch(() => {});

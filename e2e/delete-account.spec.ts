@@ -252,8 +252,10 @@ async function seedNativeLaunch(page: Page, options: {
   pauseSplash?: boolean;
   legacyCompleted?: boolean;
   failWelcomeWrite?: boolean;
+  /** Registers the StatusBar plugin and records its calls in window.__statusBarCalls. */
+  statusBar?: boolean;
 } = {}) {
-  await page.addInitScript(({ key, legacyKey, completed, pauseSplash, legacyCompleted, failWelcomeWrite }) => {
+  await page.addInitScript(({ key, legacyKey, completed, pauseSplash, legacyCompleted, failWelcomeWrite, statusBar }) => {
     if (completed) {
       sessionStorage.setItem(key, 'true');
       sessionStorage.setItem('wawasan_app_initialized', 'true');
@@ -275,8 +277,14 @@ async function seedNativeLaunch(page: Page, options: {
         PluginHeaders: [
           { name: 'Preferences', methods: ['get', 'set', 'remove'].map(name => ({ name, rtype: 'promise' })) },
           { name: 'SplashScreen', methods: [{ name: 'hide', rtype: 'promise' }] },
+          ...(statusBar ? [{ name: 'StatusBar', methods: ['show', 'hide', 'setStyle', 'setBackgroundColor', 'setOverlaysWebView'].map(name => ({ name, rtype: 'promise' })) }] : []),
         ],
         nativePromise: async (plugin: string, method: string, input?: { key: string; value: string }) => {
+          if (plugin === 'StatusBar') {
+            const calls = ((window as unknown as { __statusBarCalls?: unknown[] }).__statusBarCalls ??= []);
+            calls.push({ method, input });
+            return;
+          }
           if (plugin === 'SplashScreen') {
             if (!pauseSplash) return;
             return new Promise<void>(resolve => Object.assign(window, { __finishStartupSplash: resolve }));
@@ -1554,3 +1562,99 @@ test('customer settings opens the existing preferences and saves notification fi
   await page.goBack();
   await expect(page).toHaveURL(/#\/settings$/);
 });
+
+// The Android status bar is transparent over the app's own top edge, so it
+// shows the colour on screen. Its icons follow the theme: dark in light,
+// light in dark. There is no longer a status bar colour setting.
+test('Android status bar shows the screen colour and its icons follow the theme', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 780 });
+  await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true });
+  await seedAppStorage(page, { language: 'en', theme: 'light' });
+  await seedNativeLaunch(page, { completed: true, statusBar: true });
+  await page.addInitScript(() => localStorage.setItem('statusBarColor', '#E83D20'));
+  await page.goto('/#/app');
+  await expect(page.locator('.customer-page-header')).toBeVisible({ timeout: 20_000 });
+
+  type Call = { method: string; input?: { style?: string; color?: string } };
+  const calls = () => page.evaluate(() => ((window as unknown as { __statusBarCalls?: unknown[] }).__statusBarCalls ?? []) as Call[]);
+  const lastStyle = async () => (await calls()).filter(call => call.method === 'setStyle').at(-1)?.input?.style;
+  await expect.poll(lastStyle).toBe('LIGHT');
+  await expect.poll(async () => (await calls()).filter(call => call.method === 'setBackgroundColor').map(call => call.input?.color)).toEqual(expect.arrayContaining(['#00000000']));
+  expect((await calls()).every(call => call.method !== 'setBackgroundColor' || call.input?.color === '#00000000')).toBe(true);
+  await expect(page.getByTestId('android-status-bar-backdrop')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('statusBarColor'))).toBeNull();
+  // The light header is one colour up to the very top, with no green strip.
+  expect(await page.locator('.customer-page-header').evaluate(el => getComputedStyle(el).backgroundImage)).toBe('none');
+
+  await page.locator('.customer-theme-toggle').click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect.poll(lastStyle).toBe('DARK');
+
+  await page.goto('/#/settings');
+  await expect(page.locator('#settings-account')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Status Bar Color', { exact: true })).toHaveCount(0);
+});
+
+// The sign-in card is liquid glass: the faded batik shows through, blurred.
+// Every line of card text must stay at WCAG AA (4.5:1) over the pixels that
+// are really behind it. The wordmark and "Pak Usop" are logo text.
+for (const theme of ['light', 'dark'] as const) {
+  test(`${theme}: glass sign-in card keeps its text readable over the batik`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCommonRoutes(page, { startSignedOut: true });
+    await seedAppStorage(page, { language: 'en', theme });
+    await page.goto('/#/login');
+    const card = page.locator('.login-card');
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    expect(await card.evaluate(el => getComputedStyle(el).backdropFilter)).toContain('blur');
+    await page.waitForTimeout(800);
+
+    const texts = await card.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      // Real pixels are measured, so text on buttons and chips counts too.
+      const leaves = [...el.querySelectorAll('p, span, div, button')].filter(node =>
+        [...node.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent!.trim())
+        && !node.closest('h1, .font-accent'));
+      return leaves.map((node) => {
+        // The text's own box, not its element's: a button's rounded corners show the card.
+        const range = document.createRange();
+        const textNodes = [...node.childNodes].filter(child => child.nodeType === Node.TEXT_NODE && child.textContent!.trim());
+        range.setStartBefore(textNodes[0]);
+        range.setEndAfter(textNodes[textNodes.length - 1]);
+        const r = range.getBoundingClientRect();
+        return { text: node.textContent!.trim().slice(0, 30), color: getComputedStyle(node).color, x: r.x - box.x, y: r.y - box.y, w: r.width, h: r.height };
+      });
+    });
+    expect(texts.length).toBeGreaterThan(1);
+    await page.addStyleTag({ content: '.login-card *{color:transparent!important;caret-color:transparent!important}.login-card :is(svg,img){visibility:hidden!important}' });
+    await page.waitForTimeout(200);
+    const shot = (await card.screenshot({ animations: 'disabled' })).toString('base64');
+    const results = await page.evaluate(async ({ shot, texts }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${shot}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width; canvas.height = image.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+      ctx.drawImage(image, 0, 0);
+      const scale = image.width / document.querySelector('.login-card')!.getBoundingClientRect().width;
+      const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      const rgba = (color: string) => { probe.clearRect(0, 0, 1, 1); probe.fillStyle = color; probe.fillRect(0, 0, 1, 1); const d = probe.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+      const lum = (c: number[]) => { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      return texts.map(({ text, color, x, y, w, h }) => {
+        const fg = rgba(color);
+        const data = ctx.getImageData(Math.round(x * scale), Math.round(y * scale), Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale))).data;
+        const ratios: number[] = [];
+        for (let i = 0; i < data.length; i += 4) {
+          const bg = [data[i], data[i + 1], data[i + 2]];
+          const text = fg.slice(0, 3).map((v, k) => v * fg[3] + bg[k] * (1 - fg[3]));
+          const [a, b] = [lum(text), lum(bg)].sort((m, n) => n - m);
+          ratios.push((a + 0.05) / (b + 0.05));
+        }
+        ratios.sort((a, b) => a - b);
+        return { text, ratio: ratios[Math.floor(ratios.length * 0.02)] };
+      });
+    }, { shot, texts });
+    for (const { text, ratio } of results) expect(ratio, text).toBeGreaterThanOrEqual(4.5);
+  });
+}

@@ -4,7 +4,6 @@ import { setSecureItem, getSecureItem, removeSecureItem } from '@/lib/preference
 import { setKeepAwake } from '@/lib/nativeService';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Capacitor } from '@capacitor/core';
-import { normalizeStatusBarColor, needsDarkStatusBarIcons } from '@/lib/statusBarColors';
 import { getSoundProfile, setSoundProfile as persistSoundProfile, type SoundProfile } from '@/lib/haptics';
 
 export type FontSizeOption = 'sm' | 'base' | 'lg' | 'xl';
@@ -26,8 +25,6 @@ interface SettingsContextType {
   setKeepAwakeEnabled: (enabled: boolean) => void;
   statusBarHidden: boolean;
   setStatusBarHidden: (hidden: boolean) => void;
-  statusBarColor: string;
-  setStatusBarColor: (color: string) => void;
 
   // Haptics & Audio Settings
   hapticsEnabled: boolean;
@@ -107,13 +104,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     }
   });
 
-  const [statusBarColor, setStatusBarColor] = useState(() => {
-    try {
-      return localStorage.getItem('statusBarColor') || (localStorage.getItem('app_theme') === 'light' ? '#FFF8EC' : '#211A19');
-    } catch {
-      return '#211A19';
-    }
-  });
 
   // Haptic Feedback & Sound FX
   const [hapticsEnabled, setHapticsEnabledState] = useState<boolean>(() => {
@@ -428,23 +418,28 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         if (statusBarHidden) {
           await StatusBar.hide();
         } else {
-          const color = normalizeStatusBarColor(statusBarColor, document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+          // The status bar is transparent and shows whatever the screen draws
+          // under it: the header, the welcome wall or a dialog backdrop.
+          // ThemeContext keeps its icons dark in light and light in dark.
           await StatusBar.show();
           await StatusBar.setStyle({
-            style: Capacitor.getPlatform() === 'android' && needsDarkStatusBarIcons(color) ? Style.Light : Style.Dark,
+            style: document.documentElement.classList.contains('dark') ? Style.Dark : Style.Light,
           });
-          await StatusBar.setBackgroundColor({ color });
+          if (Capacitor.getPlatform() === 'android') await StatusBar.setBackgroundColor({ color: '#00000000' });
         }
       } catch (err) {
         console.warn('StatusBar plugin error:', err);
       }
     };
     applyStatusBar();
-    if (isLoaded) {
-      setSecureItem('statusBarHidden', String(statusBarHidden));
-      setSecureItem('statusBarColor', statusBarColor);
-    }
-  }, [statusBarHidden, statusBarColor, isLoaded]);
+    if (isLoaded) setSecureItem('statusBarHidden', String(statusBarHidden));
+  }, [statusBarHidden, isLoaded]);
+
+  // The status bar colour choice was removed; drop what earlier versions saved.
+  useEffect(() => {
+    try { localStorage.removeItem('statusBarColor'); } catch { /* storage unavailable */ }
+    void removeSecureItem('statusBarColor');
+  }, []);
 
   const setFontSize = (size: FontSizeOption) => {
     setFontSizeState(size);
@@ -470,8 +465,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         setKeepAwakeEnabled,
         statusBarHidden,
         setStatusBarHidden,
-        statusBarColor,
-        setStatusBarColor,
         hapticsEnabled,
         setHapticsEnabled,
         soundEffectsEnabled,
@@ -494,14 +487,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         resetUiToDefault,
       }}
     >
-      {Capacitor.getPlatform() === 'android' && !statusBarHidden && (
-        <div
-          aria-hidden="true"
-          data-testid="android-status-bar-backdrop"
-          className="pointer-events-none fixed inset-x-0 top-0 z-[10000]"
-          style={{ height: 'var(--sat, env(safe-area-inset-top, 0px))', backgroundColor: normalizeStatusBarColor(statusBarColor) }}
-        />
-      )}
       {children}
     </SettingsContext.Provider>
   );

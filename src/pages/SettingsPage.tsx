@@ -2,7 +2,6 @@ import { WAWASAN_TERMS, WAWASAN_FAQ } from '@/constants/wawasanPolicies';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSettings } from '@/context/SettingsContext';
-import { normalizeStatusBarColor } from '@/lib/statusBarColors';
 import { useTheme } from '@/context/ThemeContext';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
@@ -126,8 +125,6 @@ export default function SettingsPage() {
     setKeepAwakeEnabled,
     statusBarHidden,
     setStatusBarHidden,
-    statusBarColor,
-    setStatusBarColor,
     isAdmin,
     adminToken,
     checkAdminStatus,
@@ -1345,7 +1342,7 @@ export default function SettingsPage() {
               iconBg="bg-teal-500/10"
               iconColor="text-teal-600 dark:text-teal-400"
               title={language === 'bm' ? 'Mod Skrin Penuh (Imersif)' : 'Immersive Fullscreen'}
-              isLast={statusBarHidden}
+              isLast
               action={
                 <Switch
                   checked={statusBarHidden}
@@ -1355,43 +1352,6 @@ export default function SettingsPage() {
               }
             />
 
-            {!statusBarHidden && (
-              <SettingsRow
-                icon={Palette}
-                iconBg="bg-orange-500/10"
-                iconColor="text-orange-600 dark:text-orange-400"
-                title={language === 'bm' ? 'Warna Bar Status' : 'Status Bar Color'}
-                description={language === 'bm' ? 'Bar jam dan bateri di bahagian atas app Android.' : 'The clock and battery bar at the top of the Android app.'}
-                isLast={true}
-                action={
-                  <div className="flex items-center -mr-2.5">
-                    {(theme === 'dark' ? [
-                      { name: 'Vermilion', hex: '#E83D20' },
-                      { name: 'Amber', hex: '#FFB02E' },
-                      { name: 'Emerald', hex: '#186B45' },
-                      { name: 'Espresso', hex: '#211A19' },
-                    ] : [
-                      { name: 'Tangerine', hex: '#D96519' },
-                      { name: 'Muted Gold', hex: '#DDB66C' },
-                      { name: 'Deep Olive', hex: '#354A32' },
-                      { name: 'Ivory', hex: '#FAF7F0' },
-                    ]).map((preset) => (
-                      <ColorSwatch
-                        key={preset.hex}
-                        value={preset.hex}
-                        title={preset.name}
-                        size="sm"
-                        selected={normalizeStatusBarColor(statusBarColor, theme).toLowerCase() === preset.hex.toLowerCase()}
-                        onSelect={async (hex) => {
-                          await triggerLightImpact();
-                          setStatusBarColor(hex);
-                        }}
-                      />
-                    ))}
-                  </div>
-                }
-              />
-            )}
           </SettingsSection>
 
           {/* SECTION 8: STORAGE & CACHE MANAGEMENT */}
