@@ -23,6 +23,7 @@ import { getMalaysiaHolidayInfo } from '@/constants/malaysiaHolidays';
 import { getBookingNoticeHours, getEarliestBookingSlot } from '@/lib/dateUtils';
 import { handleRadioGroupKeyDown } from '@/lib/radioGroup';
 import { LocationAutocompletePicker } from '@/components/order/LocationAutocompletePicker';
+import { LOCATION_DETAILS_MAX_LENGTH } from '@/lib/locationDetails';
 import { PetronasCompanyFieldNotice } from '@/components/order/PetronasCompanyFieldNotice';
 import { OrganizationCombobox, OTHER_ORGANIZATION } from '@/components/order/OrganizationCombobox';
 import { buildOrganizationOptions } from '@/components/order/organizationSearch';
@@ -38,6 +39,7 @@ interface SavedLocation {
   id: string;
   label: string;
   address: string;
+  details?: string;
 }
 
 interface Step3ContactDetailsProps {
@@ -509,12 +511,14 @@ export function Step3ContactDetails({
           <LocationAutocompletePicker
             value={orderState.location}
             coordinates={orderState.locationCoordinates}
-            onChange={(address, coordinates) => {
+            onChange={(address, coordinates, savedDetails) => {
               clearFieldError('location');
               setOrderState((prev) => ({
                 ...prev,
                 location: address,
                 locationCoordinates: coordinates,
+                // A saved location brings its own block/floor/room note.
+                ...(savedDetails !== undefined ? { locationDetails: savedDetails } : {}),
               }));
             }}
             onDetectLocation={handleDetectLocation}
@@ -524,6 +528,32 @@ export function Step3ContactDetails({
             tText={tText}
           />
           {fieldErrors.location && <FormError id="location-error" message={fieldErrors.location} />}
+        </div>
+
+        {/* Block / floor / room for the rider. Kept apart from the address so the pin stays. */}
+        <div className="space-y-1.5">
+          <Label
+            htmlFor="location-details"
+            className="text-xs font-bold text-stone uppercase tracking-wider"
+          >
+            {t('order_location_details_label')}
+          </Label>
+          <Input
+            id="location-details"
+            value={orderState.locationDetails}
+            maxLength={LOCATION_DETAILS_MAX_LENGTH}
+            autoComplete="off"
+            aria-describedby="location-details-hint"
+            onChange={(e) => {
+              const locationDetails = e.target.value;
+              setOrderState((prev) => ({ ...prev, locationDetails }));
+            }}
+            placeholder={t('order_location_details_placeholder')}
+            className="rounded-xl font-sans"
+          />
+          <p id="location-details-hint" className="text-xs text-stone">
+            {t('order_location_details_hint')}
+          </p>
         </div>
 
         {/* Delivery vs Pickup Method Cards */}

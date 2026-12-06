@@ -406,6 +406,10 @@ const translations: Translation = {
   admin_guest_count: { en: 'Guest count', bm: 'Bilangan pax' },
   admin_serving: { en: 'Serving', bm: 'Sesi' },
   admin_location: { en: 'Location', bm: 'Lokasi' },
+  admin_location_details: { en: 'Block / floor / room', bm: 'Blok / aras / bilik' },
+  order_location_details_label: { en: 'Location details (optional)', bm: 'Butiran Lokasi (pilihan)' },
+  order_location_details_placeholder: { en: 'e.g. Block C, Level 5, Cempaka Meeting Room', bm: 'Contoh: Blok C, Aras 5, Bilik Mesyuarat Cempaka' },
+  order_location_details_hint: { en: 'Helps our rider find you. Not printed on the invoice.', bm: 'Membantu penghantar kami mencari anda. Tidak dicetak dalam invois.' },
   orders_subtitle: { en: 'Manage catering orders and generate invoices', bm: 'Urus pesanan katering dan jana invois' },
   whatsapp_opened: { en: 'WhatsApp Chat Opened', bm: 'Sembang WhatsApp Dibuka' },
   whatsapp_opened_desc: { 

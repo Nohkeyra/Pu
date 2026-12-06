@@ -81,7 +81,8 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
       body: JSON.stringify({ name: 'Audit Customer', email: 'audit@example.invalid',
         eventDate: '2026-12-15', time: '08:30', dateTime: '2026-12-15T08:30:00Z', quantity: 10,
-        meals: ['breakfast'], department: 'Unit Audit', initials: 'AU' }),
+        meals: ['breakfast'], department: 'Unit Audit', initials: 'AU',
+        location: 'Menara PjH, Presint 2', locationDetails: '  Blok C,\nAras 5, Bilik Cempaka  ' }),
     });
     expect(response.status).toBe(200);
     const { id } = await response.json();
@@ -89,6 +90,9 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     expect(new Date(saved?.dateTime).toISOString()).toBe('2026-12-15T00:30:00.000Z');
     expect(saved?.department).toBe('Unit Audit');
     expect(saved?.initials).toBe('AU');
+    // Rider-only details are normalised and stored beside, not inside, the address.
+    expect(saved?.locationDetails).toBe('Blok C, Aras 5, Bilik Cempaka');
+    expect(saved?.location).toBe('Menara PjH, Presint 2');
   });
 
   it('rejects invalid event times before persisting an order', async () => {

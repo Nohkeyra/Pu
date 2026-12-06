@@ -1,4 +1,5 @@
 import { initialOrderCharges } from '../../src/lib/orderCharges.js';
+import { normalizeLocationDetails } from '../../src/lib/locationDetails.js';
 import riderRoutes from './riderRoutes.js';
 import { generateServerInvoicePdf } from '../services/serverPdfService.js';
 import { Router } from 'express';
@@ -285,6 +286,10 @@ router.post(
           calendarDateKey: derivedDate,
           time: dateTime.slice(11, 16),
           location: typeof rawBody.location === 'string' ? rawBody.location.slice(0, 500) : '',
+          // Owner/rider-only note (block, floor, room). Never printed on invoices.
+          ...(normalizeLocationDetails(rawBody.locationDetails)
+            ? { locationDetails: normalizeLocationDetails(rawBody.locationDetails) }
+            : {}),
           ...(rawBody.locationCoordinates &&
           typeof rawBody.locationCoordinates === 'object' &&
           typeof (rawBody.locationCoordinates as any).lat === 'number' &&

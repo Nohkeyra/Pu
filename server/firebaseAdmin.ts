@@ -480,6 +480,7 @@ export interface OrderData {
   invoiceDeliveryStatus?: string;
   meals?: string | string[];
   location?: string;
+  locationDetails?: string;
   locationCoordinates?: { lat: number; lng: number };
   menu?: string;
   notes?: string;

@@ -1,3 +1,4 @@
+import { normalizeLocationDetails } from '../../src/lib/locationDetails.js';
 import { calculateOrderPricing, validCharge } from '../../src/lib/orderCharges.js';
 import { Router } from 'express';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
@@ -138,6 +139,8 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
           mealType: mealTypeStr,
           quantity: d.quantity || d.guests || d.pax || 0,
           location: locStr,
+          // Block / floor / room typed by the customer, for the rider only.
+          locationDetails: normalizeLocationDetails(d.locationDetails),
           // Admin-authenticated endpoint: provide customer/company label for widget display
           to: d.to || d.company || d.name || 'Tempahan',
           menu: d.menu || '',
@@ -229,6 +232,7 @@ router.get(['/widget/today-pricing-orders', '/widget/unpriced-orders'], widgetPr
           preparationType: d.preparationType || 'buffet',
           time: d.time || '',
           location: d.location || d.deliveryLocation || d.address || '',
+          locationDetails: normalizeLocationDetails(d.locationDetails),
           eventDate: eventDateVal,
           date: eventDateVal,
           status: d.status || 'pending',

@@ -58,7 +58,10 @@ data class UpcomingOrderItem(
     val quantity: Int,
     val dateLabel: String,
     val timeLabel: String,
-    val status: String
+    val status: String,
+    val mealType: String = "",
+    val location: String = "",
+    val locationDetails: String = ""
 )
 
 class UpcomingOrdersGlanceWidget : GlanceAppWidget() {
@@ -101,8 +104,12 @@ class UpcomingOrdersGlanceWidget : GlanceAppWidget() {
             val menu = o.optString("menu", o.optString("mealType", "Tempahan"))
             val qty = o.optInt("quantity", 0)
             val status = o.optString("status", "pending")
+            val mealType = o.optString("mealType", "")
+            val location = o.optString("location", "")
+            // Block / floor / room typed by the customer; rider-only, may be absent on older orders.
+            val locationDetails = o.optString("locationDetails", "")
 
-            list.add(UpcomingOrderItem(id, company, menu, qty, date, time, status))
+            list.add(UpcomingOrderItem(id, company, menu, qty, date, time, status, mealType, location, locationDetails))
         }
         return list
     }
@@ -171,7 +178,9 @@ fun UpcomingOrdersScreen(
                         putExtra("client_name", order.company)
                         putExtra("pax", order.quantity)
                         putExtra("menu", order.menu)
-                        putExtra("meal_type", order.menu)
+                        putExtra("meal_type", order.mealType)
+                        putExtra("location", order.location)
+                        putExtra("location_details", order.locationDetails)
                         putExtra("date_time", "${order.dateLabel} • ${order.timeLabel}")
                         putExtra("status", order.status)
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP

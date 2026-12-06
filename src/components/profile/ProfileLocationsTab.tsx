@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { LOCATION_DETAILS_MAX_LENGTH } from '@/lib/locationDetails';
 import { Textarea } from '@/components/ui/textarea';
 import { MapPin, Plus, Trash2, Edit3, CheckCircle2, Building } from 'lucide-react';
 import type { SavedLocation } from '@/types';
@@ -15,6 +16,8 @@ interface ProfileLocationsTabProps {
   setNewLocationLabel: (val: string) => void;
   newLocationAddress: string;
   setNewLocationAddress: (val: string) => void;
+  newLocationDetails: string;
+  setNewLocationDetails: (val: string) => void;
   editingLocationId: string | null;
   setEditingLocationId: (val: string | null) => void;
   handleSaveLocation?: () => void;
@@ -34,6 +37,8 @@ export function ProfileLocationsTab({
   setNewLocationLabel,
   newLocationAddress,
   setNewLocationAddress,
+  newLocationDetails,
+  setNewLocationDetails,
   editingLocationId,
   setEditingLocationId,
   handleSaveLocation,
@@ -60,6 +65,7 @@ export function ProfileLocationsTab({
               setEditingLocationId(null);
               setNewLocationLabel('');
               setNewLocationAddress('');
+              setNewLocationDetails('');
             }}
             size="sm"
             className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-1.5"
@@ -95,6 +101,19 @@ export function ProfileLocationsTab({
                   rows={2}
                   placeholder={t('Enter building name, floor, street & postcode', 'Masukkan nama bangunan, tingkat, jalan & poskod')}
                   className="rounded-lg bg-white dark:bg-card border-stone-200 dark:border-stone-800 text-sm font-semibold resize-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+                />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label htmlFor="saved-location-details" className="text-xs font-bold text-stone-500 dark:text-stone-400">
+                  {t('Location details (optional)', 'Butiran Lokasi (pilihan)')}
+                </Label>
+                <Input
+                  id="saved-location-details"
+                  value={newLocationDetails}
+                  maxLength={LOCATION_DETAILS_MAX_LENGTH}
+                  onChange={(e) => setNewLocationDetails(e.target.value)}
+                  placeholder={t('e.g. Block C, Level 5, Cempaka Meeting Room', 'Contoh: Blok C, Aras 5, Bilik Mesyuarat Cempaka')}
+                  className="rounded-lg bg-white dark:bg-card border-stone-200 dark:border-stone-800 text-sm font-semibold h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
                 />
               </div>
             </div>
@@ -159,6 +178,11 @@ export function ProfileLocationsTab({
                   <p className="text-xs text-stone-500 dark:text-stone-400 font-normal leading-relaxed pl-5">
                     {loc.address}
                   </p>
+                  {loc.details && (
+                    <p className="text-xs text-stone-500 dark:text-stone-400 font-semibold leading-relaxed pl-5">
+                      {loc.details}
+                    </p>
+                  )}
                 </div>
 
                 <div className="profile-location-actions flex items-center justify-between pt-2 border-t border-stone-100 dark:border-white/5 text-xs">
@@ -184,6 +208,7 @@ export function ProfileLocationsTab({
                         setEditingLocationId(loc.id);
                         setNewLocationLabel(loc.label);
                         setNewLocationAddress(loc.address);
+                        setNewLocationDetails(loc.details ?? '');
                         setIsAddingLocation(true);
                       }}
                       className="h-7 w-7 text-stone-400 hover:text-deep-forest dark:hover:text-white rounded transition-colors"
