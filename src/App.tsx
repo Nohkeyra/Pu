@@ -46,6 +46,10 @@ function App() {
     ? welcomeStage === 'complete' && !isAppLoading
     : isWebSplashFinished;
   const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
+  const privacyPolicyOpen = showPrivacyPolicy && isSplashFinished;
+  // Keep the policy mounted after its first opening, so it can animate closed.
+  const [privacyPolicyLoaded, setPrivacyPolicyLoaded] = useState(false);
+  if (privacyPolicyOpen && !privacyPolicyLoaded) setPrivacyPolicyLoaded(true);
 
 
   const [useFallbackUi, setUseFallbackUi] = useState(() => {
@@ -249,10 +253,10 @@ function App() {
       <TooltipProvider delayDuration={500}>
         <ToastProvider>
           <BatikMotionProvider>
-            {showPrivacyPolicy && isSplashFinished && (
+            {privacyPolicyLoaded && (
               <Suspense fallback={null}>
                 <PrivacyPolicyModal
-                  isOpen={showPrivacyPolicy && isSplashFinished}
+                  isOpen={privacyPolicyOpen}
                   onUnderstood={handlePrivacyUnderstood}
                   onDismiss={() => setShowPrivacyPolicy(false)}
                 />
