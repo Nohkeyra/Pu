@@ -117,7 +117,9 @@
   background: transparent;
   overflow-wrap: break-word;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-property: background-color, border-color, color, scale;
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
 }
 .customer-settings-tabs button[aria-current=true] {
@@ -198,7 +200,9 @@ html.light .customer-page .customer-progress-extras :is(button, .customer-order-
   color: var(--customer-ink);
   box-shadow: var(--rw-choice-shadow);
   white-space: normal;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-property: background-color, border-color, box-shadow, color, scale;
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 .customer-step-one .customer-choice[aria-checked=true],.customer-step-one .customer-choice[aria-pressed=true] {
   background: var(--customer-selected);

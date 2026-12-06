@@ -30,7 +30,7 @@ export function SegmentedControl({
       <div
         role="tablist"
         className={cn(
-          'app-segmented inline-flex max-w-full flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border border-[rgba(223,113,15,0.20)] dark:border-white/10 bg-[rgba(255,246,228,0.7)] dark:bg-[rgba(25,22,18,0.7)] backdrop-blur-md select-none shadow-sm',
+          'app-segmented inline-flex max-w-full flex-wrap items-center gap-1.5 p-1.5 rounded-[19px] border border-[rgba(223,113,15,0.20)] dark:border-white/10 bg-[rgba(255,246,228,0.7)] dark:bg-[rgba(25,22,18,0.7)] backdrop-blur-md select-none shadow-sm',
           className
         )}
         {...props}

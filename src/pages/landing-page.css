@@ -392,7 +392,9 @@
   background: var(--landing-surface);
   white-space: nowrap;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--ui-shadow-ink) 3.0%, transparent);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-property: background-color, border-color, box-shadow, color, scale;
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 @media (hover: hover) {
   .landing-menu-categories button:hover {
