@@ -796,6 +796,7 @@ export default function CalendarPage() {
             {/* 1. CALENDAR CONTROLS & HEADER */}
             <div className="customer-calendar-panel customer-calendar-toolbar batik-header">
               <div className="customer-calendar-month">
+                <span className="jawi-calligraphy" aria-hidden="true" />
                 <Button
                   variant="secondary"
                   size="icon"

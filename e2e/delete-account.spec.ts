@@ -641,6 +641,27 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(profileLayer).toBeHidden();
     }
 
+    // Home's welcome is framed like Profile's: light only.
+    await page.goto('/#/app');
+    await expect(page.locator('.customer-dashboard-welcome h2')).toBeVisible({ timeout: 20_000 });
+    if (theme === 'light') {
+      for (const text of ['h2', '.customer-dashboard-identity']) {
+        const home = await layer('.customer-dashboard-welcome', text);
+        expect(home.display).toBe('block');
+        expect(home.worst, text).toBeGreaterThanOrEqual(4.5);
+      }
+    } else {
+      await expect(page.locator('.customer-dashboard-welcome > .jawi-calligraphy')).toBeHidden();
+    }
+
+    // The customer's month header is the Calendar's brand frame in both themes.
+    await page.goto('/#/calendar');
+    await expect(page.locator('.customer-calendar-month-title')).toBeVisible({ timeout: 20_000 });
+    const month = await layer('.customer-calendar-range--customer .customer-calendar-month', '.customer-calendar-month-title');
+    expect(month.display).toBe('block');
+    expect(month.opacity).toBeCloseTo(theme === 'light' ? 0.15 : 0.3, 2);
+    expect(month.worst).toBeGreaterThanOrEqual(4.5);
+
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('app:open-privacy-policy')));
     await expect(page.locator('#privacy-policy-title')).toBeVisible({ timeout: 20_000 });
     const privacy = await layer('.bg-gradient-to-r:has(#privacy-policy-title)', '#privacy-policy-title');
