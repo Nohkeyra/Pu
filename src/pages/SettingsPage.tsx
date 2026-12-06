@@ -1783,7 +1783,7 @@ export default function SettingsPage() {
 
         {/* DIALOG 1: PRIVACY POLICY */}
         <Dialog open={privacyModalOpen} onOpenChange={setPrivacyModalOpen}>
-          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogContent className="max-h-[85vh] flex flex-col overflow-hidden sm:max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
@@ -1796,7 +1796,7 @@ export default function SettingsPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed py-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed py-2">
               <div className="space-y-1.5">
                 <h4 className="font-bold text-deep-forest dark:text-white text-sm">
                   {language === 'bm' ? '1. Maklumat Yang Dikumpul' : '1. Information We Collect'}
@@ -1867,7 +1867,7 @@ export default function SettingsPage() {
 
         {/* DIALOG 2: TERMS OF SERVICE */}
         <Dialog open={termsModalOpen} onOpenChange={setTermsModalOpen}>
-          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogContent className="max-h-[85vh] flex flex-col overflow-hidden sm:max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
@@ -1880,7 +1880,7 @@ export default function SettingsPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed py-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed py-2">
               {WAWASAN_TERMS.map((term, index) => (
                 <div key={term.en} className="space-y-1.5">
                   <h4 className="font-bold text-deep-forest dark:text-white text-sm">
@@ -1905,7 +1905,7 @@ export default function SettingsPage() {
 
         {/* DIALOG 3: OPEN SOURCE LICENSES */}
         <Dialog open={licensesModalOpen} onOpenChange={setLicensesModalOpen}>
-          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogContent className="max-h-[85vh] flex flex-col overflow-hidden sm:max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Code2 className="w-5 h-5 text-slate-600 dark:text-slate-400" />
@@ -1918,7 +1918,7 @@ export default function SettingsPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-3 text-xs text-stone-700 dark:text-stone-300 py-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-3 text-xs text-stone-700 dark:text-stone-300 py-2">
               {[
                 { name: 'React 18 & React DOM', license: 'MIT License', desc: 'The library for web and native user interfaces' },
                 { name: 'Capacitor Core & Plugins', license: 'MIT License', desc: 'Cross-platform native mobile runtime' },
@@ -1954,7 +1954,7 @@ export default function SettingsPage() {
         </Dialog>
         {/* DIALOG 4: FAQ (SOALAN LAZIM) */}
         <Dialog open={faqModalOpen} onOpenChange={setFaqModalOpen}>
-          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogContent className="max-h-[85vh] flex flex-col overflow-hidden sm:max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
@@ -1967,7 +1967,7 @@ export default function SettingsPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed py-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed py-2">
               {WAWASAN_FAQ.map((faq, i) => (
                 <div key={i} className="space-y-1.5 p-3 rounded-xl bg-stone-100 dark:bg-stone-800/50 border border-stone-200/50 dark:border-white/5">
                   <h4 className="font-bold text-deep-forest dark:text-white">{language === 'bm' ? faq.bm : faq.en}</h4>
