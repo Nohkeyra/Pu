@@ -80,7 +80,9 @@
 .lc-paper-sprinkle { position: absolute; z-index: 2; top: 115px; right: 12px; color: var(--ui-yellow); font-size: 25px; pointer-events: none; display: none; }
 .lc-paper-side { position: absolute; right: 12px; bottom: 15px; writing-mode: vertical-rl; font-size: 9px; font-weight: 850; letter-spacing: .14em; color: color-mix(in srgb, var(--ui-yellow) 78.8%, transparent); pointer-events: none; display: none; }
 .lc-paper-action { position: relative; z-index: 5; bottom: auto; left: auto; display: inline-flex; gap: 8px; align-items: center; min-height: 44px; padding: 10px 13px; border: none; border-radius: 10px; color: var(--ui-on-yellow); background: var(--lc-sun); font-size: .79rem; font-weight: 850; text-decoration: none; box-shadow: none; cursor: pointer; margin-top: 14px; max-width: 66%; }
-.lc-paper-action:hover { transform: translateY(-2px); }
+@media (hover: hover) {
+  .lc-paper-action:hover { transform: translateY(-2px); }
+}
 .lc-paper-action:focus-visible { outline: 3px solid var(--ui-border); outline-offset: 3px; }
 .lc-paper-footer { position: relative; z-index: 4; bottom: auto; left: auto; color: var(--lc-copy); font-size: .75rem; font-weight: 750; display: flex; gap: 11px; align-items: center; margin-top: 12px; }
 .lc-paper-pips { display: flex; gap: 4px; }

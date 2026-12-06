@@ -30,7 +30,9 @@
 .customer-calendar-weekday[data-weekend=true] {color:var(--ui-action-text)}
 .dark .customer-calendar-weekday[data-weekend=true] {color:color-mix(in srgb, var(--ui-orange) 45%, var(--ui-yellow))}
 .customer-calendar-day {background:var(--customer-surface);box-shadow:none}
-.customer-calendar-day:hover {background:var(--customer-soft)}
+@media (hover: hover) {
+  .customer-calendar-day:hover {background:var(--customer-soft)}
+}
 .customer-calendar-day[aria-pressed=true] {background:var(--customer-selected);box-shadow:inset 0 0 0 2px var(--customer-accent)}
 :root:not(.dark) .customer-calendar-day-number { color: var(--ui-ink); }
 /* Weekends are red in both themes (dark uses rose-400 from the component); rose-600 keeps 4.5:1 on light cells. */

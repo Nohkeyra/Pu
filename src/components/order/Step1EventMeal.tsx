@@ -231,7 +231,7 @@ export function Step1EventMeal({
               type="button"
               aria-label={tText('Decrease quantity', 'Kurangkan kuantiti')}
               onClick={() => { triggerLightImpact(); adjustGuests(-1); }}
-              className="w-11 h-11 rounded-xl bg-card dark:bg-stone-800 border border-stone/15 dark:border-white/10 flex items-center justify-center font-bold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-95 text-deep-forest dark:text-white"
+              className="w-11 h-11 rounded-xl bg-card dark:bg-stone-800 border border-stone/15 dark:border-white/10 flex items-center justify-center font-bold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-[0.96] text-deep-forest dark:text-white"
             >
               –
             </button>
@@ -266,7 +266,7 @@ export function Step1EventMeal({
               data-tour="step1-guests-plus"
               aria-label={tText('Increase quantity', 'Tambah kuantiti')}
               onClick={() => { triggerLightImpact(); adjustGuests(1); }}
-              className="w-11 h-11 rounded-xl bg-card dark:bg-stone-800 border border-stone/15 dark:border-white/10 flex items-center justify-center font-bold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-95 text-deep-forest dark:text-white"
+              className="w-11 h-11 rounded-xl bg-card dark:bg-stone-800 border border-stone/15 dark:border-white/10 flex items-center justify-center font-bold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-[0.96] text-deep-forest dark:text-white"
             >
               +
             </button>
@@ -350,7 +350,7 @@ export function Step1EventMeal({
       <Button
         onClick={validateAndNext}
         data-tour="step1-next"
-        className="customer-next-button customer-step-next customer-sticky-action w-full bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] h-12 rounded-2xl font-bold text-sm tracking-wide shadow-crisp cursor-pointer transition-all motion-safe:active:scale-[0.99]"
+        className="customer-next-button customer-step-next customer-sticky-action w-full bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] h-12 rounded-2xl font-bold text-sm tracking-wide shadow-crisp cursor-pointer transition-all motion-safe:active:scale-[0.96]"
       >
         {tText('Next: Choose Menu', 'Seterusnya: Pilih Menu')}
         <ArrowRight className="w-4 h-4 ml-1.5" />

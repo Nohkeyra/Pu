@@ -57,7 +57,9 @@
   background: color-mix(in srgb, var(--ui-action) 14%, var(--ui-surface));
   box-shadow: inset 3px 0 var(--ui-action);
 }
-.admin-destinations button:hover { background: var(--ui-raised); }
+@media (hover: hover) {
+  .admin-destinations button:hover { background: var(--ui-raised); }
+}
 .admin-rail-batik {
   min-height: 6rem;
   margin-top: auto;
@@ -99,7 +101,10 @@
   border: 1px solid var(--ui-border);
   background: var(--ui-surface);
 }
-.admin-control:hover, .admin-text-button:hover { background: var(--ui-raised); }
+@media (hover: hover) {
+  .admin-control:hover,
+  .admin-text-button:hover { background: var(--ui-raised); }
+}
 .admin-control svg, .admin-text-button svg { flex: none; }
 .admin-text-button { color: var(--ui-action-text); text-align: start; }
 .admin-account { position: relative; }
@@ -142,7 +147,10 @@
   color: var(--ui-ink);
 }
 .admin-account-item svg { flex: none; color: var(--ui-muted); }
-.admin-account-item:hover, .admin-account-item:focus-visible { background: var(--ui-raised); outline: none; }
+.admin-account-item:focus-visible { background: var(--ui-raised); outline: none; }
+@media (hover: hover) {
+  .admin-account-item:hover { background: var(--ui-raised); outline: none; }
+}
 .admin-account-item[data-separated] { margin-top: .3rem; position: relative; }
 .admin-account-item[data-separated]::before {
   content: '';
@@ -201,7 +209,9 @@
   flex: none;
 }
 .admin-hero-button { background: var(--ui-action); color: var(--ui-on-action); }
-.admin-hero-button:hover { filter: brightness(1.04); }
+@media (hover: hover) {
+  .admin-hero-button:hover { filter: brightness(1.04); }
+}
 
 .admin-metrics {
   display: grid;
@@ -311,7 +321,11 @@
 #admin-content [data-status='in_transit'], .admin-order-detail-overlay [data-status='in_transit'] {
   --order-status-accent: #4386c7;
 }
-.admin-event-row:hover, .admin-action-row:hover, .admin-metric:hover { background: var(--ui-raised); }
+@media (hover: hover) {
+  .admin-event-row:hover,
+  .admin-action-row:hover,
+  .admin-metric:hover { background: var(--ui-raised); }
+}
 .admin-event-row:focus-visible, .admin-action-row:focus-visible { outline-offset: -3px; }
 .admin-event-info, .admin-event-time { min-width: 0; overflow-wrap: anywhere; }
 .admin-event-row strong, .admin-action-row strong, .admin-action-row > span:nth-child(2) { font-size: .875rem; font-weight: 680; }

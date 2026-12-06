@@ -37,7 +37,7 @@ export const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
         ? 'bg-[var(--color-accent)] text-white shadow-xs font-bold'
         : 'bg-[var(--color-surface-muted)] hover:bg-[rgba(223,113,15,0.12)] border border-[rgba(223,113,15,0.18)] dark:border-white/10 text-[var(--color-text)] font-medium',
       preset:
-        'bg-[var(--color-surface-muted)] hover:bg-[rgba(223,113,15,0.12)] border border-[rgba(223,113,15,0.18)] dark:border-white/10 text-[var(--color-text)] font-medium active:scale-95',
+        'bg-[var(--color-surface-muted)] hover:bg-[rgba(223,113,15,0.12)] border border-[rgba(223,113,15,0.18)] dark:border-white/10 text-[var(--color-text)] font-medium active:scale-[0.96]',
       outline: selected
         ? 'border border-[var(--color-accent)] bg-[var(--color-accent)]/10 text-[var(--ui-action-text)] font-bold'
         : 'border border-[rgba(223,113,15,0.22)] dark:border-white/10 bg-transparent text-[var(--color-text-soft)] hover:bg-[var(--color-surface-muted)]',

@@ -110,8 +110,8 @@
 }
 .profile-order-footer > button:not(.profile-order-more) { flex: 0 1 auto; min-width: 0; }
 .profile-order-more { flex-shrink: 0; margin-inline-start: auto; }
-.profile-order-action-sheet { max-height: calc(100dvh - 32px); overflow-y: auto; z-index: 1600; }
-.profile-order-edit-sheet, .profile-customer-dialog { z-index: 1600; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.profile-order-action-sheet { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; z-index: 1600; }
+.profile-order-edit-sheet, .profile-customer-dialog { z-index: 1600; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
 body:has(.profile-order-action-sheet, .profile-order-edit-sheet, .profile-customer-dialog) [data-slot='dialog-overlay'] { z-index: 1590; }
 .profile-order-action-sheet .profile-order-actions { display: grid; gap: 8px; }
 .profile-order-actions button { min-height: 48px; height: auto; justify-content: flex-start; white-space: normal; text-align: left; padding: 12px; border-radius: 12px; font-size: 13px; }

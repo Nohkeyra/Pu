@@ -71,7 +71,9 @@
 .customer-brand-caption {display:block;margin-top:3px;font-size:0.625rem;font-weight:700;line-height:1.4;text-transform:uppercase;letter-spacing:2px;color:var(--customer-accent)}
 .customer-page .customer-header-icon {min-width:44px;width:44px;height:44px;min-height:44px;border-radius:14px;flex:none;background:transparent;color:var(--customer-ink);border:1px solid transparent;padding:0}
 .customer-page .customer-header-icon svg {width:20px;height:20px}
-.customer-page .customer-header-icon:hover {background:var(--customer-soft);color:var(--customer-ink)}
+@media (hover: hover) {
+  .customer-page .customer-header-icon:hover {background:var(--customer-soft);color:var(--customer-ink)}
+}
 .customer-page .customer-theme-toggle {background:var(--customer-surface);border-color:var(--customer-line)}
 .customer-content {padding-top:calc(var(--customer-header-height) + 24px);padding-bottom:calc(100px + var(--sab,0px));min-width: 0}
 .customer-settings-content {max-width:1000px;padding-bottom:calc(100px + var(--sab,0px));display:flex;flex-direction:column;gap:16px}
@@ -242,9 +244,11 @@ html.light .customer-page .customer-progress-extras :is(button, .customer-order-
   padding: 12px 20px;
   transition: transform 0.2s, box-shadow 0.2s;
 }
-.customer-page .customer-next-button:hover {
-  transform: none;
-  box-shadow: var(--rw-action-shadow);
+@media (hover: hover) {
+  .customer-page .customer-next-button:hover {
+    transform: none;
+    box-shadow: var(--rw-action-shadow);
+  }
 }
 /* At 320–359px, four equal tab tracks force long Malay labels into tiny columns. */
 @media(max-width:359px) {
@@ -554,7 +558,9 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
 .customer-page .customer-menu-search,
 .customer-menu-filter { background: var(--customer-surface); border: 1px solid var(--menu-card-line); border-radius: 10px; color: var(--customer-ink); }
 .customer-menu-search::placeholder { color: var(--customer-muted); }
-.customer-menu-filter:hover { border-color: var(--customer-accent); }
+@media (hover: hover) {
+  .customer-menu-filter:hover { border-color: var(--customer-accent); }
+}
 .customer-menu-filter[aria-pressed="true"] { background: var(--ui-action); border-color: var(--ui-action); color: var(--ui-on-action); }
 .customer-menu-selected-count { background: var(--ui-action); color: var(--ui-on-action); }
 .dark .customer-order-form[data-step="2"] .lc-paper-slip { color: var(--ui-on-yellow); }
@@ -574,8 +580,10 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
   text-align: left;
   cursor: pointer;
 }
-.customer-menu-card:hover,
 .customer-menu-card[aria-pressed="true"] { border-color: var(--customer-accent); }
+@media (hover: hover) {
+  .customer-menu-card:hover { border-color: var(--customer-accent); }
+}
 .customer-menu-card[aria-pressed="true"] { background: var(--menu-card-selected); }
 .customer-menu-card-art {
   position: relative;

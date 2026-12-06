@@ -67,9 +67,9 @@
   color: inherit;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color .18s ease, transform .16s ease;
+  transition: background-color .18s ease, transform .16s ease, scale .15s ease-out;
 }
-.native-welcome__theme-icon:active:not(:disabled) { transform: scale(.94); }
+.native-welcome__theme-icon:active:not(:disabled) { scale: .96; }
 .native-welcome__theme-icon:focus-visible,
 .native-welcome__button:focus-visible {
   outline: 3px solid var(--welcome-focus-ring);
@@ -274,10 +274,10 @@
   box-shadow: 0 5px 9px rgba(80,39,11,.21), inset 0 1px 0 rgba(255,255,255,.5);
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform .16s ease, filter .18s ease;
+  transition: transform .16s ease, scale .15s ease-out, filter .18s ease;
 }
 .native-welcome__button svg { flex: none; }
-.native-welcome__button:active:not(:disabled) { transform: scale(.97); }
+.native-welcome__button:active:not(:disabled) { scale: .96; }
 .native-welcome__button:disabled { opacity: .75; cursor: progress; }
 .native-welcome[data-theme='dark'] .native-welcome__button {
   color: #ffe7c1;
@@ -321,5 +321,5 @@
   .native-welcome { --welcome-wall-fade: 0s; }
   .native-welcome, .native-welcome__button, .native-welcome__theme-icon { transition: none; }
   .native-welcome__theme-icon:active:not(:disabled),
-  .native-welcome__button:active:not(:disabled) { transform: none; }
+  .native-welcome__button:active:not(:disabled) { scale: none; }
 }

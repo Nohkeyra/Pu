@@ -191,7 +191,7 @@ export function NotificationBell({ currentUser, onOpenProfileWithOrder, isScroll
 
   const buttonStyleClass = isScrolled
     ? 'icon-button-soft touch-target-row h-11 w-11 relative flex items-center justify-center font-bold text-deep-forest dark:text-white'
-    : 'inline-flex h-11 w-11 relative items-center justify-center rounded-2xl border border-tomato-burst/50 bg-deep-forest/40 text-white font-bold shadow-md backdrop-blur-xl transition-all duration-300 hover:bg-deep-forest/60 active:scale-[0.95] drop-shadow-[0_1px_2px_rgba(12,69,60,0.80)]';
+    : 'inline-flex h-11 w-11 relative items-center justify-center rounded-2xl border border-tomato-burst/50 bg-deep-forest/40 text-white font-bold shadow-md backdrop-blur-xl transition-all duration-300 hover:bg-deep-forest/60 active:scale-[0.96] drop-shadow-[0_1px_2px_rgba(12,69,60,0.80)]';
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -266,7 +266,7 @@ export function NotificationBell({ currentUser, onOpenProfileWithOrder, isScroll
             </div>
 
             {/* List */}
-            <div className="max-h-[360px] overflow-y-auto divide-y divide-stone-100 dark:divide-white/5">
+            <div className="max-h-[360px] overflow-y-auto overscroll-contain divide-y divide-stone-100 dark:divide-white/5">
               {notifications.length === 0 ? (
                 <div className="py-10 text-center px-4">
                   <Bell className="mx-auto h-8 w-8 text-stone-300 dark:text-stone-600 mb-2" />

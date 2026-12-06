@@ -478,7 +478,7 @@ export function LocationAutocompletePicker({
           <div
             role="listbox"
             aria-label={tText('Address suggestions', 'Cadangan alamat')}
-            className="absolute z-50 left-0 right-0 mt-1.5 max-h-64 overflow-y-auto rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xl overflow-hidden p-1.5 space-y-1 divide-y divide-stone-100 dark:divide-stone-800 animate-in fade-in-50 duration-150"
+            className="absolute z-50 left-0 right-0 mt-1.5 max-h-64 overflow-y-auto overscroll-contain rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xl overflow-hidden p-1.5 space-y-1 divide-y divide-stone-100 dark:divide-stone-800 animate-in fade-in-50 duration-150"
           >
             <div className="px-3 py-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
               <span className="flex items-center gap-1">
