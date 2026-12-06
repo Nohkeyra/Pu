@@ -30,6 +30,8 @@ export interface UserProfile {
   notifyBilledUpdates?: boolean;
   notifyCancelApproval?: boolean;
   savedLocations?: SavedLocation[];
+  /** Full billing address for the invoice "KEPADA / TO" box; filled on the next order. */
+  billingAddress?: string;
 }
 
 export interface CompanyPreset {
