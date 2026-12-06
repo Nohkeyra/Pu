@@ -85,9 +85,7 @@ test.describe('high-DPI carton rendering', () => {
       }), { timeout: 15_000 }).toBe(true);
     };
 
-    // The 3D carton loads only after the order preview opens; until then the flat artwork shows.
-    await expect(page.locator('.lc-preview-mini-art [data-kraft-still="true"]')).toBeVisible();
-    await expect(page.locator('.lc-preview-mini-art canvas')).toHaveCount(0);
+    await expectHighDpi(page.locator('.lc-preview-mini-art canvas'));
     await page.locator('[data-tour="step1-event-type"] button').last().click();
     await page.locator('[data-tour="step1-meal-sarapan"]').click();
     await page.locator('[data-tour="step1-next"]').click();
@@ -110,7 +108,6 @@ test.describe('high-DPI carton rendering', () => {
     await sheet.screenshot({ path: info.outputPath('high-dpi-carton.png') });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
-    await expectHighDpi(page.locator('.lc-preview-mini-art canvas'));
   });
 });
 
@@ -257,9 +254,7 @@ for (const theme of ['light', 'dark']) {
     await scrollPastScene(page);
     const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
     await expect(trigger).toContainText('2 pilihan');
-    // The 3D carton loads only after the order preview opens; until then the flat artwork shows.
-    await expect(page.locator('.lc-preview-mini-art [data-kraft-still="true"]')).toBeVisible();
-    await expect(page.locator('.lc-preview-mini-art canvas')).toHaveCount(0);
+    await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
     await trigger.click();
 
     const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
@@ -416,7 +411,7 @@ test('full catering table shows a paper bowl, a carton and two drinks without ch
   await scrollPastScene(page);
   const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
   await expect(trigger).toContainText('4 pilihan');
-  await expect(page.locator('.lc-preview-mini-art [data-kraft-still="true"]')).toBeVisible();
+  await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.lc-fold-stage[data-table-preview="true"]')).toHaveCount(0);
   await trigger.click();
   const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
