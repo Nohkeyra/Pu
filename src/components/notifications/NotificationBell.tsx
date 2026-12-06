@@ -191,7 +191,7 @@ export function NotificationBell({ currentUser, onOpenProfileWithOrder, isScroll
 
   const buttonStyleClass = isScrolled
     ? 'icon-button-soft touch-target-row h-11 w-11 relative flex items-center justify-center font-bold text-deep-forest dark:text-white'
-    : 'inline-flex h-11 w-11 relative items-center justify-center rounded-2xl border border-tomato-burst/50 bg-deep-forest/40 text-white font-bold shadow-md backdrop-blur-xl transition-all duration-300 hover:bg-deep-forest/60 active:scale-[0.95] drop-shadow-[0_1px_2px_rgba(12,69,60,0.80)]';
+    : 'inline-flex h-11 w-11 relative items-center justify-center rounded-2xl border border-tomato-burst/50 bg-deep-forest/40 text-white font-bold shadow-md backdrop-blur-xl transition-all duration-300 hover:bg-deep-forest/60 active:scale-[0.96] drop-shadow-[0_1px_2px_rgba(12,69,60,0.80)]';
 
   return (
     <div className="relative" ref={dropdownRef}>

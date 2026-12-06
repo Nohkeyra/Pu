@@ -483,7 +483,7 @@
     color: var(--color-sunshine-cta-fg) !important;
     border: 1px solid transparent;
     box-shadow: 0 6px 14px -2px color-mix(in srgb, var(--ui-shadow-ink) 35.0%, transparent);
-    transition: background-color 0.18s ease, transform 0.18s ease, color 0.18s ease;
+    transition: background-color 0.18s ease, scale 0.15s ease-out, color 0.18s ease;
   }
   .btn-cta:hover {
     background-color: var(--color-sunshine-cta-hover);
@@ -492,7 +492,7 @@
   .btn-cta:active {
     background-color: var(--color-sunshine-cta-press);
     color: var(--color-sunshine-cta-fg) !important;
-    transform: translateY(1px);
+    scale: 0.96;
   }
   .dark .btn-cta {
     background-color: var(--color-sunshine-cta-bg);
@@ -511,14 +511,14 @@
     color: var(--color-deep-forest);
     border: 1.5px solid color-mix(in srgb, var(--ui-green) 25.0%, transparent);
     box-shadow: none;
-    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, scale 0.15s ease-out;
   }
   .btn-secondary:hover {
     background-color: color-mix(in srgb, var(--ui-orange) 8.0%, transparent);
     border-color: color-mix(in srgb, var(--ui-orange) 35.0%, transparent);
   }
   .btn-secondary:active {
-    transform: translateY(1px);
+    scale: 0.96;
   }
   .dark .btn-secondary {
     color: var(--ui-legacy-white);
@@ -755,7 +755,7 @@
     background: color-mix(in srgb, var(--ui-surface) 85.0%, transparent);
     color: var(--color-deep-forest);
     box-shadow: 0 2px 10px color-mix(in srgb, var(--ui-shadow-ink) 6.0%, transparent);
-    transition: transform 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+    transition: transform 0.3s ease, scale 0.15s ease-out, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
   }
   .dark .icon-button-soft {
     border-color: color-mix(in srgb, var(--ui-border) 10.0%, transparent);
@@ -769,7 +769,7 @@
     box-shadow: 0 10px 24px color-mix(in srgb, var(--ui-shadow-ink) 20.0%, transparent);
   }
   .icon-button-soft:active {
-    transform: scale(0.98);
+    scale: 0.96;
   }
   .icon-button-soft:focus-visible {
     outline: 3px solid var(--color-sunshine-cta);

@@ -207,7 +207,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
                 id="privacy-policy-understood-btn"
                 type="button"
                 onClick={handleUnderstoodClick}
-                className="btn-cta w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl font-bold text-sm min-h-[48px] shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-all"
+                className="btn-cta w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl font-bold text-sm min-h-[48px] shadow-lg shadow-amber-500/20 active:scale-[0.96] transition-all"
               >
                 <CheckCircle2 className="w-5 h-5" />
                 <span>

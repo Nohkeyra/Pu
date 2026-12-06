@@ -112,7 +112,7 @@ export default function AdminPage() {
                 type="button"
                 onClick={handleBiometricUnlock}
                 disabled={isBiometricLoading}
-                className="w-full h-12 bg-[var(--color-sunshine-cta)] hover:brightness-95 text-[var(--ui-on-action)] font-medium flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.99]"
+                className="w-full h-12 bg-[var(--color-sunshine-cta)] hover:brightness-95 text-[var(--ui-on-action)] font-medium flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.96]"
               >
                 {isBiometricLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />

@@ -506,7 +506,7 @@ export function AdminTablesTab({
             {/* Shrunk Excel Download Button: Exports all orders in one Excel file */}
             <button
               onClick={handleDownloadAllExcel}
-              className="h-8 px-2.5 bg-cream/60 dark:bg-background/40 hover:bg-stone/10 border border-stone/15 dark:border-white/10 rounded-xl text-deep-forest dark:text-white transition-all text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95"
+              className="h-8 px-2.5 bg-cream/60 dark:bg-background/40 hover:bg-stone/10 border border-stone/15 dark:border-white/10 rounded-xl text-deep-forest dark:text-white transition-all text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-[0.96]"
               title={
                 isBm
                   ? 'Muat turun hasil tapisan dalam satu fail Excel'

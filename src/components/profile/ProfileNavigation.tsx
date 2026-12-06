@@ -41,7 +41,7 @@ export function ProfileNavigation({ idPrefix, value, onChange, t }: ProfileNavig
           id={`${idPrefix}-tab-${tab.value}`}
           type="button"
           variant="ghost"
-          className="relative active:scale-[0.98] motion-reduce:active:scale-100"
+          className="relative active:scale-[0.96] motion-reduce:active:scale-100"
           role="tab"
           aria-selected={value === tab.value}
           aria-controls={`${idPrefix}-panel-${tab.value}`}

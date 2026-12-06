@@ -554,7 +554,7 @@ export function OrderDetailModal({
                     id="btn-approve-cancellation"
                     onClick={() => selectedOrder.id && handleCancelOrderAdmin(selectedOrder.id)}
                     disabled={isApproving}
-                    className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl px-5 h-11 font-bold shadow-sm transition-all active:scale-95 text-sm"
+                    className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl px-5 h-11 font-bold shadow-sm transition-all active:scale-[0.96] text-sm"
                   >
                     {isApproving ? (
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -568,7 +568,7 @@ export function OrderDetailModal({
                     onClick={() => selectedOrder.id && handleRejectCancellation(selectedOrder.id)}
                     disabled={isApproving}
                     variant="outline"
-                    className="border-rose-300 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl px-5 h-11 font-bold transition-all active:scale-95 text-sm"
+                    className="border-rose-300 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl px-5 h-11 font-bold transition-all active:scale-[0.96] text-sm"
                   >
                     <XCircle className="w-4 h-4 mr-2" />
                     {t('reject_cancellation') || 'Reject Cancellation'}
@@ -580,7 +580,7 @@ export function OrderDetailModal({
                     id="btn-approve-pending"
                     onClick={() => handleApprove(selectedOrder?.id || '')}
                     disabled={isApproving || hasInvalidPricing}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-6 h-11 font-bold shadow-sm transition-all active:scale-95 text-sm"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-6 h-11 font-bold shadow-sm transition-all active:scale-[0.96] text-sm"
                   >
                     {isApproving ? (
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -594,7 +594,7 @@ export function OrderDetailModal({
                     onClick={() => selectedOrder?.id && handleRejectOrder(selectedOrder.id)}
                     disabled={isApproving}
                     variant="outline"
-                    className="border-rose-300 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl px-5 h-11 font-bold transition-all active:scale-95 text-sm"
+                    className="border-rose-300 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl px-5 h-11 font-bold transition-all active:scale-[0.96] text-sm"
                   >
                     <XCircle className="w-4 h-4 mr-2" />
                     {t('reject_order') || 'Reject Order'}
@@ -606,7 +606,7 @@ export function OrderDetailModal({
                     id="btn-update-invoice"
                     onClick={() => handleApprove(selectedOrder?.id || '')}
                     disabled={isApproving || hasInvalidPricing}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-5 h-11 font-bold shadow-sm transition-all active:scale-95 text-sm"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-5 h-11 font-bold shadow-sm transition-all active:scale-[0.96] text-sm"
                   >
                     {isApproving ? (
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -619,7 +619,7 @@ export function OrderDetailModal({
                     id="btn-send-invoice"
                     onClick={() => selectedOrder && openSendDialog(selectedOrder)}
                     disabled={isApproving}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-5 h-11 font-bold shadow-sm transition-all active:scale-95 text-sm"
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-5 h-11 font-bold shadow-sm transition-all active:scale-[0.96] text-sm"
                   >
                     <Send className="w-4 h-4 mr-2" />
                     {t('send_invoice') || 'Send Invoice'}
@@ -628,7 +628,7 @@ export function OrderDetailModal({
                     id="btn-cancel-order"
                     onClick={() => selectedOrder?.id && handleCancelOrderAdmin(selectedOrder.id)}
                     variant="outline"
-                    className="border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl px-4 h-11 font-bold transition-all active:scale-95 text-sm"
+                    className="border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl px-4 h-11 font-bold transition-all active:scale-[0.96] text-sm"
                   >
                     <XCircle className="w-4 h-4 mr-2" />
                     {t('cancel_order') || 'Cancel Order'}
@@ -643,7 +643,7 @@ export function OrderDetailModal({
                     onClose();
                   }}
                   variant="outline"
-                  className="border-rose-300 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl px-4 h-11 font-bold transition-all active:scale-95 text-sm"
+                  className="border-rose-300 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl px-4 h-11 font-bold transition-all active:scale-[0.96] text-sm"
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
                   {language === 'bm' ? 'Padam Tempahan' : 'Delete Order'}

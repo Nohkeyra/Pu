@@ -159,7 +159,7 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
                     key={link.href}
                     to={link.href}
                     onClick={onClose}
-                    className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-sunshine-cta)] px-6 py-3 font-bold text-[var(--ui-on-action)] shadow-md transition-all duration-300 hover:brightness-105 active:scale-[0.99]"
+                    className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-sunshine-cta)] px-6 py-3 font-bold text-[var(--ui-on-action)] shadow-md transition-all duration-300 hover:brightness-105 active:scale-[0.96]"
                   >
                     {t(link.label as Parameters<typeof t>[0])}
                     <ArrowRight className="h-5 w-5" />
@@ -248,7 +248,7 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
               target="_blank"
               rel="noopener noreferrer"
               onClick={onClose}
-              className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone/15 bg-white text-sm font-semibold text-deep-forest shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:bg-stone-50 active:scale-[0.99] transition-all dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)] dark:hover:bg-[var(--ui-canvas)]"
+              className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone/15 bg-white text-sm font-semibold text-deep-forest shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:bg-stone-50 active:scale-[0.96] transition-all dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)] dark:hover:bg-[var(--ui-canvas)]"
             >
               <Download className="h-4 w-4 text-[var(--ui-action-text)]" />
               <span>{language === 'bm' ? 'Muat turun APK' : 'Download APK'}</span>
@@ -258,7 +258,7 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
             <Link
               to="/admin"
               onClick={onClose}
-              className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone/15 bg-white text-sm font-medium text-stone-600 shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:bg-stone-50 active:scale-[0.99] transition-all dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)]/80 dark:hover:bg-[var(--ui-canvas)]"
+              className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone/15 bg-white text-sm font-medium text-stone-600 shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:bg-stone-50 active:scale-[0.96] transition-all dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)]/80 dark:hover:bg-[var(--ui-canvas)]"
             >
               <Shield className="h-4 w-4 text-[var(--ui-action-text)]" />
               <span>{t('admin_login')}</span>

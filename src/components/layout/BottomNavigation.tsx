@@ -153,7 +153,7 @@ export default function BottomNavigation() {
           return (
             <motion.button
               key={tab.id}
-              whileTap={reduceMotion ? undefined : { scale: 0.93 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.96 }}
               aria-label={tab.label}
               aria-current={isActive ? 'page' : undefined}
               onMouseEnter={() => prefetchTabModule(tab.path)}

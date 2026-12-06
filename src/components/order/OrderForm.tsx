@@ -1643,7 +1643,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           <Button
             type="button"
             onClick={handleEndDemo}
-            className="bg-stone-900/90 hover:bg-black text-white px-3.5 py-1.5 h-auto rounded-full text-xs font-bold shadow-lg border border-white/20 flex items-center gap-1.5 backdrop-blur-md cursor-pointer active:scale-95"
+            className="bg-stone-900/90 hover:bg-black text-white px-3.5 py-1.5 h-auto rounded-full text-xs font-bold shadow-lg border border-white/20 flex items-center gap-1.5 backdrop-blur-md cursor-pointer active:scale-[0.96]"
           >
             <span>{tText('Skip demo', 'Langkau demo')}</span><X className="w-3.5 h-3.5" aria-hidden="true" />
           </Button>
