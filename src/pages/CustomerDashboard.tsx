@@ -75,6 +75,7 @@ export default function CustomerDashboard() {
       />
       <div className="customer-content customer-dashboard-content mx-auto w-full">
         <div className="customer-dashboard-welcome">
+          <span className="jawi-calligraphy" aria-hidden="true" />
           <div className="customer-dashboard-welcome-copy">
             <h2 className="font-display">{t('customer_welcome')}</h2>
             <p className="customer-dashboard-identity">{user.displayName || user.email}</p>

@@ -156,3 +156,43 @@ html.wawasan-native .customer-profile-benefits { gap: 12px; margin-block: 16px; 
     max-width: 100%;
   }
 }
+
+/* The customer's month header is the Calendar's one brand frame, matching the
+   Order Discover scene: forest green, gold edge and gold Jawi calligraphy in
+   light; the feature orange with engraved calligraphy in dark. On phones it
+   is its own card; wider, it is a band across the top of the toolbar panel.
+   The admin calendar keeps its plain header. */
+.customer-calendar-month > .jawi-calligraphy { display: none; }
+.customer-calendar-range--customer .customer-calendar-month {
+  --jawi-ink: var(--ui-frame-accent);
+  --jawi-opacity: .15;
+  position: relative;
+  isolation: isolate;
+  padding: 14px 20px;
+  background: var(--ui-frame);
+  color: var(--ui-on-frame);
+  box-shadow: inset 0 -3px var(--ui-frame-accent);
+}
+.dark .customer-calendar-range--customer .customer-calendar-month {
+  --jawi-ink: var(--ui-jawi-engrave);
+  --jawi-opacity: .30;
+  background: var(--ui-feature);
+  color: var(--ui-on-feature);
+  box-shadow: none;
+}
+@supports (mask-composite: intersect) {
+  .customer-calendar-range--customer .customer-calendar-month > .jawi-calligraphy { display: block; mask-size: cover, auto; }
+}
+.customer-calendar-range--customer .customer-calendar-month-title { color: inherit; }
+html .customer-calendar-range--customer .customer-calendar-month > button {
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+}
+.customer-calendar-range--customer .customer-calendar-month > button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+html .customer-calendar-range--customer .customer-calendar-toolbar { padding: 0; }
+html .customer-calendar-range--customer .customer-calendar-toolbar-foot { margin-top: 0; padding: 12px 20px 16px; border-top: 0; }
+@media (max-width: 639px) and (min-height: 520px) {
+  html .customer-calendar-range--customer .customer-calendar-month { padding: var(--space-3); border-color: transparent; }
+  html .customer-calendar-range--customer .customer-calendar-toolbar-foot { padding: var(--space-3); }
+}

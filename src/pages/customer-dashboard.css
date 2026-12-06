@@ -17,6 +17,30 @@
   min-width: 0;
 }
 
+/* Light theme: the welcome is Home's one brand frame, as on Profile. Dark is
+   unchanged, so its calligraphy layer is not shown. */
+:root:not(.dark) .customer-dashboard-welcome {
+  --jawi-ink: var(--ui-frame-accent);
+  --jawi-opacity: .15;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--ui-frame);
+  color: var(--ui-on-frame);
+  box-shadow: inset 0 -3px var(--ui-frame-accent);
+}
+:root:not(.dark) .customer-dashboard-welcome h2 { color: var(--ui-on-frame); }
+:root:not(.dark) .customer-dashboard-welcome .customer-dashboard-identity { color: var(--ui-on-frame); font-weight: var(--font-bold); }
+:root:not(.dark) .customer-dashboard-page .customer-dashboard-welcome .customer-dashboard-account {
+  border-color: transparent;
+  background: var(--ui-frame-accent);
+  color: var(--ui-frame);
+}
+:root:not(.dark) .customer-dashboard-page .customer-dashboard-welcome .customer-dashboard-account:focus-visible { outline-color: var(--ui-frame-accent); }
+.dark .customer-dashboard-welcome > .jawi-calligraphy { display: none; }
+
 /* Keep token sizes relative to the text size selected in Settings. */
 .customer-dashboard-welcome h2,
 .customer-dashboard-event-date {
