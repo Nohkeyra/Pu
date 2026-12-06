@@ -132,6 +132,7 @@ describe('Widget Routes Authorization & Pricing Security', () => {
         quantity: 50,
         status: 'pending',
         location: 'Kuala Lumpur',
+        locationDetails: 'Blok C, Aras 5, Bilik Cempaka',
       });
 
       // 2. Soft-deleted order (deletedByAdmin: true)
@@ -168,6 +169,8 @@ describe('Widget Routes Authorization & Pricing Security', () => {
       const activeOrder = json.orders.find((o: any) => o.id === 'active_order_widget');
       expect(activeOrder.to).toBe('Sime Darby Berhad');
       expect(activeOrder.quantity).toBe(50);
+      expect(activeOrder.location).toBe('Kuala Lumpur');
+      expect(activeOrder.locationDetails).toBe('Blok C, Aras 5, Bilik Cempaka');
     });
   });
 

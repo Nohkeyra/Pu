@@ -7,6 +7,7 @@ import {
   Suspense,
 } from 'react';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
+import { normalizeLocationDetails } from '@/lib/locationDetails';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, db } from '@/firebaseConfig';
 import { useLanguage } from '@/context/LanguageContext';
@@ -116,6 +117,7 @@ export default function UserProfileDashboard({
   const [editingLocationId, setEditingLocationId] = useState<string | null>(null);
   const [newLocationLabel, setNewLocationLabel] = useState('');
   const [newLocationAddress, setNewLocationAddress] = useState('');
+  const [newLocationDetails, setNewLocationDetails] = useState('');
 
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
   const [isSelectMode, setIsSelectMode] = useState(false);
@@ -253,19 +255,27 @@ export default function UserProfileDashboard({
     e?.preventDefault();
     if (!currentUser || !newLocationLabel.trim() || !newLocationAddress.trim()) return;
 
+    // Firestore rejects undefined values, so the optional note is set or removed explicitly.
+    const details = normalizeLocationDetails(newLocationDetails);
+    const withDetails = (loc: SavedLocation): SavedLocation => {
+      const next: SavedLocation = { ...loc };
+      if (details) next.details = details;
+      else delete next.details;
+      return next;
+    };
     let updatedList: SavedLocation[];
     if (editingLocationId) {
       updatedList = savedLocations.map((loc) =>
         loc.id === editingLocationId
-          ? { ...loc, label: newLocationLabel.trim(), address: newLocationAddress.trim() }
+          ? withDetails({ ...loc, label: newLocationLabel.trim(), address: newLocationAddress.trim() })
           : loc
       );
     } else {
-      const newLoc: SavedLocation = {
+      const newLoc: SavedLocation = withDetails({
         id: `loc_${Date.now()}`,
         label: newLocationLabel.trim(),
         address: newLocationAddress.trim(),
-      };
+      });
       updatedList = [...savedLocations, newLoc];
     }
 
@@ -277,6 +287,7 @@ export default function UserProfileDashboard({
       setEditingLocationId(null);
       setNewLocationLabel('');
       setNewLocationAddress('');
+      setNewLocationDetails('');
       toast({
         title: editingLocationId
           ? t('Location Updated', 'Lokasi Dikemas Kini')
@@ -318,6 +329,7 @@ export default function UserProfileDashboard({
     setEditingLocationId(loc.id);
     setNewLocationLabel(loc.label);
     setNewLocationAddress(loc.address);
+    setNewLocationDetails(loc.details ?? '');
     setIsAddingLocation(true);
   };
 
@@ -768,6 +780,8 @@ export default function UserProfileDashboard({
               setNewLocationLabel={setNewLocationLabel}
               newLocationAddress={newLocationAddress}
               setNewLocationAddress={setNewLocationAddress}
+              newLocationDetails={newLocationDetails}
+              setNewLocationDetails={setNewLocationDetails}
               handleAddLocation={handleAddLocation}
               handleEditLocationClick={handleEditLocationClick}
               handleDeleteLocation={handleDeleteLocation}

@@ -229,6 +229,15 @@
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:layout_marginTop="2dp" />
+
+                <TextView
+                    android:id="@+id/detail_location_details"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/wawasan_text"
+                    android:textSize="12sp"
+                    android:layout_marginTop="2dp"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 
