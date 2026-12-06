@@ -666,6 +666,7 @@ export default function UserProfileDashboard({
 
       <div className="profile-overview flex items-center justify-between gap-3 flex-wrap">
         <div className="profile-welcome">
+          <span className="jawi-calligraphy" aria-hidden="true" />
           <div className="profile-avatar" aria-hidden="true">
             {Array.from(
               (profile?.name || currentUser?.displayName || 'W').trim()

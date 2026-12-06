@@ -7,6 +7,8 @@
   --lc-copy: var(--ui-on-frame);
   --lc-tag: var(--ui-frame-accent);
   --lc-edge: inset 0 -3px var(--ui-frame-accent);
+  --jawi-ink: var(--ui-frame-accent);
+  --jawi-opacity: .15;
   position: relative;
   width: 100%;
   margin: 20px auto 0;
@@ -19,6 +21,9 @@
   --lc-copy: var(--ui-on-feature);
   --lc-tag: var(--lc-copy);
   --lc-edge: 0 0 transparent;
+  /* Dark is bold: the calligraphy reads as carved into the orange card. */
+  --jawi-ink: var(--ui-jawi-engrave);
+  --jawi-opacity: .30;
 }
 .lc-paper-scene {
   --lc-scene: var(--lc-orange);
