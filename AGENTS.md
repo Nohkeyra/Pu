@@ -34,7 +34,7 @@ Read the associated spec **before** changing the area:
 | Area | Read first |
 |---|---|
 | Individual or consolidated invoice | `server/services/serverPdfService.ts`, `src/services/invoiceBatchPdf.ts` |
-| Design system / UI kit | `tokens/`, `docs/UIUX_AUDIT_FIXES.md` |
+| Design system / UI kit | `tokens/`, `docs/UIUX_WHOLE_APP_AUDIT.md` |
 | Auth / Firebase / security | `firestore.rules`, `server/adminAuth.ts`, `server/routes/authRoutes.ts` |
 | Android build / release | `scripts/build-apk.sh`, `.github/workflows/build-apk.yml` |
 | WhatsApp / invoice sending | `src/components/admin/SendInvoiceModal.tsx`, `src/components/admin/AdminOrdersTab.tsx` |

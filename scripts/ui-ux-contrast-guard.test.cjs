@@ -11,7 +11,6 @@ const actionSurfaces = [
   'src/components/layout/MobileMenu.tsx',
   'src/components/layout/Header.tsx',
   'src/components/layout/Footer.tsx',
-  'src/components/layout/PageShell.tsx',
   'src/components/admin/AdminPdfShareModal.tsx',
   'src/components/profile/UserProfileDashboard.tsx',
   'src/pages/AdminPage.tsx',
