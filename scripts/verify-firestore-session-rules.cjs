@@ -85,6 +85,16 @@ async function main() {
     await expectStatus(customerProfile, customer, 403, 'PATCH', {
       ...legacy, fcmToken: { stringValue: 'another-device' },
     });
+    // billingAddress (PR #119): owner may save up to 1000 chars; longer or cross-user writes are denied.
+    await expectStatus(customerProfile, customer, 200, 'PATCH', {
+      ...legacy, billingAddress: { stringValue: 'A'.repeat(1000) },
+    });
+    await expectStatus(customerProfile, customer, 403, 'PATCH', {
+      ...legacy, billingAddress: { stringValue: 'A'.repeat(1001) },
+    });
+    await expectStatus(customerProfile, token('session-rules-other'), 403, 'PATCH', {
+      ...legacy, billingAddress: { stringValue: 'Not my profile' },
+    });
 
     await expectStatus(record, 'owner', 200, 'PATCH', { uid: { stringValue: uid } });
     await expectStatus(order, token(uid, true), 403);

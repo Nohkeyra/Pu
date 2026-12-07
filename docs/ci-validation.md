@@ -27,3 +27,16 @@ No workflow-level paths-ignore filters were introduced: those can leave required
 ## Rollback
 
 Revert the CI optimization commit, then re-run the existing workflows on the review branch. Do not alter published versions or release artifacts. Expected savings are fewer draft APK builds and fewer browser test cases per draft update; measure actual runner durations before quoting a percentage.
+
+## Firebase rules (Firestore and Storage)
+
+- `npm run test:rules` starts the Firestore emulator and runs
+  `scripts/verify-firestore-session-rules.cjs` against `firestore.rules`. It needs Java 21+
+  and never touches a live project. CI runs it on every push and PR (`Firestore rules (emulator)`).
+- `.github/workflows/deploy-rules.yml` runs when `firestore.rules`, `storage.rules` or
+  `firebase.json` change on `main`, or by hand from the Actions tab. It tests on the emulator
+  first, then runs `firebase deploy --only firestore:rules,storage --project restoran-wawasan`.
+- The deploy step needs the repository secret `FIREBASE_SERVICE_ACCOUNT_JSON`: the full JSON key of
+  a service account with the **Firebase Rules Admin** role (Firebase console → Project settings →
+  Service accounts → Generate new private key). Without it the workflow tests the rules, warns, and
+  deploys nothing.

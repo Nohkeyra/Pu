@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:migrations": "node --test scripts/*.test.cjs",
-    "firestore:prelaunch": "tsx scripts/firestore-prelaunch.ts"
+    "firestore:prelaunch": "tsx scripts/firestore-prelaunch.ts",
+    "test:rules": "npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project demo-local-audit \"FIRESTORE_RULES_TEST_HOST=127.0.0.1:8080 node scripts/verify-firestore-session-rules.cjs\""
   },
   "engines": {
     "node": ">=22.0.0"

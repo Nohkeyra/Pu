@@ -78,3 +78,8 @@ bun.lock
 wawasan-pre-cleanup-snapshot.zip
 wawasan-backup.part*
 *.part*
+
+# Firebase emulator logs
+firestore-debug.log
+firebase-debug.log
+ui-debug.log
