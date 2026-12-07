@@ -33,10 +33,14 @@ Revert the CI optimization commit, then re-run the existing workflows on the rev
 - `npm run test:rules` starts the Firestore emulator and runs
   `scripts/verify-firestore-session-rules.cjs` against `firestore.rules`. It needs Java 21+
   and never touches a live project. CI runs it on every push and PR (`Firestore rules (emulator)`).
-- `.github/workflows/deploy-rules.yml` runs when `firestore.rules`, `storage.rules` or
-  `firebase.json` change on `main`, or by hand from the Actions tab. It tests on the emulator
-  first, then runs `firebase deploy --only firestore:rules,storage --project restoran-wawasan`.
+- `.github/workflows/deploy-rules.yml` runs when `firestore.rules` or `firebase.json` change on
+  `main`, or by hand from the Actions tab. It tests on the emulator first, then runs
+  `firebase deploy --only firestore:rules --project restoran-wawasan`.
+- Storage rules are not deployed: Firebase Storage (`firebasestorage.googleapis.com`) is not enabled
+  in the project and the app does not use it. If Storage is ever enabled, add `storage` to the
+  deploy `--only` list.
 - The deploy step needs the repository secret `FIREBASE_SERVICE_ACCOUNT_JSON`: the full JSON key of
-  a service account with the **Firebase Rules Admin** role (Firebase console → Project settings →
+  a service account with the **Firebase Rules Admin** and **Service Usage Viewer** roles (the project uses
+  `github-deployer`) (Firebase console → Project settings →
   Service accounts → Generate new private key). Without it the workflow tests the rules, warns, and
   deploys nothing.
