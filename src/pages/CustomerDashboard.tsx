@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { ArrowRight, CalendarDays, ShieldCheck, Utensils, UserRound } from 'lucide-react';
+import { ArrowRight, CalendarDays, LogIn, ShieldCheck, Utensils, UserRound } from 'lucide-react';
 import { auth } from '@/firebaseConfig';
 import CustomerPageLayout from '@/components/layout/CustomerPageLayout';
 import { CustomerPageHeader } from '@/components/layout/CustomerPageHeader';
@@ -40,8 +40,25 @@ export default function CustomerDashboard() {
   useRegisterPullToRefresh(retryOrders, ready && !adminActive && Boolean(user));
 
   if (!ready) return <div className="min-h-[60vh] flex items-center justify-center"><WawasanLoader size={80} /></div>;
-  if (!user) return <Navigate to="/login" replace />;
   if (adminActive) return <Navigate to="/admin" replace />;
+  if (!user) {
+    return (
+      <CustomerPageLayout className="customer-dashboard-page relative">
+        <CustomerPageHeader
+          title={t('customer_home_title')}
+          subtitle={t('customer_home_subtitle')}
+          showBack={false}
+          onBack={() => navigate('/app')}
+          actions={[
+            { label: t('share_order_btn'), onSelect: () => { void shareOrder(); } },
+            { label: t('customer_start_booking'), onSelect: () => navigate('/order') },
+            { label: t('customer_guest_sign_in'), onSelect: () => navigate('/login') },
+          ]}
+        />
+        <GuestDashboardContent t={t} />
+      </CustomerPageLayout>
+    );
+  }
 
   const booking = rankCustomerBookings(orders)[0];
   const activeCount = orders.filter(isActiveCustomerBooking).length;
@@ -159,5 +176,52 @@ export default function CustomerDashboard() {
         </div>
       </div>
     </CustomerPageLayout>
+  );
+}
+
+/**
+ * Home for a visitor without an account. Home stays a real destination for
+ * everyone (no redirect to /login); personal sections become a sign-in invitation.
+ */
+export function GuestDashboardContent({ t }: { t: (key: string) => string }) {
+  return (
+    <div className="customer-content customer-dashboard-content mx-auto w-full">
+      <div className="customer-dashboard-welcome">
+        <span className="jawi-calligraphy" aria-hidden="true" />
+        <div className="customer-dashboard-welcome-copy">
+          <h2 className="font-display">{t('customer_guest_welcome')}</h2>
+          <p className="customer-dashboard-identity">{t('customer_guest_identity')}</p>
+        </div>
+        <Link to="/login" className="customer-dashboard-account" aria-label={t('customer_guest_sign_in')}>
+          <UserRound aria-hidden="true" />
+        </Link>
+      </div>
+      <div className="customer-dashboard-grid">
+        <Card asChild variant="outlined" padding="none" className="customer-dashboard-latest">
+          <section aria-labelledby="guest-order-title">
+            <div className="customer-dashboard-latest-heading">
+              <h2 id="guest-order-title" className="font-display">{t('customer_guest_order_title')}</h2>
+            </div>
+            <div className="customer-dashboard-empty">
+              <div aria-hidden="true" className="customer-dashboard-empty-art"><KraftLunchboxArtwork /></div>
+              <p className="customer-dashboard-booking-message">{t('customer_guest_order_message')}</p>
+              <Link to="/order" className={buttonVariants({ className: 'customer-dashboard-primary' })}>
+                {t('customer_start_booking')} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+        </Card>
+        <section className="customer-dashboard-next" aria-label={t('customer_manage_catering')}>
+          <Link to="/login" className="customer-dashboard-action">
+            <span className="customer-dashboard-action-icon"><LogIn aria-hidden="true" /></span>
+            <span className="customer-dashboard-action-copy">
+              <strong>{t('customer_guest_sign_in')}</strong>
+              <small>{t('customer_guest_sign_in_benefit')}</small>
+            </span>
+            <ArrowRight aria-hidden="true" className="customer-dashboard-action-arrow" />
+          </Link>
+        </section>
+      </div>
+    </div>
   );
 }
