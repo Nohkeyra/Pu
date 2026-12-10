@@ -146,7 +146,8 @@
     },
     "@capacitor/cli": {
       "tar": "8.1.0"
-    }
+    },
+    "unzipper": "0.12.5"
   },
   "allowScripts": {
     "@firebase/util@1.15.3": true,
