@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Builds the app's neon logo variants from the traced tube centrelines in
-// assets/brand/neon_paths.svg (owner-approved neon brand logo, 2026-12-12).
+// public/assets/brand/neon/neon_paths.svg (owner-approved neon brand logo, 2026-12-12).
 // Run: node scripts/build-neon-logo.mjs
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const src = readFileSync(path.join(root, 'assets/brand/neon_paths.svg'), 'utf8');
+const src = readFileSync(path.join(root, 'public/assets/brand/neon/neon_paths.svg'), 'utf8');
 const outDir = path.join(root, 'public/assets/brand/neon');
 const viewBox = src.match(/viewBox="([^"]+)"/)?.[1] ?? '0 0 1088 915';
 

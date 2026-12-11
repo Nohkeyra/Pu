@@ -90,7 +90,7 @@ general UI consistency pass as authorization to redesign the wordmark.
 In-app logo (owner-approved 2026-12-12): the dark theme shows the neon sign
 logo; the light theme keeps the original logo artwork. `src/components/brand/BrandLogo.tsx`
 switches between them by the theme class. The neon files come from
-`scripts/build-neon-logo.mjs`, generated out of `assets/brand/neon_paths.svg`
+`scripts/build-neon-logo.mjs`, generated out of `public/assets/brand/neon/neon_paths.svg`
 (`full` for 96 px and up, `mark` for small badges). Change the neon logo only by
 editing that source and re-running the script. Invoice and quotation PDF masters
 keep their own approved logo; do not swap it there.

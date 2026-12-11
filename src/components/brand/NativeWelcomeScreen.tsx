@@ -4,6 +4,8 @@ import { useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { getAssetUrl } from '@/lib/utils';
+import { useNeonFlowPaths } from '@/hooks/native/useNeonFlowPaths';
+import NeonFlow from './NeonFlow';
 import './NativeWelcomeScreen.css';
 
 interface NativeWelcomeScreenProps {
@@ -28,6 +30,9 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
   const exitTimer = useRef<number | null>(null);
   const completion = useRef(onComplete);
   const isMalay = language === 'bm';
+  const flowPaths = useNeonFlowPaths();
+  // Each switch to dark mounts the flow afresh, so the light runs along the tubes again.
+  const flowOn = theme === 'dark' && !isLoading && signReady && !reducedMotion && flowPaths !== null;
   // CSS masks must use the exact preloaded URL, including its cache key.
   // A second, cold URL can leave the first short strike without visible tubes.
   const dayMask = getAssetUrl('/assets/illustrations/wawasan-native-neon-day-mask.webp');
@@ -64,6 +69,7 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
       data-theme={theme}
       data-ready={!isLoading}
       data-sign-ready={signReady}
+      data-flow={flowOn ? 'on' : 'off'}
       aria-label={isMalay ? 'Selamat datang ke Restoran Wawasan' : 'Welcome to Restoran Wawasan'}
     >
       <div className="native-welcome__wall" aria-hidden="true">
@@ -160,6 +166,7 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
                 decoding="sync"
               />
             </div>
+            {flowOn && <NeonFlow paths={flowPaths} />}
           </div>
 
           <div className="native-welcome__content">
