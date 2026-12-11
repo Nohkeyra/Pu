@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { getAssetUrl } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
+import BrandLogo from '@/components/brand/BrandLogo';
 
 export interface SplashScreenProps {
   isLoading: boolean;
@@ -72,17 +73,14 @@ export default function SplashScreen({ isLoading, onComplete }: SplashScreenProp
       </button>
 
       <div className="relative z-10 flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-4 px-6 pb-16 pt-16 text-center sm:gap-5" style={{ paddingTop: 'calc(4rem + var(--safe-area-inset-top, 0px))', paddingBottom: 'calc(4rem + var(--safe-area-inset-bottom, 0px))' }}>
-        <motion.img
-          src={getAssetUrl('/assets/brand/wawasan_logo_badge.png')}
-          alt="Restoran Wawasan"
-          width={512}
-          height={512}
+        <motion.div
           initial={reduceMotion ? false : { opacity: 0, clipPath: 'inset(0 0 100% 0)' }}
           animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)' }}
           transition={{ duration: reduceMotion ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="h-auto max-h-[32dvh] w-[min(70vw,260px)] shrink-0 object-contain"
-          draggable={false}
-        />
+          className="aspect-[1168/995] max-h-[32dvh] w-[min(70vw,260px)] shrink-0"
+        >
+          <BrandLogo variant="full" lightSrc="/assets/brand/wawasan_logo_badge.png" alt="Restoran Wawasan" className="h-full w-full" />
+        </motion.div>
 
         <div className="space-y-1">
           <h1 aria-label={bm ? 'Selamat datang!' : 'Welcome!'} className="text-2xl leading-snug text-[var(--ui-green)] dark:text-[var(--ui-yellow)] sm:text-3xl" style={{ fontFamily: "'WawasanWelcome', cursive" }}>

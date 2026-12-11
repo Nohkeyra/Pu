@@ -7,9 +7,8 @@ import { useTheme } from '@/context/ThemeContext';
 import { Shield, ArrowRight, User as UserIcon, Download, Sun, Moon, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { User } from 'firebase/auth';
-import { getAssetUrl } from '@/lib/utils';
 import { triggerLightImpact } from '@/lib/haptics';
-import { TransparentLogo } from '../brand/TransparentLogo';
+import BrandLogo from '@/components/brand/BrandLogo';
 
 interface MobileMenuProps {
   isOpen: boolean;
@@ -129,11 +128,7 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
             className="mb-6 flex items-center gap-3 select-none group"
           >
             <div className="h-12 w-12 rounded-2xl bg-white/90 dark:bg-[var(--ui-canvas)] p-1.5 shadow-sm ring-1 ring-amber-500/20 flex items-center justify-center transition-transform group-hover:scale-105">
-              <TransparentLogo
-                src={getAssetUrl('/assets/brand/wawasan_logo.svg')}
-                alt="Restoran Wawasan Logo"
-                className="w-full h-full object-contain"
-              />
+              <BrandLogo variant="mark" alt="Restoran Wawasan Logo" className="w-full h-full" />
             </div>
             <div>
               <span className="block text-xl font-bold font-artistic text-deep-forest dark:text-[var(--ui-legacy-white)] tracking-tight">

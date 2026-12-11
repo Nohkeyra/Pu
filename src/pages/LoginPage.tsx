@@ -8,11 +8,12 @@ import { LogIn, Compass, ShoppingBag, Shield, Sun, Moon, ArrowDown, Sparkles, Fi
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Batik3DMotion } from '../components/brand/Batik3DMotion';
 import { KraftLunchboxArtwork } from '../components/brand/KraftLunchboxArtwork';
-import { getAssetUrl, HERITAGE_BATIK_PATTERN_URL } from '../lib/utils';
+import { HERITAGE_BATIK_PATTERN_URL } from '../lib/utils';
 import { Button } from '../components/ui/button';
 import { checkBiometricAvailability, isCustomerBiometricsEnabledOnDevice } from '../services/authService';
 import { Capacitor } from '@capacitor/core';
 import './login-page.css';
+import BrandLogo from '@/components/brand/BrandLogo';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -115,11 +116,7 @@ export default function LoginPage() {
 
             <div className="relative z-10 flex flex-col items-center text-center">
               <div className="mb-4 h-32 w-32 flex items-center justify-center">
-                <img
-                  src={getAssetUrl('/assets/brand/wawasan_logo.svg')}
-                  alt="Restoran Wawasan Logo"
-                  className="w-full h-full object-contain"
-                />
+                <BrandLogo variant="full" alt="Restoran Wawasan Logo" className="w-full h-full" />
               </div>
 
               <div className="mb-6 space-y-2">

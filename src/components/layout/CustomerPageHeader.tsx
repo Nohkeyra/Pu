@@ -10,8 +10,7 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
-import { TransparentLogo } from '@/components/brand/TransparentLogo';
-import { getAssetUrl } from '@/lib/utils';
+import BrandLogo from '@/components/brand/BrandLogo';
 import { triggerLightImpact } from '@/lib/haptics';
 import '../customer-pages.css';
 
@@ -74,7 +73,7 @@ export function CustomerPageHeader({ title, subtitle, onBack, backDestination = 
                 <ArrowLeft aria-hidden="true" />
               </Button>
             )}
-            <TransparentLogo src={getAssetUrl('/assets/brand/wawasan_logo.svg')} alt="" className="customer-brand-logo" />
+            <BrandLogo variant="mark" alt="" className="customer-brand-logo" />
           </div>
           <button
             type="button"

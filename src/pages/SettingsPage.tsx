@@ -9,7 +9,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { ColorSwatch } from '@/components/ui/color-swatch';
 import { ErrorBoundary } from '@/components/system/ErrorBoundary';
 import { getAssetUrl } from '@/lib/utils';
-import { TransparentLogo } from '@/components/brand/TransparentLogo';
+import BrandLogo from '@/components/brand/BrandLogo';
 import { CustomerPageHeader } from '@/components/layout/CustomerPageHeader';
 import CustomerPageLayout from '@/components/layout/CustomerPageLayout';
 import {
@@ -1708,11 +1708,7 @@ export default function SettingsPage() {
           {/* SECTION 9: APP INFO & VERSION */}
           <div className="settings-app-info pt-2 pb-6 flex flex-col items-center justify-center text-center space-y-3">
             <div className="settings-app-info-brand w-12 h-12 rounded-2xl bg-white dark:bg-card border border-stone-200/80 dark:border-white/10 shadow-2xs flex items-center justify-center p-2.5">
-              <TransparentLogo
-                src={getAssetUrl('/assets/brand/wawasan_logo.svg')}
-                alt="Wawasan Logo"
-                className="w-full h-full object-contain"
-              />
+              <BrandLogo variant="mark" alt="Wawasan Logo" className="w-full h-full" />
             </div>
 
             <div>
