@@ -7,9 +7,8 @@ import { auth } from '@/firebaseConfig';
 import { useHeaderScroll } from '@/hooks/ui/useHeaderScroll';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
-import { getAssetUrl } from '@/lib/utils';
 import { triggerLightImpact } from '@/lib/haptics';
-import { TransparentLogo } from '../brand/TransparentLogo';
+import BrandLogo from '@/components/brand/BrandLogo';
 import { NotificationBell } from '../notifications/NotificationBell';
 
 const MobileMenu = lazy(() => import('./MobileMenu'));
@@ -27,14 +26,7 @@ const NAV_LINKS: { label: string; href: string; isButton?: boolean }[] = [
 function BrandMark() {
   return (
     <div className="h-11 w-11 rounded-2xl bg-white/80 p-1 shadow-sm ring-1 ring-black/5 dark:bg-[var(--ui-canvas)] dark:ring-amber-500/20 flex items-center justify-center overflow-hidden">
-      <TransparentLogo
-        src={getAssetUrl('/assets/brand/wawasan_logo.svg')}
-        alt="Restoran Wawasan Logo"
-        className="w-full h-full object-contain"
-        onError={() => {
-          // Fallback to png if svg fails
-        }}
-      />
+      <BrandLogo variant="mark" alt="Restoran Wawasan Logo" className="w-full h-full" />
     </div>
   );
 }

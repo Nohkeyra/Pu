@@ -4,8 +4,7 @@ import { ShieldCheck, CheckCircle2, Lock, FileText, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/context/LanguageContext';
 import { triggerLightImpact, triggerMediumImpact } from '@/lib/haptics';
-import { getAssetUrl } from '@/lib/utils';
-import { TransparentLogo } from '@/components/brand/TransparentLogo';
+import BrandLogo from '@/components/brand/BrandLogo';
 import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
 
 interface PrivacyPolicyModalProps {
@@ -64,11 +63,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
               <div className="flex items-center justify-between gap-3 relative z-10">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 p-1.5 shrink-0 flex items-center justify-center shadow-md">
-                    <TransparentLogo
-                      src={getAssetUrl('/assets/brand/wawasan_logo.svg')}
-                      alt="Restoran Wawasan Logo"
-                      className="w-full h-full object-contain"
-                    />
+                    <BrandLogo variant="mark" alt="Restoran Wawasan Logo" className="w-full h-full" />
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">

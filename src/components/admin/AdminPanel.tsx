@@ -17,7 +17,7 @@ import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import { useToast } from '@/components/ui/Toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import WawasanLoader from '@/components/brand/WawasanLoader';
-import { TransparentLogo } from '@/components/brand/TransparentLogo';
+import BrandLogo from '@/components/brand/BrandLogo';
 import { getApiUrl } from '@/lib/api';
 import type { Order } from '@/types';
 import { AdminHeader } from './AdminHeader';
@@ -28,7 +28,7 @@ import { AdminOverview } from './AdminOverview';
 import { AdminOrderSearch, type AdminOrderLayout, type AdminOrderSearchState } from './AdminOrderSearch';
 import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
 import { filterAdminOrders, getAdminConflictOrderIds, getAdminOfficialInvoiceNo, matchesAdminOrderFilter, type AdminScheduleRange } from '@/lib/adminOrderFilters';
-import { getAssetUrl, getDisplayInvoiceNo } from '@/lib/utils';
+import { getDisplayInvoiceNo } from '@/lib/utils';
 import '../ui/presentation.css';
 import './admin-panel.css';
 
@@ -485,7 +485,7 @@ export default function AdminPanel({
 
       <aside className="wawasan-admin-sidebar">
         <button type="button" className="admin-brand" onClick={() => goTo('today')}>
-          <TransparentLogo src={getAssetUrl('/assets/brand/wawasan_logo.png')} alt="" className="admin-brand-logo" />
+          <BrandLogo variant="mark" alt="" className="admin-brand-logo" />
           <span className="font-artistic">Restoran Wawasan</span>
         </button>
         {navigation}

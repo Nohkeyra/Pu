@@ -87,6 +87,12 @@ substitute Outfit, Plus Jakarta Sans, or another typeface for this brand styling
 or alter the logo artwork, unless the owner explicitly requests that change.
 Retain the existing presentation of brand text on each screen; do not use a
 general UI consistency pass as authorization to redesign the wordmark.
+In-app logo (owner-approved 2026-12-12): the neon sign logo, rendered by
+`src/components/brand/BrandLogo.tsx` from the files that
+`scripts/build-neon-logo.mjs` generates out of `assets/brand/neon_paths.svg`
+(`full` for 96 px and up, `mark` for small badges, each with dark and light files).
+Change the logo only by editing that source and re-running the script. Invoice
+and quotation PDF masters keep their own approved logo; do not swap it there.
 UI typography improvements may apply to labels, forms, buttons and content
 without changing the protected brand styling. If fonts are self-hosted for
 offline reliability, preserve the original font, license and visual appearance.

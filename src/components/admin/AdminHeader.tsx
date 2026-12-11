@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { AlertTriangle, CheckCircle, Languages, Loader2, LogOut, Moon, RefreshCw, Settings, Sun, UserRound } from 'lucide-react';
-import { TransparentLogo } from '@/components/brand/TransparentLogo';
-import { getAssetUrl } from '@/lib/utils';
+import BrandLogo from '@/components/brand/BrandLogo';
 
 interface AdminHeaderProps {
   language: 'en' | 'bm';
@@ -35,7 +34,7 @@ export function AdminHeader({
     <header className="admin-topbar">
       <span className="admin-breadcrumb">Admin <span aria-hidden="true">/</span> <strong>{title}</strong></span>
       <div className="admin-mobile-brand">
-        <TransparentLogo src={getAssetUrl('/assets/brand/wawasan_logo.png')} alt="" className="admin-brand-logo" />
+        <BrandLogo variant="mark" alt="" className="admin-brand-logo" />
         <span className="font-artistic">Restoran Wawasan</span>
       </div>
       <div className="admin-header-tools">
