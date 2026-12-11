@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { triggerLightImpact } from '@/lib/haptics';
 import { handleRadioGroupKeyDown } from '@/lib/radioGroup';
+import { summarizeStepOne } from '@/lib/orderStepOneSummary';
 
 interface OrderState {
   eventType: 'pejabat' | 'lain' | '';
@@ -46,6 +47,7 @@ export function Step1EventMeal({
   const reduceMotion = useReducedMotion();
   const [fieldErrors, setFieldErrors] = useState<{ eventType?: string; mealTypes?: string; guests?: string }>({});
   const stepRef = useRef<HTMLDivElement>(null);
+  const summary = summarizeStepOne(orderState, tText);
 
   const validateAndNext = async () => {
     const next: typeof fieldErrors = {};
@@ -346,15 +348,24 @@ export function Step1EventMeal({
         </div>
       </div>
 
-      {/* Next Button */}
-      <Button
-        onClick={validateAndNext}
-        data-tour="step1-next"
-        className="customer-next-button customer-step-next customer-sticky-action w-full bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] h-12 rounded-2xl font-bold text-sm tracking-wide shadow-crisp cursor-pointer transition-all motion-safe:active:scale-[0.96]"
-      >
-        {tText('Next: Choose Menu', 'Seterusnya: Pilih Menu')}
-        <ArrowRight className="w-4 h-4 ml-1.5" />
-      </Button>
+      {/* Focused Flow: the pinned action bar carries a live recap of the choices above, so the customer
+          never has to scroll back to check them. With nothing chosen yet it reads as guidance instead. */}
+      <div className="customer-sticky-action customer-step-one-bar">
+        <p className="customer-step-summary" role="status" aria-live="polite" data-complete={summary.complete}>
+          {summary.parts.length > 0 && (
+            <span className="customer-step-summary-parts">{summary.parts.join(' · ')}</span>
+          )}
+          {summary.hint && <span className="customer-step-summary-hint">{summary.hint}</span>}
+        </p>
+        <Button
+          onClick={validateAndNext}
+          data-tour="step1-next"
+          className="customer-next-button customer-step-next w-full bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] h-12 rounded-2xl font-bold text-sm tracking-wide shadow-crisp cursor-pointer transition-all motion-safe:active:scale-[0.96]"
+        >
+          {tText('Next: Choose Menu', 'Seterusnya: Pilih Menu')}
+          <ArrowRight className="w-4 h-4 ml-1.5" />
+        </Button>
+      </div>
     </motion.div>
   );
 }
