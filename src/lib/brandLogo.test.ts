@@ -7,7 +7,7 @@ describe('brand logo files', () => {
   it.each(['full', 'mark'] as const)('ships the %s neon logo for the dark theme', variant => {
     expect(neonLogoSrc(variant)).toContain(`/assets/brand/neon/wawasan_neon_${variant}_dark.svg`);
     const svg = readFileSync(path.join(process.cwd(), 'public/assets/brand/neon', `wawasan_neon_${variant}_dark.svg`), 'utf8');
-    expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 1088 915"/);
+    expect(svg).toMatch(/^<svg [^>]*viewBox="-40 -40 1168 995"/);
     expect(svg).not.toMatch(/<script|on\w+=/i);
   });
   it('keeps the original logo for the light theme', () => {
