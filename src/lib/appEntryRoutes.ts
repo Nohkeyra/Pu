@@ -13,7 +13,7 @@ export function getCustomerBookingPath(bookingId?: string) {
 }
 
 const DEEP_LINK_ROUTES = new Set(['/order', '/admin', '/login', '/profile', '/settings', '/calendar', '/home', '/app', '/']);
-const APP_LINK_HOSTS = new Set(['restoran-wawasan-bio.onrender.com', 'restoran-wawasan.pxxl.click', 'wawasan.web.app', 'wawasanhub.vercel.app']);
+const APP_LINK_HOSTS = new Set(['restoran-wawasan-bio.onrender.com', 'wawasan.web.app', 'wawasanhub.vercel.app']);
 
 /** Parse the schemes/hosts used by AndroidManifest without adding the scheme host to the route. */
 export function getDeepLinkRoute(value: string): string | null {

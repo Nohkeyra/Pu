@@ -25,7 +25,6 @@ const TRUSTED_REFERER_DOMAINS = new Set([
   'aistudio.google.com',
   'ai.studio',
   'restoran-wawasan-bio.onrender.com',
-  'restoran-wawasan.pxxl.click',
   'wawasanhub.vercel.app',
   'localhost',
   '127.0.0.1',
@@ -125,7 +124,7 @@ export function antiHotlinkGuard(req: Request, res: Response, next: NextFunction
           Hotlinking is disabled for external sites.
         </text>
         <text x="200" y="160" font-family="sans-serif" font-size="10" fill="#f59e0b" text-anchor="middle">
-          restoran-wawasan.pxxl.click
+          wawasanhub.vercel.app
         </text>
       </svg>
     `);

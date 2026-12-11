@@ -39,11 +39,11 @@ describe('manifest-backed deep links', () => {
     ['wawasan://app/order?from=notification#details', '/order?from=notification#details'],
     ['https://restoran-wawasan-bio.onrender.com/#/order?from=link', '/order?from=link'],
     ['https://wawasan.web.app/calendar?month=2026-12', '/calendar?month=2026-12'],
-    ['https://restoran-wawasan.pxxl.click/settings', '/settings'],
+    ['https://wawasanhub.vercel.app/settings', '/settings'],
   ])('routes %s to %s', (url, expected) => expect(getDeepLinkRoute(url)).toBe(expected));
   it.each([
     'not a URL', 'javascript:alert(1)', 'wawasan://unrecognized/order',
-    'https://untrusted.invalid/order', 'https://wawasan.web.app.evil.invalid/order',
+    'https://untrusted.invalid/order', 'https://restoran-wawasan.pxxl.click/settings', 'https://wawasan.web.app.evil.invalid/order',
     'https://wawasan.web.app/unknown', 'https://wawasan.web.app/#/admin/unknown',
   ])('ignores unsupported URL %s', url => expect(getDeepLinkRoute(url)).toBeNull());
 });
