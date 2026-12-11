@@ -14,17 +14,19 @@ export function neonLogoSrc(variant: BrandLogoVariant): string {
 export const NEON_VIEWBOX = { x: -40, y: -40, width: 1168, height: 995 } as const;
 
 /**
- * The unlit sign plate behind the tubes (the welcome screen's 960 px board), placed in
- * tube coordinates. Inverse of the fitted plate transform in src/lib/neonFlow.ts
- * (x' = 0.815x + 41.13, y' = 0.8109y + 84.82).
+ * The printed backboard behind the tubes in the `full` logo: the original flat logo,
+ * placed in tube coordinates (fitted to the traced tubes: logo px = 1.4571x + 11.71,
+ * 1.4431y - 6.83 at 1600 px wide). It sits dim, and is lit where the tubes are.
  */
-export const NEON_PLATE = {
-  src: '/assets/illustrations/wawasan-native-neon-unlit.webp',
-  mask: '/assets/illustrations/wawasan-native-neon-day-mask.webp',
-  x: -41.13 / 0.815,
-  y: -84.82 / 0.8109,
-  width: 960 / 0.815,
-  height: 960 / 0.8109,
-  /** Owner choice C (2026-12-12): the painted board at half brightness, as if lit only by its tubes. */
-  brightness: 0.5,
+export const NEON_BOARD = {
+  src: ORIGINAL_LOGO_PATH,
+  x: -11.71 / 1.4571,
+  y: 6.83 / 1.4431,
+  width: 1600 / 1.4571,
+  height: 1338 / 1.4431,
+  /** Away from the tubes the board is barely visible; next to them it shows its print. */
+  dim: 0.22,
+  lit: 0.9,
+  /** How far the tubes' light reaches across the board, in tube units. */
+  reach: 28,
 } as const;
