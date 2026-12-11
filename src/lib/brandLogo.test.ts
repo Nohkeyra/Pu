@@ -1,17 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { brandLogoSrc } from './brandLogo';
+import { neonLogoSrc, ORIGINAL_LOGO_PATH } from './brandLogo';
 
-describe('brandLogoSrc', () => {
-  it.each([['full', 'dark'], ['full', 'light'], ['mark', 'dark'], ['mark', 'light']] as const)(
-    'points %s/%s at a shipped neon SVG', (variant, theme) => {
-      const src = brandLogoSrc(variant, theme);
-      expect(src).toContain(`/assets/brand/neon/wawasan_neon_${variant}_${theme}.svg`);
-      const file = path.join(process.cwd(), 'public/assets/brand/neon', `wawasan_neon_${variant}_${theme}.svg`);
-      expect(existsSync(file)).toBe(true);
-      const svg = readFileSync(file, 'utf8');
-      expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 1088 915"/);
-      expect(svg).not.toMatch(/<script|on\w+=/i);
-    });
+describe('brand logo files', () => {
+  it.each(['full', 'mark'] as const)('ships the %s neon logo for the dark theme', variant => {
+    expect(neonLogoSrc(variant)).toContain(`/assets/brand/neon/wawasan_neon_${variant}_dark.svg`);
+    const svg = readFileSync(path.join(process.cwd(), 'public/assets/brand/neon', `wawasan_neon_${variant}_dark.svg`), 'utf8');
+    expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 1088 915"/);
+    expect(svg).not.toMatch(/<script|on\w+=/i);
+  });
+  it('keeps the original logo for the light theme', () => {
+    expect(existsSync(path.join(process.cwd(), 'public', ORIGINAL_LOGO_PATH))).toBe(true);
+  });
 });

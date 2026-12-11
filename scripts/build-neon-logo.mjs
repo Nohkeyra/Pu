@@ -35,8 +35,9 @@ function build({ mark, light }) {
 }
 
 mkdirSync(outDir, { recursive: true });
-for (const mark of [false, true]) for (const light of [false, true]) {
-  const name = `wawasan_neon_${mark ? 'mark' : 'full'}_${light ? 'light' : 'dark'}.svg`;
-  writeFileSync(path.join(outDir, name), build({ mark, light }));
+// Dark theme only: the light theme keeps the original logo (owner decision 2026-12-12).
+for (const mark of [false, true]) {
+  const name = `wawasan_neon_${mark ? 'mark' : 'full'}_dark.svg`;
+  writeFileSync(path.join(outDir, name), build({ mark, light: false }));
   console.log(name);
 }

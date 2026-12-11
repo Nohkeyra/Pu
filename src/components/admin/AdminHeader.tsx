@@ -34,7 +34,7 @@ export function AdminHeader({
     <header className="admin-topbar">
       <span className="admin-breadcrumb">Admin <span aria-hidden="true">/</span> <strong>{title}</strong></span>
       <div className="admin-mobile-brand">
-        <BrandLogo variant="mark" alt="" className="admin-brand-logo" />
+        <BrandLogo variant="mark" lightSrc="/assets/brand/wawasan_logo.png" alt="" className="admin-brand-logo" />
         <span className="font-artistic">Restoran Wawasan</span>
       </div>
       <div className="admin-header-tools">

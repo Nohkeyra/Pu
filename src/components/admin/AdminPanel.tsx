@@ -485,7 +485,7 @@ export default function AdminPanel({
 
       <aside className="wawasan-admin-sidebar">
         <button type="button" className="admin-brand" onClick={() => goTo('today')}>
-          <BrandLogo variant="mark" alt="" className="admin-brand-logo" />
+          <BrandLogo variant="mark" lightSrc="/assets/brand/wawasan_logo.png" alt="" className="admin-brand-logo" />
           <span className="font-artistic">Restoran Wawasan</span>
         </button>
         {navigation}
