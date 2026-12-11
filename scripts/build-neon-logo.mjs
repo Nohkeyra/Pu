@@ -26,9 +26,9 @@ const isFine = t => t.id.startsWith('pattern') || t.id.startsWith('est');
 function build({ mark, light }) {
   const list = mark ? tubes.filter(t => !isFine(t)) : tubes;
   const layer = (width, colorOf, extra = '') => `<g stroke-width="${width}"${extra}>${list.map(t => `<path d="${t.d}" stroke="${colorOf(t.color)}"/>`).join('')}</g>`;
-  const w = mark ? { glow: 34, tube: light ? 20 : 18, core: 8, blur: 14 } : { glow: 12, tube: light ? 7 : 6, core: 2.6, blur: 7 };
+  const w = mark ? { glow: 34, tube: light ? 20 : 18, core: 8, blur: 14 } : { glow: 12, tube: light ? 10 : 6, core: 2.6, blur: 7 };
   const layers = light
-    ? layer(w.tube, c => mix(c, 0.35, 0))
+    ? layer(w.tube, c => mix(c, mark ? 0.35 : 0.45, 0))
     : layer(w.glow, c => c, ` opacity="${mark ? 0.85 : 0.8}" filter="url(#g)"`) + layer(w.tube, c => c) + layer(w.core, c => mix(c, mark ? 0.5 : 0.55, 255));
   const defs = light ? '' : `<defs><filter id="g" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${w.blur}"/></filter></defs>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="Restoran Wawasan">${defs}<g fill="none" stroke-linecap="round" stroke-linejoin="round">${layers}</g></svg>\n`;

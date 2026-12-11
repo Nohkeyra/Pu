@@ -63,7 +63,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
               <div className="flex items-center justify-between gap-3 relative z-10">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 p-1.5 shrink-0 flex items-center justify-center shadow-md">
-                    <BrandLogo variant="mark" alt="Restoran Wawasan Logo" className="w-full h-full" />
+                    <BrandLogo variant="mark" tone="dark" alt="Restoran Wawasan Logo" className="w-full h-full" />
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">

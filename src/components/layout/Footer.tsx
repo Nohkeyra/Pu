@@ -24,7 +24,7 @@ function FacebookGlyph({ className }: { className?: string }) {
 function BrandMark() {
   return (
     <div className="w-12 h-12 shrink-0 flex items-center justify-center rounded-2xl bg-amber-500/10 dark:bg-white/5 border border-amber-500/20 dark:border-white/10 p-2 shadow-md shadow-black/30">
-      <BrandLogo variant="mark" alt="Restoran Wawasan Logo" className="w-full h-full" />
+      <BrandLogo variant="mark" tone="dark" alt="Restoran Wawasan Logo" className="w-full h-full" />
     </div>
   );
 }
