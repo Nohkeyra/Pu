@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Builds the app's neon logo variants from the traced tube centrelines in
-// public/assets/brand/neon/neon_paths.svg (owner-approved neon brand logo, 2026-12-12).
+// public/assets/brand/neon/neon_paths.svg (owner-approved neon brand logo, 2026-12-12). Doubled-back strands
+// and the duplicate letter counters were removed from that source on 2026-12-12.
 // Run: node scripts/build-neon-logo.mjs
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -14,7 +15,7 @@ const attr = (tag, name) => tag.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?
 const tubes = [...src.matchAll(/<path ([^>]*?)\/>/g)].map(([, a]) => ({
   id: attr(a, 'id') ?? '', d: attr(a, 'd') ?? '', color: attr(a, 'data-color') ?? '#ffffff',
 }));
-if (!tubes.length || tubes.some(t => !/^M[\d.,\sCZ-]+$/.test(t.d))) throw new Error('Unexpected path data in neon_paths.svg');
+if (!tubes.length || tubes.some(t => !/^M[\d.,\sMCZ-]+$/.test(t.d))) throw new Error('Unexpected path data in neon_paths.svg');
 
 const mix = (hex, amount, to) => {
   const n = parseInt(hex.slice(1), 16);
@@ -62,8 +63,8 @@ function build({ mark }) {
     + `<filter id="soft"><feGaussianBlur stdDeviation="${0.6 * k}"/></filter>`
     + `</defs>`;
   const layers =
-    layer(26, t => t.neon, ` opacity="0.42" filter="url(#bloom)"`)
-    + layer(14, t => t.neon, ` opacity="0.85" filter="url(#halo)"`)
+    layer(26, t => t.neon, ` opacity="${mark ? 0.22 : 0.42}" filter="url(#bloom)"`)
+    + layer(14, t => t.neon, ` opacity="${mark ? 0.6 : 0.85}" filter="url(#halo)"`)
     + layer(8, t => mix(t.neon, 0.12, 0))
     + layer(5, t => mix(t.neon, 0.45, 255), ` filter="url(#soft)"`)
     + layer(1.9, () => '#fffaf0', ` opacity="0.95"`);

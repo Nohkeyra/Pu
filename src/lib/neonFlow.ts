@@ -33,7 +33,7 @@ export const NEON_FLOW_POWER_ON_MS = 1700;
 /** When the flow overlay starts fading out, after the plate is lit. */
 export const NEON_FLOW_FADE_MS = 2150;
 
-const PATH_DATA = /^M[\d.,\sCZ-]+$/;
+const PATH_DATA = /^M[\d.,\sMCZ-]+$/;
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /** Reads the traced tubes, grouped by their <g id>, and gives each its start time and duration. */
