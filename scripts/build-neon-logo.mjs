@@ -20,24 +20,60 @@ const mix = (hex, amount, to) => {
   const n = parseInt(hex.slice(1), 16);
   return '#' + [16, 8, 0].map(s => Math.round(((n >> s) & 255) + (to - ((n >> s) & 255)) * amount).toString(16).padStart(2, '0')).join('');
 };
+// Colours were sampled from the photo's glow, so they run dull. Real neon gas and
+// coated tubes glow saturated: lift saturation and keep lightness in the neon band.
+function neonColour(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  let [r, g, b] = [16, 8, 0].map(s => ((n >> s) & 255) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  const l0 = (max + min) / 2, s0 = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0;
+  // Pale tubes (cream lettering, border) stay warm white; colours get full neon saturation.
+  const white = l0 > 0.68;
+  const s = white ? 0.75 : Math.min(1, Math.max(s0 * 1.35, 0.85));
+  const l = white ? 0.86 : Math.min(0.62, Math.max(l0, 0.52));
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+  [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + [r, g, b].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+}
 // The mark drops the star lattice and "Est. 1986": both turn to noise below ~64 px.
 const isFine = t => t.id.startsWith('pattern') || t.id.startsWith('est');
+// Room for the glow around the outer border.
+const PAD = 40;
+const [vx, vy, vw, vh] = viewBox.split(/\s+/).map(Number);
+const paddedViewBox = `${vx - PAD} ${vy - PAD} ${vw + PAD * 2} ${vh + PAD * 2}`;
 
-function build({ mark, light }) {
-  const list = mark ? tubes.filter(t => !isFine(t)) : tubes;
-  const layer = (width, colorOf, extra = '') => `<g stroke-width="${width}"${extra}>${list.map(t => `<path d="${t.d}" stroke="${colorOf(t.color)}"/>`).join('')}</g>`;
-  const w = mark ? { glow: 34, tube: light ? 20 : 18, core: 8, blur: 14 } : { glow: 12, tube: light ? 10 : 6, core: 2.6, blur: 7 };
-  const layers = light
-    ? layer(w.tube, c => mix(c, mark ? 0.35 : 0.45, 0))
-    : layer(w.glow, c => c, ` opacity="${mark ? 0.85 : 0.8}" filter="url(#g)"`) + layer(w.tube, c => c) + layer(w.core, c => mix(c, mark ? 0.5 : 0.55, 255));
-  const defs = light ? '' : `<defs><filter id="g" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${w.blur}"/></filter></defs>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="Restoran Wawasan">${defs}<g fill="none" stroke-linecap="round" stroke-linejoin="round">${layers}</g></svg>\n`;
+/**
+ * A lit neon sign, built outward from each tube's centreline: a wide soft bloom on
+ * the wall, a tighter halo, the coloured glass, the bright gas inside it and a
+ * near-white hot core. No mounts or clips. Widths are in viewBox units; the mark
+ * is drawn at about 40 px, so its tubes are thicker.
+ */
+function build({ mark }) {
+  const list = (mark ? tubes.filter(t => !isFine(t)) : tubes).map(t => ({ ...t, neon: neonColour(t.color) }));
+  const k = mark ? 2.3 : 1;
+  const paths = colourOf => list.map(t => `<path d="${t.d}" stroke="${colourOf(t)}"/>`).join('');
+  const layer = (width, colourOf, extra = '') => `<g stroke-width="${+(width * k).toFixed(1)}"${extra}>${paths(colourOf)}</g>`;
+  const defs = `<defs>`
+    + `<filter id="bloom" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${18 * k}"/></filter>`
+    + `<filter id="halo" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${5 * k}"/></filter>`
+    + `<filter id="soft"><feGaussianBlur stdDeviation="${0.6 * k}"/></filter>`
+    + `</defs>`;
+  const layers =
+    layer(26, t => t.neon, ` opacity="0.42" filter="url(#bloom)"`)
+    + layer(14, t => t.neon, ` opacity="0.85" filter="url(#halo)"`)
+    + layer(8, t => mix(t.neon, 0.12, 0))
+    + layer(5, t => mix(t.neon, 0.45, 255), ` filter="url(#soft)"`)
+    + layer(1.9, () => '#fffaf0', ` opacity="0.95"`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${paddedViewBox}" role="img" aria-label="Restoran Wawasan">${defs}<g fill="none" stroke-linecap="round" stroke-linejoin="round">${layers}</g></svg>\n`;
 }
 
 mkdirSync(outDir, { recursive: true });
 // Dark theme only: the light theme keeps the original logo (owner decision 2026-12-12).
 for (const mark of [false, true]) {
   const name = `wawasan_neon_${mark ? 'mark' : 'full'}_dark.svg`;
-  writeFileSync(path.join(outDir, name), build({ mark, light: false }));
+  writeFileSync(path.join(outDir, name), build({ mark }));
   console.log(name);
 }

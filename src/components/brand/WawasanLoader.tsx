@@ -29,7 +29,7 @@ export default function WawasanLoader({ size = 64, className }: WawasanLoaderPro
       alt="Loading"
       draggable={false}
       className={cn('object-contain pointer-events-none select-none', className)}
-      style={{ width: size, height: size * (isLight ? 600 / 1000 : 915 / 1088), background: 'transparent' }}
+      style={{ width: size, height: size * (isLight ? 600 / 1000 : 995 / 1168), background: 'transparent' }}
     />
   );
 }

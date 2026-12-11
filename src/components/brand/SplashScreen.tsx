@@ -77,7 +77,7 @@ export default function SplashScreen({ isLoading, onComplete }: SplashScreenProp
           initial={reduceMotion ? false : { opacity: 0, clipPath: 'inset(0 0 100% 0)' }}
           animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)' }}
           transition={{ duration: reduceMotion ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="aspect-[1088/915] max-h-[32dvh] w-[min(70vw,260px)] shrink-0"
+          className="aspect-[1168/995] max-h-[32dvh] w-[min(70vw,260px)] shrink-0"
         >
           <BrandLogo variant="full" lightSrc="/assets/brand/wawasan_logo_badge.png" alt="Restoran Wawasan" className="h-full w-full" />
         </motion.div>
