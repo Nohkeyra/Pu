@@ -101,11 +101,17 @@ test('the leaf circuit lights before the lettering, and the wall reflection foll
   expect(new Set(startTimes).size).toBe(1);
   const shadow = await page.locator('.native-welcome__board').evaluate(el => getComputedStyle(el).filter);
   expect(shadow).toContain('drop-shadow');
+  // In dark mode the neon flow traces the tubes first, so ignition waits for it (animation-delay).
+  // The sample times below are relative to ignition, so seek past that shared delay.
+  const delays = await lights.evaluateAll(elements => elements.map(element => Number(element.getAnimations()[0].effect?.getTiming().delay ?? 0)));
+  expect(new Set(delays).size).toBe(1);
+  const flowOn = (await page.locator('.native-welcome').getAttribute('data-flow')) === 'on';
+  expect(delays[0]).toBe(flowOn ? 1700 : 0);
   const seek = (time: number) => lights.evaluateAll(async (elements, ms) => {
     for (const element of elements) {
       const animation = element.getAnimations()[0];
       animation.pause();
-      animation.currentTime = ms;
+      animation.currentTime = ms + Number(animation.effect?.getTiming().delay ?? 0);
     }
     await new Promise(requestAnimationFrame);
     return elements.map((element) => Number(getComputedStyle(element).opacity));
