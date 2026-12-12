@@ -6,9 +6,9 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import semver from 'semver';
 
-export const CURRENT_APP_VERSION = '1.3.372';
-export const CURRENT_BUILD_NUMBER = 504;
-export const DEFAULT_APK_URL = 'https://github.com/Nohkeyra/Pu/releases/download/v1.3.372/app-release-signed.apk';
+export const CURRENT_APP_VERSION = '1.3.373';
+export const CURRENT_BUILD_NUMBER = 505;
+export const DEFAULT_APK_URL = 'https://github.com/Nohkeyra/Pu/releases/download/v1.3.373/app-release-signed.apk';
 
 export interface AppVersionConfig {
   latestVersion: string;
