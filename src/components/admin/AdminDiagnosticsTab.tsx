@@ -204,35 +204,35 @@ function QueueDiagnostics({ authHeaders, onUnauthorized }: {
     }
   };
   return (
-    <section className="bg-white dark:bg-card border border-current/10 rounded-xl p-3 space-y-2.5">
+    <section className="bg-white dark:bg-card border border-current/10 rounded-xl p-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold">{t('ops_queue_title')}</h3>
         <Button variant="outline" onClick={() => void run(false)} disabled={busy}>{t('ops_queue_check')}</Button>
       </div>
-      <p className="text-sm">{t('ops_queue_note')}</p>
+      <p className="text-xs text-stone-500 dark:text-stone-400">{t('ops_queue_note')}</p>
       {busy && <p role="status">{t('loading')}</p>}
       {message && <p role="status">{message}</p>}
       {metrics && Object.entries(metrics).map(([group, states]) => (
-        <div key={group} className="space-y-1">
+        <div key={group} className="space-y-1 rounded-lg bg-stone-50 dark:bg-white/5 p-2">
           <h4 className="font-semibold">{t('ops_' + group)}</h4>
           {Object.entries(states).map(([status, metric]) => (
-            <p key={status} className="text-sm">{t('ops_' + status)}: {metric.count}{metric.truncated ? '+' : ''}{metric.oldestObservedAgeMs !== null && (
+            <p key={status} className="text-xs">{t('ops_' + status)}: {metric.count}{metric.truncated ? '+' : ''}{metric.oldestObservedAgeMs !== null && (
               <> · {t(metric.ageComplete ? 'ops_oldest' : 'ops_observed_age')}: {Math.floor(metric.oldestObservedAgeMs / 60_000)} {t('ops_minutes')}</>
             )}</p>
           ))}
         </div>
       ))}
       {metrics && (
-        <div className="space-y-2 border-t border-current/10 pt-3">
+        <div className="space-y-2 border-t border-current/10 pt-2.5">
           <h4 className="font-semibold">{t('ops_failed_jobs')}</h4>
           {!jobs.length && <p>{t('ops_no_failed_jobs')}</p>}
           {truncated && <p>{t('ops_job_limit')}</p>}
           {jobs.map(job => (
-            <div key={job.id} className="space-y-2 border-b border-current/10 pb-2">
-              <p className="text-sm break-all">{t('ops_' + job.kind)} · {job.orderId} · {t('ops_attempts')}: {job.attempts}</p>
+            <div key={job.id} className="space-y-1.5 border-b border-current/10 pb-2">
+              <p className="text-xs break-all">{t('ops_' + job.kind)} · {job.orderId} · {t('ops_attempts')}: {job.attempts}</p>
               <Button variant="outline" size="sm" disabled={busy} onClick={() => { setSelected(job.id); setReason(''); setReconciled(false); }}>{t('ops_review_retry')}</Button>
               {selected === job.id && (
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="ops-retry-reason">{t('ops_reason')}</Label>
                   <Input id="ops-retry-reason" value={reason} maxLength={500} onChange={event => setReason(event.target.value)} disabled={busy} />
                   <label className="flex items-start gap-2 text-sm">
@@ -362,8 +362,8 @@ export function AdminDiagnosticsTab({
             </div>
           </div>
           
-          <form onSubmit={runSendTestEmail} className="space-y-4">
-            <div className="space-y-2">
+          <form onSubmit={runSendTestEmail} className="space-y-3">
+            <div className="space-y-1.5">
               <Label className="text-xs font-bold text-stone-700 dark:text-stone-300">Test Email Address</Label>
               <Input
                 type="email"
@@ -397,8 +397,8 @@ export function AdminDiagnosticsTab({
         </div>
 
         {/* FCM Push Notification Test Card */}
-        <div className="bg-white dark:bg-card border border-stone-200/60 dark:border-white/10 rounded-2xl p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-5">
+        <div className="bg-white dark:bg-card border border-stone-200/60 dark:border-white/10 rounded-xl p-4 shadow-sm">
+          <div className="flex items-center gap-2.5 mb-3">
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
               <Bell className="w-5 h-5 text-amber-600 dark:text-amber-400" />
             </div>
@@ -408,9 +408,9 @@ export function AdminDiagnosticsTab({
             </div>
           </div>
           
-          <form onSubmit={runSendTestPush || ((e) => e.preventDefault())} className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-stone-700 dark:text-stone-300">Push Notification Title</Label>
+          <form onSubmit={runSendTestPush || ((e) => e.preventDefault())} className="space-y-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-bold text-stone-700 dark:text-stone-300">Push Title</Label>
               <Input
                 type="text"
                 required
@@ -419,8 +419,8 @@ export function AdminDiagnosticsTab({
                 className="bg-stone-50 dark:bg-background/50 border-stone-200 dark:border-white/10"
               />
             </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-stone-700 dark:text-stone-300">Push Message Body</Label>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-bold text-stone-700 dark:text-stone-300">Message</Label>
               <Input
                 type="text"
                 required
@@ -435,13 +435,13 @@ export function AdminDiagnosticsTab({
               className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-lg h-9 text-sm font-bold shadow-amber-500/20 shadow-md"
             >
               {isSendingTestPush ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Bell className="w-4 h-4 mr-2" />}
-              Send Test Push to 'new_orders' Topic
+              Send Test Push
             </Button>
           </form>
         </div>
 
-        <div className="bg-white dark:bg-card border border-stone-200/60 dark:border-white/10 rounded-2xl p-6 shadow-sm lg:col-span-2">
-          <div className="flex items-center gap-3 mb-5">
+        <div className="bg-white dark:bg-card border border-stone-200/60 dark:border-white/10 rounded-xl p-4 shadow-sm lg:col-span-2">
+          <div className="flex items-center gap-2.5 mb-3">
             <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
               <Settings className="w-5 h-5 text-purple-600 dark:text-purple-400" />
             </div>
