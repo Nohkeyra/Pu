@@ -71,7 +71,6 @@
 @media (hover: hover) {
   .customer-page .customer-header-icon:hover {background:var(--customer-soft);color:var(--customer-ink)}
 }
-.customer-page .customer-theme-toggle {background:var(--customer-surface);border-color:var(--customer-line)}
 .customer-content {padding-top:calc(var(--customer-header-height) + 24px);padding-bottom:calc(100px + var(--sab,0px));min-width: 0}
 .customer-settings-content {max-width:1000px;padding-bottom:calc(100px + var(--sab,0px));display:flex;flex-direction:column;gap:16px}
 .customer-page :is(button,a,input):focus-visible {outline:3px solid var(--customer-accent);outline-offset:3px}
