@@ -337,7 +337,7 @@
   overflow-wrap: anywhere;
 }
 .customer-guest-identity { grid-area: note; text-align: center; font-size: var(--text-xs); }
-.dark .customer-guest-hero > .jawi-calligraphy { display: none; }
+.dark .customer-guest-hero { --jawi-ink: var(--ui-action-text); --jawi-opacity: .1; }
 
 /* Light theme: the hero is Home's brand frame, as the signed-in welcome is. */
 :root:not(.dark) .customer-guest-hero {
