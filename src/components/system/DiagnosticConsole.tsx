@@ -206,26 +206,26 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
         aria-modal="true"
         aria-labelledby="diagnostic-console-title"
         tabIndex={-1}
-        className="relative w-full max-w-4xl max-h-[90vh] overflow-hidden rounded-2xl border border-gold/20 bg-[var(--ui-canvas)] text-white flex flex-col shadow-2xl"
+        className="relative w-full max-w-4xl max-h-[90vh] overflow-hidden rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-canvas)] text-[var(--ui-ink)] flex flex-col shadow-2xl"
         style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gold/10 p-4 bg-[var(--ui-green)]">
+        <div className="flex items-center justify-between border-b border-[color-mix(in_srgb,var(--ui-on-frame)_18%,transparent)] p-4 bg-[var(--ui-frame)] text-[var(--ui-on-frame)]">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold/10 text-gold border border-gold/20">
-              <Terminal className="h-5 w-5 animate-pulse" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--ui-on-frame)_10%,transparent)] text-[var(--ui-on-frame)] border border-[color-mix(in_srgb,var(--ui-on-frame)_24%,transparent)]">
+              <Terminal className="h-5 w-5 animate-pulse" aria-hidden="true" />
             </div>
             <div>
               <h2 id="diagnostic-console-title" className="text-lg font-bold tracking-tight flex items-center gap-2">
-                Restoran Wawasan <span className="text-xs bg-gold/20 text-gold px-2 py-0.5 rounded-full font-mono uppercase tracking-widest">Secret Console</span>
+                Restoran Wawasan <span className="text-xs bg-[color-mix(in_srgb,var(--ui-on-frame)_12%,transparent)] text-[var(--ui-on-frame)] border border-[color-mix(in_srgb,var(--ui-on-frame)_24%,transparent)] px-2 py-0.5 rounded-full font-mono uppercase tracking-widest">Secret Console</span>
               </h2>
-              <p className="text-xs text-white/60">Live Hardware Telemetry, Physics Playground & Diagnostics</p>
+              <p className="text-xs text-[color-mix(in_srgb,var(--ui-on-frame)_78%,transparent)]">Live Hardware Telemetry, Physics Playground & Diagnostics</p>
             </div>
           </div>
           <button 
             onClick={onClose}
             aria-label="Tutup konsol diagnostik"
-            className="rounded-lg p-2 text-white/60 hover:text-white hover:bg-white/5 transition-colors touch-target"
+            className="rounded-lg p-2 text-[color-mix(in_srgb,var(--ui-on-frame)_78%,transparent)] hover:text-[var(--ui-on-frame)] hover:bg-[color-mix(in_srgb,var(--ui-on-frame)_10%,transparent)] transition-colors touch-target"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -238,15 +238,15 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             
             {/* System Info */}
-            <div className="rounded-xl border border-white/5 bg-white/[0.02] p-4 space-y-3">
-              <div className="flex items-center gap-2 text-gold">
+            <div className="rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-4 space-y-3 shadow-sm">
+              <div className="flex items-center gap-2 text-[var(--ui-action-text)]">
                 <Smartphone className="h-4 w-4" />
                 <span className="text-xs font-bold uppercase tracking-wider">Device Matrix</span>
               </div>
               <div className="space-y-2 text-sm">
                 <div>
-                  <span className="text-white/40 text-xs block">Operating System</span>
-                  <span className="font-semibold text-white/90">{platform.name}</span>
+                  <span className="text-[var(--ui-muted)] text-xs block">Operating System</span>
+                  <span className="font-semibold text-[var(--ui-ink)]">{platform.name}</span>
                 </div>
                 <div>
                   <span className="text-white/40 text-xs block">Gyro Sensors Status</span>
@@ -270,14 +270,14 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
               <div className="flex items-end justify-between">
                 <div>
                   <span className="text-white/40 text-xs block">HTTP RTT Connection</span>
-                  <span className="text-3xl font-extrabold font-mono text-gold">
+                  <span className="text-3xl font-extrabold font-mono text-[var(--ui-action-text)]">
                     {ping !== null ? `${ping}ms` : pingFailed ? 'Unavailable' : '---'}
                   </span>
                 </div>
                 <button 
                   onClick={testPing} 
                   disabled={isPinging}
-                  className="rounded-lg bg-gold/10 hover:bg-gold/20 text-gold text-xs px-3 py-1.5 font-semibold transition-all flex items-center gap-1 min-h-[44px] touch-target"
+                  className="rounded-lg bg-[color-mix(in_srgb,var(--ui-action)_10%,var(--ui-surface))] hover:bg-[color-mix(in_srgb,var(--ui-action)_16%,var(--ui-surface))] text-[var(--ui-action-text)] text-xs px-3 py-1.5 font-semibold transition-all flex items-center gap-1 min-h-[44px] touch-target"
                 >
                   <Activity className={`h-3 w-3 ${isPinging ? 'animate-spin' : ''}`} />
                   Test Latency
@@ -294,12 +294,12 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
               <div className="space-y-2">
                 <div className="flex justify-between text-xs">
                   <span className="text-white/40">Estimated localStorage size</span>
-                  <span className="font-mono text-white/90">{storageSize !== null ? `${storageSize} KB` : 'Unavailable'}</span>
+                  <span className="font-mono text-[var(--ui-ink)]">{storageSize !== null ? `${storageSize} KB` : 'Unavailable'}</span>
                 </div>
                 <button 
                   onClick={clearAppCache}
                   disabled={clearingCache}
-                  className="w-full justify-center rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold py-1.5 transition-colors flex items-center gap-1.5 min-h-[44px] touch-target"
+                  className="w-full justify-center rounded-lg bg-[color-mix(in_srgb,var(--ui-danger)_10%,var(--ui-surface))] hover:bg-[color-mix(in_srgb,var(--ui-danger)_17%,var(--ui-surface))] text-[var(--ui-danger)] border border-[color-mix(in_srgb,var(--ui-danger)_28%,var(--ui-border))] text-xs font-semibold py-1.5 transition-colors flex items-center gap-1.5 min-h-[44px] touch-target"
                 >
                   {cacheCleaned ? (
                     <>
@@ -322,15 +322,15 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             
             {/* Live Gyro Telemetry Stream */}
-            <div className="rounded-xl border border-white/5 bg-white/[0.02] p-5 space-y-4">
-              <h3 className="text-sm font-bold tracking-tight text-white/95 flex items-center gap-2 border-b border-white/5 pb-2">
+            <div className="rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-5 space-y-4 shadow-sm">
+              <h3 className="text-sm font-bold tracking-tight text-[var(--ui-ink)] flex items-center gap-2 border-b border-[var(--ui-border)] pb-2">
                 <Activity className="h-4 w-4 text-gold animate-pulse" /> Live Telemetry Coordinates
               </h3>
               
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-lg bg-black/40 border border-white/5 p-3 text-center">
-                  <span className="text-xs uppercase tracking-wider text-white/40 block mb-1">Alpha (Z)</span>
-                  <span className="text-xl font-bold font-mono text-gold">{motion.alpha}°</span>
+                <div className="rounded-lg bg-[var(--ui-raised)] border border-[var(--ui-border)] p-3 text-center">
+                  <span className="text-xs uppercase tracking-wider text-[var(--ui-muted)] block mb-1">Alpha (Z)</span>
+                  <span className="text-xl font-bold font-mono text-[var(--ui-action-text)]">{motion.alpha}°</span>
                 </div>
                 <div className="rounded-lg bg-black/40 border border-white/5 p-3 text-center">
                   <span className="text-xs uppercase tracking-wider text-white/40 block mb-1">Beta (X)</span>
@@ -343,7 +343,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
               </div>
 
               {/* Graphic Plotter */}
-              <div className="relative h-24 rounded-lg bg-black/40 border border-white/5 overflow-hidden flex items-center justify-center">
+              <div className="relative h-24 rounded-lg bg-[var(--ui-raised)] border border-[var(--ui-border)] overflow-hidden flex items-center justify-center">
                 <div className="absolute inset-0 bg-grid opacity-[0.03]" />
                 {/* Simulated Oscilloscope Wave */}
                 <div className="w-full px-4 h-full flex items-center gap-1 justify-between relative">
@@ -353,13 +353,13 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
                     return (
                       <div 
                         key={i} 
-                        className="bg-gold/60 w-1 rounded-full transition-all duration-200"
+                        className="bg-[var(--ui-action)]/70 w-1 rounded-full transition-all duration-200"
                         style={{ height: `${Math.max(4, scale)}%` }}
                       />
                     );
                   })}
                 </div>
-                <span className="absolute bottom-1 right-2 text-xs font-mono text-white/30 uppercase tracking-widest">Orientation illustration</span>
+                <span className="absolute bottom-1 right-2 text-xs font-mono text-[var(--ui-muted)] uppercase tracking-widest">Orientation illustration</span>
               </div>
             </div>
 
@@ -372,7 +372,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
               <div className="grid grid-cols-2 gap-3">
                 <button 
                   onClick={() => triggerDiagnosticHaptic('light')}
-                  className="flex items-center gap-2 justify-center rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 text-xs font-semibold py-2.5 transition-all text-white/90 min-h-[44px] touch-target"
+                  className="flex items-center gap-2 justify-center rounded-lg bg-[var(--ui-raised)] hover:bg-[color-mix(in_srgb,var(--ui-raised)_70%,var(--ui-border))] border border-[var(--ui-border)] text-xs font-semibold py-2.5 transition-all text-[var(--ui-ink)] min-h-[44px] touch-target"
                 >
                   <Play className="h-3.5 w-3.5 text-gold" /> Light Tap
                 </button>
@@ -390,19 +390,19 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
                 </button>
                 <button 
                   onClick={() => triggerDiagnosticHaptic('success')}
-                  className="flex items-center gap-2 justify-center rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-xs font-semibold py-2.5 transition-all text-emerald-400 min-h-[44px] touch-target"
+                  className="flex items-center gap-2 justify-center rounded-lg bg-[color-mix(in_srgb,var(--ui-success)_10%,var(--ui-surface))] hover:bg-[color-mix(in_srgb,var(--ui-success)_16%,var(--ui-surface))] border border-[color-mix(in_srgb,var(--ui-success)_30%,var(--ui-border))] text-xs font-semibold py-2.5 transition-all text-[var(--ui-success)] min-h-[44px] touch-target"
                 >
                   <Check className="h-3.5 w-3.5" /> Success Pulse
                 </button>
                 <button 
                   onClick={() => triggerDiagnosticHaptic('warning')}
-                  className="flex items-center gap-2 justify-center rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-xs font-semibold py-2.5 transition-all text-amber-400 min-h-[44px] touch-target"
+                  className="flex items-center gap-2 justify-center rounded-lg bg-[color-mix(in_srgb,var(--ui-yellow)_14%,var(--ui-surface))] hover:bg-[color-mix(in_srgb,var(--ui-yellow)_20%,var(--ui-surface))] border border-[color-mix(in_srgb,var(--ui-yellow)_35%,var(--ui-border))] text-xs font-semibold py-2.5 transition-all text-[var(--ui-action-text)] min-h-[44px] touch-target"
                 >
                   <AlertTriangle className="h-3.5 w-3.5" /> Warning Pulse
                 </button>
                 <button 
                   onClick={() => triggerDiagnosticHaptic('error')}
-                  className="flex items-center gap-2 justify-center rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-xs font-semibold py-2.5 transition-all text-red-400 min-h-[44px] touch-target"
+                  className="flex items-center gap-2 justify-center rounded-lg bg-[color-mix(in_srgb,var(--ui-danger)_10%,var(--ui-surface))] hover:bg-[color-mix(in_srgb,var(--ui-danger)_16%,var(--ui-surface))] border border-[color-mix(in_srgb,var(--ui-danger)_30%,var(--ui-border))] text-xs font-semibold py-2.5 transition-all text-[var(--ui-danger)] min-h-[44px] touch-target"
                 >
                   <X className="h-3.5 w-3.5" /> Error Pulse
                 </button>
@@ -419,7 +419,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-3">
                 <div>
-                  <label htmlFor="diag-batik-color" className="text-xs text-white/60 block mb-1">Kunyit Accent Shade Controller</label>
+                  <label htmlFor="diag-batik-color" className="text-xs text-[var(--ui-muted)] block mb-1">Kunyit Accent Shade Controller</label>
                   <div className="flex gap-2">
                     <select
                       id="diag-batik-color"
@@ -429,7 +429,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
                         setCustomBatikColor(e.target.value);
                         addLog(`Batik palette accent: ${e.target.value}`);
                       }}
-                      className="rounded-lg bg-black/40 border border-white/10 h-10 px-3 text-sm flex-1"
+                      className="rounded-lg bg-[var(--ui-surface)] text-[var(--ui-ink)] border border-[var(--ui-border)] h-10 px-3 text-sm flex-1"
                     >
                       <option value="orange">Orange</option>
                       <option value="yellow">Yellow</option>
@@ -450,7 +450,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
                       setBatikDensity(parseInt(e.target.value));
                       addLog(`Custom matrix grid set to: ${e.target.value}x${e.target.value}`);
                     }}
-                    className="w-full accent-gold h-1.5 bg-white/5 rounded-lg appearance-none cursor-pointer"
+                    className="w-full accent-gold h-1.5 bg-[var(--ui-raised)] rounded-lg appearance-none cursor-pointer"
                   />
                 </div>
               </div>
@@ -481,19 +481,19 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
 
           {/* Retro Diagnostic Log Terminal */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs text-white/40">
+            <div className="flex items-center justify-between text-xs text-[var(--ui-muted)]">
               <span className="flex items-center gap-1"><Terminal className="h-3 w-3" /> System Logs (Console Terminal)</span>
               <button 
                 onClick={() => setTerminalLogs([])}
                 aria-label="Kosongkan log terminal"
-                className="hover:text-white transition-colors"
+                className="text-[var(--ui-action-text)] hover:underline transition-colors"
               >
                 Clear Screen
               </button>
             </div>
-            <div className="rounded-xl border border-white/10 bg-black/90 p-4 h-48 overflow-y-auto font-mono text-xs text-emerald-400 space-y-1 scrollbar-thin">
+            <div className="rounded-xl border border-[var(--ui-border)] bg-[var(--ui-ink)] p-4 h-48 overflow-y-auto font-mono text-xs text-emerald-300 space-y-1 scrollbar-thin">
               {terminalLogs.length === 0 ? (
-                <p className="text-white/30 italic">Terminal is running. Perform operations above to stream telemetry logs.</p>
+                <p className="text-white/70 italic">Terminal is running. Perform operations above to stream telemetry logs.</p>
               ) : (
                 terminalLogs.map((log, i) => (
                   <p key={i} className="leading-relaxed">
@@ -508,7 +508,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
         </div>
 
         {/* Footer */}
-        <div className="flex justify-between items-center border-t border-gold/10 p-4 bg-[var(--ui-green)] text-xs text-white/40 font-mono">
+        <div className="flex justify-between items-center border-t border-[color-mix(in_srgb,var(--ui-on-frame)_18%,transparent)] p-4 bg-[var(--ui-frame)] text-xs text-[color-mix(in_srgb,var(--ui-on-frame)_82%,transparent)] font-mono">
           <span>Local device diagnostics</span>
           <span>Malaysian Heritage Food Tech Suite</span>
         </div>
