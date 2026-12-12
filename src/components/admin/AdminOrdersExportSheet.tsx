@@ -4,7 +4,7 @@ import { X, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Order } from '@/types';
 import type { ToastVariant } from '@/components/ui/Toast';
-import { exportOrdersAsExcelTemplate, exportOrdersAsExcelStandard } from '@/lib/exportUtils';
+import { exportOrdersAsCsv } from '@/lib/exportUtils';
 import { triggerLightImpact, triggerNotification, NotificationType } from '@/lib/haptics';
 import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
 
@@ -30,7 +30,7 @@ interface AdminOrdersExportSheetProps {
   setSelectedOrderIds: React.Dispatch<React.SetStateAction<Set<string>>>;
 }
 
-type ActiveFormat = 'excel-template' | 'excel-standard' | null;
+type ActiveFormat = 'csv' | null;
 
 /**
  * Bottom sheet for exporting orders, modeled on the Jotform "Download all /
@@ -76,7 +76,7 @@ export function AdminOrdersExportSheet({
     ? `${targetOrders.length} ${isBm ? 'pesanan dipilih' : 'order(s) selected'}`
     : `${targetOrders.length} ${isBm ? 'pesanan (mengikut tapisan semasa)' : 'order(s) (current filters)'}`;
 
-  const runExcel = async (mode: 'excel-template' | 'excel-standard') => {
+  const runCsv = async () => {
     triggerLightImpact();
     if (targetOrders.length === 0) {
       toast({
@@ -86,13 +86,9 @@ export function AdminOrdersExportSheet({
       });
       return;
     }
-    setBusyFormat(mode);
+    setBusyFormat('csv');
     try {
-      if (mode === 'excel-template') {
-        await exportOrdersAsExcelTemplate(targetOrders, toast, isBm);
-      } else {
-        await exportOrdersAsExcelStandard(targetOrders, toast, isBm);
-      }
+      await exportOrdersAsCsv(targetOrders, toast, isBm);
       triggerNotification(NotificationType.Success);
       onClose();
     } finally {
@@ -168,35 +164,12 @@ export function AdminOrdersExportSheet({
         <div className="pt-2 space-y-2">
           <Button
             variant="outline"
-            onClick={() => runExcel('excel-template')}
-            disabled={busyFormat !== null}
-            className="w-full h-auto flex items-center gap-3 p-3.5 rounded-xl border border-stone/15 dark:border-white/10 hover:bg-[var(--color-sunshine-cta)]/10 disabled:opacity-50 transition-colors text-left justify-start"
-          >
-            <div className="w-10 h-10 shrink-0 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-              {busyFormat === 'excel-template' ? (
-                <Loader2 className="w-5 h-5 text-emerald-600 animate-spin" />
-              ) : (
-                <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-deep-forest dark:text-white">
-                {isBm ? 'Excel — Templat Invois' : 'Excel — Invoice Template'}
-              </p>
-              <p className="microcopy-12 text-stone-500 dark:text-stone-400 font-normal">
-                {isBm ? 'Satu helaian per pesanan, ikut borang RW rasmi' : 'One sheet per order, using the official RW template'}
-              </p>
-            </div>
-          </Button>
-
-          <Button
-            variant="outline"
-            onClick={() => runExcel('excel-standard')}
+            onClick={runCsv}
             disabled={busyFormat !== null}
             className="w-full h-auto flex items-center gap-3 p-3.5 rounded-xl border border-stone/15 dark:border-white/10 hover:bg-[var(--color-sunshine-cta)]/10 disabled:opacity-50 transition-colors text-left justify-start"
           >
             <div className="w-10 h-10 shrink-0 rounded-lg bg-blue-500/10 flex items-center justify-center">
-              {busyFormat === 'excel-standard' ? (
+              {busyFormat === 'csv' ? (
                 <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
               ) : (
                 <FileSpreadsheet className="w-5 h-5 text-blue-600" />
@@ -204,10 +177,10 @@ export function AdminOrdersExportSheet({
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-deep-forest dark:text-white">
-                {isBm ? 'Excel — Jadual Standard' : 'Excel — Standard Table'}
+                {isBm ? 'CSV — Senarai Pesanan' : 'CSV — Order List'}
               </p>
               <p className="microcopy-12 text-stone-500 dark:text-stone-400 font-normal">
-                {isBm ? 'Satu baris per pesanan, senarai ringkas' : 'One row per order, flat spreadsheet list'}
+                {isBm ? 'Satu baris per pesanan; dibuka dalam Excel atau Google Sheets' : 'One row per order; opens in Excel or Google Sheets'}
               </p>
             </div>
           </Button>
