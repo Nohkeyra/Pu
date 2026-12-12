@@ -179,6 +179,14 @@ export default function CustomerDashboard() {
   );
 }
 
+/** Two equal actions fill the row on phones; a single card left half of it empty. */
+const guestShortcuts = [
+  { route: '/login', icon: LogIn, title: 'customer_guest_sign_in', description: 'customer_guest_sign_in_benefit' },
+  { route: '/calendar', icon: CalendarDays, title: 'customer_plan_event', description: 'customer_check_dates' },
+] as const;
+
+const GUEST_STEPS = ['customer_guest_step_choose', 'customer_guest_step_review', 'customer_guest_step_documents'] as const;
+
 /**
  * Home for a visitor without an account. Home stays a real destination for
  * everyone (no redirect to /login); personal sections become a sign-in invitation.
@@ -211,16 +219,31 @@ export function GuestDashboardContent({ t }: { t: (key: string) => string }) {
             </div>
           </section>
         </Card>
-        <section className="customer-dashboard-next" aria-label={t('customer_manage_catering')}>
-          <Link to="/login" className="customer-dashboard-action">
-            <span className="customer-dashboard-action-icon"><LogIn aria-hidden="true" /></span>
-            <span className="customer-dashboard-action-copy">
-              <strong>{t('customer_guest_sign_in')}</strong>
-              <small>{t('customer_guest_sign_in_benefit')}</small>
-            </span>
-            <ArrowRight aria-hidden="true" className="customer-dashboard-action-arrow" />
-          </Link>
-        </section>
+        <div className="customer-dashboard-side">
+          <section className="customer-dashboard-next" aria-label={t('customer_manage_catering')}>
+            {guestShortcuts.map(({ route, icon: Icon, title, description }) => (
+              <Link key={route} to={route} className="customer-dashboard-action">
+                <span className="customer-dashboard-action-icon"><Icon aria-hidden="true" /></span>
+                <span className="customer-dashboard-action-copy">
+                  <strong>{t(title)}</strong>
+                  <small>{t(description)}</small>
+                </span>
+                <ArrowRight aria-hidden="true" className="customer-dashboard-action-arrow" />
+              </Link>
+            ))}
+          </section>
+          <section className="customer-dashboard-steps" aria-labelledby="guest-steps-title">
+            <h2 id="guest-steps-title" className="font-display">{t('customer_guest_steps_title')}</h2>
+            <ol>
+              {GUEST_STEPS.map((key, index) => (
+                <li key={key}>
+                  <span className="customer-dashboard-step-number" aria-hidden="true">{index + 1}</span>
+                  <span>{t(key)}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
       </div>
     </div>
   );
