@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Button, buttonVariants } from '@/components/ui/button';
 import WawasanLoader from '@/components/brand/WawasanLoader';
 import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
+import { DishTrioArtwork } from '@/components/brand/DishTrioArtwork';
 import { useLanguage } from '@/context/LanguageContext';
 import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import { useCustomerOrders } from '@/hooks/ui/useCustomerOrders';
@@ -200,12 +201,12 @@ export function GuestDashboardContent({ t }: { t: (key: string) => string }) {
     <div className="customer-content customer-dashboard-content customer-guest-home mx-auto w-full">
       <section className="customer-guest-hero" aria-labelledby="guest-order-title">
         <span className="jawi-calligraphy" aria-hidden="true" />
+        <p className="customer-guest-eyebrow">{t('customer_guest_eyebrow')}</p>
         <div className="customer-guest-hero-copy">
-          <p className="customer-guest-eyebrow">{t('customer_guest_eyebrow')}</p>
           <h2 id="guest-order-title" className="font-display">{t('customer_guest_order_title')}</h2>
           <p className="customer-guest-hero-message">{t('customer_guest_order_message')}</p>
         </div>
-        <div aria-hidden="true" className="customer-guest-hero-art"><KraftLunchboxArtwork /></div>
+        <DishTrioArtwork className="customer-guest-hero-art" />
         <Link to="/order" className={buttonVariants({ className: 'customer-dashboard-primary customer-guest-hero-cta' })}>
           {t('customer_start_booking')} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
         </Link>
