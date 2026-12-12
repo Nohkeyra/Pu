@@ -418,8 +418,8 @@ export function LocationAutocompletePicker({
           <span className="text-amber-700 dark:text-amber-400 font-bold shrink-0 inline-flex items-center gap-1"><Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />{tText('Tip:', 'Petua:')}</span>
           <span>
             {tText(
-              'Enter the venue address or use Search address to find it on the map. Editing an address clears its pin so you can choose the correct location.',
-              'Taip alamat majlis atau gunakan Cari alamat untuk mencarinya pada peta. Mengubah alamat akan membuang pin lama supaya anda boleh memilih lokasi yang betul.'
+              'Enter the venue address, then tap the search icon to find it on the map. Editing an address clears its pin so you can choose the correct location.',
+              'Taip alamat majlis, kemudian tekan ikon carian untuk mencarinya pada peta. Mengubah alamat akan membuang pin lama supaya anda boleh memilih lokasi yang betul.'
             )}
           </span>
         </div>
@@ -441,30 +441,37 @@ export function LocationAutocompletePicker({
             aria-invalid={Boolean(fieldError)}
             aria-describedby={fieldError ? 'location-error' : undefined}
             rows={2}
-            className="w-full rounded-2xl border border-stone-200/80 dark:border-white/10 bg-white dark:bg-card px-3.5 py-2.5 text-xs sm:text-sm text-deep-forest dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-action)]/30 focus:border-[var(--ui-action)] transition-all resize-y min-h-[64px]"
+            className="w-full rounded-2xl border border-stone-200/80 dark:border-white/10 bg-white dark:bg-card py-2.5 ps-3.5 pe-24 text-xs sm:text-sm text-deep-forest dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-action)]/30 focus:border-[var(--ui-action)] transition-all resize-y min-h-[64px]"
           />
 
-          {query && (
+          {/* Clear and Search sit inside the field, top-trailing; each keeps a 44px target. */}
+          <div className="absolute end-1 top-1 flex items-center">
+            {query && (
+              <button
+                type="button"
+                onClick={() => editAddress('')}
+                className="inline-flex size-11 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800"
+                aria-label={tText('Clear address', 'Kosongkan alamat')}
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => editAddress('')}
-              className="absolute right-2.5 top-2.5 rounded-full p-1 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
-              aria-label={tText('Clear address', 'Kosongkan alamat')}
+              onClick={() => void searchAddress()}
+              disabled={query.trim().length < 3 || searchStatus === 'loading'}
+              aria-label={tText('Search address', 'Cari alamat')}
+              className="group inline-flex size-11 items-center justify-center rounded-full disabled:cursor-not-allowed"
             >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="inline-flex size-9 items-center justify-center rounded-full bg-[var(--ui-action)] text-[var(--ui-on-action)] group-disabled:bg-stone-200 group-disabled:text-stone-500 dark:group-disabled:bg-white/10 dark:group-disabled:text-stone-400">
+                {searchStatus === 'loading'
+                  ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  : <Search className="h-4 w-4" aria-hidden="true" />}
+              </span>
             </button>
-          )}
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void searchAddress()}
-          disabled={query.trim().length < 3 || searchStatus === 'loading'}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-xs font-bold disabled:opacity-50"
-        >
-          {searchStatus === 'loading' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="h-4 w-4" aria-hidden="true" />}
-          {tText('Search address', 'Cari alamat')}
-        </button>
         {searchStatus !== 'idle' && (
           <p role="status" className="text-xs text-stone-600 dark:text-stone-300">
             {searchStatus === 'loading'
