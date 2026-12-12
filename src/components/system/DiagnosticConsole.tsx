@@ -252,7 +252,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
                   <span className="text-[var(--ui-muted)] text-xs block">Gyro Sensors Status</span>
                   <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full ${
                     motion.alpha !== 0 || motion.beta !== 0 || motion.gamma !== 0 
-                      ? 'bg-[color-mix(in_srgb,var(--ui-success)_12%,var(--ui-surface))] text-[var(--ui-success)] border border-[color-mix(in_srgb,var(--ui-success)_30%,var(--ui-border))]' 
+                      ? 'bg-[color-mix(in_srgb,var(--ui-order-status-success)_12%,var(--ui-surface))] text-[var(--ui-order-status-success)] border border-[color-mix(in_srgb,var(--ui-order-status-success)_30%,var(--ui-border))]' 
                       : 'bg-[color-mix(in_srgb,var(--ui-yellow)_14%,var(--ui-surface))] text-[var(--ui-action-text)] border border-[color-mix(in_srgb,var(--ui-yellow)_35%,var(--ui-border))]'
                   }`}>
                     {motion.alpha !== 0 || motion.beta !== 0 || motion.gamma !== 0 ? 'Active Stream' : 'Calibrating / Inactive'}
@@ -390,7 +390,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
                 </button>
                 <button 
                   onClick={() => triggerDiagnosticHaptic('success')}
-                  className="flex items-center gap-2 justify-center rounded-lg bg-[color-mix(in_srgb,var(--ui-success)_10%,var(--ui-surface))] hover:bg-[color-mix(in_srgb,var(--ui-success)_16%,var(--ui-surface))] border border-[color-mix(in_srgb,var(--ui-success)_30%,var(--ui-border))] text-xs font-semibold py-2.5 transition-all text-[var(--ui-success)] min-h-[44px] touch-target"
+                  className="flex items-center gap-2 justify-center rounded-lg bg-[color-mix(in_srgb,var(--ui-order-status-success)_10%,var(--ui-surface))] hover:bg-[color-mix(in_srgb,var(--ui-order-status-success)_16%,var(--ui-surface))] border border-[color-mix(in_srgb,var(--ui-order-status-success)_30%,var(--ui-border))] text-xs font-semibold py-2.5 transition-all text-[var(--ui-order-status-success)] min-h-[44px] touch-target"
                 >
                   <Check className="h-3.5 w-3.5" /> Success Pulse
                 </button>
