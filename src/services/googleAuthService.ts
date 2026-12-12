@@ -3,12 +3,15 @@ import {
   linkWithCredential,
   linkWithPopup,
   signInWithCredential,
+  signInWithCustomToken,
   signInWithPopup,
   type AuthCredential,
   type User,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, isNative } from '@/firebaseConfig';
+import { getApiUrl } from '@/lib/api';
+import { saveAdminToken } from '@/services/authService';
 
 type Language = 'bm' | 'en';
 type GoogleAction = 'signin' | 'link';
@@ -47,6 +50,40 @@ export async function getNativeGoogleCredential(): Promise<AuthCredential> {
   return GoogleAuthProvider.credential(idToken);
 }
 
+/**
+ * Ask the trusted backend whether this Google identity is an authorized admin.
+ * The server verifies the Firebase ID token, verified email and configured
+ * ADMIN_EMAILS allowlist. Client-side email matching is never used to grant access.
+ */
+async function establishGoogleAdminSession(user: User): Promise<{ user: User; isAdmin: boolean }> {
+  try {
+    const idToken = await user.getIdToken(true);
+    const response = await fetch(getApiUrl('/api/admin/verify'), {
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+    if (!response.ok) return { user, isAdmin: false };
+
+    const data = await response.json().catch(() => ({})) as { firebaseCustomToken?: unknown };
+    if (typeof data.firebaseCustomToken === 'string' && data.firebaseCustomToken.length > 0) {
+      try {
+        user = (await signInWithCustomToken(auth, data.firebaseCustomToken)).user;
+      } catch (error) {
+        // The original Google ID token was already accepted by the server's
+        // verified-email allowlist; retain it for server API access if the
+        // optional Firestore custom-token exchange is unavailable.
+        console.warn('[Google Auth] Admin custom-token exchange was unavailable:', error);
+      }
+    }
+
+    await saveAdminToken(await user.getIdToken(true));
+    return { user, isAdmin: true };
+  } catch (error) {
+    // A backend/network problem must never create a client-side admin session.
+    console.warn('[Google Auth] Could not verify Google identity as admin:', error);
+    return { user, isAdmin: false };
+  }
+}
+
 /** Sign in via web popup or native Android picker; never merge accounts by email. */
 export async function signInWithGoogle(): Promise<{ user: User; profileReady: boolean }> {
   if (auth.currentUser) {
@@ -69,6 +106,9 @@ export async function signInWithGoogle(): Promise<{ user: User; profileReady: bo
 
   // Only create a minimal document for a new UID. Never replace an existing
   // email/password user's profile, orders, or history.
+  const adminSession = await establishGoogleAdminSession(user);
+  user = adminSession.user;
+
   let profileReady = true;
   try {
     const userRef = doc(db, 'users', user.uid);
@@ -94,7 +134,7 @@ export async function signInWithGoogle(): Promise<{ user: User; profileReady: bo
     console.warn('Google sign-in succeeded; profile sync was unavailable:', error);
   }
 
-  return { user, profileReady };
+  return { user, profileReady, isAdmin: adminSession.isAdmin };
 }
 
 /**
