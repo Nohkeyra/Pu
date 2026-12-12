@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { cn } from '@/lib/utils';
-import BrandLogo from '@/components/brand/BrandLogo';
+import { getAssetUrl, cn } from '@/lib/utils';
 
 export interface WawasanLoaderProps {
   size?: number;
@@ -24,11 +23,12 @@ export default function WawasanLoader({ size = 64, className }: WawasanLoaderPro
   }, []);
 
   return (
-    <span
-      className={cn('inline-flex pointer-events-none select-none', className)}
-      style={{ width: size, height: size * (isLight ? 600 / 1000 : 995 / 1168), background: 'transparent' }}
-    >
-      <BrandLogo variant={size >= 96 ? 'full' : 'mark'} lightSrc="/wawasan_logo_pack_light.svg" alt="Loading" className="h-full w-full" />
-    </span>
+    <img
+      src={getAssetUrl(isLight ? '/wawasan_logo_pack_light.svg' : '/wawasan_logo_pack.svg')}
+      alt="Loading"
+      draggable={false}
+      className={cn('object-contain pointer-events-none select-none', className)}
+      style={{ width: size, height: size * (600 / 1000), background: 'transparent' }}
+    />
   );
 }
