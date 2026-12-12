@@ -22,10 +22,10 @@ function brightRadius(data, info, useAlpha = false) {
   return radius;
 }
 
-test('the launcher master remains the exact owner-supplied neon image', () => {
+test('the launcher master remains the exact owner-supplied RWPU monogram (2026-12-12)', () => {
   const source = fs.readFileSync(path.join(root, 'assets/launcher-logo.webp'));
   assert.equal(crypto.createHash('sha256').update(source).digest('hex'),
-    'cb1044428d7d1c2fac7de03299ec9f28f7da4560ea76e1f5394740fb9ca8e1f7');
+    '9765c2500f5e1ab8fea2134247ca012307909e8e1a351fb46f276c0fc0a09c4f');
 });
 
 for (const [density, legacy, adaptive] of DENSITIES) {

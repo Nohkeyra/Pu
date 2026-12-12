@@ -4,7 +4,7 @@ const path = require('node:path');
 const sharp = require('sharp');
 
 const ROOT = path.resolve(__dirname, '..');
-const BACKGROUND = '#080707';
+const BACKGROUND = '#181818';
 const DENSITIES = [
   ['ldpi', 36, 81], ['mdpi', 48, 108], ['hdpi', 72, 162],
   ['xhdpi', 96, 216], ['xxhdpi', 144, 324], ['xxxhdpi', 192, 432],
@@ -34,7 +34,7 @@ async function leavesCircuitMask(photo, size = LEAVES_MASK_SIZE) {
   return sharp(mask, { raw: { width: size, height: size, channels: 4 } }).blur(2).webp({ lossless: true, effort: 6 });
 }
 
-// Export packaging only: the owner's supplied on-state is never redrawn.
+// Export packaging only: the owner's supplied launcher art (RWPU monogram) is never redrawn.
 async function regenerateIcons(root = ROOT) {
   const source = path.join(root, 'assets/launcher-logo.webp');
   // Welcome artwork is selected independently from the approved launcher icon.

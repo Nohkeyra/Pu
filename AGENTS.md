@@ -94,7 +94,10 @@ switches between them by the theme class. The neon files come from
 (`full` for 96 px and up, `mark` for small badges). Change the neon logo only by
 editing that source and re-running the script. The loading animation (`WawasanLoader`) keeps the
 original looping `wawasan_logo_pack.svg` / `wawasan_logo_pack_light.svg` in both
-themes (owner request 2026-12-12); do not swap it for the neon logo. Invoice and quotation PDF masters
+themes (owner request 2026-12-12); do not swap it for the neon logo. The app launcher icon (owner-approved 2026-12-12) is the cream RWPU monogram on
+`#181818`: master `assets/launcher-logo.webp` (exact owner file, hash-checked by
+`scripts/launcher-assets.test.cjs`); regenerate Android and PWA icons with
+`node scripts/regenerate-icons.cjs`, never by hand. Invoice and quotation PDF masters
 keep their own approved logo; do not swap it there.
 UI typography improvements may apply to labels, forms, buttons and content
 without changing the protected brand styling. If fonts are self-hosted for
