@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDoc, setDoc } from 'firebase/firestore';
-import { linkWithPopup, signInWithPopup } from 'firebase/auth';
+import { linkWithPopup, signInWithCustomToken, signInWithPopup } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
 import {
   googleAuthErrorMessage,
@@ -18,6 +18,7 @@ vi.mock('firebase/auth', () => ({
   linkWithPopup: vi.fn(),
   signInWithPopup: vi.fn(),
   signInWithCredential: vi.fn(),
+  signInWithCustomToken: vi.fn(),
   linkWithCredential: vi.fn(),
 }));
 vi.mock('firebase/firestore', () => ({
@@ -30,18 +31,26 @@ vi.mock('@/firebaseConfig', () => ({
   db: {},
   isNative: false,
 }));
+vi.mock('@/lib/api', () => ({ getApiUrl: (path: string) => path }));
+vi.mock('@/services/authService', () => ({ saveAdminToken: vi.fn() }));
 
 const existingUser = {
   uid: 'original-uid',
   email: 'example@wawasan.my',
   displayName: 'Pengguna',
   providerData: [{ providerId: 'password' }],
+  getIdToken: vi.fn().mockResolvedValue('customer-id-token'),
 };
 
 describe('Google authentication and manual linking', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
     Object.assign(auth, { currentUser: null });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('creates a minimal customer profile only when the Google UID is new', async () => {
@@ -52,9 +61,42 @@ describe('Google authentication and manual linking', () => {
     const result = await signInWithGoogle();
     expect(result.user.uid).toBe('original-uid');
     expect(result.profileReady).toBe(true);
+    expect(result.isAdmin).toBe(false);
+    const { saveAdminToken } = await import('@/services/authService');
+    expect(saveAdminToken).not.toHaveBeenCalled();
     expect(setDoc).toHaveBeenCalledWith('users/original-uid', expect.objectContaining({
       uid: 'original-uid', email: 'example@wawasan.my', contact: '',
     }), { merge: true });
+  });
+
+  it('establishes an admin session only after the backend verifies the Google identity', async () => {
+    const googleUser = {
+      ...existingUser,
+      email: 'madnor.noisy@gmail.com',
+      emailVerified: true,
+      getIdToken: vi.fn().mockResolvedValue('google-id-token'),
+    };
+    const adminUser = {
+      ...googleUser,
+      getIdToken: vi.fn().mockResolvedValue('admin-claim-id-token'),
+    };
+    vi.mocked(signInWithPopup).mockResolvedValue({ user: googleUser } as never);
+    vi.mocked(signInWithCustomToken).mockResolvedValue({ user: adminUser } as never);
+    vi.mocked(getDoc).mockResolvedValue({ exists: () => true } as never);
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({ firebaseCustomToken: 'server-minted-admin-custom-token' }),
+    } as Response);
+
+    const result = await signInWithGoogle();
+
+    expect(fetch).toHaveBeenCalledWith('/api/admin/verify', {
+      headers: { Authorization: 'Bearer google-id-token' },
+    });
+    expect(signInWithCustomToken).toHaveBeenCalledWith(auth, 'server-minted-admin-custom-token');
+    const { saveAdminToken } = await import('@/services/authService');
+    expect(saveAdminToken).toHaveBeenCalledWith('admin-claim-id-token');
+    expect(result.isAdmin).toBe(true);
   });
 
   it('does not overwrite the existing Firestore customer profile', async () => {

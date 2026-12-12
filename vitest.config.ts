@@ -10,6 +10,12 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
+      // Keep native biometric imports resolvable in Node-based Vitest runs,
+      // matching the alias already used by Vite and tsconfig.app.json.
+      "@capacitor-community/native-biometric": path.resolve(
+        import.meta.dirname,
+        "./node_modules/capacitor-native-biometric"
+      ),
     },
   },
   test: {
