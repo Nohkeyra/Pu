@@ -86,6 +86,6 @@ describe('petronasAutofill', () => {
   });
 
   it('builds exact PETRONAS Email Collector subject', () => {
-    expect(buildPetronasInvoiceSubject('0001', 'RW00001')).toBe('0001 RW00001');
+    expect(buildPetronasInvoiceSubject('0001', 'RW260001')).toBe('0001 RW260001');
   });
 });

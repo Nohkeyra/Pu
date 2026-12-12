@@ -12,6 +12,7 @@ import {
   buildPetronasInvoiceSubject,
   getVerifiedOrderCompanyCode,
 } from '../../src/lib/petronasAutofill.js';
+import { isOfficialInvoiceNo, OFFICIAL_INVOICE_EXAMPLE } from '../../src/lib/invoiceNumber.js';
 
 const CHUNK_SIZE = 360_000,
   MAX_PDF_SIZE = 16_000_000,
@@ -213,9 +214,9 @@ export async function createInvoiceEmailPreview(
       );
     }
     const primaryInvoiceNo = String(invoiceNumbers[0] || '').trim();
-    if (!/^RW\d{5}$/.test(primaryInvoiceNo)) {
+    if (!isOfficialInvoiceNo(primaryInvoiceNo)) {
       throw new ConsolidatedInvoiceError(
-        'PETRONAS Email Collector mode requires an individual invoice number in RWxxxxx format (e.g. RW00001).'
+        `PETRONAS Email Collector mode requires an individual invoice number in RWyyxxxx format (e.g. ${OFFICIAL_INVOICE_EXAMPLE}).`
       );
     }
     verifiedCompanyCode = getVerifiedOrderCompanyCode({

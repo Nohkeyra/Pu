@@ -60,6 +60,7 @@ interface AdminTablesTabProps {
   showConsolidateModal?: boolean;
   setShowConsolidateModal?: (v: boolean) => void;
   isGeneratingConsolidated?: boolean;
+  previewConsolidatedInvoice?: (orders: Order[], withNotes: boolean, billingAddress: string) => Promise<Blob>;
   handleGenerateConsolidatedInvoice?: (
     orders: Order[],
     withNotes: boolean,
@@ -139,6 +140,7 @@ export function AdminTablesTab({
   setShowConsolidateModal,
   isGeneratingConsolidated = false,
   handleGenerateConsolidatedInvoice,
+  previewConsolidatedInvoice,
 }: AdminTablesTabProps) {
   const reduceMotion = useReducedMotion();
   // Sorting
@@ -1464,6 +1466,16 @@ export function AdminTablesTab({
           busy={isGenerating}
           onClose={() => setIsModalOpen(false)}
           onConfirm={handleConfirmConsolidate}
+          onPreview={
+            previewConsolidatedInvoice
+              ? (withNotes, address) =>
+                  previewConsolidatedInvoice(
+                    orders.filter((order) => order.id && selectedIds.has(order.id)),
+                    withNotes,
+                    address
+                  )
+              : undefined
+          }
         />
       )}
     </div>

@@ -74,11 +74,11 @@ describe('calendar index migration', () => {
 });
 
 it('backfills normalized admin sort without changing historical timestamp or invoice fields', async () => {
-  const rows = [{ createdAt: '2026-11-28T00:00:00Z', invoiceNo: 'RW00001' }, { createdAt: 'invalid' }];
+  const rows = [{ createdAt: '2026-11-28T00:00:00Z', invoiceNo: 'RW260001' }, { createdAt: 'invalid' }];
   const t = fixture(rows);
   expect(await migrateCalendarIndex(t.db, false, 'admin-sort')).toMatchObject({ pending: 2, updated: 0 });
   expect(await migrateCalendarIndex(t.db, true, 'admin-sort')).toMatchObject({ updated: 2, withoutDate: 1 });
   expect(t.operations.map(op => op.data)).toEqual([{ adminSortKey: -Date.parse(rows[0].createdAt) }, { adminSortKey: Number.MAX_SAFE_INTEGER }]);
-  expect(rows[0].invoiceNo).toBe('RW00001');
+  expect(rows[0].invoiceNo).toBe('RW260001');
   expect(await migrateCalendarIndex(t.db, false, 'admin-sort')).toMatchObject({ pending: 0 });
 });

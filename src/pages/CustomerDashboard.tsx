@@ -19,6 +19,7 @@ import { getOrderStatus } from '@/lib/orderStatus';
 import { isActiveCustomerBooking, rankCustomerBookings } from '@/lib/customerBookingFocus';
 import { formatDateDisplay } from '@/lib/utils';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
+import { isAwaitingConsolidation } from '@/lib/billingMode';
 import './customer-dashboard.css';
 
 export default function CustomerDashboard() {
@@ -133,7 +134,9 @@ export default function CustomerDashboard() {
                       <dd>{booking.id}</dd>
                     </div>
                   </dl>
-                  <p className="customer-dashboard-booking-message">{t(`customer_booking_${status}`)}</p>
+                  <p className="customer-dashboard-booking-message">
+                    {t(status === 'billed' && isAwaitingConsolidation(booking) ? 'customer_booking_billed_held' : `customer_booking_${status}`)}
+                  </p>
                   <Link to={getCustomerBookingPath(booking.id)} className={buttonVariants({ className: 'customer-dashboard-primary' })}>
                     {t('customer_view_booking')} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                   </Link>

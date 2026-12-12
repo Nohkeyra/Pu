@@ -80,7 +80,7 @@ describe('admin agenda and order filters', () => {
     expect(matchesAdminOrderFilter(order({ status: 'in_transit' }), 'invoiced', today)).toBe(false);
     expect(getAdminOfficialInvoiceNo(consolidated)).toBeUndefined();
     expect(getAdminOfficialInvoiceNo(quote)).toBeUndefined();
-    expect(getAdminOfficialInvoiceNo(order({ officialInvoiceNo: 'RW00050', invoiceNo: 'QT00050' }))).toBe('RW00050');
+    expect(getAdminOfficialInvoiceNo(order({ officialInvoiceNo: 'RW260050', invoiceNo: 'QT00050' }))).toBe('RW260050');
     expect(filterAdminOrders({ orders: [consolidated, quote], today, conflictIds: new Set(), searchTerm: ' QT00012 ' })).toEqual([quote]);
   });
 });

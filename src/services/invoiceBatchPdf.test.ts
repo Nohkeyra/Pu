@@ -33,7 +33,7 @@ describe('Saved invoice pagination', () => {
     const recipient = validateInvoiceGroup(orders),
       options = { recipient, includeNotes: true, lang: 'bm' as const, issuedAt };
     const plan = planInvoicePages(orders, options),
-      pages = plan.map((page, i) => ({ ...page, invoiceNo: `RW${String(54000+i)}` }));
+      pages = plan.map((page, i) => ({ ...page, invoiceNo: `RW${String(264000+i)}` }));
     expect(pages.length).toBeGreaterThan(1);
     expect(pages.flatMap((p) => p.orderIds)).toEqual(orders.map((o) => o.id));
     expect(pages.reduce((sum, p) => sum + p.totalCents, 0)).toBe(35 * 25250);
@@ -53,15 +53,15 @@ describe('Saved invoice pagination', () => {
       includeNotes: false,
       recipient: validateInvoiceGroup([order]),
       issuedAt,
-      pages: [{ invoiceNo: 'RW54000', orderIds: ['one'], totalCents: 1 }],
+      pages: [{ invoiceNo: 'RW264000', orderIds: ['one'], totalCents: 1 }],
     };
     expect(() => drawRefinedBatch(landscape(), [order], options)).toThrow(/page plan mismatch/);
     expect(() =>
       drawRefinedBatch(landscape(), [order, { ...order, id: 'two' }], {
         ...options,
         pages: [
-          { invoiceNo: 'RW54000', orderIds: ['one'], totalCents: 25250 },
-          { invoiceNo: 'RW54000', orderIds: ['two'], totalCents: 25250 },
+          { invoiceNo: 'RW264000', orderIds: ['one'], totalCents: 25250 },
+          { invoiceNo: 'RW264000', orderIds: ['two'], totalCents: 25250 },
         ],
       })
     ).toThrow(/distinct/);

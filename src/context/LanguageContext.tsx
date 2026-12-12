@@ -537,6 +537,7 @@ const translations: Translation = {
   customer_booking_pending: { en: 'The restaurant is reviewing your booking.', bm: 'Restoran sedang menyemak tempahan anda.' },
   customer_booking_approved: { en: 'Your booking is approved. Review your event details.', bm: 'Tempahan telah diluluskan. Semak butiran majlis anda.' },
   customer_booking_billed: { en: 'Check the invoice in your booking details.', bm: 'Semak invois dalam butiran tempahan.' },
+  customer_booking_billed_held: { en: 'Prices are confirmed. Your invoice will be issued together with your other bookings.', bm: 'Harga telah disahkan. Invois akan dikeluarkan bersama tempahan anda yang lain.' },
   customer_booking_in_transit: { en: 'Delivery is on its way. Open the booking to view the map.', bm: 'Penghantaran dalam perjalanan. Buka tempahan untuk melihat peta.' },
   customer_booking_cancel_requested: { en: 'Your cancellation request is awaiting a decision.', bm: 'Permohonan pembatalan menunggu keputusan.' },
   customer_booking_delivered: { en: 'Your order has been delivered.', bm: 'Tempahan telah dihantar.' },

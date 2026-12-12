@@ -16,6 +16,8 @@ import type { Order } from '@/types';
 import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
 import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
 import { formatAdminEvent, getAdminOfficialInvoiceNo, getAdminOrderPax, getAdminOrderSessions } from '@/lib/adminOrderFilters';
+import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
+import { BillingModeField } from './BillingModeField';
 
 interface OrderDetailModalProps {
   onReadOrder?: (order: Order) => void;
@@ -43,6 +45,11 @@ interface OrderDetailModalProps {
   onPreviewRevision?: (order: Order, revisionId: string) => void;
   archiveAuthHeaders?: () => HeadersInit;
   handleDeleteOrder?: (id: string) => void;
+  billingMode?: BillingMode;
+  setBillingMode?: (mode: BillingMode) => void;
+  clientDefaultMode?: BillingMode;
+  onSetClientDefault?: (mode: BillingMode) => void;
+  savingClientDefault?: boolean;
 }
 
 interface InvoiceRevision {
@@ -134,6 +141,11 @@ export function OrderDetailModal({
   onPreviewRevision,
   archiveAuthHeaders,
   handleDeleteOrder,
+  billingMode = 'individual',
+  setBillingMode,
+  clientDefaultMode = 'individual',
+  onSetClientDefault,
+  savingClientDefault = false,
 }: OrderDetailModalProps) {
   const { toast } = useToast();
   const modalRef = useRef<HTMLDivElement>(null);
@@ -153,6 +165,9 @@ export function OrderDetailModal({
   const pickup = isSelfPickup(selectedOrder?.delivery);
   const invoiceNo = selectedOrder && (selectedOrder.consolidatedInvoiceNo || selectedOrder.invoiceBatchNo || getAdminOfficialInvoiceNo(selectedOrder));
   const buffet = selectedOrder?.preparationType === 'buffet';
+  const holdingForConsolidation = Boolean(selectedOrder) && billingMode === 'consolidated'
+    && !selectedOrder?.invoiceBatchNo && !hasIndividualInvoice(selectedOrder!);
+  const holdLabel = language === 'bm' ? 'Simpan Harga (Konsolidasi)' : 'Save Prices (Consolidated)';
   const deliveryCharge = pickup ? 0 : Number(deliveryFee);
   const serviceChargeRate = buffet ? Number(serviceRate) : 0;
   const invalidCharges = !validCharge(deliveryCharge) || !validServiceRate(serviceChargeRate);
@@ -531,6 +546,17 @@ export function OrderDetailModal({
                       {numberToWords(computedGrandTotal, selectedOrder.lang)}
                     </p>
                   </div>
+                  {setBillingMode && onSetClientDefault && (
+                    <BillingModeField
+                      order={selectedOrder}
+                      mode={billingMode}
+                      onModeChange={setBillingMode}
+                      clientDefaultMode={clientDefaultMode}
+                      onSetClientDefault={onSetClientDefault}
+                      savingClientDefault={savingClientDefault}
+                      language={language}
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -590,7 +616,7 @@ export function OrderDetailModal({
                     ) : (
                       <CheckCircle className="w-4 h-4 mr-2" />
                     )}
-                    {language === 'bm' ? 'Tetapkan Harga & Dibilkan' : 'Set Pricing & Bill Order'}
+                    {holdingForConsolidation ? holdLabel : language === 'bm' ? 'Tetapkan Harga & Dibilkan' : 'Set Pricing & Bill Order'}
                   </Button>
                   <Button
                     id="btn-reject-pending"
@@ -616,7 +642,7 @@ export function OrderDetailModal({
                     ) : (
                       <CheckCircle className="w-4 h-4 mr-2" />
                     )}
-                    {t('update_invoice') || 'Update Invoice'}
+                    {holdingForConsolidation ? holdLabel : t('update_invoice') || 'Update Invoice'}
                   </Button>
                   <Button
                     id="btn-send-invoice"

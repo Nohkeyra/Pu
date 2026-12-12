@@ -702,6 +702,6 @@ export function getCompanyCode(company: string, registrationNumber?: string): st
 }
 // Only for confirmed email-collector eligible individual invoices.
 export function buildPetronasInvoiceSubject(companyCode: string, invoiceNo: string): string | undefined {
-  if (!PETRONAS_COMPANIES.some(e => e.code === companyCode) || !/^RW\d{5}$/.test(invoiceNo)) return undefined;
+  if (!PETRONAS_COMPANIES.some(e => e.code === companyCode) || !/^RW\d{6}$/.test(invoiceNo)) return undefined;
   return `${companyCode} ${invoiceNo}`;
 }

@@ -6,7 +6,7 @@ import {
   clearRememberedViews,
 } from '@/hooks/ui/useRememberedView';
 import { OrderReadingCard } from './OrderReadingCard';
-import { useEffect, useState, useMemo, useRef, useCallback, Suspense } from 'react';
+import { useEffect, useLayoutEffect, useState, useMemo, useRef, useCallback, Suspense } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
@@ -37,6 +37,9 @@ import { useAdminOrders } from '@/hooks/admin/useAdminOrders';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useAdminPdf } from '@/hooks/admin/useAdminPdf';
 import { useAdminMessaging } from '@/hooks/admin/useAdminMessaging';
+import { useBillingDefaults } from '@/hooks/admin/useBillingDefaults';
+import { InvoiceBatchDialog } from './InvoiceBatchDialog';
+import { hasIndividualInvoice, orderBillingMode, type BillingMode } from '@/lib/billingMode';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 
 const OrderDetailModal = lazyWithRetry(
@@ -156,7 +159,11 @@ export default function AdminPanel({
     handleDownloadPDF,
     prepareConsolidateModal,
     handleGenerateConsolidatedInvoice,
+    previewConsolidatedInvoice,
   } = useAdminPdf({ t, language, toast, authHeaders });
+  const { defaultModeFor, setClientDefault, savingDefault } = useBillingDefaults({
+    authHeaders, toast, language, enabled: Boolean(adminToken),
+  });
 
   const {
     isSendDialogOpen,
@@ -210,6 +217,7 @@ export default function AdminPanel({
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [deliveryFee, setDeliveryFee] = useState('0');
   const [serviceRate, setServiceRate] = useState('0');
+  const [billingMode, setBillingMode] = useState<BillingMode>('individual');
   const [statusFilter, setStatusFilter] = useRememberedState<string>(
     viewScope + ':statusFilter',
     'all'
@@ -250,6 +258,12 @@ export default function AdminPanel({
   useRememberedPageScroll(viewScope + ':' + activeTab + ':scroll', !loading);
 
   const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(new Set());
+  // The export sheet selects orders, then opens the consolidated flow on the next tick;
+  // read the selection from a ref so that call sees the committed selection.
+  const selectedOrderIdsRef = useRef(selectedOrderIds);
+  useLayoutEffect(() => {
+    selectedOrderIdsRef.current = selectedOrderIds;
+  }, [selectedOrderIds]);
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [filterBySameEmail, setFilterBySameEmail] = useState(true);
 
@@ -360,6 +374,7 @@ export default function AdminPanel({
       return;
     }
     const charges = calculateOrderCharges(total, { ...order, deliveryCharge, serviceChargeRate });
+    const heldForConsolidation = billingMode === 'consolidated' && !hasIndividualInvoice(order);
     const existingNonQtInvoiceNo =
       order.invoiceNo && !order.invoiceNo.startsWith('QT') ? order.invoiceNo : undefined;
     let allocatedInvoiceNo = existingNonQtInvoiceNo;
@@ -373,17 +388,25 @@ export default function AdminPanel({
         serviceChargeAmount: charges.serviceChargeAmount,
         totalAmount: charges.totalAmount,
         ...(existingNonQtInvoiceNo ? { invoiceNo: existingNonQtInvoiceNo } : {}),
+        // Held for a consolidated invoice: prices only, the RW number comes from the invoice page.
+        ...(order.invoiceBatchNo ? {} : { billingMode: heldForConsolidation ? 'consolidated' : 'individual' }),
         status: 'billed',
         approvedAt: order.approvedAt || new Date().toISOString(),
         billedAt: order.billedAt || new Date().toISOString(),
       },
-      language === 'bm' ? 'Harga Ditetapkan & Invois Dihasilkan' : 'Pricing Set & Order Billed',
+      heldForConsolidation
+        ? language === 'bm' ? 'Harga disimpan, menunggu invois konsolidasi' : 'Prices saved, waiting for a consolidated invoice'
+        : language === 'bm' ? 'Harga Ditetapkan & Invois Dihasilkan' : 'Pricing Set & Order Billed',
       (saved) => {
         if (saved.invoiceNo) allocatedInvoiceNo = saved.invoiceNo;
       }
     );
 
-    if (success) {
+    if (success && heldForConsolidation) {
+      setPrices({});
+      setSelectedOrder(null);
+      setIsDetailOpen(false);
+    } else if (success) {
       handleDownloadPDF(
         {
           ...order,
@@ -408,6 +431,7 @@ export default function AdminPanel({
     setSelectedOrder(order);
     setDeliveryFee(String(isSelfPickup(order.delivery) ? 0 : order.deliveryCharge ?? 0));
     setServiceRate(String(order.preparationType === 'buffet' ? order.serviceChargeRate ?? 0 : 0));
+    setBillingMode(order.billingMode ? orderBillingMode(order) : defaultModeFor(order));
     if (order.prices && Object.keys(order.prices).length > 0) {
       const priceStrings = Object.keys(order.prices).reduce(
         (acc, key) => {
@@ -648,6 +672,10 @@ export default function AdminPanel({
         )}
         {activeTab === 'orders' && layout === 'list' && showOrderData && (
           <AdminOrdersTab
+            prepareConsolidateModal={() => {
+              const ids = selectedOrderIdsRef.current;
+              void prepareConsolidateModal(orders.filter((order) => order.id && ids.has(order.id)));
+            }}
             viewScope={viewScope}
             onReadOrder={setReadingOrder}
             t={t}
@@ -713,6 +741,7 @@ export default function AdminPanel({
             setShowConsolidateModal={setShowConsolidateModal}
             isGeneratingConsolidated={isGeneratingConsolidated}
             handleGenerateConsolidatedInvoice={handleGenerateConsolidatedInvoice}
+            previewConsolidatedInvoice={previewConsolidatedInvoice}
           />
         )}
         {activeTab === 'menu' && (
@@ -730,6 +759,30 @@ export default function AdminPanel({
           language={language}
           onClose={() => setReadingOrder(null)}
         />
+        {showConsolidateModal && activeTab === 'orders' && layout === 'list' && (
+          <InvoiceBatchDialog
+            orders={orders.filter((order) => order.id && selectedOrderIds.has(order.id))}
+            invoiceNo={consolidatedInvoiceNo}
+            language={language as 'en' | 'bm'}
+            busy={isGeneratingConsolidated}
+            onClose={() => setShowConsolidateModal(false)}
+            onPreview={(withNotes, address) =>
+              previewConsolidatedInvoice(
+                orders.filter((order) => order.id && selectedOrderIds.has(order.id)),
+                withNotes,
+                address
+              )
+            }
+            onConfirm={async (withNotes, address) => {
+              const selected = orders.filter((order) => order.id && selectedOrderIds.has(order.id));
+              const saved = await handleGenerateConsolidatedInvoice(selected, withNotes, consolidatedInvoiceNo, address);
+              if (saved) {
+                setSelectedOrderIds(new Set());
+                await fetchOrders(true);
+              }
+            }}
+          />
+        )}
         <Suspense fallback={null}>
           {isDetailOpen && effectiveOrder && (
             <OrderDetailModal
@@ -745,6 +798,11 @@ export default function AdminPanel({
               setDeliveryFee={setDeliveryFee}
               serviceRate={serviceRate}
               setServiceRate={setServiceRate}
+              billingMode={billingMode}
+              setBillingMode={setBillingMode}
+              clientDefaultMode={defaultModeFor(effectiveOrder)}
+              onSetClientDefault={(mode) => { void setClientDefault(effectiveOrder, mode); }}
+              savingClientDefault={savingDefault}
               getStatusBadge={getStatusBadge}
               isApproving={isApproving}
               handleCancelOrderAdmin={(id: string) => {
