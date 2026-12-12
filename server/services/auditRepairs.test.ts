@@ -15,7 +15,7 @@ import { invoiceQueue } from './invoiceQueue';
 import { createMcpOAuthHelpers, mountMcpOAuth, mcpBearerAuth } from '../mcp/auth';
 import { executeMcpTool } from '../mcp/tools';
 import { fetchPublicJson } from './remoteResource';
-import { commitConsolidatedInvoice } from './consolidatedInvoices';
+import { commitConsolidatedInvoice, previewConsolidatedInvoice } from './consolidatedInvoices';
 
 const db = getFirestore();
 let server: Server;
@@ -352,6 +352,85 @@ it('implements authenticated reservation and idempotent consolidated invoice com
   await expect(commitConsolidatedInvoice([id], 'RW INDIVIDUAL-AUDIT', 'audit')).rejects.toThrow(
     'Reserve a new RWxxxxx invoice number'
   );
+});
+
+async function pdfText(buffer: ArrayBuffer): Promise<string[]> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false }).promise;
+  const pages: string[] = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const content = await (await doc.getPage(n)).getTextContent();
+    pages.push(content.items.map((item) => ('str' in item ? item.str : '')).join(' '));
+  }
+  return pages;
+}
+
+it('previews the consolidated invoice from the real renderer without saving anything', async () => {
+  const reserved = await fetch(`${base}/admin/next-invoice-number`, { headers: headers() });
+  const { nextInvoiceNo } = await reserved.json();
+  const id = 'repair_consolidated_preview';
+  await db.collection('orders').doc(id).set({
+    status: 'billed', totalAmount: 150, quantity: 10, meals: ['lunch'], prices: { lunch: 15 },
+    name: 'Preview PIC', to: 'Preview client', billingAddress: 'Preview address',
+    email: 'preview@example.com', menu: 'Nasi lemak',
+  });
+  const body = JSON.stringify({ orderIds: [id], invoiceNo: nextInvoiceNo, includeNotes: false, lang: 'bm' });
+  const issuedBefore = (await db.collection('invoice_documents').get()).size;
+
+  expect((await fetch(`${base}/admin/consolidated-invoice/preview`, { method: 'POST', body })).status).toBe(401);
+  const preview = await fetch(`${base}/admin/consolidated-invoice/preview`, { method: 'POST', headers: headers(), body });
+  expect(preview.status).toBe(200);
+  expect(preview.headers.get('content-type')).toBe('application/pdf');
+  const previewBytes = await preview.arrayBuffer();
+  expect(new TextDecoder().decode(previewBytes.slice(0, 5))).toBe('%PDF-');
+
+  // Nothing saved: reservation, order and issued documents are unchanged.
+  expect((await db.collection('consolidated_invoices').doc(nextInvoiceNo).get()).data()?.state).toBe('reserved');
+  const order = (await db.collection('orders').doc(id).get()).data();
+  expect(order?.invoiceBatchNo).toBeUndefined();
+  expect(order?.consolidatedInvoiceNo).toBeUndefined();
+  expect((await db.collection('invoice_documents').get()).size).toBe(issuedBefore);
+
+  // The saved PDF shows the same text as the preview.
+  const commit = await fetch(`${base}/admin/commit-consolidated-invoice`, { method: 'POST', headers: headers(), body });
+  expect(commit.status).toBe(200);
+  const saved = await fetch(`${base}/admin/consolidated-invoice/pdf`, {
+    method: 'POST', headers: headers(), body: JSON.stringify({ invoiceNo: nextInvoiceNo }),
+  });
+  expect(saved.status).toBe(200);
+  const [previewText, savedText] = [await pdfText(previewBytes), await pdfText(await saved.arrayBuffer())];
+  expect(previewText.join(' ')).toContain(nextInvoiceNo);
+  expect(previewText).toEqual(savedText);
+
+  // A saved selection is reopened, not previewed again.
+  const again = await fetch(`${base}/admin/consolidated-invoice/preview`, { method: 'POST', headers: headers(), body });
+  expect(again.status).toBe(409);
+});
+
+it('previews a multi-page consolidated invoice with the next numbers, reserving none', async () => {
+  const { nextInvoiceNo } = await (await fetch(`${base}/admin/next-invoice-number`, { headers: headers() })).json();
+  const actor = (await db.collection('consolidated_invoices').doc(nextInvoiceNo).get()).data()?.actor;
+  const ids: string[] = [];
+  for (let i = 0; i < 40; i++) {
+    const id = `repair_preview_multi_${String(i).padStart(2, '0')}`;
+    ids.push(id);
+    await db.collection('orders').doc(id).set({
+      status: 'billed', totalAmount: 150, quantity: 10, meals: ['lunch'], prices: { lunch: 15 },
+      name: 'Preview PIC', to: 'Preview multi client', billingAddress: 'Preview address',
+      email: 'preview@example.com', menu: 'Nasi lemak, ayam goreng',
+      eventDate: `2026-12-${String((i % 28) + 1).padStart(2, '0')}`,
+    });
+  }
+  const counterBefore = (await db.collection('meta').doc('individualInvoiceCounter').get()).data()?.count;
+  const preview = await previewConsolidatedInvoice(ids, nextInvoiceNo, actor, { lang: 'bm' });
+  expect(preview.pages).toBeGreaterThan(1);
+  const text = (await pdfText(new Uint8Array(preview.pdf).buffer)).join(' ');
+  const numbers = [...new Set(text.match(/RW\d{5}/g))];
+  expect(numbers).toContain(nextInvoiceNo);
+  expect(numbers.length).toBeGreaterThanOrEqual(preview.pages);
+  expect((await db.collection('meta').doc('individualInvoiceCounter').get()).data()?.count).toBe(counterBefore);
+  for (const number of numbers.filter((n) => n !== nextInvoiceNo))
+    expect((await db.collection('invoice_numbers').doc(number).get()).exists).toBe(false);
 });
 
 it('rejects a new consolidated invoice when selected PICs differ, even with a shared mailbox', async () => {

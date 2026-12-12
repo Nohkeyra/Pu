@@ -18,6 +18,7 @@ import {
 import {
   consolidatedOrderIds,
   commitConsolidatedInvoice,
+  previewConsolidatedInvoice,
   reserveConsolidatedNumber,
   readInvoiceBatch,
   ConsolidatedInvoiceError,
@@ -349,6 +350,32 @@ router.post('/admin/commit-consolidated-invoice', verifyAdminToken, async (req, 
         error instanceof ConsolidatedInvoiceError
           ? error.message
           : 'Unable to save consolidated invoice.',
+    });
+  }
+});
+
+// Preview only: same checks, page plan and renderer as the saved invoice, nothing written.
+router.post('/admin/consolidated-invoice/preview', verifyAdminToken, async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  try {
+    const { pdf, invoiceNo, pages } = await previewConsolidatedInvoice(
+      req.body?.orderIds,
+      req.body?.invoiceNo,
+      actorId(req),
+      req.body || {}
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="Preview_${invoiceNo}.pdf"`);
+    res.setHeader('X-Invoice-Pages', String(pages));
+    return res.send(pdf);
+  } catch (error) {
+    console.error('[Consolidated invoice] Preview failed:', error);
+    return res.status(error instanceof ConsolidatedInvoiceError ? error.status : 503).json({
+      success: false,
+      error:
+        error instanceof ConsolidatedInvoiceError
+          ? error.message
+          : 'Unable to preview consolidated invoice.',
     });
   }
 });

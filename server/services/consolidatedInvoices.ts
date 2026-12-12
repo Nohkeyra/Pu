@@ -58,6 +58,99 @@ export async function readInvoiceBatch(invoiceNo: string): Promise<Record<string
     throw new ConsolidatedInvoiceError('Obsolete pre-launch test batch. Clear test records before issuing new invoices.', 409);
   return data;
 }
+const INVOICEABLE_STATUSES = ['billed', 'approved', 'in_transit', 'delivered', 'completed'];
+
+/**
+ * Checks the selected orders and builds the batch exactly as it is saved. Shared by the
+ * commit and the preview, so the preview PDF comes from the same data and page plan.
+ */
+function buildConsolidatedBatch(
+  rawOrders: Record<string, any>[],
+  invoiceNo: string,
+  settings: BatchSettings
+): { batch: Omit<InvoiceBatch, 'pages'>; plan: ReturnType<typeof planInvoicePages> } {
+  if (rawOrders.some((order) => order.deletedByAdmin))
+    throw new ConsolidatedInvoiceError('One or more selected orders are unavailable.', 409);
+  if (rawOrders.some((order) => order.invoiceBatchNo || order.consolidatedInvoiceNo))
+    throw new ConsolidatedInvoiceError(
+      'An order already belongs to a saved invoice. Reopen it instead.',
+      409
+    );
+  if (rawOrders.some((order) => !INVOICEABLE_STATUSES.includes(String(order.status))))
+    throw new ConsolidatedInvoiceError('Only confirmed orders with final prices can be invoiced.');
+  try {
+    const recipient = validateInvoiceGroup(rawOrders, settings.billingAddress);
+    const orders = prepareInvoiceOrders(rawOrders);
+    const batch = {
+      invoiceNo,
+      orders,
+      recipient,
+      includeNotes: settings.includeNotes === true,
+      lang: (settings.lang === 'en' ? 'en' : 'bm') as 'en' | 'bm',
+      issuedAt: new Date().toISOString(),
+      layoutVersion: CURRENT_INVOICE_LAYOUT,
+    };
+    return { batch, plan: planInvoicePages(orders, batch) };
+  } catch (error) {
+    throw new ConsolidatedInvoiceError(
+      error instanceof Error ? error.message : 'Invalid invoice selection.'
+    );
+  }
+}
+
+class PreviewRollback extends Error {}
+
+/**
+ * The numbers a commit would give pages 2+ right now: runs the real allocator in a
+ * transaction that is always rolled back, so nothing is reserved or written.
+ */
+async function predictPageNumbers(count: number, excluded: string[]): Promise<string[]> {
+  if (count < 1) return [];
+  let predicted: string[] = [];
+  try {
+    await getFirestore().runTransaction(async (tx) => {
+      predicted = await allocateOfficialInvoiceNumbers(tx, count, excluded, 'invoice-batch');
+      throw new PreviewRollback();
+    });
+  } catch (error) {
+    if (!(error instanceof PreviewRollback)) throw error;
+  }
+  return predicted;
+}
+
+/**
+ * Renders the consolidated invoice for a selection without saving anything: no Firestore
+ * writes, no numbers allocated, orders untouched. Uses the same checks, page plan and
+ * renderer as the commit. Page 1 shows the reserved number; later pages show the numbers
+ * the allocator would give them now (they can move if another invoice is issued first).
+ */
+export async function previewConsolidatedInvoice(
+  rawIds: unknown,
+  rawNumber: unknown,
+  actor: string,
+  settings: BatchSettings = {}
+): Promise<{ pdf: Buffer; invoiceNo: string; pages: number }> {
+  const orderIds = consolidatedOrderIds(rawIds),
+    invoiceNo = typeof rawNumber === 'string' ? rawNumber.trim().toUpperCase() : '';
+  if (!OFFICIAL_INVOICE_NO.test(invoiceNo))
+    throw new ConsolidatedInvoiceError('Reserve a new RWxxxxx invoice number before previewing.', 409);
+  const db = getFirestore();
+  const reservation = (await db.collection('consolidated_invoices').doc(invoiceNo).get()).data();
+  if (reservation?.state !== 'reserved')
+    throw new ConsolidatedInvoiceError('Reserve a valid consolidated invoice number before previewing.', 409);
+  if (reservation.actor !== actor)
+    throw new ConsolidatedInvoiceError('This number is reserved by another account.', 409);
+  const snaps = await db.getAll(...orderIds.map((id) => db.collection('orders').doc(id)));
+  if (snaps.some((snap) => !snap.exists))
+    throw new ConsolidatedInvoiceError('One or more selected orders are unavailable.', 409);
+  const rawOrders = snaps.map((snap) => ({ ...snap.data(), id: snap.id }) as Record<string, any>);
+  const { batch, plan } = buildConsolidatedBatch(rawOrders, invoiceNo, settings);
+  const extra = await predictPageNumbers(plan.length - 1, [invoiceNo]);
+  const pages = plan.map((page, i) => ({ ...page, invoiceNo: [invoiceNo, ...extra][i] }));
+  const pdf = await generatePersistedConsolidatedInvoicePdf({ ...batch, pages });
+  return { pdf, invoiceNo, pages: pages.length };
+}
+
 /** Snapshot and serials commit together. A retry returns the original pages unchanged. */
 export async function commitConsolidatedInvoice(
   rawIds: unknown,
@@ -91,48 +184,13 @@ export async function commitConsolidatedInvoice(
       throw new ConsolidatedInvoiceError('This number is reserved by another account.', 409);
     const refs = orderIds.map((id) => db.collection('orders').doc(id)),
       snaps = await Promise.all(refs.map((orderRef) => tx.get(orderRef)));
-    if (snaps.some((snap) => !snap.exists || snap.data()?.deletedByAdmin))
+    if (snaps.some((snap) => !snap.exists))
       throw new ConsolidatedInvoiceError('One or more selected orders are unavailable.', 409);
     for (const field of ['invoiceNo', 'officialInvoiceNo', 'consolidatedInvoiceNo', 'invoiceBatchNo'])
       if (!(await tx.get(db.collection('orders').where(field, '==', invoiceNo).limit(1))).empty)
         throw new ConsolidatedInvoiceError('This invoice number belongs to an existing invoice.', 409);
     const rawOrders = snaps.map((snap) => ({ ...snap.data(), id: snap.id }) as Record<string, any>);
-    if (rawOrders.some((order) => order.invoiceBatchNo || order.consolidatedInvoiceNo))
-      throw new ConsolidatedInvoiceError(
-        'An order already belongs to a saved invoice. Reopen it instead.',
-        409
-      );
-    if (
-      rawOrders.some(
-        (order) =>
-          !['billed', 'approved', 'in_transit', 'delivered', 'completed'].includes(
-            String(order.status)
-          )
-      )
-    )
-      throw new ConsolidatedInvoiceError(
-        'Only confirmed orders with final prices can be invoiced.'
-      );
-    let batch: Omit<InvoiceBatch, 'pages'>;
-    let plan: ReturnType<typeof planInvoicePages>;
-    try {
-      const recipient = validateInvoiceGroup(rawOrders, settings.billingAddress);
-      const orders = prepareInvoiceOrders(rawOrders);
-      batch = {
-        invoiceNo,
-        orders,
-        recipient,
-        includeNotes: settings.includeNotes === true,
-        lang: settings.lang === 'en' ? 'en' : 'bm',
-        issuedAt: new Date().toISOString(),
-        layoutVersion: CURRENT_INVOICE_LAYOUT,
-      };
-      plan = planInvoicePages(orders, batch);
-    } catch (error) {
-      throw new ConsolidatedInvoiceError(
-        error instanceof Error ? error.message : 'Invalid invoice selection.'
-      );
-    }
+    const { batch, plan } = buildConsolidatedBatch(rawOrders, invoiceNo, settings);
     // All remaining reads happen in this allocator, before any transaction writes.
     const extra =
       plan.length > 1

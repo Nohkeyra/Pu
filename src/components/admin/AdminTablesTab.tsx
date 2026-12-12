@@ -389,6 +389,28 @@ export function AdminTablesTab({
       await fetchOrders();
     }
   };
+  const handlePreviewConsolidate = async (withNotes: boolean, billingAddress: string): Promise<Blob> => {
+    const orderIds = orders
+      .filter((order) => order.id && selectedIds.has(order.id))
+      .map((order) => order.id!);
+    const res = await fetch(getApiUrl('/api/admin/consolidated-invoice/preview'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({
+        orderIds,
+        invoiceNo: currentInvoiceNo,
+        includeNotes: withNotes,
+        billingAddress,
+        lang: language,
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      throw new Error(data?.error || (isBm ? 'Gagal menjana preview.' : 'Unable to render the preview.'));
+    }
+    return res.blob();
+  };
   const selectSameCustomer = () => {
     const first = orders.find((order) => order.id && selectedIds.has(order.id));
     if (!first) return;
@@ -1464,6 +1486,7 @@ export function AdminTablesTab({
           busy={isGenerating}
           onClose={() => setIsModalOpen(false)}
           onConfirm={handleConfirmConsolidate}
+          onPreview={handlePreviewConsolidate}
         />
       )}
     </div>
