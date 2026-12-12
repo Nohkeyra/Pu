@@ -11,7 +11,6 @@ import { usesPaperBowl } from './cateringTableLayout';
 import { KraftBoxViewport, KraftFoldPreview } from './KraftFoldPreview';
 import { translate } from '@/context/LanguageContext';
 import { LivingPaperOrderScene } from './LivingPaperOrderScene';
-import { useCompactViewport } from '@/hooks/ui/useCompactViewport';
 
 interface OrderPreviewProgressProps {
   step: number;
@@ -65,10 +64,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
   // followed by a scroll-triggered resize. This avoids visual jumping and
   // exposing a sliver of the large scene beneath the fixed native header.
   // The full Living Paper preview remains available from the progress button.
-  // Phone-width web gets the same compact bar (Focused Flow): the whole first step
-  // fits on one screen, and the full preview still opens from the bar.
-  const phoneCompact = useCompactViewport();
-  const nativeCompact = Capacitor.isNativePlatform() || phoneCompact;
+  const nativeCompact = Capacitor.isNativePlatform();
   const anchor = useRef<HTMLDivElement>(null);
   const progress = useRef<HTMLElement>(null);
   const contentId = useId();
@@ -159,7 +155,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [step, nativeCompact]);
+  }, [step]);
 
   useEffect(() => {
     const nav = progress.current;
