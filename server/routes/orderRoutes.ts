@@ -20,7 +20,6 @@ import {
   createBrevoTransporter,
 } from '../emailService.js';
 import { enqueueBookingEffects, enqueueCalendarRevision } from '../services/bookingOutbox.js';
-import { generateOrdersWorkbook } from '../../src/lib/orderExportWorkbook.js';
 import { getSubmittedMeals, isValidStatusTransition, validateOrderPayload } from '../services/orderValidator.js';
 import { getBookingNoticeError, toISODateString, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
 import {
@@ -840,33 +839,6 @@ router.post(
     }
   }
 );
-
-// Admin Export Orders Excel
-router.get('/admin/export/orders', verifyAdminToken, async (_req, res) => {
-  try {
-    const db = getFirestore();
-    const snapshot = await firestoreQuota.run(() => activeAdminOrders(db).get());
-    const orders = sortOrdersByCreatedAt(
-      snapshot.docs
-        .map((doc) => ({ ...doc.data(), id: doc.id }))
-        .filter((o: any) => !o.deletedByAdmin),
-      'desc'
-    ).slice(0, 2000) as OrderData[];
-
-    const workbook = await generateOrdersWorkbook(orders);
-
-    res.setHeader(
-      'Content-Type',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    );
-    res.setHeader('Content-Disposition', 'attachment; filename=Orders_Export.xlsx');
-
-    await workbook.xlsx.write(res);
-    return res.end();
-  } catch {
-    return res.status(500).json({ error: 'Export failed' });
-  }
-});
 
 const calendarSessionsLimiter = createDistributedRateLimiter({
   prefix: 'calendar_sessions',

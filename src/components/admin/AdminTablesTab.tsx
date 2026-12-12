@@ -28,7 +28,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import type { Order } from '../../types';
 import type { ToastMessage } from '../ui/Toast';
 import { Button } from '@/components/ui/button';
-import { exportOrdersAsExcelStandard } from '@/lib/exportUtils';
+import { exportOrdersAsCsv } from '@/lib/exportUtils';
 import {
   compareTimestampValues,
   getDisplayInvoiceNo,
@@ -344,8 +344,8 @@ export function AdminTablesTab({
     }
   };
 
-  // Download all orders into one excel file (Standard tabular export)
-  const handleDownloadAllExcel = async () => {
+  // Download the filtered orders as one CSV file
+  const handleDownloadAllCsv = async () => {
     const targetOrders = filteredAndSortedOrders;
     if (targetOrders.length === 0) {
       toast({
@@ -355,7 +355,7 @@ export function AdminTablesTab({
       });
       return;
     }
-    await exportOrdersAsExcelStandard(targetOrders, toast, isBm);
+    await exportOrdersAsCsv(targetOrders, toast, isBm);
   };
 
   // Open Consolidated Invoice Modal (PDF only)
@@ -503,21 +503,21 @@ export function AdminTablesTab({
               </button>
             </div>
 
-            {/* Shrunk Excel Download Button: Exports all orders in one Excel file */}
+            {/* Compact CSV download: exports the filtered orders in one file */}
             <button
-              onClick={handleDownloadAllExcel}
+              onClick={handleDownloadAllCsv}
               className="h-8 px-2.5 bg-cream/60 dark:bg-background/40 hover:bg-stone/10 border border-stone/15 dark:border-white/10 rounded-xl text-deep-forest dark:text-white transition-all text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-[0.96]"
               title={
                 isBm
-                  ? 'Muat turun hasil tapisan dalam satu fail Excel'
-                  : 'Download filtered orders in one Excel file'
+                  ? 'Muat turun hasil tapisan dalam satu fail CSV'
+                  : 'Download filtered orders in one CSV file'
               }
               aria-label={
-                isBm ? 'Eksport hasil tapisan ke Excel' : 'Export filtered orders to Excel'
+                isBm ? 'Eksport hasil tapisan ke CSV' : 'Export filtered orders to CSV'
               }
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span className="hidden sm:inline text-xs font-semibold">Excel</span>
+              <span className="hidden sm:inline text-xs font-semibold">CSV</span>
             </button>
 
         </div>

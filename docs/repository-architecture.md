@@ -49,7 +49,7 @@ normal profile autofill, without inheriting an old order or draft.
 
 `useAdminOrders` supplies the records and pricing conflicts. `adminOrderFilters.ts` defines the predicates used by overview counts and by both order layouts. Schedule dates use Malaysian time. Each order contributes its guest count once to the event total and once to each selected serving.
 
-The Orders layouts share search, filters and selection. The table provides column customization, Excel export and consolidated invoice actions. Order details call the existing invoice preview and rider tracking components.
+The Orders layouts share search, filters and selection. The table provides column customization, CSV export and consolidated invoice actions. Order details call the existing invoice preview and rider tracking components.
 
 ## Import and code ownership rules
 

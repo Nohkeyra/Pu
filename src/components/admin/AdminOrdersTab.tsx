@@ -208,7 +208,7 @@ export function AdminOrdersTab({
             setIsExportOpen(true);
           }}>
             <FileSpreadsheet className="w-4 h-4" />
-            {language === 'bm' ? 'Eksport Excel' : 'Export Excel'}
+            {language === 'bm' ? 'Eksport' : 'Export'}
           </Button>
         </div>
         {/* Row 3: Selection tools — only when Select Mode is on */}
