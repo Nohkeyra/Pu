@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { Order } from '@/types';
 import { CURRENT_INVOICE_LAYOUT, invoiceRecipient, prepareInvoiceOrders, validateInvoiceGroup, type InvoicePage } from '@/lib/invoiceBatch';
 import {
@@ -11,6 +11,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import WawasanLoader from '@/components/brand/WawasanLoader';
+
+const AdminPdfCanvasPreview = lazy(() => import('@/components/admin/AdminPdfCanvasPreview'));
 interface Props {
   orders: Order[];
   invoiceNo: string;
@@ -18,6 +21,8 @@ interface Props {
   busy: boolean;
   onClose: () => void;
   onConfirm: (withNotes: boolean, address: string) => Promise<void>;
+  /** Renders the real server PDF for this selection without saving anything. */
+  onPreview?: (withNotes: boolean, address: string) => Promise<Blob>;
 }
 export function InvoiceBatchDialog({
   orders,
@@ -26,6 +31,7 @@ export function InvoiceBatchDialog({
   busy,
   onClose,
   onConfirm,
+  onPreview,
 }: Props) {
   const bm = language === 'bm',
     existing = Boolean(orders[0]?.invoiceBatchNo || orders[0]?.consolidatedInvoiceNo),
@@ -34,7 +40,21 @@ export function InvoiceBatchDialog({
     [includeNotes, setIncludeNotes] = useState(false),
     [pages, setPages] = useState<Array<Omit<InvoicePage, 'invoiceNo'>> | null>(null),
     [error, setError] = useState(''),
-    [planning, setPlanning] = useState(false);
+    [planning, setPlanning] = useState(false),
+    [previewBlob, setPreviewBlob] = useState<Blob | null>(null),
+    [previewing, setPreviewing] = useState(false);
+  const showPreview = async () => {
+    if (!onPreview) return;
+    setPreviewing(true);
+    setError('');
+    try {
+      setPreviewBlob(await onPreview(includeNotes, address));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setPreviewing(false);
+    }
+  };
   const review = async () => {
     setPlanning(true);
     setError('');
@@ -96,6 +116,7 @@ export function InvoiceBatchDialog({
                 onChange={(event) => {
                   setAddress(event.target.value);
                   setPages(null);
+                  setPreviewBlob(null);
                 }}
               />
               <p className="text-xs text-muted-foreground">
@@ -111,6 +132,7 @@ export function InvoiceBatchDialog({
                 onChange={(event) => {
                   setIncludeNotes(event.target.checked);
                   setPages(null);
+                  setPreviewBlob(null);
                 }}
               />
               {bm ? 'Sertakan catatan' : 'Include notes'}
@@ -145,6 +167,41 @@ export function InvoiceBatchDialog({
                   </tbody>
                 </table>
               </div>
+            )}
+            {pages && onPreview && (
+              <Button variant="outline" onClick={() => void showPreview()} disabled={busy || previewing}>
+                {previewing
+                  ? bm
+                    ? 'Menjana preview…'
+                    : 'Rendering preview…'
+                  : previewBlob
+                    ? bm
+                      ? 'Muat semula preview PDF'
+                      : 'Refresh PDF preview'
+                    : bm
+                      ? 'Preview PDF sebenar'
+                      : 'Preview the actual PDF'}
+              </Button>
+            )}
+            {previewBlob && (
+              <section aria-label={bm ? 'Preview PDF' : 'PDF preview'} className="space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  {bm
+                    ? 'PDF ini dijana oleh server dengan master yang sama, dan belum disimpan. Nombor RW halaman 2 dan seterusnya ialah nombor seterusnya buat masa ini; ia boleh berubah jika invois lain dikeluarkan sebelum anda sahkan.'
+                    : 'Rendered by the server from the same master, not saved yet. RW numbers on page 2 onwards are the next free numbers right now; they can change if another invoice is issued before you confirm.'}
+                </p>
+                <div className="h-[60dvh] border border-border rounded-xl overflow-hidden">
+                  <Suspense
+                    fallback={
+                      <div className="h-full flex items-center justify-center">
+                        <WawasanLoader size={56} />
+                      </div>
+                    }
+                  >
+                    <AdminPdfCanvasPreview pdfBlob={previewBlob} language={language} />
+                  </Suspense>
+                </div>
+              </section>
             )}
           </>
         )}

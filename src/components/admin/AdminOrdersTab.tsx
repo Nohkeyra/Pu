@@ -72,6 +72,7 @@ function OrderListRow({
 
 export function AdminOrdersTab({
   viewScope = 'admin',
+  prepareConsolidateModal,
   onReadOrder,
   orders,
   t,
@@ -101,6 +102,8 @@ export function AdminOrdersTab({
   t: (key: string) => string;
   language: string;
   filteredOrders: Order[];
+  /** Opens the consolidated invoice dialog for the current selection. */
+  prepareConsolidateModal?: () => void;
   hasSearch: boolean;
   cancelRequests: Order[];
   isSelectMode: boolean;
@@ -208,7 +211,7 @@ export function AdminOrdersTab({
             setIsExportOpen(true);
           }}>
             <FileSpreadsheet className="w-4 h-4" />
-            {language === 'bm' ? 'Eksport Excel' : 'Export Excel'}
+            {language === 'bm' ? 'Eksport' : 'Export'}
           </Button>
         </div>
         {/* Row 3: Selection tools — only when Select Mode is on */}
@@ -340,6 +343,7 @@ export function AdminOrdersTab({
         selectedOrdersSource={orders}
         selectedOrderIds={selectedOrderIds}
         setSelectedOrderIds={setSelectedOrderIds}
+        prepareConsolidateModal={prepareConsolidateModal}
         language={language}
         toast={toast}
       />

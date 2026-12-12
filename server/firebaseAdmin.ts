@@ -12,6 +12,7 @@ import { Firestore as CloudFirestore } from '@google-cloud/firestore';
 import { google } from 'googleapis';
 import { firebaseConfig, STRICT_FIREBASE_ADMIN, usesLocalFirebaseEmulators } from './config.js';
 import { getOrderCalendarDate, adminOrderSortKey } from '../src/lib/orderTimestamp.js';
+import { formatOfficialInvoiceNo, malaysiaYear, OFFICIAL_SERIAL_MAX } from '../src/lib/invoiceNumber.js';
 
 let adminApp: App | undefined;
 let productionFirestore: FirebaseFirestore.Firestore | undefined;
@@ -463,6 +464,8 @@ export interface OrderData {
   officialInvoiceNo?: string;
   invoiceLayoutVersion?: 4;
   invoiceDocumentId?: string;
+  /** 'consolidated': priced, waiting for a consolidated invoice page (no own RW). */
+  billingMode?: 'individual' | 'consolidated';
   invoiceDocumentFingerprint?: string;
   companyCode?: string;
   collectorSubmittedAt?: string;
@@ -673,15 +676,17 @@ export async function allocateOfficialInvoiceNumbers(
   const db = getFirestore();
   const counterRef = db.collection('meta').doc('individualInvoiceCounter');
   const counter = await tx.get(counterRef);
-  let next = Number(counter.data()?.count ?? 0);
+  // RW + YY + NNNN: the serial restarts on 1 January (Malaysia time).
+  const year = malaysiaYear();
+  let next = counter.data()?.year === year ? Number(counter.data()?.count ?? 0) : 0;
   if (!Number.isSafeInteger(next) || next < 0) {
     throw new Error('Invalid individual invoice counter');
   }
   const numbers: string[] = [];
   while (numbers.length < count) {
-    if (next >= 99999) throw new Error('Official invoice serial range exhausted');
+    if (next >= OFFICIAL_SERIAL_MAX) throw new Error(`Official invoice serial range exhausted for ${year}`);
     next++;
-    const number = `RW${String(next).padStart(5, '0')}`;
+    const number = formatOfficialInvoiceNo(year, next);
     if (excluded.includes(number)) continue;
     // Historical documents may predate the number registry. Check their stored
     // numbers as well as the registry before allocating a new one.
@@ -704,7 +709,7 @@ export async function allocateOfficialInvoiceNumbers(
   }
   tx.set(
     counterRef,
-    { count: next, updatedAt: FieldValue.serverTimestamp() },
+    { count: next, year, updatedAt: FieldValue.serverTimestamp() },
     { merge: true }
   );
   return numbers;

@@ -99,6 +99,9 @@ export interface Order {
   presetId?: string | null;
   billingAddress?: string;
   invoiceBatchNo?: string;
+  /** 'consolidated': priced, waiting for a consolidated invoice page (no own RW). */
+  billingMode?: 'individual' | 'consolidated';
+  invoiceDocumentId?: string;
   consolidatedInvoiceNo?: string;
   to: string;
   department?: string;

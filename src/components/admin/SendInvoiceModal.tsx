@@ -92,7 +92,7 @@ export function SendInvoiceModal({
   const rawInvoiceNo = String(
     sendOrder?.officialInvoiceNo || sendOrder?.invoiceNo || ''
   ).trim();
-  const hasSingleRwInvoiceNo = /^RW\d{5}$/.test(rawInvoiceNo);
+  const hasSingleRwInvoiceNo = /^RW\d{6}$/.test(rawInvoiceNo);
   const verifiedCompanyCode = sendOrder ? getVerifiedOrderCompanyCode(sendOrder) : '';
   const hasVerifiedCompanyCode = /^\d{4}$/.test(verifiedCompanyCode);
   const supportingTotalBytes = supportingFiles.reduce((sum, item) => sum + item.byteLength, 0);
@@ -165,8 +165,8 @@ export function SendInvoiceModal({
                 <div>PETRONAS Email Collector</div>
                 <div className="text-xs font-normal opacity-80">
                   {bm
-                    ? 'Subjek kod 4 digit + no. invois RWxxxxx + lampiran PDF.'
-                    : 'Exact 4-digit code + RWxxxxx subject + ordered PDFs.'}
+                    ? 'Subjek kod 4 digit + no. invois RWyyxxxx + lampiran PDF.'
+                    : 'Exact 4-digit code + RWyyxxxx subject + ordered PDFs.'}
                 </div>
               </button>
             </div>
@@ -201,7 +201,7 @@ export function SendInvoiceModal({
                     <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                   )}
                   <span>
-                    {bm ? 'Format RWxxxxx' : 'Format RWxxxxx'} ({rawInvoiceNo || '-'})
+                    {bm ? 'Format RWyyxxxx' : 'Format RWyyxxxx'} ({rawInvoiceNo || '-'})
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">

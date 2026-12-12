@@ -1,6 +1,5 @@
 import { toJSDate, toMalaysiaDateTime } from './dateUtils.js';
 import { getOrderEventDate, type TimestampedOrder } from './orderTimestamp.js';
-import ExcelJS from "exceljs";
 interface ExportOrder extends TimestampedOrder {
   to?: string; company?: string; department?: string; division?: string; attn?: string;
   name?: string; customerName?: string; email?: string; customerEmail?: string;
@@ -124,48 +123,9 @@ export function mapOrderExportRow(order: ExportOrder) {
   };
 }
 
-export async function generateOrdersWorkbook(orders: ExportOrder[]): Promise<ExcelJS.Workbook> {
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Restoran Wawasan Pak Usop";
-  workbook.lastModifiedBy = "Admin System";
-  workbook.created = new Date();
-
-  const worksheet = workbook.addWorksheet("Orders Export", {
-    views: [{ state: "frozen", ySplit: 1 }],
-  });
-
-  worksheet.columns = columns.map(column => ({ ...column }));
-
-  // Format header row (Bold, background color, centered)
-  const headerRow = worksheet.getRow(1);
-  headerRow.font = { bold: true, color: { argb: "FFFFFF" }, size: 11 };
-  headerRow.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "1E293B" }, // Navy / Charcoal
-  };
-  headerRow.alignment = { vertical: "middle", horizontal: "center" };
-  headerRow.height = 26;
-
-  orders.forEach((order) => {
-    const row = worksheet.addRow(mapOrderExportRow(order));
-
-    // Format total amount cell with currency format
-    const totalCell = row.getCell("totalAmount");
-    totalCell.numFmt = '"RM "#,##0.00';
-    totalCell.alignment = { horizontal: "right" };
-
-    row.getCell("paxCount").alignment = { horizontal: "center" };
-    row.getCell("status").alignment = { horizontal: "center" };
-    row.getCell("invoiceNo").alignment = { horizontal: "center" };
-  });
-
-  return workbook;
-}
-
-/** Preserve the original 17-column CSV contract, using the same canonical mapping. */
+/** One row per order with every export column. Opens in Excel and Google Sheets (UTF-8 BOM). */
 export function generateOrdersCSV(orders: ExportOrder[]): string {
-  const csvColumns = columns.slice(0, 17);
+  const csvColumns = columns;
   const escapeCSV = (value: unknown) => {
     let str = String(value ?? '');
     if (/^[=+\-@\t\r]/.test(str)) str = "'" + str;
@@ -178,5 +138,5 @@ export function generateOrdersCSV(orders: ExportOrder[]): string {
       return escapeCSV(column.key === 'totalAmount' && typeof value === 'number' ? 'RM ' + value.toFixed(2) : value);
     }).join(',');
   });
-  return '\uFEFF' + [csvColumns.map(column => escapeCSV(column.header)).join(','), ...rows].join('\n');
+  return '\uFEFF' + [csvColumns.map(column => escapeCSV(column.header)).join(','), ...rows].join('\r\n');
 }

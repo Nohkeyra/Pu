@@ -44,7 +44,7 @@ describe('Express request telemetry & PII log masking', () => {
       });
       await sendOrderStatusEmail(
         { sendMail: vi.fn().mockResolvedValue({ messageId: 'msg-1' }) } as any,
-        { email: 'secret.customer@example.org', name: 'Secret Customer', invoiceNo: 'RW00001', lang: 'en' },
+        { email: 'secret.customer@example.org', name: 'Secret Customer', invoiceNo: 'RW260001', lang: 'en' },
         'approved',
         'sender@wawasan.test',
         'smtp-user',

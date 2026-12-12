@@ -71,9 +71,6 @@ export default defineConfig(({ mode }) => {
         },
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('exceljs')) {
-              return 'vendor-excel';
-            }
             if (id.includes('jspdf')) {
               return 'vendor-pdf';
             }

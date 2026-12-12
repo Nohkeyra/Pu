@@ -73,7 +73,7 @@ export function drawRefinedBatch(doc:jsPDF,orders:InvoiceRecord[],options:BatchP
   const pages=options.pages;
   if(!pages?.length || !orders.length)throw new Error('Saved invoice page numbers are required.');
   if(new Set(pages.map(p=>p.invoiceNo)).size!==pages.length)throw new Error('Each page needs a distinct invoice number.');
-  if(pages.some(p=>!/^RW\d{5}$/.test(p.invoiceNo)))throw new Error('Each page requires an official RWxxxxx number.');
+  if(pages.some(p=>!/^RW\d{6}$/.test(p.invoiceNo)))throw new Error('Each page requires an official RWyyxxxx number.');
   const data=refinedBatchLayout(doc,orders,options);
   const bm=options.lang==='bm',t=(a:string,b:string)=>bm?a:b;
   const expected=planRefinedBatch(doc,orders,options);

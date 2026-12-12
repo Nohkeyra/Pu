@@ -504,3 +504,16 @@
 @media (prefers-reduced-motion: no-preference) {
   .admin-destinations button, .admin-metric, .admin-event-row, .admin-action-row { transition: background-color var(--motion-standard, 180ms) ease-out, color var(--motion-standard, 180ms) ease-out, border-color var(--motion-standard, 180ms) ease-out; }
 }
+
+/* Billing choice in the order modal: individual invoice now, or hold for a consolidated invoice. */
+.admin-billing-mode { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.admin-billing-mode legend { margin-bottom: var(--space-2); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-muted); }
+.admin-billing-mode-option { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-3); min-height: 44px; padding: var(--space-3); border: 1px solid var(--ui-border); border-radius: var(--radius-xl); background: var(--ui-surface); cursor: pointer; }
+.admin-billing-mode-option:has(input:checked) { border-color: var(--ui-action); background: var(--ui-raised); }
+.admin-billing-mode-option input, .admin-billing-mode-default input { inline-size: 1.125rem; block-size: 1.125rem; margin-top: .125rem; accent-color: var(--ui-action); }
+.admin-billing-mode-option span { display: grid; gap: var(--space-1); min-width: 0; }
+.admin-billing-mode-option strong { font-size: .875rem; color: var(--ui-ink); }
+.admin-billing-mode-option small { font-size: .75rem; line-height: 1.4; color: var(--ui-muted); overflow-wrap: anywhere; }
+.admin-billing-mode-default { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-3); min-height: 44px; padding: var(--space-2) var(--space-1); font-size: .8125rem; color: var(--ui-ink); cursor: pointer; overflow-wrap: anywhere; }
+.admin-billing-mode-note { padding: var(--space-3); border: 1px dashed var(--ui-border); border-radius: var(--radius-xl); font-size: .8125rem; color: var(--ui-muted); }
+.admin-billing-mode-note strong { color: var(--ui-ink); }
