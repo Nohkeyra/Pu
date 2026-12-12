@@ -98,7 +98,7 @@ describe('Invoice snapshots and page allocation', () => {
     expect(saved.layoutVersion).toBe(4);
     expect(saved.pages.length).toBeGreaterThan(1);
     expect(new Set(saved.pages.map((page) => page.invoiceNo)).size).toBe(saved.pages.length);
-    expect(saved.pages.every(page => /^RW\d{5}$/.test(page.invoiceNo))).toBe(true);
+    expect(saved.pages.every(page => /^RW\d{6}$/.test(page.invoiceNo))).toBe(true);
     expect(saved.pages[0].invoiceNo).toBe(number);
     expect(saved.pages.reduce((sum, page) => sum + page.totalCents, 0)).toBe(26 * 25250);
     const originalPdf = await generatePersistedConsolidatedInvoicePdf(saved);
@@ -166,7 +166,7 @@ describe('Invoice snapshots and page allocation', () => {
     const first = await generateSequentialIndividualInvoiceNo();
     const batch = await reserveConsolidatedNumber('feature-admin');
     const last = await generateSequentialIndividualInvoiceNo();
-    expect([first, batch, last].every(value => /^RW\d{5}$/.test(value))).toBe(true);
+    expect([first, batch, last].every(value => /^RW\d{6}$/.test(value))).toBe(true);
     expect(Number(batch.slice(2))).toBe(Number(first.slice(2)) + 1);
     expect(Number(last.slice(2))).toBe(Number(batch.slice(2)) + 1);
     expect((await db.collection('invoice_numbers').doc(batch).get()).data()?.purpose).toBe('invoice-batch');
@@ -175,7 +175,7 @@ describe('Invoice snapshots and page allocation', () => {
   });
   it('skips an unregistered historical invoice number in the shared sequence', async () => {
     const first = await generateSequentialIndividualInvoiceNo();
-    const collision = `RW${String(Number(first.slice(2)) + 1).padStart(5, '0')}`;
+    const collision = `RW${String(Number(first.slice(2)) + 1).padStart(6, '0')}`;
     await db.collection('orders').doc('feature_historical_collision').set({ invoiceNo: collision });
     const next = await reserveConsolidatedNumber('feature-admin');
     expect(Number(next.slice(2))).toBe(Number(first.slice(2)) + 2);
@@ -309,7 +309,7 @@ describe('Full email preview and exact attachment', () => {
         ...fixture(collectorOrderId),
         to: 'PETROLIAM NASIONAL BERHAD (PETRONAS)',
         companyCode: '9999', // must re-verify from entity -> 0003
-        invoiceNo: 'RW00042',
+        invoiceNo: 'RW260042',
       });
 
     // Standard mode accepts sequential RWxxxxx invoice numbers
@@ -395,7 +395,7 @@ describe('Full email preview and exact attachment', () => {
         },
         'feature-admin'
       )
-    ).rejects.toThrow(/RWxxxxx/);
+    ).rejects.toThrow(/RWyyxxxx/);
 
     // Collector mode rejects non-PETRONAS organization even with stale companyCode
     const nonPetronasId = 'feature_non_petronas';
@@ -406,7 +406,7 @@ describe('Full email preview and exact attachment', () => {
         ...fixture(nonPetronasId),
         to: 'Putrajaya Holdings Sdn Bhd',
         companyCode: '0003',
-        invoiceNo: 'RW00043',
+        invoiceNo: 'RW260043',
       });
     await expect(
       createInvoiceEmailPreview(
@@ -441,10 +441,10 @@ describe('Full email preview and exact attachment', () => {
     });
     expect(previewRes.status).toBe(200);
     const previewJson = await previewRes.json();
-    expect(previewJson.preview.subject).toBe('0001 RW00042');
+    expect(previewJson.preview.subject).toBe('0001 RW260042');
     expect(previewJson.preview.companyCode).toBe('0001');
     expect(previewJson.preview.attachments.map((a: any) => a.filename)).toEqual([
-      'Invoice_RW00042.pdf',
+      'Invoice_RW260042.pdf',
       'DO_Signed.pdf',
       'PO_Reference.pdf',
     ]);
@@ -459,9 +459,9 @@ describe('Full email preview and exact attachment', () => {
 
     expect(mail.send).toHaveBeenCalledTimes(1);
     const sentMail = mail.send.mock.calls[0][0] as any;
-    expect(sentMail.subject).toBe('0001 RW00042');
+    expect(sentMail.subject).toBe('0001 RW260042');
     expect(sentMail.attachments.map((a: any) => a.filename)).toEqual([
-      'Invoice_RW00042.pdf',
+      'Invoice_RW260042.pdf',
       'DO_Signed.pdf',
       'PO_Reference.pdf',
     ]);
@@ -475,7 +475,7 @@ describe('Full email preview and exact attachment', () => {
 
 it('retains individual issued bytes across edits and keeps correction revisions', async () => {
   const ref = db.collection('orders').doc('evidence_individual');
-  await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'RW98765', officialInvoiceNo: 'RW98765' });
+  await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'RW268765', officialInvoiceNo: 'RW268765' });
   const first = await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 252.5 });
   expect(first).not.toHaveProperty('error');
   const issued = (await ref.get()).data()!;
@@ -486,7 +486,7 @@ it('retains individual issued bytes across edits and keeps correction revisions'
   expect(correction).not.toHaveProperty('error');
   const corrected = (await ref.get()).data()!;
   expect(corrected.invoiceDocumentId).not.toBe(issued.invoiceDocumentId);
-  expect(Buffer.compare(await readIssuedDocument(issued.invoiceDocumentId, 'RW98765'), bytes)).toBe(0);
+  expect(Buffer.compare(await readIssuedDocument(issued.invoiceDocumentId, 'RW268765'), bytes)).toBe(0);
   const metadata = (await db.collection('invoice_documents').doc(corrected.invoiceDocumentId).get()).data()!;
   expect(metadata.previousDocumentId).toBe(issued.invoiceDocumentId);
   expect(metadata.totalCents).toBe(30000);
@@ -508,7 +508,7 @@ it('retains individual issued bytes across edits and keeps correction revisions'
 
 it('queues one exact archived PDF on first web billing but not on correction or replay', async () => {
   const ref = db.collection('orders').doc('evidence_web_automatic');
-  await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'RW98764', officialInvoiceNo: 'RW98764' });
+  await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'RW268764', officialInvoiceNo: 'RW268764' });
   const initial = { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 252.5 };
   expect(await commitAdminOrderMutation(ref, initial, { autoQueueInvoice: true, actor: 'feature-admin' })).not.toHaveProperty('error');
   const order = (await ref.get()).data()!;

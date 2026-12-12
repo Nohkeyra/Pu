@@ -148,7 +148,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
     it('cannot turn an unbilled reservation into an official invoice using query parameters', async () => {
       const id = 'unissued_pdf_guard';
       await getFirestore().collection('orders').doc(id).set({
-        userId: 'pdf_guard_owner', status: 'approved', invoiceNo: 'RW56789',
+        userId: 'pdf_guard_owner', status: 'approved', invoiceNo: 'RW266789',
         quoteNo: 'QT 2026-56789', totalAmount: 0, quantity: 10, meals: ['lunch'],
       });
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({
@@ -199,7 +199,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
     it('does not expose receipt generation and keeps completed orders downloadable as invoices', async () => {
       await getFirestore().collection('orders').doc('completed_invoice_no_receipt').set({
         userId: 'completed_invoice_owner', email: 'owner@example.invalid',
-        status: 'completed', totalAmount: 100, invoiceNo: 'RW00001',
+        status: 'completed', totalAmount: 100, invoiceNo: 'RW260001',
         quantity: 10, meals: ['lunch'], prices: { lunch: 10 },
       });
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({
@@ -214,7 +214,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
         const invoice = await fetch(url, { headers: authHeaders });
         expect(invoice.status).toBe(200);
         expect(invoice.headers.get('content-type')).toContain('application/pdf');
-        expect(invoice.headers.get('content-disposition')).toContain('Invoice_RW00001.pdf');
+        expect(invoice.headers.get('content-disposition')).toContain('Invoice_RW260001.pdf');
       }
     });
 
@@ -222,7 +222,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
       const id='approved_layout4_download';
       await getFirestore().collection('orders').doc(id).set({
         to:'Test Company',billingAddress:'Test address',name:'Test PIC',email:'a@example.invalid',
-        invoiceNo:'RW54321',quoteNo:'QT 2026-54321',invoiceLayoutVersion:4,status:'billed',
+        invoiceNo:'RW264321',quoteNo:'QT 2026-54321',invoiceLayoutVersion:4,status:'billed',
         billedAt:'2026-11-28T04:00:00Z',eventDate:'2026-12-06',quantity:10,meals:['lunch'],prices:{lunch:10},totalAmount:100,
       });
       const headers={Authorization:`Bearer ${signAdminJwt({uid:'admin_root'})}`};

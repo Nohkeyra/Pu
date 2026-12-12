@@ -48,7 +48,7 @@ describe('serverPdfService - Integrity & Validation', () => {
   it('generates a valid Buffer from the approved consolidated renderer', async () => {
     const orders = [{...sampleOrder1,totalAmount:1080},{...sampleOrder2,totalAmount:720}];
     const options = {recipient:{company:sampleOrder1.to,address:'Example address',email:'example@example.invalid'},includeNotes:false,lang:'bm' as const,issuedAt:'2026-11-28T00:00:00Z',layoutVersion:4 as const};
-    const pages=planInvoicePages(orders,options).map((p,i)=>({...p,invoiceNo:'RW'+String(54000+i)}));
+    const pages=planInvoicePages(orders,options).map((p,i)=>({...p,invoiceNo:'RW'+String(264000+i)}));
     const pdf=await generatePersistedConsolidatedInvoicePdf({...options,orders,pages,invoiceNo:pages[0].invoiceNo});
     expect(pdf.subarray(0,5).toString()).toBe('%PDF-');
     expect((await inspectPdf(pdf)).pageCount).toBe(pages.length);
@@ -130,7 +130,7 @@ it('prints the account number, full address and standard notes in both invoice f
     meals: ['lunch'],
     prices: { lunch: 10 },
     totalAmount: 100,
-    invoiceNo: 'RW00012',
+    invoiceNo: 'RW260012',
     status: 'billed',
   };
   const single = await readablePdfStreams(await generateServerInvoicePdf(order, true));
@@ -143,11 +143,11 @@ it('prints the account number, full address and standard notes in both invoice f
     };
   const pages = planInvoicePages([order], options).map((page) => ({
     ...page,
-    invoiceNo: 'RW54001',
+    invoiceNo: 'RW264001',
   }));
   const batch = await readablePdfStreams(
     await generatePersistedConsolidatedInvoicePdf({
-      invoiceNo: 'RW54001',
+      invoiceNo: 'RW264001',
       orders: [order],
       pages,
       ...options,
@@ -165,7 +165,7 @@ it('prints the account number, full address and standard notes in both invoice f
   // Individual footer is embedded from approved artwork.
   expect(single).toContain('PERIHAL');
   expect(batch).toContain('Jalan P2a');
-  expect(single).toContain('RW00012');
+  expect(single).toContain('RW260012');
   expect(batch).toContain('biodegradable');
   expect(batch).toContain('tiada cop syarikat');
 });
@@ -177,7 +177,7 @@ it('renders bilingual Master PDF invoices, quotations, completed orders, and PET
     department: 'Bahagian Perolehan',
     billingAddress: 'Menara 1, Menara Berkembar PETRONAS, Pusat Bandaraya Kuala Lumpur, 50088 Kuala Lumpur',
     attn: 'Puan Aisyah',
-    invoiceNo: 'RW00001',
+    invoiceNo: 'RW260001',
     quoteNo: 'QT-20261109-01',
     date: '2026-11-09',
     location: 'Dewan Persidangan Aras 12, Bangunan Utama Kerajaan Persekutuan Presint 2 Putrajaya',
@@ -192,7 +192,7 @@ it('renders bilingual Master PDF invoices, quotations, completed orders, and PET
   const invoiceBytes = await generateServerInvoicePdf(petronasOrder, true, 'invoice');
   const invoiceText = await readablePdfStreams(invoiceBytes);
   expect(invoiceText).toContain('INVOICE');
-  expect(invoiceText).toContain('RW00001');
+  expect(invoiceText).toContain('RW260001');
   expect(invoiceText).toContain('0001');
   expect(invoiceText).not.toContain('9999');
   expect(invoiceText).toContain('Page 1 /');
@@ -214,7 +214,7 @@ it('renders bilingual Master PDF invoices, quotations, completed orders, and PET
       const bytes = await generateServerInvoicePdf({ ...petronasOrder, status, lang }, true);
       const content = await readablePdfStreams(bytes);
       expect(content).toContain(lang === 'en' ? 'INVOICE' : 'INVOIS');
-      expect(content).toContain('RW00001');
+      expect(content).toContain('RW260001');
       expect(content).toContain('840.00');
       expect(content).toContain(lang === 'en' ? 'BANK ACCOUNT DETAILS' : 'MAKLUMAT AKAUN BANK');
       expect(content).not.toMatch(/RECEIPT|RESIT/i);
@@ -240,7 +240,7 @@ it('renders bilingual Master PDF invoices, quotations, completed orders, and PET
 it('paginates long multi-row menus cleanly and keeps signature only on the final page', async () => {
   const order = {
     to: 'Agensi Contoh',
-    invoiceNo: 'RW00099',
+    invoiceNo: 'RW260099',
     date: '2026-11-09',
     name: 'Encik Faris',
     contact: '0173157721',
@@ -271,7 +271,7 @@ it('paginates long multi-row menus cleanly and keeps signature only on the final
 it('itemises both charges separately in the official single invoice', async () => {
   const order = {
     to: 'Contoh',
-    invoiceNo: 'RW00225',
+    invoiceNo: 'RW260225',
     name: 'Contoh',
     eventDate: '2026-11-26',
     quantity: 20,
@@ -299,7 +299,7 @@ describe('obsolete pre-launch batches', () => {
 
 describe('approved individual invoice', () => {
   const fixture = {
-    invoiceNo: 'RW54321', status: 'billed',
+    invoiceNo: 'RW264321', status: 'billed',
     billedAt: '2026-11-28T04:00:00Z', eventDate: '2026-12-06',
     to: 'Example Company', billingAddress: 'Example billing address',
     name: 'PIC EXAMPLE UNIQUE', contact: '0123456789', department: 'DEPARTMENT UNIQUE',
@@ -314,7 +314,7 @@ describe('approved individual invoice', () => {
     expect(decoded.pageCount).toBe(2);
     const first = decoded.pageTexts[0].join(' ');
     const second = decoded.pageTexts[1].join(' ');
-    for (const value of ['RW54321','PERIHAL','HARGA / PAX (RM)','JUMLAH (RM)','192.25','16010000-405710'])
+    for (const value of ['RW264321','PERIHAL','HARGA / PAX (RM)','JUMLAH (RM)','192.25','16010000-405710'])
       expect(first).toContain(value);
     for (const value of ['PIC EXAMPLE UNIQUE','DEPARTMENT UNIQUE','ATTN UNIQUE','pic-fixture@example.invalid','NOTES UNIQUE','0123456789']) {
       expect(first).not.toContain(value);
@@ -366,7 +366,7 @@ describe('approved consolidated invoice',()=>{
     expect(plan.length).toBeGreaterThan(1);
     expect(plan.flatMap(p=>p.orderIds)).toEqual(orders.map(o=>o.id));
     expect(plan.reduce((sum,p)=>sum+p.totalCents,0)).toBe(24*31725);
-    const pages=plan.map((p,i)=>({...p,invoiceNo:'RW'+String(54321+i)}));
+    const pages=plan.map((p,i)=>({...p,invoiceNo:'RW'+String(264321+i)}));
     const batch={...opts,invoiceNo:pages[0].invoiceNo,orders,pages};
     const pdf=await generatePersistedConsolidatedInvoicePdf(batch);
     const decoded=await inspectPdf(pdf);

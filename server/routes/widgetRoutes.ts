@@ -486,7 +486,7 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
     const quantity = pricing.quantity;
     let totalAmount = pricing.totalAmount;
 
-    // Generate sequential individual invoice number (RWxxxxx) when not already invoiced; preserve historical RW numbers and quoteNo
+    // Generate sequential individual invoice number (RWyyxxxx) when not already invoiced; preserve historical RW numbers and quoteNo
     const hasExistingInvoice = Boolean(order.invoiceNo && !String(order.invoiceNo).startsWith('QT'));
     // An order held for a consolidated invoice is priced only: it keeps its QT number and
     // gets its RW number from the consolidated invoice page.

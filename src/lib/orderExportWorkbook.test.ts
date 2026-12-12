@@ -7,14 +7,14 @@ describe('canonical order export', () => {
     division: 'Finance', customerName: 'Sample Customer', customerEmail: 'customer@example.invalid',
     phone: '0123456789', eventDate: '2026-12-06', dateTime: '2026-12-05T17:30:00Z',
     guests: 20, meals: ['lunch'], preparationType: 'buffet', prices: { lunch: 9 },
-    totalAmount: 180, status: 'billed', invoiceNo: 'RW00001', menu: 'Soto', notes: 'No onions',
+    totalAmount: 180, status: 'billed', invoiceNo: 'RW260001', menu: 'Soto', notes: 'No onions',
   };
   it('retains full identifiers, legacy aliases and Malaysia event time', () => {
     expect(mapOrderExportRow(order)).toMatchObject({
       orderId: order.id, clientCompany: order.company, department: 'Finance',
       contactName: order.customerName, contactEmail: order.customerEmail,
       contactPhone: order.phone, paxCount: 20, eventDate: '2026-12-06',
-      eventTime: '01:30', invoiceNo: 'RW00001', totalAmount: 180,
+      eventTime: '01:30', invoiceNo: 'RW260001', totalAmount: 180,
     });
     expect(mapOrderExportRow({ ...order, time: '11:00' }).eventTime).toBe('11:00');
   });

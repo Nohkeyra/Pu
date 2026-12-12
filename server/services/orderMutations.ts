@@ -37,7 +37,7 @@ export function validateAdminOrderUpdate(data: unknown): string | null {
     if ((key === 'approvedAt' || key === 'billedAt') &&
       (typeof value !== 'string' || !Number.isFinite(Date.parse(value)))) return `Invalid ${key}`;
     if (key === 'billingMode' && !isBillingMode(value)) return 'Invalid billing mode';
-    if (key === 'invoiceNo' && (typeof value !== 'string' || !/^(?:(?:QT|RW)\s+[\w-]+|RW\d{5})$/.test(value))) {
+    if (key === 'invoiceNo' && (typeof value !== 'string' || !/^(?:(?:QT|RW)\s+[\w-]+|RW\d{6})$/.test(value))) {
       return 'Invalid invoice number';
     }
   }

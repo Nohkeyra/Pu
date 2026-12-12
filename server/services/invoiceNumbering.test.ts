@@ -9,6 +9,7 @@ import { signAdminJwt } from '../adminAuth';
 import { invoiceQueue } from './invoiceQueue';
 import { commitAdminOrderMutation } from './orderMutations';
 import { hasIssuedInvoice } from '../../src/lib/invoiceBatch';
+import { malaysiaYear } from '../../src/lib/invoiceNumber';
 
 // Owner rule (2026-12-12): an RW number is given only when an invoice is issued.
 // Individual billing issues one; an order held for a consolidated invoice gets its
@@ -74,7 +75,7 @@ it('billing an individual order issues one RW invoice with its document', async 
   const outcome = await bill('num_individual');
   expect('error' in outcome).toBe(false);
   const saved = await order('num_individual');
-  expect(saved.invoiceNo).toMatch(/^RW\d{5}$/);
+  expect(saved.invoiceNo).toMatch(/^RW\d{6}$/);
   expect(saved.officialInvoiceNo).toBe(saved.invoiceNo);
   expect(saved.quoteNo).toBe('QT NUM-num_individual');
   expect(saved.invoiceDocumentId).toBeTruthy();
@@ -105,7 +106,7 @@ it('a held order can still be invoiced on its own, which issues its RW invoice t
   expect('error' in (await commitAdminOrderMutation(db.collection('orders').doc('num_switch'),
     { status: 'billed', billingMode: 'individual' }, { actor: 'numbering_admin' }))).toBe(false);
   const saved = await order('num_switch');
-  expect(saved.invoiceNo).toMatch(/^RW\d{5}$/);
+  expect(saved.invoiceNo).toMatch(/^RW\d{6}$/);
   expect(saved.invoiceDocumentId).toBeTruthy();
   expect(saved.billingMode).toBe('individual');
 });
@@ -121,7 +122,7 @@ it('an order with its own invoice cannot be held for, or put on, a consolidated 
     method: 'POST', headers: headers(), body: JSON.stringify({ orderIds: ['num_issued'], invoiceNo: nextInvoiceNo }),
   });
   expect(commit.status).toBe(409);
-  expect((await commit.json()).error).toMatch(/already has its own invoice RW\d{5}/);
+  expect((await commit.json()).error).toMatch(/already has its own invoice RW\d{6}/);
   expect((await order('num_issued')).invoiceBatchNo).toBeUndefined();
 });
 
@@ -138,7 +139,7 @@ it('held orders get their RW numbers from the consolidated pages, one invoice pe
   for (const id of ['num_batch_a', 'num_batch_b']) {
     const saved = await order(id);
     expect(saved.invoiceBatchNo).toBe(nextInvoiceNo);
-    expect(saved.consolidatedInvoiceNo).toMatch(/^RW\d{5}$/);
+    expect(saved.consolidatedInvoiceNo).toMatch(/^RW\d{6}$/);
     expect(saved.officialInvoiceNo).toBeUndefined();
     expect(hasIssuedInvoice(saved)).toBe(true);
   }
@@ -164,6 +165,28 @@ it('the pricing widget prices a held order without issuing an invoice', async ()
   expect(saved.officialInvoiceNo).toBeUndefined();
   expect(saved.invoiceDocumentId).toBeUndefined();
   expect(await counter()).toBe(before);
+});
+
+it('numbers invoices RW + year + four digits and restarts the serial each year', async () => {
+  const counterRef = db.collection('meta').doc('individualInvoiceCounter');
+  const year = malaysiaYear();
+  const yy = String(year % 100).padStart(2, '0');
+  // Last year's counter is high; this year's first number starts again at 0001.
+  await counterRef.set({ count: 742, year: year - 1 });
+  await seed('num_year');
+  await bill('num_year');
+  // Restarted from 0 (numbers already used by earlier tests in this file are skipped).
+  const counterAfter = (await counterRef.get()).data()!;
+  expect(counterAfter.year).toBe(year);
+  expect(counterAfter.count).toBeLessThan(100);
+  expect((await order('num_year')).invoiceNo).toBe(`RW${yy}${String(counterAfter.count).padStart(4, '0')}`);
+  // At the yearly limit the allocator stops instead of issuing a wrong number.
+  await counterRef.set({ count: 9999, year });
+  await seed('num_full');
+  const full = await bill('num_full').catch((error: Error) => error);
+  expect(String(full instanceof Error ? full.message : '')).toMatch(/exhausted/);
+  expect((await order('num_full')).officialInvoiceNo).toBeUndefined();
+  await counterRef.set({ count: 1, year });
 });
 
 it('stores the default billing mode per client for admins only', async () => {

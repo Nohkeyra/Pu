@@ -102,7 +102,7 @@ export function hasIssuedInvoice(order: {
   // treat it alone as a batch identifier without a valid individual record.
   const number = invoiceText(order.officialInvoiceNo) || invoiceText(order.invoiceNo);
   const total = order.totalAmount;
-  return /^RW(?:\d{5}$|[ _-].+)/i.test(number) &&
+  return /^RW(?:\d{6}$|[ _-].+)/i.test(number) &&
     typeof total === 'number' && Number.isFinite(total) && total > 0 &&
     (['billed', 'dibilkan', 'in_transit', 'delivered', 'completed'].includes(invoiceMatchText(order.status)) ||
       Boolean(order.billedAt));

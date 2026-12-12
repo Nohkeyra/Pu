@@ -11,6 +11,7 @@ import {
 } from '../../src/lib/invoiceBatch.js';
 import { planInvoicePages } from '../../src/services/invoiceBatchPdf.js';
 import { hasIndividualInvoice } from '../../src/lib/billingMode.js';
+import { OFFICIAL_INVOICE_EXAMPLE, OFFICIAL_INVOICE_NO } from '../../src/lib/invoiceNumber.js';
 import { generatePersistedConsolidatedInvoicePdf, getBankDetails } from './serverPdfService.js';
 import { prepareIssuedDocument, writeIssuedDocument } from './invoiceDocuments.js';
 export class ConsolidatedInvoiceError extends Error {
@@ -30,8 +31,7 @@ export function consolidatedOrderIds(value: unknown): string[] {
     throw new ConsolidatedInvoiceError('Select 1-100 valid order IDs.');
   return [...new Set(value as string[])].sort();
 }
-const OFFICIAL_INVOICE_NO = /^RW\d{5}$/;
-const SAVED_INVOICE_NO = /^(?:RW\d{5}|RW [A-Z0-9_-]{1,90})$/;
+const SAVED_INVOICE_NO = /^(?:RW\d{6}|RW [A-Z0-9_-]{1,90})$/;
 export async function reserveConsolidatedNumber(actor: string): Promise<string> {
   const db = getFirestore();
   return db.runTransaction(async tx => {
@@ -141,7 +141,7 @@ export async function previewConsolidatedInvoice(
   const orderIds = consolidatedOrderIds(rawIds),
     invoiceNo = typeof rawNumber === 'string' ? rawNumber.trim().toUpperCase() : '';
   if (!OFFICIAL_INVOICE_NO.test(invoiceNo))
-    throw new ConsolidatedInvoiceError('Reserve a new RWxxxxx invoice number before previewing.', 409);
+    throw new ConsolidatedInvoiceError(`Reserve a new invoice number (e.g. ${OFFICIAL_INVOICE_EXAMPLE}) before previewing.`, 409);
   const db = getFirestore();
   const reservation = (await db.collection('consolidated_invoices').doc(invoiceNo).get()).data();
   if (reservation?.state !== 'reserved')
@@ -185,7 +185,7 @@ export async function commitConsolidatedInvoice(
     }
     // Only a current server-issued reservation can issue a new official invoice.
     if (!OFFICIAL_INVOICE_NO.test(invoiceNo))
-      throw new ConsolidatedInvoiceError('Reserve a new RWxxxxx invoice number before confirming.', 409);
+      throw new ConsolidatedInvoiceError(`Reserve a new invoice number (e.g. ${OFFICIAL_INVOICE_EXAMPLE}) before confirming.`, 409);
     if (previous?.state !== 'reserved' || allocated.data()?.purpose !== 'invoice-batch')
       throw new ConsolidatedInvoiceError('Reserve a valid consolidated invoice number before confirming.', 409);
     if (previous.actor !== actor)

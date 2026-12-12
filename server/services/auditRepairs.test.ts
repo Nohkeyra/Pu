@@ -350,7 +350,7 @@ it('implements authenticated reservation and idempotent consolidated invoice com
     commitConsolidatedInvoice(['different_order'], nextInvoiceNo, 'audit')
   ).rejects.toThrow('different selection');
   await expect(commitConsolidatedInvoice([id], 'RW INDIVIDUAL-AUDIT', 'audit')).rejects.toThrow(
-    'Reserve a new RWxxxxx invoice number'
+    'Reserve a new invoice number'
   );
 });
 
@@ -425,7 +425,7 @@ it('previews a multi-page consolidated invoice with the next numbers, reserving 
   const preview = await previewConsolidatedInvoice(ids, nextInvoiceNo, actor, { lang: 'bm' });
   expect(preview.pages).toBeGreaterThan(1);
   const text = (await pdfText(new Uint8Array(preview.pdf).buffer)).join(' ');
-  const numbers = [...new Set(text.match(/RW\d{5}/g))];
+  const numbers = [...new Set(text.match(/RW\d{6}/g))];
   expect(numbers).toContain(nextInvoiceNo);
   expect(numbers.length).toBeGreaterThanOrEqual(preview.pages);
   expect((await db.collection('meta').doc('individualInvoiceCounter').get()).data()?.count).toBe(counterBefore);
@@ -466,7 +466,7 @@ it('rejects new legacy-style custom consolidated numbers without consuming quota
     billingAddress: 'Test address',
     email: 'audit@example.com',
   });
-  await expect(commitConsolidatedInvoice([id], number, 'audit')).rejects.toThrow(/Reserve a new RWxxxxx/);
+  await expect(commitConsolidatedInvoice([id], number, 'audit')).rejects.toThrow(/Reserve a new invoice number/);
   expect(await generateSequentialInvoiceNo(false, '2099-01-01')).toBe(number);
   expect((await db.collection('orders').doc(id).get()).data()?.invoiceBatchNo).toBeUndefined();
 });
