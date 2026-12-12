@@ -1437,6 +1437,12 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                   <div className="customer-order-help-content">
                     <OrderFormTip language={language} />
                     <p className="text-xs text-[var(--ui-muted)]">{tText('Contact details are not saved on this device. Re-enter them when you return.', 'Maklumat hubungan tidak disimpan pada peranti ini. Masukkan semula apabila kembali.')}</p>
+                    {!currentUser && (
+                      <Button variant="ghost" type="button" onClick={() => { setAuthMode('signin'); setAuthModalOpen(true); }}>
+                        <UserIcon className="h-4 w-4" aria-hidden="true" />
+                        {tText('Sign in or sign up', 'Log masuk atau daftar')}
+                      </Button>
+                    )}
                     {draftSavedAt && <Button variant="ghost" type="button" onClick={handleDiscardDraft}>{tText('Start over', 'Mula semula')}</Button>}
                     <Button
                       variant="ghost"
@@ -1453,16 +1459,18 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
             </div>
           )}
         </OrderPreviewProgress>
-        {!currentUser && (
-          <div className="customer-guest-banner">
-            <span>
-              <UserIcon className="h-4 w-4" aria-hidden="true" />
-              {tText('Guest mode — sign in to send', 'Mod tetamu — log masuk untuk hantar')}
-            </span>
-            <div className="flex items-center gap-1">
+        {/* Guests aren't stopped up front: steps 1-2 stay clean (sign-in lives under Help), and the
+            prompt appears on the contact step, where signing in fills the fields. Sending still asks. */}
+        {!currentUser && effectiveStep === 3 && (
+          <div className="customer-guest-card" role="note">
+            <UserIcon className="customer-guest-card-icon" aria-hidden="true" />
+            <div className="customer-guest-card-copy">
+              <strong>{tText('Sign in to fill this in for you', 'Log masuk untuk isi secara automatik')}</strong>
+              <span>{tText('Name, phone and email come from your account. You can also continue and sign in when you send.', 'Nama, telefon dan e-mel diambil daripada akaun anda. Boleh juga teruskan dan log masuk semasa menghantar.')}</span>
+            </div>
+            <div className="customer-guest-card-actions">
               <Button
                 type="button"
-                variant="ghost"
                 onClick={() => {
                   setAuthMode('signin');
                   setAuthModalOpen(true);
@@ -1594,6 +1602,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                     getMealTypesLabel={getMealTypesLabel}
                     isSubmitting={isSubmitting}
                     handleOrderSubmission={handleOrderSubmission}
+                    isGuest={!currentUser && !demoActive}
                     setCurrentStep={navigateStep}
                     triggerLightImpact={triggerLightImpact}
                     tText={tText}

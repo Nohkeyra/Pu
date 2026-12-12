@@ -287,3 +287,12 @@ html .customer-page .customer-order-progress[data-preview-docked="true"] .custom
 @keyframes lc-preview-settle { from { transform: rotate(-5deg) scale(.94); } to { transform: rotate(0) scale(1); } }
 @media (max-width: 350px) { .lc-preview-mini-art { width: 44px; } .lc-preview-trigger { gap: 5px; padding-inline-start: 55px; } }
 @media (prefers-reduced-motion: reduce) { .lc-preview-live-count, .lc-preview-mini-art > :is(svg, img, .lc-kraft-viewport) { animation: none; } .lc-preview-mini-art :is(.box-lid, .food, .closed-top) { transition: none; } }
+/* Focused Flow frame: a fine full border around the docked bar, in the bar's own ink.
+   Dark: the paper-white of its text over the feature orange. Light: the gold already
+   used for its bottom edge, carried all the way round the forest green. */
+.lc-order-experience .customer-order-progress[data-preview-docked="true"] {
+  border: 1.5px solid var(--ui-frame-accent);
+}
+.dark .lc-order-experience .customer-order-progress[data-preview-docked="true"] {
+  border-color: color-mix(in srgb, var(--ui-on-feature) 88%, transparent);
+}

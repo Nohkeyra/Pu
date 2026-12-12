@@ -34,6 +34,8 @@ export interface Step4ReviewSubmitProps {
   getMealTypesLabel: () => string;
   isSubmitting: boolean;
   handleOrderSubmission: () => void;
+  /** Guests are asked to sign in on submit; the label says so up front. */
+  isGuest?: boolean;
   setCurrentStep: (step: number) => void;
   triggerLightImpact: () => Promise<void>;
   tText: (en: string, bm: string) => string;
@@ -45,6 +47,7 @@ export function Step4ReviewSubmit({
   getMealTypesLabel,
   isSubmitting,
   handleOrderSubmission,
+  isGuest = false,
   setCurrentStep,
   triggerLightImpact,
   tText,
@@ -292,7 +295,7 @@ export function Step4ReviewSubmit({
               {tText('Submitting...', 'Menghantar...')}
             </span>
           ) : (
-            tText('Submit Order', 'Tempah')
+            isGuest ? tText('Sign in & submit', 'Log masuk & tempah') : tText('Submit Order', 'Tempah')
           )}
         </Button>
       </ResponsiveButtonGroup>

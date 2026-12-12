@@ -87,7 +87,8 @@ for (const theme of ['light', 'dark']) {
     await page.locator('[data-tour="step3-next"]').click();
     const submit = page.locator('[data-tour="step4-submit"]');
     await expect(submit).toBeVisible();
-    await expect(submit).toHaveAccessibleName('Tempah');
+    // Guests see that sending asks them to sign in first.
+    await expect(submit).toHaveAccessibleName('Log masuk & tempah');
     await expect(page.locator('.customer-order-summary')).toHaveAttribute('open', '');
     await expect(page.locator('.customer-next-button')).toHaveCount(1);
     await page.setViewportSize({ width: 320, height: 640 });
