@@ -2,6 +2,7 @@ import { normalizeLocationDetails } from '../../src/lib/locationDetails.js';
 import { calculateOrderPricing, validCharge } from '../../src/lib/orderCharges.js';
 import { Router } from 'express';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
+import { orderBillingMode } from '../../src/lib/billingMode.js';
 import { getFirestore, generateSequentialIndividualInvoiceNo, verifyFirebaseIdToken, isFirebaseAdminIdentity, sendNotificationToTopic } from '../firebaseAdmin.js';
 import { verifyAdminJwtWithRevocation } from '../adminAuth.js';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -487,7 +488,10 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
 
     // Generate sequential individual invoice number (RWxxxxx) when not already invoiced; preserve historical RW numbers and quoteNo
     const hasExistingInvoice = Boolean(order.invoiceNo && !String(order.invoiceNo).startsWith('QT'));
-    const invoiceNo = hasExistingInvoice
+    // An order held for a consolidated invoice is priced only: it keeps its QT number and
+    // gets its RW number from the consolidated invoice page.
+    const heldForConsolidation = orderBillingMode(order) === 'consolidated';
+    const invoiceNo = hasExistingInvoice || heldForConsolidation
       ? String(order.invoiceNo)
       : await generateSequentialIndividualInvoiceNo();
 
@@ -521,7 +525,7 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
       const freshQuantity = Number(freshOrder.quantity ?? freshOrder.guests ?? freshOrder.pax ?? 0);
       const freshMeals = freshOrder.meals || [];
       if (freshQuantity !== quantity || JSON.stringify(freshMeals) !== JSON.stringify(orderMeals)
-        || freshOrder.invoiceNo !== order.invoiceNo) {
+        || freshOrder.invoiceNo !== order.invoiceNo || orderBillingMode(freshOrder) !== orderBillingMode(order)) {
         const error: any = new Error('ORDER_CHANGED');
         error.code = 'ORDER_CHANGED';
         error.freshOrder = freshOrder;
@@ -531,6 +535,20 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
       const recipientEmail = typeof freshOrder.email === 'string' ? freshOrder.email.trim() : '';
       const deliveryStatus = recipientEmail.includes('@') ? 'queued' : 'skipped_no_email';
       const charges = calculateOrderPricing(freshOrder, prices);
+      if (heldForConsolidation) {
+        const updates = {
+          status: 'billed',
+          prices: charges.finalPrices,
+          deliveryCharge: charges.deliveryCharge,
+          serviceChargeRate: charges.serviceChargeRate,
+          serviceChargeAmount: charges.serviceChargeAmount,
+          totalAmount: charges.totalAmount,
+          billedAt: freshOrder.billedAt || invoiceGeneratedAt,
+          updatedAt: FieldValue.serverTimestamp(),
+        };
+        tx.update(orderRef, { ...updates, calendarSyncVersion: enqueueCalendarRevision(tx, orderId, freshOrder.calendarSyncVersion) });
+        return { deliveryStatus: 'held_for_consolidation', mergedOrder: { ...freshOrder, ...updates, id: orderId } };
+      }
       const updates = {
         status: 'billed',
         prices: charges.finalPrices,
@@ -579,7 +597,9 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
       invoiceNo,
       totalAmount,
       status: deliveryStatus,
-      message: deliveryStatus === 'queued'
+      message: deliveryStatus === 'held_for_consolidation'
+        ? `Harga ${invoiceNo} disimpan. Pesanan menunggu invois konsolidasi.`
+        : deliveryStatus === 'queued'
         ? `Invois ${invoiceNo} disahkan. Penghantaran invois sedang diproses di latar belakang.`
         : `Invois ${invoiceNo} disahkan. Tiada alamat e-mel untuk penghantaran.`
     });

@@ -114,6 +114,9 @@ offline reliability, preserve the original font, license and visual appearance.
 
 ### 2. Numbering & Consolidated Invoice Protection
 
+- **One order, one invoice; an RW number only when an invoice is issued** (owner-approved 2026-12-12). Approval keeps the QT number. Billing an individual order (`billingMode` absent or `individual`) reserves its RW number and writes its issued document. Billing an order with `billingMode: 'consolidated'` records prices only (no RW, no document, no email); its RW number is the consolidated page number given when that invoice is committed. `src/lib/billingMode.ts` holds the rules; `server/services/orderMutations.ts`, `server/routes/widgetRoutes.ts` and `server/services/consolidatedInvoices.ts` enforce them. An order with its own invoice cannot join a consolidated invoice, and an order on a saved consolidated invoice cannot be repriced or invoiced on its own.
+- Per-client default billing mode lives in `app_config/billing` (`consolidatedClients`, admin-only) via `/api/admin/billing-settings`. The admin chooses per order in the order modal.
+
 - All new official invoices (individual and consolidated pages) reserve sequential `RWxxxxx` numbers through `allocateOfficialInvoiceNumbers()` (`meta/individualInvoiceCounter`). Preserve original `quoteNo` (`QT...`) and historical numbers without renumbering issued documents.
 - Use only the approved consolidated master and shared page plan. Reject obsolete pre-launch test batches without reissuing them. Protect quotation behavior; do not delete Firestore data automatically.
 

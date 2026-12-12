@@ -463,6 +463,8 @@ export interface OrderData {
   officialInvoiceNo?: string;
   invoiceLayoutVersion?: 4;
   invoiceDocumentId?: string;
+  /** 'consolidated': priced, waiting for a consolidated invoice page (no own RW). */
+  billingMode?: 'individual' | 'consolidated';
   invoiceDocumentFingerprint?: string;
   companyCode?: string;
   collectorSubmittedAt?: string;

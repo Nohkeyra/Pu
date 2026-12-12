@@ -60,6 +60,7 @@ interface AdminTablesTabProps {
   showConsolidateModal?: boolean;
   setShowConsolidateModal?: (v: boolean) => void;
   isGeneratingConsolidated?: boolean;
+  previewConsolidatedInvoice?: (orders: Order[], withNotes: boolean, billingAddress: string) => Promise<Blob>;
   handleGenerateConsolidatedInvoice?: (
     orders: Order[],
     withNotes: boolean,
@@ -139,6 +140,7 @@ export function AdminTablesTab({
   setShowConsolidateModal,
   isGeneratingConsolidated = false,
   handleGenerateConsolidatedInvoice,
+  previewConsolidatedInvoice,
 }: AdminTablesTabProps) {
   const reduceMotion = useReducedMotion();
   // Sorting
@@ -388,28 +390,6 @@ export function AdminTablesTab({
       setSelectedIds(new Set());
       await fetchOrders();
     }
-  };
-  const handlePreviewConsolidate = async (withNotes: boolean, billingAddress: string): Promise<Blob> => {
-    const orderIds = orders
-      .filter((order) => order.id && selectedIds.has(order.id))
-      .map((order) => order.id!);
-    const res = await fetch(getApiUrl('/api/admin/consolidated-invoice/preview'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...authHeaders() },
-      body: JSON.stringify({
-        orderIds,
-        invoiceNo: currentInvoiceNo,
-        includeNotes: withNotes,
-        billingAddress,
-        lang: language,
-      }),
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => null);
-      throw new Error(data?.error || (isBm ? 'Gagal menjana preview.' : 'Unable to render the preview.'));
-    }
-    return res.blob();
   };
   const selectSameCustomer = () => {
     const first = orders.find((order) => order.id && selectedIds.has(order.id));
@@ -1486,7 +1466,16 @@ export function AdminTablesTab({
           busy={isGenerating}
           onClose={() => setIsModalOpen(false)}
           onConfirm={handleConfirmConsolidate}
-          onPreview={handlePreviewConsolidate}
+          onPreview={
+            previewConsolidatedInvoice
+              ? (withNotes, address) =>
+                  previewConsolidatedInvoice(
+                    orders.filter((order) => order.id && selectedIds.has(order.id)),
+                    withNotes,
+                    address
+                  )
+              : undefined
+          }
         />
       )}
     </div>

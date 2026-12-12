@@ -237,6 +237,31 @@ export function useAdminPdf({ t, language, toast, authHeaders }: UseAdminPdfProp
     }
   };
 
+  /** Real server PDF for the selection, rendered without saving anything. */
+  const previewConsolidatedInvoice = async (
+    orders: Order[],
+    withNotes: boolean,
+    billingAddress: string
+  ): Promise<Blob> => {
+    const res = await fetch(getApiUrl('/api/admin/consolidated-invoice/preview'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({
+        orderIds: orders.map((order) => order.id).filter(Boolean),
+        invoiceNo: consolidatedInvoiceNo,
+        includeNotes: withNotes,
+        billingAddress,
+        lang: language,
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      throw new Error(data?.error || (language === 'bm' ? 'Gagal menjana preview.' : 'Unable to render the preview.'));
+    }
+    return res.blob();
+  };
+
   return {
     generatingInvoice,
     isPreviewOpen,
@@ -252,5 +277,6 @@ export function useAdminPdf({ t, language, toast, authHeaders }: UseAdminPdfProp
     handleDownloadPDF,
     prepareConsolidateModal,
     handleGenerateConsolidatedInvoice,
+    previewConsolidatedInvoice,
   };
 }

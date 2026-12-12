@@ -23,6 +23,7 @@ import {
   readInvoiceBatch,
   ConsolidatedInvoiceError,
 } from '../services/consolidatedInvoices.js';
+import { BillingSettingsError, readBillingSettings, setClientBillingMode } from '../services/billingSettings.js';
 
 const router = Router();
 
@@ -351,6 +352,28 @@ router.post('/admin/commit-consolidated-invoice', verifyAdminToken, async (req, 
           ? error.message
           : 'Unable to save consolidated invoice.',
     });
+  }
+});
+
+// Default billing mode per client (individual or consolidated invoices).
+router.get('/admin/billing-settings', verifyAdminToken, async (_req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  try {
+    return res.json({ success: true, ...(await readBillingSettings()) });
+  } catch (error) {
+    console.error('[Billing settings] Read failed:', error);
+    return res.status(503).json({ success: false, error: 'Unable to load billing settings.' });
+  }
+});
+
+router.put('/admin/billing-settings/client', verifyAdminToken, async (req, res) => {
+  try {
+    const settings = await setClientBillingMode(req.body?.client, req.body?.mode, actorId(req));
+    return res.json({ success: true, ...settings });
+  } catch (error) {
+    if (error instanceof BillingSettingsError) return res.status(400).json({ success: false, error: error.message });
+    console.error('[Billing settings] Update failed:', error);
+    return res.status(503).json({ success: false, error: 'Unable to save billing settings.' });
   }
 });
 

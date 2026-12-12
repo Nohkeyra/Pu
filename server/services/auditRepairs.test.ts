@@ -325,7 +325,9 @@ it('implements authenticated reservation and idempotent consolidated invoice com
     to: 'Audit client',
     billingAddress: 'Test address',
     email: 'audit@example.com',
-    invoiceNo: 'RW INDIVIDUAL-AUDIT',
+    // Priced and held for this consolidated invoice: it keeps its quotation number.
+    invoiceNo: 'QT AUDIT-00001',
+    billingMode: 'consolidated',
   });
   const request = () =>
     fetch(`${base}/admin/commit-consolidated-invoice`, {
@@ -340,9 +342,7 @@ it('implements authenticated reservation and idempotent consolidated invoice com
   expect(saved?.orders[0].totalAmount).toBe(150);
   expect(saved?.layoutVersion).toBe(4);
   expect((await db.collection('orders').doc(id).get()).data()?.invoiceLayoutVersion).toBeUndefined();
-  expect((await db.collection('orders').doc(id).get()).data()?.invoiceNo).toBe(
-    'RW INDIVIDUAL-AUDIT'
-  );
+  expect((await db.collection('orders').doc(id).get()).data()?.invoiceNo).toBe('QT AUDIT-00001');
   expect((await db.collection('orders').doc(id).get()).data()?.consolidatedInvoiceNo).toBe(
     nextInvoiceNo
   );

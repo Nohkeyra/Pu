@@ -10,6 +10,7 @@ import {
   type InvoiceBatch,
 } from '../../src/lib/invoiceBatch.js';
 import { planInvoicePages } from '../../src/services/invoiceBatchPdf.js';
+import { hasIndividualInvoice } from '../../src/lib/billingMode.js';
 import { generatePersistedConsolidatedInvoicePdf, getBankDetails } from './serverPdfService.js';
 import { prepareIssuedDocument, writeIssuedDocument } from './invoiceDocuments.js';
 export class ConsolidatedInvoiceError extends Error {
@@ -74,6 +75,13 @@ function buildConsolidatedBatch(
   if (rawOrders.some((order) => order.invoiceBatchNo || order.consolidatedInvoiceNo))
     throw new ConsolidatedInvoiceError(
       'An order already belongs to a saved invoice. Reopen it instead.',
+      409
+    );
+  // One order, one invoice: an order already invoiced on its own stays on that invoice.
+  const invoiced = rawOrders.find((order) => hasIndividualInvoice(order));
+  if (invoiced)
+    throw new ConsolidatedInvoiceError(
+      `Order ${invoiced.id} already has its own invoice ${invoiced.officialInvoiceNo || invoiced.invoiceNo}.`,
       409
     );
   if (rawOrders.some((order) => !INVOICEABLE_STATUSES.includes(String(order.status))))
@@ -225,6 +233,7 @@ export async function commitConsolidatedInvoice(
       tx.update(orderRef, {
         invoiceBatchNo: invoiceNo,
         consolidatedInvoiceNo: pages.find((page) => page.orderIds.includes(orderRef.id))!.invoiceNo,
+        billingMode: 'consolidated',
         updatedAt: FieldValue.serverTimestamp(),
       })
     );

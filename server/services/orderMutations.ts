@@ -1,5 +1,6 @@
 import { calculateOrderPricing, verifyRecordedOrderPricing, validCharge, validServiceRate } from '../../src/lib/orderCharges.js';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
+import { hasIndividualInvoice, isBillingMode, orderBillingMode, type BillingMode } from '../../src/lib/billingMode.js';
 import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getFirestore, generateSequentialIndividualInvoiceNo, type OrderData } from '../firebaseAdmin.js';
@@ -14,6 +15,7 @@ import { enqueueCalendarRevision } from './bookingOutbox.js';
 // creation timestamps, and other server-owned invariants.
 const ADMIN_ORDER_MUTABLE_FIELDS = new Set([
   'status', 'prices', 'totalAmount', 'approvedAt', 'billedAt', 'invoiceNo', 'deliveryCharge', 'serviceChargeRate', 'serviceChargeAmount',
+  'billingMode',
 ]);
 
 export function validateAdminOrderUpdate(data: unknown): string | null {
@@ -34,6 +36,7 @@ export function validateAdminOrderUpdate(data: unknown): string | null {
     }
     if ((key === 'approvedAt' || key === 'billedAt') &&
       (typeof value !== 'string' || !Number.isFinite(Date.parse(value)))) return `Invalid ${key}`;
+    if (key === 'billingMode' && !isBillingMode(value)) return 'Invalid billing mode';
     if (key === 'invoiceNo' && (typeof value !== 'string' || !/^(?:(?:QT|RW)\s+[\w-]+|RW\d{5})$/.test(value))) {
       return 'Invalid invoice number';
     }
@@ -42,6 +45,9 @@ export function validateAdminOrderUpdate(data: unknown): string | null {
   const changesPricing = ['prices', 'totalAmount', 'deliveryCharge', 'serviceChargeRate', 'serviceChargeAmount'].some(key => key in rec);
   if (changesPricing && (rec.status !== 'billed' || rec.prices === undefined || rec.totalAmount === undefined)) {
     return 'Prices and total amount must be submitted together with billed status';
+  }
+  if (rec.billingMode !== undefined && rec.status !== 'billed') {
+    return 'Billing mode is set together with billed status';
   }
   if (rec.invoiceNo !== undefined && rec.status !== 'billed' && rec.status !== 'approved') {
     return 'Invoice number is server-managed';
@@ -60,10 +66,21 @@ export function validateAdminOrderUpdate(data: unknown): string | null {
   return null;
 }
 
+/**
+ * Whether this update issues the order's own RW invoice. RW numbers are given only
+ * when an invoice is issued: billing an individual order. Approval alone, and
+ * billing an order held for a consolidated invoice, keep the QT number.
+ */
+function issuesIndividualInvoice(order: OrderData, data: Record<string, any>, mode: BillingMode): boolean {
+  return data.status === 'billed' && mode === 'individual' && !order.invoiceBatchNo
+    && (!order.invoiceNo || order.invoiceNo.startsWith('QT'));
+}
+
 // Re-read and validate status inside the same Firestore transaction as the write.
 // Reserve a new invoice number before entering the transaction because the
-// invoice generator uses its own Firestore transaction. Unused reservations can
-// produce harmless sequence gaps but cannot overwrite a concurrent status.
+// invoice generator uses its own Firestore transaction. A reservation is made
+// only when this update issues an invoice, so gaps can come only from a failed
+// or concurrent billing request.
 export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.DocumentReference, data: Record<string, any>, options: {
   requiredStatuses?: string[];
   expectedQuantity?: number;
@@ -81,7 +98,8 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
 
   const initialOrder = initial.data() as OrderData;
   let reservedInvoiceNo: string | undefined;
-  if ((data.status === 'approved' || data.status === 'billed') && (!initialOrder.invoiceNo || initialOrder.invoiceNo.startsWith('QT'))) {
+  const initialMode: BillingMode = isBillingMode(data.billingMode) ? data.billingMode : orderBillingMode(initialOrder);
+  if (issuesIndividualInvoice(initialOrder, data, initialMode)) {
     reservedInvoiceNo = await generateSequentialIndividualInvoiceNo();
   }
 
@@ -104,6 +122,24 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
         error: `Invalid status transition from '${oldData.status || 'pending'}' to '${data.status}'`,
         httpStatus: 400,
       } as const;
+    }
+
+    const mode: BillingMode = isBillingMode(data.billingMode) ? data.billingMode : orderBillingMode(oldData);
+    const repricing = data.prices !== undefined || data.billingMode !== undefined;
+    if (oldData.invoiceBatchNo && repricing) {
+      return { error: 'This order is on a saved consolidated invoice; reopen that invoice instead', httpStatus: 409 } as const;
+    }
+    if (mode === 'consolidated' && hasIndividualInvoice(oldData)) {
+      return { error: 'This order already has its own invoice and cannot be held for a consolidated invoice', httpStatus: 409 } as const;
+    }
+    if (mode === 'consolidated' && options.queueInvoice) {
+      return { error: 'Orders held for a consolidated invoice are emailed with that invoice', httpStatus: 400 } as const;
+    }
+    const issuing = issuesIndividualInvoice(oldData, data, mode);
+    // The reservation was made from the first read; if the order changed so that it
+    // now needs (or no longer needs) a number, ask the caller to retry.
+    if (issuing && !reservedInvoiceNo) {
+      return { error: 'Invoice changed concurrently; retry the request', httpStatus: 409 } as const;
     }
 
     if (data.invoiceNo !== undefined) {
@@ -142,35 +178,35 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
         return { error: error instanceof Error ? error.message : 'Invalid invoice charges', httpStatus: 400 } as const;
       }
     }
-    if (data.status === 'approved' || data.status === 'billed') {
-      if (!oldData.invoiceNo || oldData.invoiceNo.startsWith('QT')) {
-        if (!reservedInvoiceNo) {
-          // Another writer cleared or changed the invoice after the first read.
-          return { error: 'Invoice changed concurrently; retry the request', httpStatus: 409 } as const;
-        }
-        if (oldData.invoiceNo?.startsWith('QT')) {
-          updates.quoteNo = oldData.quoteNo || oldData.invoiceNo;
-        }
-        updates.invoiceNo = reservedInvoiceNo;
-        updates.officialInvoiceNo = reservedInvoiceNo;
-        updates.invoiceLayoutVersion = CURRENT_INVOICE_LAYOUT;
-        const { companyCode: verifiedCode } = resolveVerifiedPetronasCode(
-          String(oldData.to || oldData.company || '')
-        );
-        if (verifiedCode) {
-          updates.companyCode = verifiedCode;
-        } else if (oldData.companyCode) {
-          updates.companyCode = '';
-        }
+    if (data.billingMode !== undefined) updates.billingMode = mode;
+    if (issuing && reservedInvoiceNo) {
+      if (oldData.invoiceNo?.startsWith('QT')) {
+        updates.quoteNo = oldData.quoteNo || oldData.invoiceNo;
+      }
+      updates.invoiceNo = reservedInvoiceNo;
+      updates.officialInvoiceNo = reservedInvoiceNo;
+      updates.invoiceLayoutVersion = CURRENT_INVOICE_LAYOUT;
+      const { companyCode: verifiedCode } = resolveVerifiedPetronasCode(
+        String(oldData.to || oldData.company || '')
+      );
+      if (verifiedCode) {
+        updates.companyCode = verifiedCode;
+      } else if (oldData.companyCode) {
+        updates.companyCode = '';
       }
     }
 
     if (data.status === 'approved' && !oldData.approvedAt) updates.approvedAt = new Date().toISOString();
     if (data.status === 'billed' && !oldData.billedAt) updates.billedAt = new Date().toISOString();
-    const evidence = data.status === 'billed' && (oldData.status !== 'billed' || data.prices)
+    // Evidence is the issued individual invoice. An order held for a consolidated
+    // invoice gets its evidence when that invoice is saved.
+    const switchedToIndividual = oldData.billingMode === 'consolidated' && mode === 'individual';
+    const evidence = data.status === 'billed' && mode === 'individual' && !oldData.invoiceBatchNo
+      && (oldData.status !== 'billed' || data.prices || switchedToIndividual)
       ? await prepareIndividualEvidence({ ...oldData, ...updates, id: orderRef.id }, options.actor) : null;
     if (evidence) Object.assign(updates, { invoiceDocumentId: evidence.document.id, invoiceDocumentFingerprint: evidence.fingerprint });
-    const autoQueue = options.autoQueueInvoice && data.status === 'billed' && oldData.status !== 'billed' && !oldData.invoiceDocumentId && !oldData.invoiceBatchNo;
+    const autoQueue = options.autoQueueInvoice && data.status === 'billed' && mode === 'individual'
+      && (oldData.status !== 'billed' || switchedToIndividual) && !oldData.invoiceDocumentId && !oldData.invoiceBatchNo;
     if (options.queueInvoice || autoQueue) {
       const recipientEmail = typeof oldData.email === 'string' ? oldData.email.trim() : '';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
