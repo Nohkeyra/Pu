@@ -61,6 +61,9 @@ describe('Google authentication and manual linking', () => {
     const result = await signInWithGoogle();
     expect(result.user.uid).toBe('original-uid');
     expect(result.profileReady).toBe(true);
+    expect(result.isAdmin).toBe(false);
+    const { saveAdminToken } = await import('@/services/authService');
+    expect(saveAdminToken).not.toHaveBeenCalled();
     expect(setDoc).toHaveBeenCalledWith('users/original-uid', expect.objectContaining({
       uid: 'original-uid', email: 'example@wawasan.my', contact: '',
     }), { merge: true });
