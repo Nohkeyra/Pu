@@ -269,12 +269,64 @@
   outline-offset: 2px;
 }
 
-/* Guest Home: shortcuts and the booking steps share the side column. */
-.customer-dashboard-side {
+/* Guest Home: hero (book) -> how it works -> other actions. */
+.customer-guest-hero {
+  --jawi-ink: var(--ui-frame-accent);
+  --jawi-opacity: .12;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
-  gap: var(--space-3);
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(88px, 26vw, 140px);
+  grid-template-areas:
+    "copy art"
+    "cta cta"
+    "note note";
+  align-items: center;
+  gap: var(--space-4) var(--space-3);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-2xl);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  box-shadow: var(--shadow-sm), inset 0 -3px var(--ui-frame-accent);
 }
+.customer-guest-hero-copy { grid-area: copy; display: grid; gap: var(--space-2); min-width: 0; }
+.customer-guest-hero-art { grid-area: art; }
+.customer-guest-hero-art > svg { display: block; width: 100%; height: auto; }
+.customer-guest-hero-cta { grid-area: cta; }
+.customer-guest-eyebrow {
+  color: var(--ui-action-text);
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.customer-guest-hero h2 {
+  color: var(--ui-ink);
+  font-size: calc(1rem + var(--text-2xl) - var(--text-base));
+  font-weight: var(--font-bold);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+.customer-guest-hero-message,
+.customer-guest-identity {
+  color: var(--ui-muted);
+  font-size: calc(1rem + var(--text-sm) - var(--text-base));
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+.customer-guest-identity { grid-area: note; text-align: center; font-size: var(--text-xs); }
+.dark .customer-guest-hero > .jawi-calligraphy { display: none; }
+
+/* Light theme: the hero is Home's brand frame, as the signed-in welcome is. */
+:root:not(.dark) .customer-guest-hero {
+  border-color: transparent;
+  background: var(--ui-frame);
+  color: var(--ui-on-frame);
+}
+:root:not(.dark) .customer-guest-hero :is(h2, .customer-guest-hero-message, .customer-guest-identity) { color: var(--ui-on-frame); }
+:root:not(.dark) .customer-guest-hero .customer-guest-eyebrow { color: var(--ui-frame-accent); }
 
 .customer-dashboard-steps {
   display: grid;
@@ -318,6 +370,32 @@
   color: var(--ui-action-text);
   font-size: var(--text-xs);
   font-weight: var(--font-bold);
+}
+
+/* Two equal actions side by side on every width. */
+.customer-guest-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.customer-guest-actions .customer-dashboard-action {
+  grid-template-columns: minmax(0, 1fr) var(--space-4);
+  align-content: start;
+  gap: var(--space-2);
+}
+.customer-guest-actions .customer-dashboard-action-copy { grid-column: 1 / -1; }
+.customer-guest-actions .customer-dashboard-action-arrow { grid-column: 2; grid-row: 1; justify-self: end; }
+
+@media (min-width: 768px) {
+  .customer-guest-hero {
+    grid-template-columns: minmax(0, 1fr) 180px;
+    grid-template-areas:
+      "copy art"
+      "cta art"
+      "note note";
+    padding: var(--space-6);
+  }
+  .customer-guest-hero-cta { justify-self: start; min-width: 260px; }
+  .customer-dashboard-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (hover: hover) {

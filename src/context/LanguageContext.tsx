@@ -524,6 +524,7 @@ const translations: Translation = {
   customer_plan_event: { en: 'Plan an event', bm: 'Rancang majlis' },
   customer_check_dates: { en: 'Check catering dates', bm: 'Semak tarikh katering' },
   customer_guest_welcome: { en: 'Welcome!', bm: 'Selamat datang!' },
+  customer_guest_eyebrow: { en: 'Halal catering · Since 1986', bm: 'Katering halal · Sejak 1986' },
   customer_guest_identity: { en: 'You are browsing as a guest', bm: 'Anda melayari sebagai tetamu' },
   customer_guest_order_title: { en: 'Halal catering for your event', bm: 'Katering halal untuk majlis anda' },
   customer_guest_order_message: { en: 'Choose your meals, menu and venue. The restaurant reviews every booking before confirming it.', bm: 'Pilih hidangan, menu dan lokasi. Restoran menyemak setiap tempahan sebelum mengesahkannya.' },

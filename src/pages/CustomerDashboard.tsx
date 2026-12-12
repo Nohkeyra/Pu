@@ -192,59 +192,47 @@ const GUEST_STEPS = ['customer_guest_step_choose', 'customer_guest_step_review',
  * everyone (no redirect to /login); personal sections become a sign-in invitation.
  */
 export function GuestDashboardContent({ t }: { t: (key: string) => string }) {
+  // One clear path: the booking hero first, then how it works, then the other actions.
   return (
-    <div className="customer-content customer-dashboard-content mx-auto w-full">
-      <div className="customer-dashboard-welcome">
+    <div className="customer-content customer-dashboard-content customer-guest-home mx-auto w-full">
+      <section className="customer-guest-hero" aria-labelledby="guest-order-title">
         <span className="jawi-calligraphy" aria-hidden="true" />
-        <div className="customer-dashboard-welcome-copy">
-          <h2 className="font-display">{t('customer_guest_welcome')}</h2>
-          <p className="customer-dashboard-identity">{t('customer_guest_identity')}</p>
+        <div className="customer-guest-hero-copy">
+          <p className="customer-guest-eyebrow">{t('customer_guest_eyebrow')}</p>
+          <h2 id="guest-order-title" className="font-display">{t('customer_guest_order_title')}</h2>
+          <p className="customer-guest-hero-message">{t('customer_guest_order_message')}</p>
         </div>
-        <Link to="/login" className="customer-dashboard-account" aria-label={t('customer_guest_sign_in')}>
-          <UserRound aria-hidden="true" />
+        <div aria-hidden="true" className="customer-guest-hero-art"><KraftLunchboxArtwork /></div>
+        <Link to="/order" className={buttonVariants({ className: 'customer-dashboard-primary customer-guest-hero-cta' })}>
+          {t('customer_start_booking')} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
         </Link>
-      </div>
-      <div className="customer-dashboard-grid">
-        <Card asChild variant="outlined" padding="none" className="customer-dashboard-latest">
-          <section aria-labelledby="guest-order-title">
-            <div className="customer-dashboard-latest-heading">
-              <h2 id="guest-order-title" className="font-display">{t('customer_guest_order_title')}</h2>
-            </div>
-            <div className="customer-dashboard-empty">
-              <div aria-hidden="true" className="customer-dashboard-empty-art"><KraftLunchboxArtwork /></div>
-              <p className="customer-dashboard-booking-message">{t('customer_guest_order_message')}</p>
-              <Link to="/order" className={buttonVariants({ className: 'customer-dashboard-primary' })}>
-                {t('customer_start_booking')} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-              </Link>
-            </div>
-          </section>
-        </Card>
-        <div className="customer-dashboard-side">
-          <section className="customer-dashboard-next" aria-label={t('customer_manage_catering')}>
-            {guestShortcuts.map(({ route, icon: Icon, title, description }) => (
-              <Link key={route} to={route} className="customer-dashboard-action">
-                <span className="customer-dashboard-action-icon"><Icon aria-hidden="true" /></span>
-                <span className="customer-dashboard-action-copy">
-                  <strong>{t(title)}</strong>
-                  <small>{t(description)}</small>
-                </span>
-                <ArrowRight aria-hidden="true" className="customer-dashboard-action-arrow" />
-              </Link>
-            ))}
-          </section>
-          <section className="customer-dashboard-steps" aria-labelledby="guest-steps-title">
-            <h2 id="guest-steps-title" className="font-display">{t('customer_guest_steps_title')}</h2>
-            <ol>
-              {GUEST_STEPS.map((key, index) => (
-                <li key={key}>
-                  <span className="customer-dashboard-step-number" aria-hidden="true">{index + 1}</span>
-                  <span>{t(key)}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
-        </div>
-      </div>
+        <p className="customer-guest-identity">{t('customer_guest_identity')}</p>
+      </section>
+
+      <section className="customer-dashboard-steps" aria-labelledby="guest-steps-title">
+        <h2 id="guest-steps-title" className="font-display">{t('customer_guest_steps_title')}</h2>
+        <ol>
+          {GUEST_STEPS.map((key, index) => (
+            <li key={key}>
+              <span className="customer-dashboard-step-number" aria-hidden="true">{index + 1}</span>
+              <span>{t(key)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="customer-dashboard-next customer-guest-actions" aria-label={t('customer_manage_catering')}>
+        {guestShortcuts.map(({ route, icon: Icon, title, description }) => (
+          <Link key={route} to={route} className="customer-dashboard-action">
+            <span className="customer-dashboard-action-icon"><Icon aria-hidden="true" /></span>
+            <span className="customer-dashboard-action-copy">
+              <strong>{t(title)}</strong>
+              <small>{t(description)}</small>
+            </span>
+            <ArrowRight aria-hidden="true" className="customer-dashboard-action-arrow" />
+          </Link>
+        ))}
+      </section>
     </div>
   );
 }
