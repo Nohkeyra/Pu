@@ -838,8 +838,8 @@ for (const [width, height, theme] of [[320, 640, 'dark'], [393, 780, 'light'], [
     const records = [
       { ...base, id: 'pending', name: 'Pending fixture', to: 'Pending fixture', date: '2026-11-28', status: 'pending' },
       { ...base, id: 'event', name: 'Programme fixture', to: 'Programme fixture', date: '2026-11-28', time: '12:00', quantity: 26, meals: ['lunch', 'lunch', 'hi_tea'], status: 'approved', delivery: 'pickup' },
-      { ...base, id: 'rider', name: 'Rider fixture', to: 'Rider fixture', date: '2026-11-28', time: '10:00', quantity: 4, status: 'in_transit', invoiceNo: 'RW00012' },
-      { ...base, id: 'tomorrow', name: 'Tomorrow fixture', to: 'Tomorrow fixture', date: '2026-11-29', time: '09:00', quantity: 40, meals: ['breakfast'], status: 'billed', invoiceNo: 'RW00015' },
+      { ...base, id: 'rider', name: 'Rider fixture', to: 'Rider fixture', date: '2026-11-28', time: '10:00', quantity: 4, status: 'in_transit', invoiceNo: 'RW260012' },
+      { ...base, id: 'tomorrow', name: 'Tomorrow fixture', to: 'Tomorrow fixture', date: '2026-11-29', time: '09:00', quantity: 40, meals: ['breakfast'], status: 'billed', invoiceNo: 'RW260015' },
     ];
     await page.route('**/api/admin/orders', route => route.fulfill({ json: { success: true, orders: records } }));
     await page.route('**/api/admin/conflicts', route => route.fulfill({ json: { success: true, conflicts: [{ id: 'conflict-1', orderId: 'event' }] } }));
@@ -873,7 +873,7 @@ for (const [width, height, theme] of [[320, 640, 'dark'], [393, 780, 'light'], [
     if (native) {
       const delivery = main.getByRole('button', { name: /Rider fixture.*Location unavailable/ });
       await delivery.click();
-      await expect(page.getByRole('dialog', { name: 'Track your order' })).toContainText('#RW00012');
+      await expect(page.getByRole('dialog', { name: 'Track your order' })).toContainText('#RW260012');
       await page.getByRole('button', { name: 'Close map' }).click();
       await expect(delivery).toBeFocused();
     }
@@ -928,13 +928,13 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await setupCommonRoutes(page, { adminVerified: true });
   await seedAppStorage(page, { language: 'en', theme: 'light', isAdmin: true });
   const fixture = {
-    id: 'audit-invoice', name: 'Invoice audit sample', status: 'billed', invoiceNo: 'RW00001',
-    officialInvoiceNo: 'RW00001', billedAt: '2026-11-23T04:00:00Z',
+    id: 'audit-invoice', name: 'Invoice audit sample', status: 'billed', invoiceNo: 'RW260001',
+    officialInvoiceNo: 'RW260001', billedAt: '2026-11-23T04:00:00Z',
     date: '2026-11-23', guests: 20, quantity: 20, meals: ['lunch'], prices: { lunch: 10 }, totalAmount: 200,
   };
   await page.route('**/api/admin/orders', route => route.fulfill({ json: { success: true, orders: [fixture] } }));
   const pdf = new jsPDF();
-  pdf.text('Simulated invoice RW00001', 20, 20);
+  pdf.text('Simulated invoice RW260001', 20, 20);
   let unavailable = true;
   await page.route('**/api/invoice/audit-invoice/pdf?*', route => unavailable
     ? route.fulfill({ status: 503, json: { error: 'Simulated PDF service outage' } })
@@ -949,7 +949,7 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await expect(page.getByText(/Failed to generate PDF from server/)).toBeVisible();
   unavailable = false;
   await preview.click();
-  const pdfPreview = page.getByRole('dialog', { name: 'Invoice_RW00001.pdf' });
+  const pdfPreview = page.getByRole('dialog', { name: 'Invoice_RW260001.pdf' });
   await expect(pdfPreview.getByLabel('PDF document dimensions')).toBeVisible();
   await expect(pdfPreview.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
@@ -957,7 +957,7 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await page.getByRole('button', { name: 'View order', exact: true }).click();
   const detail = page.getByRole('dialog');
   await expect(detail.getByRole('heading', { name: 'Invoice summary' })).toBeVisible();
-  await expect(detail.getByText('RW00001', { exact: true })).toBeVisible();
+  await expect(detail.getByText('RW260001', { exact: true })).toBeVisible();
   const request = page.waitForRequest(req => new URL(req.url()).pathname === '/api/invoice/audit-invoice/pdf');
   await detail.getByRole('button', { name: 'Preview document' }).click();
   expect(new URL((await request).url()).searchParams.get('final')).toBe('true');
@@ -972,7 +972,7 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await detail.getByRole('button', { name: 'Invoice history' }).click();
   await expect(detail.getByText(/Latest archived version/)).toBeVisible();
   await detail.getByRole('button', { name: 'Preview revision 1' }).click();
-  const revisionPreview = page.getByRole('dialog', { name: `Invoice_RW00001_${revisionId}.pdf` });
+  const revisionPreview = page.getByRole('dialog', { name: `Invoice_RW260001_${revisionId}.pdf` });
   await expect(revisionPreview.getByLabel('PDF document dimensions')).toBeVisible();
 });
 
@@ -1333,7 +1333,7 @@ for (const width of [320, 390]) {
   test(`customer invoice retries downloads and renders with CSP at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
     await setupCommonRoutes(page, { simulateCustomer: true, customerOrders: [
-      { id: 'audit-mobile', userId: 'cust_e2e_1', invoiceNo: 'RW00001', status: 'completed', date: '2026-11-20', totalAmount: 100, guests: 40 },
+      { id: 'audit-mobile', userId: 'cust_e2e_1', invoiceNo: 'RW260001', status: 'completed', date: '2026-11-20', totalAmount: 100, guests: 40 },
     ] });
     await seedAppStorage(page, { language: 'en' });
     const pdf = new jsPDF();
@@ -1365,7 +1365,7 @@ for (const width of [320, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     const downloadEvent = page.waitForEvent('download');
     await downloadLink.click();
-    expect((await downloadEvent).suggestedFilename()).toBe('Invoice_RW00001.pdf');
+    expect((await downloadEvent).suggestedFilename()).toBe('Invoice_RW260001.pdf');
     expect(requests).toBe(3);
   });
 }

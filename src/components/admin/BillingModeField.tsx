@@ -1,6 +1,5 @@
 import type { Order } from '@/types';
 import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
-import { getAdminOfficialInvoiceNo } from '@/lib/adminOrderFilters';
 
 interface Props {
   order: Order;
@@ -22,22 +21,18 @@ export function BillingModeField({
   const bm = language === 'bm';
   const client = order.to || order.company || (bm ? 'klien ini' : 'this client');
 
+  // The invoice numbers are already in the invoice summary; only the billing state is added here.
   if (order.invoiceBatchNo) {
     return (
       <p className="admin-billing-mode-note" role="note">
-        {bm ? 'Dalam invois konsolidasi ' : 'On consolidated invoice '}
-        <strong>{order.invoiceBatchNo}</strong>
-        {order.consolidatedInvoiceNo && order.consolidatedInvoiceNo !== order.invoiceBatchNo
-          ? ` (${bm ? 'halaman' : 'page'} ${order.consolidatedInvoiceNo})` : ''}
+        {bm ? 'Dibil dalam invois konsolidasi.' : 'Billed on a consolidated invoice.'}
       </p>
     );
   }
   if (hasIndividualInvoice(order)) {
     return (
       <p className="admin-billing-mode-note" role="note">
-        {bm ? 'Invois individu ' : 'Individual invoice '}
-        <strong>{getAdminOfficialInvoiceNo(order) || order.invoiceNo}</strong>
-        {bm ? ' sudah dikeluarkan.' : ' already issued.'}
+        {bm ? 'Invois individu sudah dikeluarkan.' : 'Individual invoice already issued.'}
       </p>
     );
   }
