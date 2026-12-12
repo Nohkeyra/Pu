@@ -85,7 +85,7 @@ async function establishGoogleAdminSession(user: User): Promise<{ user: User; is
 }
 
 /** Sign in via web popup or native Android picker; never merge accounts by email. */
-export async function signInWithGoogle(): Promise<{ user: User; profileReady: boolean }> {
+export async function signInWithGoogle(): Promise<{ user: User; profileReady: boolean; isAdmin: boolean }> {
   if (auth.currentUser) {
     // A signed-in password user must link Google, never replace their session.
     throw authError('auth/already-authenticated', 'Link Google from Settings while signed in.');
