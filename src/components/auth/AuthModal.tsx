@@ -301,12 +301,14 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
     if (isLoading || isAdminAuth) return;
     setIsLoading(true);
     try {
-      const { profileReady } = await signInWithGoogle();
+      const { profileReady, isAdmin } = await signInWithGoogle();
       toast({
         title: t('Signed in with Google', 'Log Masuk Google Berjaya'),
-        description: profileReady
-          ? t('You can now use your Wawasan account.', 'Akaun Wawasan anda kini boleh digunakan.')
-          : t('Signed in. Your profile could not be synced; check your details in Profile.', 'Log masuk berjaya. Profil belum dapat disegerakkan; semak maklumat anda di Profil.'),
+        description: isAdmin
+          ? t('Administrator access verified.', 'Akses pentadbir telah disahkan.')
+          : profileReady
+            ? t('You can now use your Wawasan account.', 'Akaun Wawasan anda kini boleh digunakan.')
+            : t('Signed in. Your profile could not be synced; check your details in Profile.', 'Log masuk berjaya. Profil belum dapat disegerakkan; semak maklumat anda di Profil.'),
         variant: profileReady ? 'success' : 'warning',
       });
       resetForm();
