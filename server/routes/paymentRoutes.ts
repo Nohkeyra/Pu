@@ -23,8 +23,23 @@ export function extractInvoiceNumbers(input: string): string[] {
 }
 
 function stripHtml(html: string): string {
-  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-}
+  const out: string[] = [];
+  let insideTag = false;
+  for (let i = 0; i < html.length; i++) {
+    const ch = html[i];
+    if (ch === '<') {
+      insideTag = true;
+      } else if (ch === '>') {
+      if (insideTag) {
+        insideTag = false;
+        out.push(' ');
+      }
+      } else if (!insideTag) {
+      out.push(ch);
+    }
+  }
+  return out.join('').replace(/\s+/g, ' ').trim();
+}    
 
 function verifyWebhookSecret(provided: string | undefined, expected: string | undefined): boolean {
   if (!provided || !expected) return false;
@@ -91,7 +106,12 @@ async function notifyAdminsOfPaymentAdvice(
 
 router.patch('/admin/orders/:orderId/payment', verifyAdminToken, async (req: Request, res: Response) => {
   try {
-    const { orderId } = req.params;
+    const rawOrderId = req.params.orderId;
+    const orderId = Array.isArray(rawOrderId) ? rawOrderId[0] : rawOrderId;
+    if (!orderId) {
+      res.status(400).json({ success: false, error: 'Missing orderId' });
+      return;
+    }
     const { paymentStatus, paymentReference } = req.body ?? {};
     if (paymentStatus !== 'unpaid' && paymentStatus !== 'paid') {
       res.status(400).json({ success: false, error: 'paymentStatus must be "unpaid" or "paid"' });
@@ -136,7 +156,7 @@ router.patch('/admin/orders/:orderId/payment', verifyAdminToken, async (req: Req
         previousPaymentStatus: current.paymentStatus || 'unpaid',
         paymentStatus,
         paymentReference: cleanRef || null,
-        actorUid: req.user?.uid || 'admin',
+        actorUid: (req as Request & { user?: { uid?: string } }).user?.uid || 'admin',
         createdAt: nowIso,
       });
 
