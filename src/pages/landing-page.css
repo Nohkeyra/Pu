@@ -708,7 +708,7 @@
   }
 }
 .landing-order-callout > a.landing-button-primary:active {
-  transform: translateY(0) scale(0.98);
+  scale: 0.96;
 }
 .landing-order-callout > a.landing-button-primary:focus-visible {
   outline: 3px solid #FFF8EC;
