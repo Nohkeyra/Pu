@@ -92,6 +92,7 @@ export interface RiderLocation {
   sessionId?: string;
   sequence?: number;
 }
+export type PaymentStatus = 'unpaid' | 'payment_submitted' | 'paid';
 
 export interface Order {
   id?: string;
@@ -170,6 +171,12 @@ export interface Order {
   guests?: number;
   dishes?: string[];
   company?: string;
+  paymentStatus?: PaymentStatus;
+  paymentReference?: string;
+  paidAt?: string;
+  paymentVerifiedBy?: 'admin' | 'payment_advice';
+  paymentAdviceSubject?: string;
+  paymentAdviceReceivedAt?: string;
 }
 
 export interface CombinedInvoicePayload {
