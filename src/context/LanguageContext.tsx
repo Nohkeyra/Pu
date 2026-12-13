@@ -11,7 +11,15 @@ interface Translation {
 }
 
 // Comprehensive dictionary for Restoran Wawasan
-const translations: Translation = {
+const translations: Translation = { 
+  payment_status: { en: 'Payment Status', bm: 'Status Bayaran' },
+  payment_unpaid: { en: 'Unpaid', bm: 'Belum Bayar' },
+payment_submitted: { en: 'Pending Verification', bm: 'Menunggu Semakan' },
+  payment_paid: { en: 'Paid', bm: 'Sudah Bayar' },
+  mark_as_paid: { en: 'Mark as Paid', bm: 'Tanda Sudah Bayar' },
+  mark_as_unpaid: { en: 'Mark Unpaid', bm: 'Tanda Belum Bayar' },
+  verified_by_payment_advice: { en: 'Auto-verified via Payment Advice', bm: 'Disahkan automatik melalui Payment Advice' },
+  verified_by_admin: { en: 'Verified by Admin', bm: 'Disahkan oleh Admin' },
   ops_queue_title: { en: "Operational queues", bm: "Baris gilir operasi" },
   ops_queue_check: { en: "Check queues", bm: "Semak baris gilir" },
   ops_queue_note: { en: "Counts are capped at 100 per state. Provider acceptance does not confirm inbox or device receipt. Do not resend uncertain invoices without reconciliation.", bm: "Kiraan dihadkan kepada 100 bagi setiap status. Penerimaan penyedia tidak mengesahkan penerimaan peti masuk atau peranti. Jangan hantar semula invois yang belum pasti tanpa semakan." },
