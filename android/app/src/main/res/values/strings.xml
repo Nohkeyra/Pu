@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Restoran Wawasan</string>
-    <string name="title_activity_main">Restoran Wawasan</string>
+    <string name="app_name">Wawasan Hub</string>
+    <string name="title_activity_main">Wawasan Hub</string>
     <string name="package_name">com.wawasanpakusop.app</string>
     <string name="custom_url_scheme">com.wawasanpakusop.app</string>
     <string name="pricing_glance_widget_name">Pricing</string>
