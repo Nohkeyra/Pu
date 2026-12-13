@@ -132,6 +132,7 @@ export default function AdminPanel({
     fetchConflicts,
     dismissConflict,
     handleUpdateOrderStatus,
+    handleUpdatePaymentStatus,
     handleDeleteOrder,
     handleBatchDelete,
     authHeaders,
@@ -786,6 +787,7 @@ export default function AdminPanel({
         <Suspense fallback={null}>
           {isDetailOpen && effectiveOrder && (
             <OrderDetailModal
+              onUpdatePaymentStatus={handleUpdatePaymentStatus}
               onReadOrder={setReadingOrder}
               isOpen={isDetailOpen}
               onClose={() => setIsDetailOpen(false)}
