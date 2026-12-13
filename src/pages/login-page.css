@@ -32,7 +32,7 @@ html.wawasan-native .login-stage { max-width: 440px; grid-template-columns: minm
     .wawasan-login-shell .login-card {
       background:
         linear-gradient(155deg, color-mix(in srgb, white 16%, transparent), transparent 42%),
-        color-mix(in srgb, var(--ui-surface) 94%, transparent);
+        color-mix(in srgb, var(--ui-surface) 100%, transparent);
       -webkit-backdrop-filter: blur(10px) saturate(1.8);
       backdrop-filter: blur(10px) saturate(1.8);
       border-color: color-mix(in srgb, white 55%, transparent);
