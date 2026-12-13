@@ -1,0 +1,164 @@
+/* Restoran Wawasan — shared Espresso / Heritage interface layer.
+   Presentation only: no routes, data, permissions or business rules are changed.
+   Brand font is reserved for short navigational and editorial labels; body copy
+   and operational data remain in Plus Jakarta Sans for sustained readability. */
+
+:root {
+  --rw-font-brand: "Uncial Antiqua", "Georgia", serif;
+  --rw-font-display: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif;
+  --rw-font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --rw-brand-card-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ui-paper) 6%, transparent),
+    0 2px 5px -3px color-mix(in srgb, var(--ui-shadow-ink) 52%, transparent),
+    0 16px 30px -22px color-mix(in srgb, var(--ui-shadow-ink) 92%, transparent);
+  --rw-brand-card-shadow-hover:
+    inset 0 1px 0 color-mix(in srgb, var(--ui-paper) 8%, transparent),
+    0 4px 9px -5px color-mix(in srgb, var(--ui-shadow-ink) 58%, transparent),
+    0 20px 34px -22px color-mix(in srgb, var(--ui-shadow-ink) 96%, transparent);
+}
+
+html,
+body {
+  font-family: var(--rw-font-body);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--rw-font-display);
+}
+
+/* Brand typography: clear, short labels only. Keep controls and values in the
+   functional sans family, and never synthesize a heavy Uncial weight. */
+.customer-page :is(
+  .customer-brand-caption,
+  .settings-section > h2,
+  .customer-progress-copy strong,
+  .customer-choice-title,
+  .customer-calendar-weekday,
+  .customer-calendar-holiday-label,
+  .customer-calendar-date-summary h3,
+  .customer-settings-tabs button,
+  .profile-tabs [role="tab"],
+  .customer-order-help > summary,
+  label,
+  legend
+),
+.wawasan-bottom-nav .nav-label,
+.landing-page :is(
+  .landing-eyebrow,
+  .landing-hero-kicker,
+  .landing-menu-categories button,
+  .landing-menu-badge,
+  .section-subtitle-artistic,
+  .heritage-stamp,
+  .typography-accent-pill,
+  label,
+  legend
+),
+.wawasan-admin-shell :is(
+  .admin-destinations button,
+  .admin-breadcrumb,
+  .admin-order-filters label,
+  .admin-range button,
+  .admin-panel-heading .admin-text-button,
+  label,
+  legend
+),
+.heritage-stamp,
+.typography-accent-pill {
+  font-family: var(--rw-font-brand);
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  text-rendering: optimizeLegibility;
+}
+
+/* Uncial has wider, decorative forms. Preserve legibility at small breakpoints. */
+.customer-page :is(
+  .customer-brand-caption,
+  .settings-section > h2,
+  .customer-calendar-weekday,
+  .customer-calendar-holiday-label,
+  .customer-settings-tabs button,
+  .profile-tabs [role="tab"],
+  label,
+  legend
+),
+.landing-page :is(
+  .landing-eyebrow,
+  .landing-hero-kicker,
+  .landing-menu-categories button,
+  .landing-menu-badge,
+  label,
+  legend
+),
+.wawasan-admin-shell :is(
+  .admin-destinations button,
+  .admin-order-filters label,
+  .admin-range button,
+  label,
+  legend
+) {
+  line-height: 1.35;
+}
+
+/* Keep the shared brand labels from becoming cramped in the fixed APK dock. */
+.wawasan-bottom-nav .nav-label {
+  font-size: 0.72rem;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+/* One elevation grammar across workflow, editorial and admin surfaces.
+   Existing background, border radius, batik and component geometry are retained. */
+.customer-page :is(
+  .customer-order-progress,
+  .customer-form-panel,
+  .customer-calendar-panel,
+  .customer-profile-access,
+  .customer-dashboard-latest,
+  .customer-dashboard-steps,
+  .customer-calendar-empty,
+  .customer-calendar-agenda-heading,
+  .settings-section-card
+),
+.landing-page :is(
+  .landing-highlight,
+  .landing-menu-card,
+  .review-card,
+  .landing-order-callout
+),
+.wawasan-admin-shell :is(
+  .admin-metric,
+  .admin-overview-panel,
+  .admin-order-search,
+  .admin-order-tools,
+  .admin-more-card
+) {
+  box-shadow: var(--rw-brand-card-shadow);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .customer-page :is(
+    .customer-form-panel,
+    .customer-calendar-panel,
+    .customer-profile-access,
+    .customer-dashboard-latest,
+    .settings-section-card
+  ):hover,
+  .landing-page :is(.landing-highlight, .landing-menu-card, .review-card):hover,
+  .wawasan-admin-shell :is(.admin-metric, .admin-overview-panel, .admin-more-card):hover {
+    box-shadow: var(--rw-brand-card-shadow-hover);
+  }
+}
+
+/* The warm outline remains subtle; keyboard focus continues to use each page's
+   existing high-contrast focus treatment. */
+.customer-page :is(.customer-form-panel, .customer-calendar-panel, .settings-section-card),
+.landing-page :is(.landing-highlight, .review-card),
+.wawasan-admin-shell :is(.admin-metric, .admin-overview-panel, .admin-more-card) {
+  border-color: color-mix(in srgb, var(--ui-yellow) 10%, var(--ui-border));
+}
