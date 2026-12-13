@@ -7,10 +7,14 @@ const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const icon = read('android/app/src/main/res/drawable/ic_stat_wawasan.xml');
 
-test('notifications use the brand status-bar icon, not the generic system one', () => {
-  assert.match(read('capacitor.config.ts'), /LocalNotifications:\s*{[^}]*smallIcon:\s*'ic_stat_wawasan'/);
+test('notifications use the configured default status-bar icon, not the generic system one', () => {
+  assert.match(read('capacitor.config.ts'), /LocalNotifications:\s*{[^}]*smallIcon:\s*'ic_stat_wh'/);
   assert.match(read('android/app/src/main/AndroidManifest.xml'),
-    /default_notification_icon"\s*android:resource="@drawable\/ic_stat_wawasan"/);
+    /default_notification_icon"\s*android:resource="@drawable\/ic_stat_wh"/);
+  for (const name of ['ic_stat_wh', 'ic_stat_rider', 'ic_stat_invoice']) {
+    assert.ok(fs.existsSync(path.join(root, 'android/app/src/main/res/drawable', name + '.png')),
+      `missing Android notification icon: ${name}.png`);
+  }
 });
 
 test('the status-bar icon is an opaque white silhouette inside the 24 dp frame', async () => {
