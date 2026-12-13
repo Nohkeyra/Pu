@@ -17,15 +17,15 @@
   --ui-action-text: #F0B45B;
   --ui-on-action: var(--ui-paper);
   --ui-on-accent: var(--ui-paper);
-  --ui-on-yellow: var(--ui-ink);
+  --ui-on-yellow: #211A19;
   --ui-order-selection: var(--ui-action);
   --ui-order-status-pending: rgb(from var(--ui-yellow) calc(r * .56) calc(g * .56) calc(b * .56));
   --ui-order-status-success: var(--ui-success);
   --ui-order-status-danger: rgb(from var(--ui-orange) calc(r * .78) calc(g * .78) calc(b * .78));
   --ui-danger: var(--ui-action-base);
   --ui-success: #50794B;
-  --ui-shadow-ink: var(--ui-ink);
-  /* Botanical Oatmeal: warm depth and readable decorative motifs. */
+  --ui-shadow-ink: #120E0C;
+  /* Espresso Botanical: warm depth and readable decorative motifs. */
   --ui-shadow-warm: color-mix(in srgb, var(--ui-border) 84%, var(--ui-muted));
   --ui-batik-tint: color-mix(in srgb, var(--ui-yellow) 36%, #211A19);
   --ui-batik-label-mid: 30%;
