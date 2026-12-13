@@ -323,7 +323,7 @@ export default function AppContent() {
         </div>
       </motion.div>
 
-      <RouteContainer id={isLandingScreen ? undefined : 'main-content'} tabIndex={isLandingScreen ? undefined : -1} className={cn('flex-grow relative focus:outline-none', isCustomerScreen && 'wawasan-customer-main', !isStandaloneScreen && 'pb-[calc(96px+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,16px)))]')}>
+      <RouteContainer id={isLandingScreen ? undefined : 'main-content'} tabIndex={isLandingScreen ? undefined : -1} className={cn('flex-grow relative focus:outline-none', isCustomerScreen && 'wawasan-customer-main', !isStandaloneScreen && !isCustomerScreen && 'pb-[calc(96px+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,16px)))]')}>
         <RouteErrorBoundary resetKey={location.pathname}>
           <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-cream dark:bg-background"><WawasanLoader size={80} /></div>}>
             <AnimatePresence mode="wait">
