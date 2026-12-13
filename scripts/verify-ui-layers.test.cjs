@@ -39,7 +39,7 @@ test('redesign preserves original branding and business boundaries', () => {
   assert.match(read('src/components/admin/AdminOverview.tsx'), /<h1>\{t\('admin_today'\)\}<\/h1>/);
   assert.match(read('src/main.tsx'), /components\/ui\/shared-interface\.css/);
   const ambient = read('src/wawasan-page-backgrounds.css');
-  assert.match(ambient, /\.customer-page::before\s*\{[^}]*background-image:\s*url\('\/assets\/heritage\/botanical-oatmeal\.webp'\)/);
+  assert.match(ambient, /\.customer-page::before\s*\{[^}]*background-image:\s*url\('\/assets\/heritage\/botanical-espresso\.webp'\)/);
   assert.match(ambient, /\.dark\s+\.customer-page::before\s*\{[^}]*background-image:\s*url\('\/assets\/heritage\/botanical-espresso\.webp'\)/);
   assert.doesNotMatch(ambient, /batik_vector_pattern\.jpg/, 'Old wallpaper must not return as the ambient background');
   for (const name of ['botanical-oatmeal.webp', 'botanical-espresso.webp']) {
