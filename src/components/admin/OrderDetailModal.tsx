@@ -477,14 +477,14 @@ export function OrderDetailModal({
                           className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${
                             selectedOrder.paymentStatus === 'paid'
                               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
-                              : selectedOrder.paymentStatus === 'submitted'
+                              : selectedOrder.paymentStatus === 'payment_submitted'
                                 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
                                 : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300 border-stone-200 dark:border-stone-700'
                           }`}
                         >
                           {selectedOrder.paymentStatus === 'paid'
                             ? t('payment_paid')
-                            : selectedOrder.paymentStatus === 'submitted'
+                            : selectedOrder.paymentStatus === 'payment_submitted'
                               ? t('payment_submitted')
                               : t('payment_unpaid')}
                         </span>
