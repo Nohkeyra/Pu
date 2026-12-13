@@ -41,7 +41,7 @@ const config: CapacitorConfig = {
     LocalNotifications: {
       // White "W" silhouette in res/drawable; without it Android shows a
       // generic info icon in the status bar.
-      smallIcon: 'ic_stat_wawasan',
+      smallIcon: 'ic_stat_wh',
       iconColor: '#FF6B00'
     },
     PushNotifications: {
