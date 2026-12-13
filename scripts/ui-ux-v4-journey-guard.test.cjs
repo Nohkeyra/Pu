@@ -37,7 +37,7 @@ test('Espresso palette text and action accents meet their contrast requirements'
   assert.ok(contrast('FFB02E', '211A19') >= 4.5);
   const colors = src('tokens/colors.css');
   // Verify active Espresso neutral tokens and accessible text/action inks.
-  for (const token of ['--ui-canvas: #211A19;', '--ui-ink: #FFF8EC;', '--ui-muted: #C9BBAA;', '--ui-raised: #382B24;', '--ui-surface: #30251F;', '--ui-action-text: #F0B45B;', '--ui-action-base: #C05712;', '--ui-action: var(--ui-action-base);', '--ui-on-action: var(--ui-paper);']) {
+  for (const token of ['--ui-canvas: #211A19;', '--ui-ink: #FFF8EC;', '--ui-muted: #C9BBAA;', '--ui-raised: #382B24;', '--ui-surface: #30251F;', '--ui-action-text: #F0B45B;', '--ui-action-base: #C05712;', '--ui-action: var(--ui-action-base);', '--ui-on-action: #FFFFFF;']) {
     assert.ok(colors.includes(token), `Missing Espresso palette token: ${token}`);
   }
   for (const [foreground, background] of [['FFF8EC', '211A19'], ['C9BBAA', '30251F'], ['F0B45B', '211A19'], ['F0B45B', '30251F'], ['FFFFFF', 'C05712'], ['354A32', 'FFFFFF']]) {
