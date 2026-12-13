@@ -1,11 +1,11 @@
 /* Landing presentation: aligned with splashscreen warmth, authentic batik & protected brand typography. */
 .landing-page {
-  --landing-canvas: #211A19;
-  --landing-surface: #30251F;
-  --landing-soft: #382B24;
-  --landing-ink: #FFF8EC;
-  --landing-muted: #C9BBAA;
-  --landing-line: color-mix(in srgb, #FFF8EC 16%, transparent);
+  --landing-canvas: var(--ui-canvas);
+  --landing-surface: var(--ui-surface);
+  --landing-soft: var(--ui-raised);
+  --landing-ink: var(--ui-ink);
+  --landing-muted: var(--ui-muted);
+  --landing-line: var(--ui-border);
   --landing-accent: var(--ui-action);
   --landing-accent-text: var(--ui-action-text);
   background: var(--landing-canvas);
