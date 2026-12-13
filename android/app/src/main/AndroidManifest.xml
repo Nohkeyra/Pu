@@ -109,7 +109,7 @@
         <!-- Firebase Cloud Messaging Default Notification Icon & Channel -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_stat_wawasan"
+            android:resource="@drawable/ic_stat_wh"
         />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"

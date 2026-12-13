@@ -273,6 +273,18 @@ export async function resolveCustomerFcmToken(order: Partial<OrderData> & { uid?
   return null;
 }
 
+export function getOrderStatusNotificationIcon(status: string): string {
+  switch ((status || "").toLowerCase()) {
+    case "in_transit":
+      return "ic_stat_rider";
+    case "approved":
+    case "billed":
+      return "ic_stat_invoice";
+    default:
+      return "ic_stat_wh";
+  }
+}
+
 export async function sendOrderStatusPush(
   order: Partial<OrderData> & { uid?: string; email?: string; name?: string; invoiceNo?: string; lang?: string; id?: string; fcmToken?: string },
   newStatus: string
@@ -290,6 +302,7 @@ export async function sendOrderStatusPush(
   const copy = getStatusCopy(newStatus, order.name || "", order.invoiceNo || "", lang);
   try {
     const app = getAdminApp();
+    const notificationIcon = getOrderStatusNotificationIcon(newStatus);
     const response = await getMessaging(app).send({
       token,
       notification: { title: copy.pushTitle, body: copy.pushBody },
@@ -298,6 +311,7 @@ export async function sendOrderStatusPush(
       android: {
         notification: {
           channelId: 'order_status',
+          icon: notificationIcon,
           sound: 'default',
           priority: 'high',
         },
@@ -307,6 +321,7 @@ export async function sendOrderStatusPush(
         status: String(newStatus || ""),
         orderId: String(order.id || ""),
         invoiceNo: String(order.invoiceNo || ""),
+        notificationIcon,
         timestamp: new Date().toISOString(),
       },
     });
