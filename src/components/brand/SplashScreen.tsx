@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { getAssetUrl } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
-import BrandLogo from '@/components/brand/BrandLogo';
+import { useTheme } from '@/context/ThemeContext';
 
 export interface SplashScreenProps {
   isLoading: boolean;
@@ -14,9 +14,11 @@ const FAILSAFE_MS = 6000;
 
 export default function SplashScreen({ isLoading, onComplete }: SplashScreenProps) {
   const { language } = useLanguage();
+  const { theme } = useTheme();
   const reduceMotion = Boolean(useReducedMotion());
   const [minimumElapsed, setMinimumElapsed] = useState(false);
   const [exiting, setExiting] = useState(false);
+  const [loadedImages, setLoadedImages] = useState(0);
   const completed = useRef(false);
   const onCompleteRef = useRef(onComplete);
 
@@ -48,64 +50,86 @@ export default function SplashScreen({ isLoading, onComplete }: SplashScreenProp
   }, [complete, minimumElapsed, isLoading, reduceMotion]);
 
   const bm = language === 'bm';
+  const signReady = loadedImages >= 6;
+  const imageLoaded = () => setLoadedImages(value => Math.min(6, value + 1));
 
   return (
-    <motion.div
-      className="fixed inset-0 z-[9999] flex min-h-[100dvh] flex-col items-center overflow-hidden bg-[var(--ui-yellow)] text-[var(--ui-green)] dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-yellow)]"
+    <motion.main
+      className={`splash-welcome splash-welcome--${theme}${exiting ? ' splash-welcome--exiting' : ''}`}
       initial={false}
       animate={{ opacity: exiting ? 0 : 1 }}
       transition={{ duration: reduceMotion ? 0 : 0.18 }}
       aria-label={bm ? 'Skrin pembukaan Restoran Wawasan' : 'Restoran Wawasan opening screen'}
     >
-      <style>{`@font-face{font-family:'WawasanWelcome';src:url('${getAssetUrl('/assets/fonts/Pacifico-Regular.woff2')}') format('woff2');font-display:swap}`}</style>
-      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 720 1280" preserveAspectRatio="xMidYMid slice">
-        <image href={getAssetUrl('/assets/illustrations/splash-wawasan-light.webp')} width="720" height="1280" className="dark:hidden" />
-        <image href={getAssetUrl('/assets/illustrations/splash-wawasan-dark.webp')} width="720" height="1280" className="hidden dark:block" />
-      </svg>
+      <style>{`
+        @font-face{font-family:'WawasanSplash';src:url('${getAssetUrl('/assets/fonts/Pacifico-Regular.woff2')}') format('woff2');font-display:swap}
+        .splash-welcome{--splash-safe-top:env(safe-area-inset-top,0px);--splash-safe-bottom:env(safe-area-inset-bottom,0px);position:fixed;inset:0;z-index:9999;isolation:isolate;overflow:hidden;background:#efd0a8;color:#43250f;-webkit-tap-highlight-color:transparent}
+        .splash-welcome--dark{background:#1d120d;color:#ffe1b0}
+        .splash-welcome__wall{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
+        .splash-welcome__wall--night{opacity:0;transition:opacity .42s ease}
+        .splash-welcome--dark .splash-welcome__wall--day{visibility:hidden}
+        .splash-welcome--dark .splash-welcome__wall--night{opacity:1}
+        .splash-welcome__layout{position:relative;z-index:1;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,calc(5dvh - 11px),30px);width:100%;height:100%;min-height:100%;max-width:640px;margin-inline:auto;padding:calc(24px + var(--splash-safe-top)) 18px calc(22px + var(--splash-safe-bottom));overflow-y:auto;overscroll-behavior:contain}
+        .splash-welcome__stage{position:relative;flex:none;width:min(83vw,clamp(160px,calc(64dvh - 98px),490px));max-width:100%;aspect-ratio:1;pointer-events:none}
+        .splash-welcome__board{position:absolute;inset:0;z-index:1;filter:drop-shadow(8px 12px 6px rgba(50,27,13,.27))}
+        .splash-welcome__board img{display:block;width:100%;height:100%;object-fit:contain;mask-image:var(--splash-mask);mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-image:var(--splash-mask);-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
+        .splash-welcome--dark .splash-welcome__board{filter:drop-shadow(2px 4px 3px rgba(0,0,0,.5))}
+        .splash-welcome--dark .splash-welcome__board img{filter:brightness(.18)}
+        .splash-welcome__glow,.splash-welcome__tubes{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
+        .splash-welcome__glow{z-index:0;mix-blend-mode:screen;filter:brightness(1.3) saturate(1.15)}
+        .splash-welcome__tubes{z-index:2;mask-image:var(--splash-tubes-mask);mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-image:var(--splash-tubes-mask);-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
+        .splash-welcome--dark[data-sign-ready=true] .splash-welcome__glow,.splash-welcome--dark[data-sign-ready=true] .splash-welcome__tubes{opacity:1}
+        .splash-welcome__content{display:flex;flex:none;flex-direction:column;align-items:center;gap:clamp(12px,calc(5dvh - 10px),30px);width:100%;text-align:center}
+        .splash-welcome__heading{margin:0;font-family:'WawasanSplash',cursive;font-size:clamp(1.75rem,min(8.9vw,6.4dvh),3.6rem);font-weight:400;line-height:1.42;letter-spacing:-.02em;color:#4c250d;text-shadow:0 2px 3px rgba(76,34,8,.1);overflow-wrap:anywhere}
+        .splash-welcome--dark .splash-welcome__heading{color:#ffe1b0;text-shadow:0 3px 8px rgba(0,0,0,.45)}
+        .splash-welcome__underline{display:block;width:min(9.6rem,38vw);height:12px;margin:-5px auto 7px;color:#ed7d13}
+        .splash-welcome__tagline{margin:0;color:#4c2d1d;font-size:clamp(.94rem,3.65vw,1.08rem);font-weight:600;line-height:1.5}
+        .splash-welcome--dark .splash-welcome__tagline{color:#f5dcba}
+        .splash-welcome__status{position:absolute;bottom:calc(16px + var(--splash-safe-bottom));left:0;right:0;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#684227}
+        .splash-welcome--dark .splash-welcome__status{color:#e7c49a}
+        .splash-welcome__status-label{padding:4px 12px;border-radius:999px;background:rgba(255,244,225,.82)}
+        .splash-welcome--dark .splash-welcome__status-label{background:rgba(29,18,13,.82)}
+        .splash-welcome__progress{display:block;width:80px;height:4px;overflow:hidden;border-radius:99px;background:rgba(237,125,19,.2)}
+        .splash-welcome__progress:after{content:'';display:block;width:50%;height:100%;border-radius:inherit;background:#ed7d13;animation:splash-progress 1.2s ease-in-out infinite}
+        .splash-welcome--dark .splash-welcome__progress:after{background:#ffd18a}
+        @keyframes splash-progress{from{transform:translateX(-110%)}to{transform:translateX(210%)}}
+        @media (orientation:landscape) and (min-width:480px){.splash-welcome__layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:clamp(16px,5vw,40px);max-width:1000px;padding-block:20px}.splash-welcome__stage{width:min(100%,62dvh,420px)}.splash-welcome__content{gap:clamp(12px,4dvh,28px)}.splash-welcome__heading{font-size:clamp(1.65rem,min(5vw,7.7dvh),3rem)}}
+        @media (min-width:768px) and (orientation:portrait){.splash-welcome__layout{max-width:820px;gap:clamp(24px,5vh,42px)}.splash-welcome__stage{width:min(58vw, min(48vh,520px))}.splash-welcome__heading{font-size:clamp(2.5rem,5vw,3.8rem)}.splash-welcome__tagline{font-size:1.1rem}}
+        @media (max-height:560px) and (orientation:portrait){.splash-welcome__layout{gap:8px;padding-top:calc(12px + var(--splash-safe-top));padding-bottom:calc(48px + var(--splash-safe-bottom))}.splash-welcome__stage{width:min(54vw,38dvh,260px)}.splash-welcome__content{gap:8px}.splash-welcome__heading{font-size:clamp(1.4rem,7vw,2rem)}}
+        @media (prefers-reduced-motion:reduce){.splash-welcome__wall--night{transition:none}.splash-welcome__progress:after{animation:none;transform:translateX(50%)}}
+      `}</style>
 
-      <button
-        type="button"
-        onClick={complete}
-        className="absolute right-4 z-20 flex min-h-11 items-center rounded-full border border-[var(--ui-orange)]/25 bg-[var(--ui-surface)]/80 px-4 text-xs font-semibold text-[var(--ui-orange)] transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 dark:border-amber-200/25 dark:bg-black/25 dark:text-amber-100 dark:hover:bg-black/40"
-        style={{ top: 'calc(0.75rem + var(--safe-area-inset-top, 0px))' }}
-      >
-        {bm ? 'Langkau' : 'Skip'}
-      </button>
+      <img className="splash-welcome__wall splash-welcome__wall--day" src={getAssetUrl('/assets/illustrations/wawasan-native-wall-day.webp')} alt="" aria-hidden="true" />
+      <img className="splash-welcome__wall splash-welcome__wall--night" src={getAssetUrl('/assets/illustrations/wawasan-native-wall-night.webp')} alt="" aria-hidden="true" />
 
-      <div className="relative z-10 flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-4 px-6 pb-16 pt-16 text-center sm:gap-5" style={{ paddingTop: 'calc(4rem + var(--safe-area-inset-top, 0px))', paddingBottom: 'calc(4rem + var(--safe-area-inset-bottom, 0px))' }}>
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0, clipPath: 'inset(0 0 100% 0)' }}
-          animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)' }}
-          transition={{ duration: reduceMotion ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="aspect-[1168/995] max-h-[32dvh] w-[min(70vw,260px)] shrink-0"
-        >
-          <BrandLogo variant="full" lightSrc="/assets/brand/wawasan_logo_badge.png" alt="Restoran Wawasan" className="h-full w-full" />
-        </motion.div>
+      <div className="splash-welcome__layout" data-sign-ready={signReady}>
+        <div className="splash-welcome__stage" aria-hidden="true">
+          <img hidden src={getAssetUrl('/assets/illustrations/wawasan-native-neon-day-mask.webp')} onLoad={imageLoaded} alt="" />
+          <img hidden src={getAssetUrl('/assets/illustrations/wawasan-native-neon-mask.webp')} onLoad={imageLoaded} alt="" />
+          <img hidden src={getAssetUrl('/assets/illustrations/wawasan-native-neon-leaves-mask.webp')} onLoad={imageLoaded} alt="" />
+          <img className="splash-welcome__glow" src={getAssetUrl('/assets/illustrations/wawasan-native-neon-spill.webp')} onLoad={imageLoaded} alt="" />
+          <div className="splash-welcome__board" style={{ '--splash-mask': `url("${getAssetUrl('/assets/illustrations/wawasan-native-neon-day-mask.webp')}")` } as React.CSSProperties}>
+            <img src={getAssetUrl('/assets/illustrations/wawasan-native-neon-unlit.webp')} onLoad={imageLoaded} alt="" fetchPriority="high" />
+          </div>
+          <img className="splash-welcome__tubes" src={getAssetUrl('/assets/illustrations/wawasan-native-neon.webp')} style={{ '--splash-tubes-mask': `url("${getAssetUrl('/assets/illustrations/wawasan-native-neon-mask.webp')}")` } as React.CSSProperties} onLoad={imageLoaded} alt="" />
+          <img hidden src={getAssetUrl('/assets/illustrations/wawasan-native-neon.webp')} onLoad={imageLoaded} alt="" />
+        </div>
 
-        <div className="space-y-1">
-          <h1 aria-label={bm ? 'Selamat datang!' : 'Welcome!'} className="text-2xl leading-snug text-[var(--ui-green)] dark:text-[var(--ui-yellow)] sm:text-3xl" style={{ fontFamily: "'WawasanWelcome', cursive" }}>
-            <motion.span aria-hidden="true" className="inline-block" initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22, delay: reduceMotion ? 0 : 0.15, ease: [0.22, 1, 0.36, 1] }}>
-              {bm ? 'Selamat' : 'Welcome'}
-            </motion.span>
-            <motion.span aria-hidden="true" className="inline-block whitespace-pre" initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.22, delay: reduceMotion ? 0 : 0.19, ease: [0.22, 1, 0.36, 1] }}>
-              {bm ? ' datang!' : '!'}
-            </motion.span>
-          </h1>
-          <svg aria-hidden="true" viewBox="0 0 180 12" className="mx-auto block h-2 w-36 text-[var(--ui-orange)] dark:text-[var(--ui-orange)]">
-            <motion.path d="M 3 9 Q 90 -3 177 7" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" initial={reduceMotion ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22, delay: reduceMotion ? 0 : 0.25, ease: 'easeOut' }} />
-          </svg>
-          <motion.p className="text-sm font-medium text-[var(--ui-orange)] dark:text-amber-100/80" initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.18, delay: reduceMotion ? 0 : 0.32 }}>
-            {bm ? 'Dari Wawasan, dengan rasa.' : 'From Wawasan, with flavour.'}
-          </motion.p>
+        <div className="splash-welcome__content">
+          <div>
+            <h1 className="splash-welcome__heading">{bm ? 'Selamat Datang!' : 'Welcome!'}</h1>
+            <svg className="splash-welcome__underline" aria-hidden="true" viewBox="0 0 188 14" fill="none">
+              <path d="M5 11C52 1 133 1 183 9" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+            </svg>
+            <p className="splash-welcome__tagline">{bm ? 'Dari Wawasan, dengan rasa.' : 'From Wawasan, with flavour.'}</p>
+          </div>
         </div>
       </div>
 
-      <div role="status" aria-live="polite" className="absolute bottom-0 left-0 right-0 z-10 flex flex-col items-center gap-2 pb-5 text-xs font-semibold text-[var(--ui-orange)] dark:text-amber-100/80" style={{ paddingBottom: 'calc(1.25rem + var(--safe-area-inset-bottom, 0px))' }}>
-        <span className="rounded-full bg-[var(--ui-yellow)]/90 px-3 py-1 dark:bg-[var(--ui-canvas)]/90">{isLoading ? (bm ? 'Menyediakan aplikasi…' : 'Preparing the app…') : (bm ? 'Sedia' : 'Ready')}</span>
-        <span aria-hidden="true" className="h-1 w-20 overflow-hidden rounded-full bg-[var(--ui-orange)]/20 dark:bg-white/15">
-          <motion.span className={`block h-full ${isLoading ? 'w-1/2' : 'w-full'} rounded-full bg-[var(--ui-orange)] dark:bg-amber-300`} animate={reduceMotion || !isLoading ? { x: 0, opacity: 1 } : { x: ['-100%', '200%'] }} transition={reduceMotion || !isLoading ? { duration: 0 } : { duration: 1.2, repeat: Infinity, ease: 'easeInOut' }} />
-        </span>
+      <div role="status" aria-live="polite" className="splash-welcome__status">
+        <span className="splash-welcome__status-label">{isLoading ? (bm ? 'Menyediakan aplikasi…' : 'Preparing the app…') : (bm ? 'Sedia' : 'Ready')}</span>
+        <span aria-hidden="true" className="splash-welcome__progress" />
       </div>
-    </motion.div>
+    </motion.main>
   );
 }
