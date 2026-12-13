@@ -15,7 +15,7 @@
   --ui-action: var(--ui-action-base);
   /* Text-only action colour: 4.5:1+ on canvas, raised and surface. Fills keep --ui-action. */
   --ui-action-text: #F0B45B;
-  --ui-on-action: var(--ui-paper);
+  --ui-on-action: #FFFFFF;
   --ui-on-accent: var(--ui-paper);
   --ui-on-yellow: #211A19;
   --ui-order-selection: var(--ui-action);

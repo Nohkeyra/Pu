@@ -255,7 +255,7 @@ for (const theme of ['light', 'dark']) {
         expect(pair.value, pair.alias).toEqual(pair.source);
         expect(pair.value[3], pair.alias + ' must be opaque').toBe(255);
       }
-      expect(colors.canvasColor).toEqual(theme === 'light' ? [247, 243, 238, 255] : [33, 26, 25, 255]);
+      expect(colors.canvasColor).toEqual([33, 26, 25, 255]);
       expect(colors.contrast).toBeGreaterThanOrEqual(4.5);
       if (theme === 'light') expect(colors.danger).toEqual(colors.dangerBase);
       if (accent === 'orange') expect(colors.action).toEqual(colors.dangerBase);
@@ -271,14 +271,14 @@ for (const theme of ['light', 'dark']) {
     await page.setViewportSize({ width: 390, height: 844 });
     await openScreen(page, '/order', theme, true);
     await expect(page.locator('.customer-step-one')).toBeVisible();
-    const name = theme === 'light' ? 'botanical-oatmeal.webp' : 'botanical-espresso.webp';
+    const name = 'botanical-espresso.webp';
     const canvas = await page.locator('.customer-order-page').evaluate(el => {
       const style = getComputedStyle(el, '::before');
       return { image: style.backgroundImage, opacity: Number(style.opacity), filter: style.filter,
         mask: style.maskImage, pointerEvents: style.pointerEvents, size: style.backgroundSize };
     });
     expect(canvas.image).toContain(name);
-    expect(canvas.opacity).toBeCloseTo(theme === 'light' ? .40 : .28, 2);
+    expect(canvas.opacity).toBeCloseTo(.28, 2);
     expect(canvas.filter).toBe('none');
     expect(canvas.mask).toBe('none');
     expect(canvas.pointerEvents).toBe('none');

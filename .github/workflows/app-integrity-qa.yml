@@ -30,7 +30,18 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-ubuntu24-chromium-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
+      # The hosted runner can contain a broken Microsoft apt feed (HTTP 403).
+      # Disable only that unrelated feed before Playwright installs OS dependencies.
+      - name: Install Playwright Chromium dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          for source in /etc/apt/sources.list /etc/apt/sources.list.d/*; do
+            if [[ -f "$source" ]] && sudo grep -q "packages.microsoft.com" "$source" 2>/dev/null; then
+              sudo mv "$source" "${source}.disabled"
+            fi
+          done
+          npx playwright install --with-deps chromium
       - name: Draft browser regression (core flows and changed specs)
         if: github.event_name == 'pull_request' && github.event.pull_request.draft == true
         shell: bash
