@@ -17,20 +17,6 @@
     0 20px 34px -22px color-mix(in srgb, var(--ui-shadow-ink) 96%, transparent);
 }
 
-html,
-body {
-  font-family: var(--rw-font-body);
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--rw-font-display);
-}
-
 /* Brand typography: clear, short labels only. Keep controls and values in the
    functional sans family, and never synthesize a heavy Uncial weight. */
 .customer-page :is(
@@ -74,6 +60,7 @@ h6 {
   font-weight: 400;
   letter-spacing: 0.015em;
   text-rendering: optimizeLegibility;
+  font-synthesis: none;
 }
 
 /* Uncial has wider, decorative forms. Preserve legibility at small breakpoints. */
