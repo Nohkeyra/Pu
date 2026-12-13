@@ -5,18 +5,18 @@
   --ui-orange: #D96519;
   --ui-yellow: #E5C37A;
   --ui-green: #354A32;
-  --ui-canvas: #F7F3EE;
-  --ui-ink: #222528;
-  --ui-muted: #5A626A;
-  --ui-surface: #FFFFFF;
-  --ui-raised: #F0EBE3;
-  --ui-border: #D1C9BC;
+  --ui-canvas: #211A19;
+  --ui-ink: #FFF8EC;
+  --ui-muted: #C9BBAA;
+  --ui-surface: #30251F;
+  --ui-raised: #382B24;
+  --ui-border: color-mix(in srgb, #FFF8EC 16%, #211A19);
   --ui-action-base: #C05712;
   --ui-action: var(--ui-action-base);
   /* Text-only action colour: 4.5:1+ on canvas, raised and surface. Fills keep --ui-action. */
-  --ui-action-text: color-mix(in srgb, var(--ui-action) 80%, var(--ui-ink));
-  --ui-on-action: var(--ui-surface);
-  --ui-on-accent: var(--ui-surface);
+  --ui-action-text: #F0B45B;
+  --ui-on-action: var(--ui-paper);
+  --ui-on-accent: var(--ui-paper);
   --ui-on-yellow: var(--ui-ink);
   --ui-order-selection: var(--ui-action);
   --ui-order-status-pending: rgb(from var(--ui-yellow) calc(r * .56) calc(g * .56) calc(b * .56));
@@ -27,10 +27,10 @@
   --ui-shadow-ink: var(--ui-ink);
   /* Botanical Oatmeal: warm depth and readable decorative motifs. */
   --ui-shadow-warm: color-mix(in srgb, var(--ui-border) 84%, var(--ui-muted));
-  --ui-batik-tint: color-mix(in srgb, var(--ui-action-base) 25%, var(--ui-ink));
+  --ui-batik-tint: color-mix(in srgb, var(--ui-yellow) 36%, #211A19);
   --ui-batik-label-mid: 30%;
   --ui-batik-label-edge: 80%;
-  --ui-botanical-opacity: .40;
+  --ui-botanical-opacity: .28;
   /* Brand frame (light only): forest green introduces, gold highlights,
      orange stays the single action. Dark keeps its existing surfaces. */
   --ui-frame: var(--ui-green);
