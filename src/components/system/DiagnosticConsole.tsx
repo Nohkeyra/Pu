@@ -151,7 +151,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
   // Scroll terminal logs
   useEffect(() => {
     if (terminalBottomRef.current) {
-      terminalBottomRef.current.scrollIntoView({ behavior: 'smooth' });
+      terminalBottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }, [terminalLogs]);
 
@@ -343,23 +343,29 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
               </div>
 
               {/* Graphic Plotter */}
-              <div className="relative h-16 rounded-md bg-[var(--ui-raised)] border border-[var(--ui-border)] overflow-hidden flex items-center justify-center">
-                <div className="absolute inset-0 bg-grid opacity-[0.03]" />
+              <div className="relative min-h-[76px] rounded-md bg-[var(--ui-raised)] border border-[var(--ui-border)] overflow-hidden flex flex-col">
+                <div className="absolute inset-0 bg-grid opacity-[0.03]" aria-hidden="true" />
                 {/* Simulated Oscilloscope Wave */}
-                <div className="w-full px-4 h-full flex items-center gap-1 justify-between relative">
+                <div
+                  className="relative z-10 flex min-h-[52px] flex-1 items-center justify-between gap-1 px-4 pt-2"
+                  role="img"
+                  aria-label="Live device orientation waveform illustration"
+                >
                   {Array.from({ length: 28 }).map((_, i) => {
                     const amp = Math.sin((i + motion.beta) * 0.4) * Math.cos((i + motion.gamma) * 0.3);
                     const scale = Math.abs(amp) * 100;
                     return (
-                      <div 
-                        key={i} 
-                        className="bg-[var(--ui-action)]/70 w-1 rounded-full transition-all duration-200"
+                      <div
+                        key={i}
+                        className="w-1 shrink-0 rounded-full bg-[var(--ui-action)]/70 transition-all duration-200"
                         style={{ height: `${Math.max(4, scale)}%` }}
                       />
                     );
                   })}
                 </div>
-                <span className="absolute bottom-1 right-2 text-xs font-mono text-[var(--ui-muted)] uppercase tracking-widest">Orientation illustration</span>
+                <span className="relative z-10 self-end px-3 pb-1 text-[10px] font-mono uppercase tracking-[0.16em] leading-4 text-[var(--ui-muted)]">
+                  Orientation illustration
+                </span>
               </div>
             </div>
 
@@ -491,7 +497,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
                 Clear Screen
               </button>
             </div>
-            <div className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-ink)] p-3 h-28 sm:h-32 overflow-y-auto font-mono text-xs text-emerald-300 space-y-1 scrollbar-thin">
+            <div className="h-28 min-h-28 max-h-40 overflow-y-auto overscroll-contain rounded-lg border border-[#51463d] bg-[#11100f] p-3 font-mono text-xs text-emerald-300 shadow-inner space-y-1 scrollbar-thin sm:h-32">
               {terminalLogs.length === 0 ? (
                 <p className="text-white/70 italic">Terminal is running. Perform operations above to stream telemetry logs.</p>
               ) : (
