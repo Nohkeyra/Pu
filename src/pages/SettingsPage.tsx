@@ -1506,7 +1506,7 @@ export default function SettingsPage() {
                       await triggerLightImpact();
                       setDeleteAccountModalOpen(true);
                     }}
-                    className="rounded-xl text-xs font-bold border-[var(--ui-danger)]/60 bg-[var(--customer-surface)] text-[#8C3B0A] dark:text-[var(--ui-action-text)] hover:bg-[var(--color-danger-soft)] hover:border-[var(--ui-danger)] shadow-none transition-colors"
+                    className="rounded-xl text-xs font-bold border-[var(--ui-danger)]/60 !bg-[var(--customer-surface)] !text-[#8C3B0A] dark:!text-[var(--ui-action-text)] hover:!bg-[var(--customer-surface)] hover:border-[var(--ui-danger)] shadow-none transition-colors"
                   >
                     {language === 'bm' ? 'Padam Akaun' : 'Delete Account'}
                   </Button>
