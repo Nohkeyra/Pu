@@ -50,6 +50,7 @@ interface OrderDetailModalProps {
   clientDefaultMode?: BillingMode;
   onSetClientDefault?: (mode: BillingMode) => void;
   savingClientDefault?: boolean;
+  onUpdatePaymentStatus?: (orderId: string, paymentStatus: 'unpaid' | 'paid', paymentReference?: string) => Promise<boolean>;
 }
 
 interface InvoiceRevision {
@@ -146,10 +147,12 @@ export function OrderDetailModal({
   clientDefaultMode = 'individual',
   onSetClientDefault,
   savingClientDefault = false,
+  onUpdatePaymentStatus,
 }: OrderDetailModalProps) {
   const { toast } = useToast();
   const modalRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
+  const [isUpdatingPayment, setIsUpdatingPayment] = useState(false);
 
   useOverlayAccessibility({ isOpen, onClose, containerRef: modalRef });
 
@@ -462,6 +465,64 @@ export function OrderDetailModal({
                     )}
                 </div>
 
+                {/* Payment Status */}
+                {selectedOrder?.id &&
+                  ['billed', 'in_transit', 'delivered', 'completed'].includes(selectedOrder.status || '') && (
+                    <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[var(--ui-canvas)] border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-widest">
+                          {t('payment_status')}
+                        </span>
+                        <span
+                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${
+                            selectedOrder.paymentStatus === 'paid'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                              : selectedOrder.paymentStatus === 'submitted'
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
+                                : 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300 border-stone-200 dark:border-stone-700'
+                          }`}
+                        >
+                          {selectedOrder.paymentStatus === 'paid'
+                            ? t('payment_paid')
+                            : selectedOrder.paymentStatus === 'submitted'
+                              ? t('payment_submitted')
+                              : t('payment_unpaid')}
+                        </span>
+                      </div>
+                      {selectedOrder.paymentStatus === 'paid' && (
+                        <div className="text-xs text-stone-600 dark:text-stone-400 space-y-0.5">
+                          <p className="font-medium text-stone-700 dark:text-stone-300">
+                            {selectedOrder.paymentVerifiedBy === 'payment_advice'
+                              ? t('verified_by_payment_advice')
+                              : t('verified_by_admin')}
+                          </p>
+                          {selectedOrder.paidAt && (
+                            <p>{new Date(selectedOrder.paidAt).toLocaleString(language === 'bm' ? 'ms-MY' : 'en-MY')}</p>
+                          )}
+                        </div>
+                      )}
+                      {onUpdatePaymentStatus && (
+                        <Button
+                          size="sm"
+                          variant={selectedOrder.paymentStatus === 'paid' ? 'outline' : 'default'}
+                          disabled={isUpdatingPayment}
+                          onClick={async () => {
+                            if (!selectedOrder.id || isUpdatingPayment) return;
+                            setIsUpdatingPayment(true);
+                            try {
+                              const nextStatus = selectedOrder.paymentStatus === 'paid' ? 'unpaid' : 'paid';
+                              await onUpdatePaymentStatus(selectedOrder.id, nextStatus);
+                            } finally {
+                              setIsUpdatingPayment(false);
+                            }
+                          }}
+                          className="w-full min-h-[44px] rounded-xl text-xs font-bold"
+                        >
+                          {selectedOrder.paymentStatus === 'paid' ? t('mark_as_unpaid') : t('mark_as_paid')}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 {invoiceNo && (
                   <section className="admin-overview-panel admin-detail-invoice">
                     <h3>{t('admin_invoice_summary')}</h3>
