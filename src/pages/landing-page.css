@@ -629,41 +629,91 @@
   font-size: 12px;
   color: var(--landing-accent-text);
 }
+/* Golden Heritage catering callout — isolated from the rest of the landing page. */
 .landing-order-callout {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 32px;
-  background: color-mix(in srgb, var(--ui-green) 85%, var(--ui-shadow-ink));
-  color: var(--ui-paper);
-  border: 1px solid var(--ui-border);
-  border-radius: 22px;
-  padding: 32px;
+  overflow: hidden;
+  background: linear-gradient(118deg, #F7C34B 0%, #F2B12D 48%, #E9A01F 100%);
+  color: #2B211B;
+  border: 1px solid color-mix(in srgb, #8B4E24 22%, transparent);
+  border-radius: 24px;
+  padding: clamp(26px, 3.2vw, 40px);
   margin-top: 36px;
+  box-shadow: 0 18px 42px color-mix(in srgb, #211A19 16%, transparent),
+    0 3px 10px color-mix(in srgb, #211A19 8%, transparent);
+}
+.landing-order-callout::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url('/assets/heritage/batik_vector_pattern.jpg');
+  background-repeat: repeat;
+  background-size: clamp(180px, 24vw, 280px) auto;
+  background-position: center;
+  opacity: 0.13;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.landing-order-callout > div,
+.landing-order-callout > a {
+  position: relative;
+  z-index: 1;
 }
 .landing-order-callout .landing-eyebrow {
-  color: var(--ui-paper);
+  color: #51351F;
   margin-bottom: 10px;
+  font-weight: 750;
+  letter-spacing: 1.8px;
 }
 .landing-order-callout h3 {
   font-family: var(--font-display);
-  color: var(--ui-paper);
-  font-size: clamp(21px, 2.6vw, 30px);
-  font-weight: 500;
-  line-height: 1.25;
-  letter-spacing: -0.5px;
+  color: #241A16;
+  font-size: clamp(25px, 3vw, 36px);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.6px;
   max-width: 25ch;
 }
 .landing-order-callout p:not(.landing-eyebrow) {
-  font-size: 12px;
-  line-height: 1.8;
-  color: var(--ui-paper);
+  font-size: 13px;
+  line-height: 1.75;
+  color: #49372A;
   max-width: 58ch;
-  margin-top: 12px;
+  margin-top: 13px;
 }
-.landing-order-callout > a {
+.landing-order-callout > a.landing-button-primary {
   flex-shrink: 0;
+  min-height: 56px;
+  padding: 16px 25px;
+  border: 1px solid #241A16;
+  border-radius: 15px;
+  background: #241A16;
+  color: #FFF8EC !important;
+  box-shadow: 0 8px 20px color-mix(in srgb, #211A19 23%, transparent);
+  font-size: 13px;
+  font-weight: 750;
+  transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing-order-callout > a.landing-button-primary:hover {
+    background: #35251D;
+    box-shadow: 0 11px 25px color-mix(in srgb, #211A19 28%, transparent);
+    transform: translateY(-2px);
+  }
+}
+.landing-order-callout > a.landing-button-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+.landing-order-callout > a.landing-button-primary:focus-visible {
+  outline: 3px solid #FFF8EC;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 7px #241A16;
 }
 .landing-heritage-rule {
   height: 20px;
