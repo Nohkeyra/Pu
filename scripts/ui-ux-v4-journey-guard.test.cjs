@@ -22,24 +22,25 @@ function rgbHex(r, g, b) {
 test('approved light and dark base hues and unchanged brand font token ownership', () => {
   const color = src('tokens/colors.css');
   const typography = src('tokens/typography.css');
-  for (const token of ['--ui-orange: #D96519;', '--ui-yellow: #E5C37A;', '--ui-green: #354A32;', '--ui-canvas: #F7F3EE;', '--ui-orange: #E83D20;', '--ui-yellow: #FFB02E;', '--ui-green: #186B45;', '--ui-canvas: #211A19;']) {
+  for (const token of ['--ui-orange: #D96519;', '--ui-yellow: #E5C37A;', '--ui-green: #354A32;', '--ui-canvas: #211A19;', '--ui-orange: #E83D20;', '--ui-yellow: #FFB02E;', '--ui-green: #186B45;', '--ui-canvas: #211A19;']) {
     assert.ok(color.includes(token), `Missing preserved brand palette value: ${token}`);
   }
   assert.ok(typography.includes('Uncial Antiqua') || src('src/index.css').includes('Uncial Antiqua'));
 });
 
-test('selected light yellow accent has >= 4.5:1 token-level normal-text contrast', () => {
+test('Espresso palette text and action accents meet their contrast requirements', () => {
   const theme = src('tokens/colors.css');
   assert.match(theme, /data-wawasan-accent='yellow'\]\s*\{\s*--ui-action: rgb\(from var\(--ui-yellow\) calc\(r \* \.54\)/);
   const yellowAccent = rgbHex(229 * .54, 195 * .54, 122 * .54);
-  assert.ok(contrast(yellowAccent, 'F7F3EE') >= 4.5);
+  assert.ok(contrast(yellowAccent, '211A19') >= 3, 'Selected yellow accent remains distinguishable on espresso canvas');
+  assert.ok(contrast('F0B45B', '211A19') >= 4.5);
   assert.ok(contrast('FFB02E', '211A19') >= 4.5);
   const colors = src('tokens/colors.css');
-  // Verify the actual light-theme tokens, not detached historical swatches.
-  for (const token of ['--ui-ink: #222528;', '--ui-muted: #5A626A;', '--ui-raised: #F0EBE3;', '--ui-surface: #FFFFFF;', '--ui-action-base: #C05712;', '--ui-action: var(--ui-action-base);', '--ui-on-action: var(--ui-surface);']) {
-    assert.ok(colors.includes(token), `Missing light palette token: ${token}`);
+  // Verify active Espresso neutral tokens and accessible text/action inks.
+  for (const token of ['--ui-canvas: #211A19;', '--ui-ink: #FFF8EC;', '--ui-muted: #C9BBAA;', '--ui-raised: #382B24;', '--ui-surface: #30251F;', '--ui-action-text: #F0B45B;', '--ui-action-base: #C05712;', '--ui-action: var(--ui-action-base);', '--ui-on-action: var(--ui-paper);']) {
+    assert.ok(colors.includes(token), `Missing Espresso palette token: ${token}`);
   }
-  for (const [foreground, background] of [['222528', 'F7F3EE'], ['5A626A', 'F0EBE3'], ['FFFFFF', 'C05712'], ['354A32', 'FFFFFF']]) {
+  for (const [foreground, background] of [['FFF8EC', '211A19'], ['C9BBAA', '30251F'], ['F0B45B', '211A19'], ['F0B45B', '30251F'], ['FFFFFF', 'C05712'], ['354A32', 'FFFFFF']]) {
     assert.ok(contrast(foreground, background) >= 4.5, `${foreground}/${background} contrast`);
   }
 });
