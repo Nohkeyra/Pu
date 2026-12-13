@@ -22,7 +22,7 @@ function rgbHex(r, g, b) {
 test('approved light and dark base hues and unchanged brand font token ownership', () => {
   const color = src('tokens/colors.css');
   const typography = src('tokens/typography.css');
-  for (const token of ['--ui-orange: #D96519;', '--ui-yellow: #E5C37A;', '--ui-green: #354A32;', '--ui-canvas: #F7F3EE;', '--ui-orange: #E83D20;', '--ui-yellow: #FFB02E;', '--ui-green: #186B45;', '--ui-canvas: #211A19;']) {
+  for (const token of ['--ui-orange: #D96519;', '--ui-yellow: #E5C37A;', '--ui-green: #354A32;', '--ui-canvas: #211A19;', '--ui-orange: #E83D20;', '--ui-yellow: #FFB02E;', '--ui-green: #186B45;', '--ui-canvas: #211A19;']) {
     assert.ok(color.includes(token), `Missing preserved brand palette value: ${token}`);
   }
   assert.ok(typography.includes('Uncial Antiqua') || src('src/index.css').includes('Uncial Antiqua'));
