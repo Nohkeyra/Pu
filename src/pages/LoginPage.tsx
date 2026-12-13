@@ -127,7 +127,7 @@ export default function LoginPage() {
                 <p className="font-accent text-sm font-bold uppercase tracking-[0.24em] text-[var(--color-sunshine-cta)]">
                   Pak Usop
                 </p>
-                <div className="mx-auto max-w-sm text-sm font-medium leading-relaxed text-deep-forest/80 dark:text-white/80 space-y-0.5">
+                <div className="mx-auto max-w-sm text-sm font-medium leading-relaxed text-deep-forest dark:text-white/80 space-y-0.5">
                   <p>{tLocal('Keep your personal and event details organised.', 'Urus maklumat diri dan tempahan dengan mudah.')}</p>
                   <p className="font-bold text-[var(--ui-action-text)] pt-1 flex items-center justify-center gap-1">{tLocal('Sign in or create an account', 'Log masuk atau daftar akaun')} <ArrowDown className="w-4 h-4" aria-hidden="true" /><Sparkles className="w-4 h-4" aria-hidden="true" /></p>
                 </div>
