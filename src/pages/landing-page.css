@@ -1,11 +1,21 @@
 /* Landing presentation: aligned with splashscreen warmth, authentic batik & protected brand typography. */
 .landing-page {
-  --landing-canvas: var(--ui-canvas);
-  --landing-surface: var(--ui-surface);
-  --landing-soft: var(--ui-raised);
-  --landing-ink: var(--ui-ink);
-  --landing-muted: var(--ui-muted);
-  --landing-line: var(--ui-border);
+  /* Espresso canvas is intentionally scoped to the public landing page.
+     Other app routes retain their existing Tropical Energy / Bold Heritage themes. */
+  --ui-canvas: #211A19;
+  --ui-ink: #FFF8EC;
+  --ui-muted: #C9BBAA;
+  --ui-surface: #30251F;
+  --ui-raised: #382B24;
+  --ui-border: color-mix(in srgb, #FFF8EC 16%, transparent);
+  --ui-shadow-ink: #120E0C;
+  --ui-action-text: #F0B45B;
+  --landing-canvas: #211A19;
+  --landing-surface: #30251F;
+  --landing-soft: #382B24;
+  --landing-ink: #FFF8EC;
+  --landing-muted: #C9BBAA;
+  --landing-line: color-mix(in srgb, #FFF8EC 16%, transparent);
   --landing-accent: var(--ui-action);
   --landing-accent-text: var(--ui-action-text);
   background: var(--landing-canvas);
