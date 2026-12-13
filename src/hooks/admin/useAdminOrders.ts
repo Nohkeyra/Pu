@@ -248,6 +248,63 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
     }
   };
 
+  const handleUpdatePaymentStatus = async (
+    orderId: string,
+    paymentStatus: 'unpaid' | 'paid',
+    paymentReference?: string
+  ): Promise<boolean> => {
+    try {
+      const response = await fetch(getApiUrl(`/api/admin/orders/${encodeURIComponent(orderId)}/payment`), {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ paymentStatus, paymentReference })
+      });
+
+      if (response.ok) {
+        const saved = await response.json().catch(() => ({}));
+        setOrders(current => current.map(order => order.id === orderId
+          ? {
+              ...order,
+              paymentStatus,
+              ...(paymentReference !== undefined ? { paymentReference } : {}),
+              ...(saved?.order && typeof saved.order === 'object' ? saved.order : {}),
+              ...(paymentStatus === 'paid'
+                ? {
+                    paidAt: saved?.paidAt ?? saved?.order?.paidAt ?? order.paidAt ?? new Date().toISOString(),
+                    paymentVerifiedBy: saved?.paymentVerifiedBy ?? saved?.order?.paymentVerifiedBy ?? 'admin'
+                  }
+                : {
+                    paidAt: undefined,
+                    paymentVerifiedBy: undefined
+                  })
+            }
+          : order));
+        if (fallbackActive.current) await fetchOrders(true);
+        toastRef.current({
+          title: tRef.current('success'),
+          description: paymentStatus === 'paid'
+            ? (tRef.current('payment_paid') || 'Paid')
+            : (tRef.current('payment_unpaid') || 'Unpaid'),
+          variant: 'success'
+        });
+        return true;
+      }
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error || 'Failed to update payment status');
+    } catch (error) {
+      console.error('Error updating payment status:', error);
+      toastRef.current({
+        title: tRef.current('error'),
+        description:
+          error instanceof Error && error.message && error.message !== 'Failed to update payment status'
+            ? error.message
+            : tRef.current('error_updating') || 'Failed to update payment status.',
+        variant: 'error'
+      });
+      return false;
+    }
+  };
+  
   const handleDeleteOrder = async (orderId: string) => {
     const isConfirmed = await showConfirm({
       title: tRef.current('confirm_action') || 'Confirm Action',
@@ -341,6 +398,7 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
     fetchConflicts,
     dismissConflict,
     handleUpdateOrderStatus,
+    handleUpdatePaymentStatus,
     handleDeleteOrder,
     handleBatchDelete,
     authHeaders
