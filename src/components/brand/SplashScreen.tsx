@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { getAssetUrl } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
@@ -59,6 +59,7 @@ export default function SplashScreen({ isLoading, onComplete }: SplashScreenProp
       initial={false}
       animate={{ opacity: exiting ? 0 : 1 }}
       transition={{ duration: reduceMotion ? 0 : 0.18 }}
+      data-sign-ready={signReady}
       aria-label={bm ? 'Skrin pembukaan Restoran Wawasan' : 'Restoran Wawasan opening screen'}
     >
       <style>{`
@@ -108,10 +109,10 @@ export default function SplashScreen({ isLoading, onComplete }: SplashScreenProp
           <img hidden src={getAssetUrl('/assets/illustrations/wawasan-native-neon-mask.webp')} onLoad={imageLoaded} alt="" />
           <img hidden src={getAssetUrl('/assets/illustrations/wawasan-native-neon-leaves-mask.webp')} onLoad={imageLoaded} alt="" />
           <img className="splash-welcome__glow" src={getAssetUrl('/assets/illustrations/wawasan-native-neon-spill.webp')} onLoad={imageLoaded} alt="" />
-          <div className="splash-welcome__board" style={{ '--splash-mask': `url("${getAssetUrl('/assets/illustrations/wawasan-native-neon-day-mask.webp')}")` } as React.CSSProperties}>
+          <div className="splash-welcome__board" style={{ '--splash-mask': `url("${getAssetUrl('/assets/illustrations/wawasan-native-neon-day-mask.webp')}")` } as CSSProperties}>
             <img src={getAssetUrl('/assets/illustrations/wawasan-native-neon-unlit.webp')} onLoad={imageLoaded} alt="" fetchPriority="high" />
           </div>
-          <img className="splash-welcome__tubes" src={getAssetUrl('/assets/illustrations/wawasan-native-neon.webp')} style={{ '--splash-tubes-mask': `url("${getAssetUrl('/assets/illustrations/wawasan-native-neon-mask.webp')}")` } as React.CSSProperties} onLoad={imageLoaded} alt="" />
+          <img className="splash-welcome__tubes" src={getAssetUrl('/assets/illustrations/wawasan-native-neon.webp')} style={{ '--splash-tubes-mask': `url("${getAssetUrl('/assets/illustrations/wawasan-native-neon-mask.webp')}")` } as CSSProperties} onLoad={imageLoaded} alt="" />
           <img hidden src={getAssetUrl('/assets/illustrations/wawasan-native-neon.webp')} onLoad={imageLoaded} alt="" />
         </div>
 
