@@ -30,7 +30,7 @@ test('approved light and dark base hues and unchanged brand font token ownership
 
 test('Espresso palette text and action accents meet their contrast requirements', () => {
   const theme = src('tokens/colors.css');
-  assert.match(theme, /data-wawasan-accent='yellow'\\]\\s*\\{\\s*--ui-action: rgb\\(from var\\(--ui-yellow\\) calc\\(r \\* \.54\\)/);
+  assert.match(theme, /data-wawasan-accent='yellow'\]\s*\{\s*--ui-action: rgb\(from var\(--ui-yellow\) calc\(r \* \.54\)/);
   const yellowAccent = rgbHex(229 * .54, 195 * .54, 122 * .54);
   assert.ok(contrast(yellowAccent, '211A19') >= 3, 'Selected yellow accent remains distinguishable on espresso canvas');
   assert.ok(contrast('F0B45B', '211A19') >= 4.5);
