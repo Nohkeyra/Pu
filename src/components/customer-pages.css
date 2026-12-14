@@ -976,7 +976,7 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   color: var(--order-on-accent);
 }
 .dark .customer-order-page .customer-order-form[data-step="3"] .customer-guest-card,
-.dark .dark .customer-order-page .customer-order-form[data-step="4"] .customer-step-banner {
+.dark .customer-order-page .customer-order-form[data-step="4"] .customer-step-banner {
   background: var(--order-surface);
   border-color: var(--order-border);
   color: var(--order-text);
@@ -1000,4 +1000,19 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   background: rgba(255,176,46,0.10);
   border-color: var(--order-accent);
   box-shadow: none;
+}
+
+
+/* Review summary uses the same espresso surface instead of the legacy charcoal slab. */
+.dark .customer-order-page .customer-order-form[data-step="4"] .bg-charcoal {
+  background: var(--order-surface);
+  border-color: var(--order-border);
+  color: var(--order-text);
+}
+.dark .customer-order-page .customer-order-form[data-step="4"] .bg-charcoal :is(p,span,strong,small,h2,h3) {
+  color: var(--order-text);
+}
+.dark .customer-order-page .customer-order-form .customer-next-button:disabled,
+.dark .customer-order-page .customer-order-form .customer-next-button[aria-disabled="true"] {
+  pointer-events: none;
 }
