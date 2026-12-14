@@ -55,7 +55,7 @@ router.post('/payments/inbound-advice', async (req, res) => {
         subject,
         from,
         receivedAt,
-        excerpt: text.replace(/\\s+/g, ' ').trim().slice(0, MAX_EXCERPT_LENGTH),
+        excerpt: text.replace(/\s+/g, ' ').trim().slice(0, MAX_EXCERPT_LENGTH),
         status: 'received',
         source: 'gmail',
         createdAt: FieldValue.serverTimestamp(),
