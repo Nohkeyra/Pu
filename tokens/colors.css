@@ -155,12 +155,12 @@
   --ui-orange: #E83D20;
   --ui-yellow: #FFB02E;
   --ui-green: #186B45;
-  --ui-canvas: #211A19;
-  /* Warm neutral text and Espresso layers keep Amber for emphasis. */
+  /* Richer espresso brown: distinct from charcoal while preserving warm contrast. */
+  --ui-canvas: #30231F;
   --ui-ink: var(--ui-paper);
   --ui-muted: color-mix(in srgb, var(--ui-paper) 72%, var(--ui-canvas));
-  --ui-surface: color-mix(in srgb, var(--ui-canvas) 94%, var(--ui-paper));
-  --ui-raised: color-mix(in srgb, var(--ui-canvas) 89%, var(--ui-paper));
+  --ui-surface: #3B2B24;
+  --ui-raised: #463329;
   --ui-border: color-mix(in srgb, var(--ui-paper) 20%, var(--ui-canvas));
   --ui-feature: color-mix(in srgb, var(--ui-orange) 86%, var(--ui-canvas));
   --ui-on-feature: var(--ui-paper);
