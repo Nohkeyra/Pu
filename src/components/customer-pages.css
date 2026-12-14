@@ -936,7 +936,7 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 .dark .customer-order-page .customer-order-form .customer-next-button:disabled,
 .dark .customer-order-page .customer-order-form .customer-next-button[aria-disabled="true"] {
   background: rgba(255,176,46,0.25);
-  color: rgba(255,248,236,0.5);
+  color: rgba(255,248,236,0.7);
   border-color: transparent;
   cursor: not-allowed;
 }
