@@ -15,3 +15,21 @@ html.wawasan-native .wawasan-navigation-dock .wawasan-bottom-nav { width: 100%; 
 html.wawasan-native .wawasan-navigation-dock .wawasan-bottom-nav nav { min-height: 64px; max-width: 720px; }
 @media (max-width: 359px) { .wawasan-navigation-dock { padding-inline: var(--sal, 0px) var(--sar, 0px); } .wawasan-navigation-dock .wawasan-bottom-nav nav { padding-inline: 0; } }
 @media (prefers-reduced-motion: reduce) { .wawasan-bottom-nav :is(button, .nav-label) { transition: none; } }
+
+/* Keep all five destinations inside the APK viewport when system text is enlarged.
+   Equal flexible tracks prevent max-content labels from widening the navigation row. */
+.wawasan-bottom-nav nav button {
+  min-width: 0;
+  width: 20%;
+  flex: 1 1 0%;
+  padding-inline: 2px;
+}
+.wawasan-bottom-nav .nav-label {
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  line-height: 1.1;
+  font-size: clamp(11px, .75rem, 14px);
+}
