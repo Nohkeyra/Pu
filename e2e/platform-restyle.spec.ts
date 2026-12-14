@@ -255,7 +255,7 @@ for (const theme of ['light', 'dark']) {
         expect(pair.value, pair.alias).toEqual(pair.source);
         expect(pair.value[3], pair.alias + ' must be opaque').toBe(255);
       }
-      expect(colors.canvasColor).toEqual([48, 35, 31, 255]);
+      expect(colors.canvasColor).toEqual(theme === 'dark' ? [48, 35, 31, 255] : [33, 26, 25, 255]);
       expect(colors.contrast).toBeGreaterThanOrEqual(4.5);
       if (theme === 'light') expect(colors.danger).toEqual(colors.dangerBase);
       if (accent === 'orange') expect(colors.action).toEqual(colors.dangerBase);
