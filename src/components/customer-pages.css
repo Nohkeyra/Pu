@@ -771,3 +771,248 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 .customer-page .customer-guest-card-actions button {min-height:44px;padding:8px 16px;border-radius:12px;font-size:0.8125rem;font-weight:700}
 .customer-page .customer-guest-card-actions button:first-child {background:var(--ui-action);color:var(--ui-on-action);border:0}
 .customer-page .customer-guest-card-actions button + button {background:transparent;color:var(--customer-accent-text);border:0;box-shadow:none}
+
+
+/* Order flow · dark colour-only theme layer. Keeps all existing markup, spacing and typography. */
+.dark .customer-order-page {
+  --order-bg: #211A19;
+  --order-surface: #2E2726;
+  --order-border: #4D4643;
+  --order-text: #FFF8EC;
+  --order-text-secondary: rgba(255,248,236,0.7);
+  --order-text-muted: rgba(255,248,236,0.6);
+  --order-accent: #FFB02E;
+  --order-on-accent: #211A19;
+  --order-glass: rgba(46,39,38,0.6);
+
+  --customer-canvas: var(--order-bg);
+  --customer-surface: var(--order-surface);
+  --customer-soft: var(--order-surface);
+  --customer-line: var(--order-border);
+  --customer-ink: var(--order-text);
+  --customer-muted: var(--order-text-muted);
+  --customer-accent: var(--order-accent);
+  --customer-accent-text: var(--order-accent);
+  --customer-selected: rgba(255,176,46,0.10);
+
+  --ui-canvas: var(--order-bg);
+  --ui-surface: var(--order-surface);
+  --ui-raised: var(--order-surface);
+  --ui-border: var(--order-border);
+  --ui-ink: var(--order-text);
+  --ui-muted: var(--order-text-muted);
+  --ui-yellow: var(--order-accent);
+  --ui-action: var(--order-accent);
+  --ui-action-base: var(--order-accent);
+  --ui-action-text: var(--order-accent);
+  --ui-on-action: var(--order-on-accent);
+  --ui-on-accent: var(--order-on-accent);
+  --ui-on-yellow: var(--order-on-accent);
+  --ui-order-selection: var(--order-accent);
+  --ui-meal-selected-bg: rgba(255,176,46,0.10);
+  --ui-meal-selected-ink: var(--order-text);
+  --ui-meal-selected-line: var(--order-accent);
+  --ui-selected-edge: var(--order-accent);
+  --ui-selected-glow: rgba(255,176,46,0.10);
+  --ui-nav-active-bg: rgba(255,176,46,0.10);
+  --ui-nav-glow: rgba(255,176,46,0.10);
+
+  background: var(--order-bg);
+  color: var(--order-text);
+}
+
+/* Keep the order header and form on the same page canvas. */
+.dark .customer-order-page .customer-page-header {
+  background: var(--order-bg);
+  border-color: var(--order-border);
+}
+.dark .customer-order-page .customer-content,
+.dark .customer-order-page .customer-order-form,
+.dark .customer-order-page .customer-form-panel {
+  color: var(--order-text);
+}
+
+/* The existing floral/batik artwork stays behind the content, now at a quiet 5% overlay. */
+.dark .customer-order-page .customer-botanical-decoration {
+  opacity: .05;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+/* Step progress: translucent surface, fine border and a single gold progress colour. */
+.dark .customer-order-page .customer-order-progress {
+  background: var(--order-glass);
+  border: 1px solid rgba(255,248,236,0.05);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.dark .customer-order-page .customer-progress-track span {
+  background: rgba(255,248,236,0.2);
+}
+.dark .customer-order-page .customer-progress-track span::after {
+  background: var(--order-accent);
+  box-shadow: none;
+}
+.dark .customer-order-page .customer-progress-copy,
+.dark .customer-order-page .customer-progress-extras {
+  color: var(--order-text-secondary);
+}
+.dark .customer-order-page .customer-progress-copy strong,
+.dark .customer-order-page .customer-progress-extras button {
+  color: var(--order-accent);
+}
+
+/* Step 1: consistent unselected and selected card states across event, meal and serving choices. */
+.dark .customer-order-page .customer-step-one .customer-choice {
+  background: var(--order-surface);
+  border-color: var(--order-border);
+  color: var(--order-text);
+}
+.dark .customer-order-page .customer-step-one .customer-choice[aria-checked="true"],
+.dark .customer-order-page .customer-step-one .customer-choice[aria-pressed="true"] {
+  background: rgba(255,176,46,0.10);
+  border-color: var(--order-accent);
+  box-shadow: inset 0 0 0 1px var(--order-accent);
+}
+.dark .customer-order-page .customer-step-one .customer-choice-title {
+  color: var(--order-text);
+}
+.dark .customer-order-page .customer-step-one .customer-choice-description {
+  color: var(--order-text-secondary);
+}
+.dark .customer-order-page .customer-step-one .customer-choice[aria-checked="true"] .customer-choice-title,
+.dark .customer-order-page .customer-step-one .customer-choice[aria-pressed="true"] :is(.customer-choice-title, .customer-choice-description, .customer-choice-icon, .customer-choice-check),
+.dark .customer-order-page .customer-step-one .customer-choice[aria-checked="true"] .customer-choice-icon {
+  color: var(--order-accent);
+}
+.dark .customer-order-page .customer-step-one .customer-choice-check {
+  background: transparent;
+  color: var(--order-accent);
+}
+.dark .customer-order-page .customer-step-one .customer-choice-icon {
+  color: var(--order-text-secondary);
+}
+.dark .customer-order-page .customer-step-one .customer-serving-choice[aria-checked="true"] {
+  background: rgba(255,176,46,0.10);
+  border-color: var(--order-accent);
+  box-shadow: inset 0 0 0 1px var(--order-accent);
+}
+.dark .customer-order-page .customer-step-summary,
+.dark .customer-order-page .customer-step-summary-hint {
+  color: var(--order-text-secondary);
+}
+.dark .customer-order-page .customer-step-summary-hint::before {
+  content: "ⓘ";
+  display: inline-block;
+  margin-inline-end: .4em;
+  color: var(--order-text-secondary);
+}
+
+/* All Order steps share the same card, field, selection and action colours. */
+.dark .customer-order-page .customer-order-form [class*="text-stone"],
+.dark .customer-order-page .customer-order-form [class*="text-gray"],
+.dark .customer-order-page .customer-order-form [class*="text-muted"],
+.dark .customer-order-page .customer-order-form [class*="text-amber"],
+.dark .customer-order-page .customer-order-form [class*="text-emerald"] {
+  color: var(--order-text-secondary) !important;
+}
+.dark .customer-order-page .customer-order-form :is(h1,h2,h3,h4,p,span,label,small,strong,li,dt,dd,legend) {
+  color: var(--order-text);
+}
+.dark .customer-order-page .customer-order-form :is(input,textarea,select) {
+  color: var(--order-text);
+  background-color: var(--order-surface);
+  border-color: var(--order-border);
+}
+.dark .customer-order-page .customer-order-form :is(input,textarea)::placeholder {
+  color: var(--order-text-muted);
+  opacity: 1;
+}
+.dark .customer-order-page .customer-order-form .customer-next-button {
+  background: var(--order-accent);
+  color: var(--order-on-accent);
+  border-color: var(--order-accent);
+}
+.dark .customer-order-page .customer-order-form .customer-next-button:disabled,
+.dark .customer-order-page .customer-order-form .customer-next-button[aria-disabled="true"] {
+  background: rgba(255,176,46,0.25);
+  color: rgba(255,248,236,0.7);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+.dark .customer-order-page .customer-order-form .customer-step-banner {
+  background: var(--order-surface);
+  color: var(--order-text);
+  border-color: var(--order-border);
+}
+.dark .customer-order-page .customer-order-form[data-step="2"] {
+  --menu-card-stage: var(--order-bg);
+  --menu-card-selected: rgba(255,176,46,0.10);
+  --menu-card-line: var(--order-border);
+  --menu-note-paper: var(--order-surface);
+}
+.dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-card,
+.dark .customer-order-page .customer-order-form[data-step="2"] .customer-order-summary,
+.dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-search,
+.dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-filter {
+  background-color: var(--order-surface);
+  border-color: var(--order-border);
+  color: var(--order-text);
+}
+.dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-card[aria-pressed="true"],
+.dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-filter[aria-pressed="true"] {
+  background: rgba(255,176,46,0.10);
+  border-color: var(--order-accent);
+  color: var(--order-text);
+}
+.dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-card-mark {
+  background: var(--order-surface);
+  border-color: var(--order-border);
+  color: var(--order-text-secondary);
+}
+.dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-card[aria-pressed="true"] .customer-menu-card-mark {
+  background: var(--order-accent);
+  border-color: var(--order-accent);
+  color: var(--order-on-accent);
+}
+.dark .customer-order-page .customer-order-form[data-step="3"] .customer-guest-card,
+.dark .customer-order-page .customer-order-form[data-step="4"] .customer-step-banner {
+  background: var(--order-surface);
+  border-color: var(--order-border);
+  color: var(--order-text);
+}
+
+/* Order navigation: surface background, gold current destination, muted inactive destinations. */
+.dark:has(.customer-order-page) .wawasan-navigation-dock .wawasan-bottom-nav {
+  --nav-surface: var(--order-surface);
+  --nav-line: var(--order-border);
+  background: var(--order-surface);
+  border-color: var(--order-border);
+}
+.dark:has(.customer-order-page) .wawasan-navigation-dock #bottom-navigation button {
+  color: var(--order-text-muted);
+}
+.dark:has(.customer-order-page) .wawasan-navigation-dock #bottom-navigation button[aria-current="page"],
+.dark:has(.customer-order-page) .wawasan-navigation-dock #bottom-navigation button[aria-current="page"] .nav-label {
+  color: var(--order-accent);
+}
+.dark:has(.customer-order-page) .wawasan-navigation-dock .nav-active-pill {
+  background: rgba(255,176,46,0.10);
+  border-color: var(--order-accent);
+  box-shadow: none;
+}
+
+
+/* Review summary uses the same espresso surface instead of the legacy charcoal slab. */
+.dark .customer-order-page .customer-order-form[data-step="4"] .bg-charcoal {
+  background: var(--order-surface);
+  border-color: var(--order-border);
+  color: var(--order-text);
+}
+.dark .customer-order-page .customer-order-form[data-step="4"] .bg-charcoal :is(p,span,strong,small,h2,h3) {
+  color: var(--order-text);
+}
+.dark .customer-order-page .customer-order-form .customer-next-button:disabled,
+.dark .customer-order-page .customer-order-form .customer-next-button[aria-disabled="true"] {
+  pointer-events: none;
+}
