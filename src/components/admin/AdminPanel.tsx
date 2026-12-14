@@ -12,7 +12,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { usePullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
-import { AlertTriangle, ArrowRight, CalendarDays, Ellipsis, FileText, House, RefreshCw, Share2, Utensils, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarDays, Ellipsis, FileText, House, Mail, RefreshCw, Share2, Utensils, X } from 'lucide-react';
 import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import { useToast } from '@/components/ui/Toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -25,6 +25,7 @@ import { AdminOrdersTab } from './AdminOrdersTab';
 import { AdminTablesTab } from './AdminTablesTab';
 import AdminMenuTab from './AdminMenuTab';
 import { AdminOverview } from './AdminOverview';
+import AdminPaymentAdviceTab from './AdminPaymentAdviceTab';
 import { AdminOrderSearch, type AdminOrderLayout, type AdminOrderSearchState } from './AdminOrderSearch';
 import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
 import { filterAdminOrders, getAdminConflictOrderIds, getAdminOfficialInvoiceNo, matchesAdminOrderFilter, type AdminScheduleRange } from '@/lib/adminOrderFilters';
@@ -66,7 +67,7 @@ const adminDestinations = [
   { id: 'more', icon: Ellipsis },
 ] as const;
 
-type AdminDestination = (typeof adminDestinations)[number]['id'] | 'menu';
+type AdminDestination = (typeof adminDestinations)[number]['id'] | 'menu' | 'payment-advice';
 
 export default function AdminPanel({
   adminToken,
@@ -83,7 +84,7 @@ export default function AdminPanel({
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get('view');
-  const activeTab = view === 'orders' || view === 'schedule' || view === 'more' || view === 'menu' ? view : 'today';
+  const activeTab = view === 'orders' || view === 'schedule' || view === 'more' || view === 'menu' || view === 'payment-advice' ? view : 'today';
   const currentDestination = activeTab === 'menu' ? 'more' : activeTab;
   const mainRef = useRef<HTMLDivElement>(null);
   const focusDestination = useRef(false);
@@ -541,10 +542,10 @@ export default function AdminPanel({
             {activeTab === 'menu' && <p>{t('admin_menu_description')}</p>}
           </div>
         )}
-        {activeTab !== 'menu' && activeTab !== 'more' && loading && !showOrderData && (
+        {activeTab !== 'menu' && activeTab !== 'more' && activeTab !== 'payment-advice' && loading && !showOrderData && (
           <div className="admin-loading" role="status"><WawasanLoader size={65} /><p>{t('admin_loading')}</p></div>
         )}
-        {activeTab !== 'menu' && activeTab !== 'more' && ordersError && (
+        {activeTab !== 'menu' && activeTab !== 'more' && activeTab !== 'payment-advice' && ordersError && (
           <ErrorState
             title={t('admin_orders_unavailable')}
             description={t(orders.length > 0 ? 'admin_orders_retained' : 'admin_orders_retry')}
@@ -553,6 +554,7 @@ export default function AdminPanel({
             className="mb-3"
           />
         )}
+        {activeTab === 'payment-advice' && <AdminPaymentAdviceTab adminToken={adminToken} />}
         {activeTab === 'today' && showOrderData && <AdminOverview {...overviewProps} compact />}
         {activeTab === 'schedule' && showOrderData && <AdminOverview {...overviewProps} />}
         {activeTab === 'more' && (
@@ -578,6 +580,13 @@ export default function AdminPanel({
               </div>
               <button type="button" className="admin-text-button" onClick={() => openFilteredOrders('invoiced')}>
                 {t('admin_open_orders')} <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </section>
+            <section className="admin-overview-panel admin-more-card">
+              <Mail aria-hidden="true" size={22} />
+              <div><h2>{t('admin_payment_advice')}</h2><p>{t('admin_payment_advice_description')}</p></div>
+              <button type="button" className="admin-text-button" onClick={() => goTo('payment-advice')}>
+                {t('admin_open_monitor')} <ArrowRight size={16} aria-hidden="true" />
               </button>
             </section>
             <section className="admin-overview-panel admin-more-card">
