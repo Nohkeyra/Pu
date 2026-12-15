@@ -8,6 +8,24 @@ export function getCustomerHomePath(isNative: boolean, isSignedIn: boolean): '/a
   return isNative || isSignedIn ? '/app' : '/';
 }
 
+/** Platform navigation policy: the APK uses the bottom tab bar only; the web uses the top navigation only. */
+export function usesBottomNavigation(isNative: boolean): boolean {
+  return isNative;
+}
+
+export type CustomerNavId = 'home' | 'order' | 'profile' | 'admin' | 'calendar' | 'settings';
+
+/** Which primary destination a pathname belongs to. Shared by the APK tab bar and the web top navigation. */
+export function getCustomerNavId(pathname: string, isAdmin: boolean): CustomerNavId | null {
+  if (pathname === '/' || pathname === '/home' || pathname === '/main' || pathname === '/app') return 'home';
+  if (pathname.startsWith('/order')) return 'order';
+  if (pathname.startsWith('/calendar')) return 'calendar';
+  if (pathname.startsWith('/admin')) return isAdmin ? 'admin' : null;
+  if (pathname.startsWith('/profile')) return isAdmin ? null : 'profile';
+  if (pathname.startsWith('/settings')) return 'settings';
+  return null;
+}
+
 export function getCustomerBookingPath(bookingId?: string) {
   return bookingId ? `/profile?${new URLSearchParams({ booking: bookingId })}` : '/profile';
 }

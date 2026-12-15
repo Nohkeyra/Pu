@@ -12,6 +12,8 @@ import {
 } from '@/components/ui/dialog';
 import BrandLogo from '@/components/brand/BrandLogo';
 import { triggerLightImpact } from '@/lib/haptics';
+import { usesBottomNavigation } from '@/lib/appEntryRoutes';
+import { CustomerNavMenu, CustomerTopNavLinks } from './CustomerTopNav';
 import '../customer-pages.css';
 
 interface CustomerPageHeaderProps {
@@ -39,31 +41,40 @@ export function CustomerPageHeader({ title, subtitle, onBack, backDestination = 
     const header = headerRef.current;
     const page = header?.closest<HTMLElement>('.customer-page');
     if (!header || !page) return;
-    const measure = () => page.style.setProperty('--customer-header-height', `${header.getBoundingClientRect().height}px`);
+    const root = document.documentElement;
+    const measure = () => {
+      const height = `${header.getBoundingClientRect().height}px`;
+      page.style.setProperty('--customer-header-height', height);
+      // Portalled overlays (the web menu sheet) sit outside .customer-page, so they read this root copy.
+      root.style.setProperty('--customer-header-measured', height);
+    };
     measure();
     // Older embedded browsers may not expose ResizeObserver. Keep the safe
     // initial measurement and adapt to rotation without crashing the header.
     if (typeof ResizeObserver === 'undefined') {
       window.addEventListener('resize', measure);
-      return () => window.removeEventListener('resize', measure);
+      return () => { window.removeEventListener('resize', measure); root.style.removeProperty('--customer-header-measured'); };
     }
     const observer = new ResizeObserver(measure);
     observer.observe(header, { box: 'border-box' });
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); root.style.removeProperty('--customer-header-measured'); };
   }, []);
 
 
   const bm = language === 'bm';
+  // Web pages carry the top navigation; the APK keeps its bottom tab bar and Back button.
+  const isWeb = !usesBottomNavigation(Capacitor.isNativePlatform());
   const backLabel = backDestination === 'home'
     ? (bm ? 'Kembali ke halaman utama' : 'Back to home')
     : (bm ? 'Kembali' : 'Back');
 
   return (
     <>
-      <header ref={headerRef} className="customer-page-header">
+      <header ref={headerRef} className="customer-page-header" data-platform={isWeb ? 'web' : 'apk'}>
         <div className="customer-header-frame customer-brand-bar">
           <div className="customer-header-start">
-            {showBack && (
+            {isWeb && <CustomerNavMenu />}
+            {showBack && !isWeb && (
               <Button
                 type="button" variant="ghost" size="icon"
                 className="customer-header-icon customer-back-button"
@@ -86,6 +97,7 @@ export function CustomerPageHeader({ title, subtitle, onBack, backDestination = 
               <span className="customer-brand-caption">Pak Usop</span>
             </span>
           </button>
+          {isWeb && <CustomerTopNavLinks />}
           <div className="customer-brand-actions">
             <Button
               type="button" variant="ghost" size="icon" className="customer-header-icon customer-theme-toggle"

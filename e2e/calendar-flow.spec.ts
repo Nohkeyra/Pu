@@ -1,9 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
+import { installAndroidShell } from './support/androidShell';
 
 async function openCalendar(
   page: Page,
   theme: 'light' | 'dark',
-  scenario: { unavailable: boolean; eventDate?: string; language?: 'en' | 'bm'; ready?: Promise<void>; busyDay?: string } = { unavailable: false }
+  scenario: { unavailable: boolean; eventDate?: string; language?: 'en' | 'bm'; ready?: Promise<void>; busyDay?: string; native?: boolean } = { unavailable: false }
 ) {
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
@@ -32,6 +33,7 @@ async function openCalendar(
     }
     return route.continue();
   });
+  if (scenario.native) await installAndroidShell(page);
   await page.addInitScript(({ theme, language }) => {
     localStorage.setItem('app_theme', theme);
     localStorage.setItem('CapacitorStorage.app_theme', theme);
@@ -68,14 +70,27 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(toolbar.getByRole('button', { name: 'Tempah untuk tarikh ini' })).toBeVisible();
   });
 
-  test(`${theme}: Home and Back labels match their destinations`, async ({ page }) => {
-    await openCalendar(page, theme);
+  test(`${theme}: APK Home and Back labels match their destinations`, async ({ page }) => {
+    await openCalendar(page, theme, { unavailable: false, native: true });
     const home = () => page.locator('.customer-page-header').getByRole('button', { name: 'Restoran Wawasan Pak Usop — halaman utama', exact: true });
     await expect(home()).toBeVisible();
     await page.locator('#bottom-navigation').getByRole('button', { name: 'Profil', exact: true }).click();
     const back = page.locator('.customer-page-header').getByRole('button', { name: 'Kembali', exact: true });
     await expect(back).toBeVisible();
     await back.click();
+    await expect(page).toHaveURL(/#\/calendar$/);
+    await home().click();
+    await expect(page).toHaveURL(/#\/app$/);
+  });
+
+  test(`${theme}: web menu reaches Profile and the wordmark returns home`, async ({ page }) => {
+    await openCalendar(page, theme);
+    await expect(page.locator('#bottom-navigation')).toHaveCount(0);
+    const home = () => page.locator('.customer-page-header').getByRole('button', { name: 'Restoran Wawasan Pak Usop — halaman utama', exact: true });
+    await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Profil', exact: true }).click();
+    await expect(page).toHaveURL(/#\/profile$/);
+    await page.goBack();
     await expect(page).toHaveURL(/#\/calendar$/);
     await home().click();
     await expect(page).toHaveURL(/#\/$/);

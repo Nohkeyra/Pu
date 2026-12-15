@@ -128,8 +128,14 @@ it through the tokens and shared patterns below.
   `.landing-section-title`, `.landing-section-lede`; do not invent per-section styles.
 - **Cards:** surface background, 1px border, 14px radius; image on top, copy below,
   never copy over photos. Buttons 12px radius or pill; touch targets ≥48px.
-- **Navigation:** web landing may use the top navigation; the APK keeps the bottom
-  tab bar as the only primary navigation.
+- **Navigation (owner decision 2026-12-15):** the APK keeps the bottom tab bar as its only
+  primary navigation. The web uses top navigation on every customer page (landing, /app,
+  /order, /profile, /calendar, /settings) and never renders the bottom tab bar. Below 1024px
+  the web links collapse into one menu button at the header start. One list of destinations
+  (`src/hooks/ui/useCustomerNavigation.ts`) feeds both; `usesBottomNavigation()` in
+  `src/lib/appEntryRoutes.ts` is the platform rule. E2E specs that check APK navigation or
+  other Capacitor-dependent behaviour emulate the APK with `e2e/support/androidShell.ts`; the
+  `wawasan-native` class alone gives only native density on a web page.
 
 All colour values live in `tokens/colors.css`. Change the token, not a page.
 

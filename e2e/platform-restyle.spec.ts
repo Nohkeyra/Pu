@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { installAndroidShell } from './support/androidShell';
 
 // Isolated API responses: no real account, order, location or outbound action.
 async function openScreen(page: Page, path: string, theme: string, native: boolean) {
@@ -8,6 +9,7 @@ async function openScreen(page: Page, path: string, theme: string, native: boole
     if (url.pathname.startsWith('/api/')) return route.fulfill({ json: { success: true, orders: [], sessions: {}, items: [], menuItems: [], settings: {} } });
     return route.continue();
   });
+  if (native) await installAndroidShell(page);
   await page.addInitScript(({ theme, native }) => {
     localStorage.setItem('app_theme', theme);
     localStorage.setItem('CapacitorStorage.app_theme', theme);
@@ -55,11 +57,16 @@ for (const theme of ['light', 'dark']) {
       await openScreen(page, '/order', theme, device.native);
       for (const [path, selector] of screens) {
         await page.goto(`/#${path}`);
-        await expect(page.locator(selector).first()).toBeVisible({ timeout: 20_000 });
+        // The APK has no landing page: '/' is its entry gate, which sends a guest to sign in.
+        const expected = device.native && path === '/' ? '.login-card' : selector;
+        await expect(page.locator(expected).first()).toBeVisible({ timeout: 20_000 });
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(2);
-        if (device.native && !['/', '/login', '/admin'].includes(path)) {
+        const customerPage = !['/', '/login', '/admin'].includes(path);
+        if (device.native && customerPage) {
           await expect(page.locator('.customer-brand-footer')).toBeHidden();
         }
+        // APK: bottom tab bar only. Web: top navigation only, never a bottom bar.
+        if (customerPage) await expect(page.locator('#bottom-navigation')).toHaveCount(device.native ? 1 : 0);
         await page.screenshot({ path: info.outputPath(`${path.slice(1) || 'landing'}.png`), fullPage: true });
       }
     });
@@ -74,7 +81,7 @@ for (const theme of ['light', 'dark']) {
     await page.locator('[data-tour="step1-meal-tengahari"]').click();
     await page.locator('[data-tour="step1-next"]').click();
     await expect(page.locator('[data-tour="step2-next"]')).toBeVisible();
-    await expect(page.locator('.customer-progress-copy')).toContainText('2 / 4');
+    await expect(page.locator('.lc-preview-mini-copy')).toContainText(/(Langkah|Step) 2\/4/);
     await page.locator('[data-tour="step2-next"]').click();
     await expect(page.locator('#event-date')).toBeVisible();
     await page.locator('.customer-page-header').getByRole('button', { name: 'Tindakan halaman' }).click();
@@ -172,17 +179,21 @@ for (const theme of ['light', 'dark']) {
           localStorage.removeItem('wawasan_order_tip_dismissed_v1');
         }, language);
         await page.reload();
-        const scene = page.locator('.lc-paper-scene');
-        await expect(scene).toBeVisible({ timeout: 20_000 });
+        // The APK opens on its compact progress bar; the large Living Paper scene is web-only.
+        const progress = page.locator('.customer-order-progress');
+        await expect(progress).toBeVisible({ timeout: 20_000 });
         await expect(page.locator('.customer-step-one')).toBeVisible();
-        await expect.poll(async () => (await scene.boundingBox())!.height).toBeLessThanOrEqual(110);
-        await expect(page.locator('.lc-paper-scene[data-stage="home"] .lc-paper-copy p')).toBeHidden();
+        await expect(page.locator('.lc-paper-scene')).toHaveCount(0);
+        await expect.poll(async () => (await progress.boundingBox())!.height).toBeLessThanOrEqual(110);
         await expect(page.locator('[data-tour="step1-next"]')).toBeVisible();
         await expect(page.getByRole('note')).toBeHidden();
+        // In the APK, Help sits behind the compact progress bar's actions button.
+        await page.getByRole('button', { name: /Tindakan kemajuan tempahan|Order progress actions/ }).click();
         await page.locator('.customer-order-help > summary').click();
         await expect(page.getByRole('note')).toBeVisible();
         await expect(page.getByRole('button', { name: /Watch demo|Tonton demo/ })).toBeVisible();
         await page.locator('.customer-order-help > summary').click();
+        await page.getByRole('button', { name: /Tindakan kemajuan tempahan|Order progress actions/ }).click();
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(2);
         await page.screenshot({ path: info.outputPath(`compact-${width}-${language}.png`) });
       }
@@ -192,20 +203,23 @@ for (const theme of ['light', 'dark']) {
       localStorage.setItem('CapacitorStorage.app_custom_font_size_px', '22');
     });
     await page.reload();
-    await expect(page.locator('.lc-paper-copy h2')).toBeVisible({ timeout: 20_000 });
+    // With 22px system text the compact progress keeps its copy whole and inside the bar.
+    const progress = page.locator('.customer-order-progress');
+    await expect(progress).toBeVisible({ timeout: 20_000 });
     const geometry = await page.evaluate(() => {
-      const title = document.querySelector('.lc-paper-copy h2')!.getBoundingClientRect();
-      const scene = document.querySelector('.lc-paper-scene')!.getBoundingClientRect();
-      const count = document.querySelector('.lc-paper-footer')!.getBoundingClientRect();
-      return { titleTop: title.top, titleBottom: title.bottom, countBottom: count.bottom, sceneTop: scene.top, sceneBottom: scene.bottom };
+      const bar = document.querySelector('.customer-order-progress')!.getBoundingClientRect();
+      const copy = document.querySelector('.lc-preview-mini-copy')!;
+      const box = copy.getBoundingClientRect();
+      return { barTop: bar.top, barBottom: bar.bottom, copyTop: box.top, copyBottom: box.bottom, clipped: copy.scrollWidth > copy.clientWidth + 1 };
     });
-    expect(geometry.titleTop).toBeGreaterThanOrEqual(geometry.sceneTop);
-    expect(geometry.titleBottom).toBeLessThanOrEqual(geometry.sceneBottom);
-    expect(geometry.countBottom).toBeLessThanOrEqual(geometry.sceneBottom);
+    expect(geometry.copyTop).toBeGreaterThanOrEqual(geometry.barTop);
+    expect(geometry.copyBottom).toBeLessThanOrEqual(geometry.barBottom);
+    expect(geometry.clipped).toBe(false);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(2);
     await page.locator('[data-tour="step1-event-type"] button').last().click();
     await page.locator('[data-tour="step1-meal-tengahari"]').click();
     await page.locator('[data-tour="step1-next"]').click();
-    await expect(page.locator('.lc-paper-scene[data-stage="menu"] .lc-paper-copy p')).toBeVisible();
+    await expect(page.locator('.lc-preview-mini-copy')).toContainText(/(Langkah|Step) 2\/4/);
   });
 }
 

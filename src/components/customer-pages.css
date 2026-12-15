@@ -1013,3 +1013,66 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 .dark .customer-order-page .customer-order-form .customer-next-button[aria-disabled="true"] {
   pointer-events: none;
 }
+
+/* ---------------------------------------------------------------------------
+   Web top navigation (owner decision 2026-12-15): web customer pages carry the
+   primary navigation in the header; the APK keeps its bottom tab bar only.
+   Below 1024px the links collapse behind one menu button at the header start.
+   --------------------------------------------------------------------------- */
+.customer-top-nav { display: none; }
+.customer-page-header[data-platform="web"] .customer-nav-menu-button { display: inline-flex; }
+/* No bottom dock on the web: content needs only normal breathing room at the end. */
+.customer-page:has(.customer-page-header[data-platform="web"]) .customer-content,
+.customer-page:has(.customer-page-header[data-platform="web"]) .customer-settings-content { padding-bottom: calc(var(--space-12) + var(--sab, 0px)); }
+@media (min-width: 1024px) {
+  .customer-page-header[data-platform="web"] .customer-brand-bar {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: var(--space-3);
+  }
+  .customer-page-header[data-platform="web"] .customer-nav-menu-button { display: none; }
+  .customer-page-header[data-platform="web"] .customer-brand { justify-content: flex-start; text-align: left; }
+  .customer-page-header[data-platform="web"] .customer-brand-name { white-space: nowrap; }
+  .customer-page-header[data-platform="web"] .customer-top-nav {
+    display: flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: 0;
+  }
+}
+.customer-top-nav-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding-inline: var(--space-4);
+  border-radius: var(--ui-radius-button); color: var(--customer-muted);
+  font-size: 0.875rem; font-weight: 600; line-height: 1.2; white-space: nowrap; text-decoration: none;
+  transition-property: background-color, color, box-shadow; transition-duration: .15s;
+}
+@media (hover: hover) { .customer-top-nav-link:hover { background: var(--customer-soft); color: var(--customer-ink); } }
+.customer-top-nav-link[aria-current="page"] { color: var(--customer-ink); box-shadow: inset 0 -2px 0 var(--customer-accent); border-radius: var(--ui-radius-button) var(--ui-radius-button) 0 0; }
+
+/* Menu sheet: drops from the header start, under the header, instead of a centred modal.
+   It is portalled outside .customer-page, so it reads the header height from the root copy
+   (--customer-header-measured), never the page-scoped --customer-header-height. */
+[data-slot='dialog-content'].customer-nav-sheet {
+  top: calc(var(--customer-header-measured, calc(64px + var(--sat, 0px))) + var(--space-2)); left: max(var(--space-3), var(--sal, 0px)); right: auto;
+  translate: none; transform: none; width: min(22rem, calc(100% - 2 * var(--space-3))); max-width: none;
+  max-height: calc(100dvh - var(--customer-header-measured, calc(64px + var(--sat, 0px))) - var(--space-6));
+  gap: var(--space-4); padding: var(--space-4); border-radius: var(--ui-radius-card);
+  background: var(--ui-surface); color: var(--ui-ink); border: 1px solid var(--ui-border);
+}
+.customer-nav-sheet-header { padding-inline-end: var(--space-12); }
+.customer-nav-sheet-links { display: grid; gap: var(--space-1); }
+.customer-nav-sheet-link {
+  display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding-inline: var(--space-3);
+  border-radius: var(--ui-radius-button); color: var(--ui-ink); font-size: 1rem; font-weight: 600; text-decoration: none;
+}
+.customer-nav-sheet-link svg { width: 20px; height: 20px; flex: none; color: var(--ui-muted); }
+@media (hover: hover) { .customer-nav-sheet-link:hover { background: var(--ui-raised); } }
+.customer-nav-sheet-link[aria-current="page"] { background: var(--ui-raised); box-shadow: inset 3px 0 0 var(--ui-action); }
+.customer-nav-sheet-link[aria-current="page"] svg { color: var(--ui-action-text); }
+.customer-nav-sheet-link:focus-visible, .customer-nav-segment:focus-visible { outline: 3px solid var(--ui-action); outline-offset: 2px; }
+.customer-nav-sheet-prefs { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--ui-border); }
+.customer-nav-sheet-pref { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.customer-nav-sheet-pref-label { font-size: 0.875rem; font-weight: 600; color: var(--ui-muted); }
+.customer-nav-segments { display: inline-flex; gap: var(--space-1); padding: var(--space-1); border-radius: var(--ui-radius-button); background: var(--ui-raised); border: 1px solid var(--ui-border); }
+.customer-nav-segment {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; min-width: 48px;
+  padding-inline: var(--space-3); border-radius: var(--space-2); font-size: 0.8125rem; font-weight: 600; color: var(--ui-muted); cursor: pointer;
+}
+.customer-nav-segment svg { width: 16px; height: 16px; }
+.customer-nav-segment.is-active { background: var(--ui-surface); color: var(--ui-ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-shadow-ink) 18%, transparent); }

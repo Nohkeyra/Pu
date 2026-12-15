@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCustomerHomePath, getDeepLinkRoute, getNativeStartRoute, getPushNotificationRoute } from './appEntryRoutes';
+import { getCustomerHomePath, getCustomerNavId, getDeepLinkRoute, getNativeStartRoute, getPushNotificationRoute, usesBottomNavigation } from './appEntryRoutes';
 
 // Exercise the routing functions used by the app, not a second menu invented by this test.
 describe('app entry policy', () => {
@@ -14,6 +14,21 @@ describe('app entry policy', () => {
     [false, true, '/app'], [true, true, '/app'],
   ] as const)('native=%s signed-in=%s has home %s', (native, member, expected) => {
     expect(getCustomerHomePath(native, member)).toBe(expected);
+  });
+});
+
+// Regression (2026-12-15): the web rendered the APK bottom tab bar on every page.
+describe('primary navigation per platform', () => {
+  it('gives the APK the bottom tab bar and the web none (web uses the top navigation)', () => {
+    expect(usesBottomNavigation(true)).toBe(true);
+    expect(usesBottomNavigation(false)).toBe(false);
+  });
+  it.each([
+    ['/', false, 'home'], ['/app', false, 'home'], ['/order', false, 'order'], ['/calendar', true, 'calendar'],
+    ['/settings', false, 'settings'], ['/profile', false, 'profile'], ['/profile', true, null],
+    ['/admin', true, 'admin'], ['/admin', false, null], ['/login', false, null],
+  ] as const)('marks %s (admin=%s) as %s in both navigations', (path, admin, expected) => {
+    expect(getCustomerNavId(path, admin)).toBe(expected);
   });
 });
 
