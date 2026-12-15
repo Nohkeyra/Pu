@@ -28,6 +28,7 @@ import { AdminOverview } from './AdminOverview';
 import AdminPaymentAdviceTab from './AdminPaymentAdviceTab';
 import { AdminOrderSearch, type AdminOrderLayout, type AdminOrderSearchState } from './AdminOrderSearch';
 import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
+import { adminNavigationDestination, adminViewTitleKey, isAdminMoreSubpage, parseAdminView, type AdminView } from '@/lib/adminViews';
 import { filterAdminOrders, getAdminConflictOrderIds, getAdminOfficialInvoiceNo, matchesAdminOrderFilter, type AdminScheduleRange } from '@/lib/adminOrderFilters';
 import { getDisplayInvoiceNo } from '@/lib/utils';
 import '../ui/presentation.css';
@@ -67,7 +68,7 @@ const adminDestinations = [
   { id: 'more', icon: Ellipsis },
 ] as const;
 
-type AdminDestination = (typeof adminDestinations)[number]['id'] | 'menu' | 'payment-advice';
+type AdminDestination = AdminView;
 
 export default function AdminPanel({
   adminToken,
@@ -84,8 +85,10 @@ export default function AdminPanel({
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get('view');
-  const activeTab = view === 'orders' || view === 'schedule' || view === 'more' || view === 'menu' || view === 'payment-advice' ? view : 'today';
-  const currentDestination = activeTab === 'menu' ? 'more' : activeTab;
+  const activeTab = parseAdminView(view);
+  const isMoreSubpage = isAdminMoreSubpage(activeTab);
+  const currentDestination = adminNavigationDestination(activeTab);
+  const pageTitleKey = adminViewTitleKey(activeTab);
   const mainRef = useRef<HTMLDivElement>(null);
   const focusDestination = useRef(false);
   const goTo = (next: AdminDestination) => {
@@ -524,7 +527,7 @@ export default function AdminPanel({
         calendarState={calendarState}
         navigate={navigate}
         t={t}
-        title={t(`admin_${activeTab}`)}
+        title={t(pageTitleKey)}
         onToggleLanguage={() => setLanguage(language === 'bm' ? 'en' : 'bm')}
         onRefresh={() => { void refreshAdminWorkspace(); }}
         refreshDisabled={loading}
@@ -532,14 +535,15 @@ export default function AdminPanel({
       />
 
       <div id="admin-content" ref={mainRef} tabIndex={-1} className="wawasan-admin-content">
-        {activeTab === 'menu' && (
+        {isMoreSubpage && (
           <button className="admin-text-button" type="button" onClick={() => goTo('more')}>{t('admin_back_more')}</button>
         )}
         {(activeTab !== 'today' || !showOrderData) && (
           <div className="admin-page-heading">
-            <h1>{t(`admin_${activeTab}`)}</h1>
+            <h1>{t(pageTitleKey)}</h1>
             {activeTab === 'schedule' && <p>{t('admin_schedule_description')}</p>}
             {activeTab === 'menu' && <p>{t('admin_menu_description')}</p>}
+            {activeTab === 'payment-advice' && <p>{t('admin_payment_advice_description')}</p>}
           </div>
         )}
         {activeTab !== 'menu' && activeTab !== 'more' && activeTab !== 'payment-advice' && loading && !showOrderData && (

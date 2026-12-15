@@ -775,15 +775,16 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 
 /* Order flow · dark colour-only theme layer. Keeps all existing markup, spacing and typography. */
 .dark .customer-order-page {
-  --order-bg: #211A19;
-  --order-surface: #2E2726;
-  --order-border: #4D4643;
-  --order-text: #FFF8EC;
-  --order-text-secondary: rgba(255,248,236,0.7);
-  --order-text-muted: rgba(255,248,236,0.6);
-  --order-accent: #FFB02E;
-  --order-on-accent: #211A19;
-  --order-glass: rgba(46,39,38,0.6);
+  /* Single source: every value derives from the dark tokens in tokens/colors.css. */
+  --order-bg: var(--ui-canvas);
+  --order-surface: var(--ui-surface);
+  --order-border: var(--ui-border);
+  --order-text: var(--ui-ink);
+  --order-text-secondary: color-mix(in srgb, var(--ui-ink) 70%, transparent);
+  --order-text-muted: color-mix(in srgb, var(--ui-ink) 60%, transparent);
+  --order-accent: var(--ui-yellow);
+  --order-on-accent: var(--ui-on-yellow);
+  --order-glass: color-mix(in srgb, var(--ui-surface) 60%, transparent);
 
   --customer-canvas: var(--order-bg);
   --customer-surface: var(--order-surface);
@@ -793,29 +794,23 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   --customer-muted: var(--order-text-muted);
   --customer-accent: var(--order-accent);
   --customer-accent-text: var(--order-accent);
-  --customer-selected: rgba(255,176,46,0.10);
+  --customer-selected: color-mix(in srgb, var(--order-accent) 10%, transparent);
 
-  --ui-canvas: var(--order-bg);
-  --ui-surface: var(--order-surface);
   --ui-raised: var(--order-surface);
-  --ui-border: var(--order-border);
-  --ui-ink: var(--order-text);
   --ui-muted: var(--order-text-muted);
-  --ui-yellow: var(--order-accent);
   --ui-action: var(--order-accent);
   --ui-action-base: var(--order-accent);
   --ui-action-text: var(--order-accent);
   --ui-on-action: var(--order-on-accent);
   --ui-on-accent: var(--order-on-accent);
-  --ui-on-yellow: var(--order-on-accent);
   --ui-order-selection: var(--order-accent);
-  --ui-meal-selected-bg: rgba(255,176,46,0.10);
+  --ui-meal-selected-bg: color-mix(in srgb, var(--order-accent) 10%, transparent);
   --ui-meal-selected-ink: var(--order-text);
   --ui-meal-selected-line: var(--order-accent);
   --ui-selected-edge: var(--order-accent);
-  --ui-selected-glow: rgba(255,176,46,0.10);
-  --ui-nav-active-bg: rgba(255,176,46,0.10);
-  --ui-nav-glow: rgba(255,176,46,0.10);
+  --ui-selected-glow: color-mix(in srgb, var(--order-accent) 10%, transparent);
+  --ui-nav-active-bg: color-mix(in srgb, var(--order-accent) 10%, transparent);
+  --ui-nav-glow: color-mix(in srgb, var(--order-accent) 10%, transparent);
 
   background: var(--order-bg);
   color: var(--order-text);
@@ -842,12 +837,12 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 /* Step progress: translucent surface, fine border and a single gold progress colour. */
 .dark .customer-order-page .customer-order-progress {
   background: var(--order-glass);
-  border: 1px solid rgba(255,248,236,0.05);
+  border: 1px solid color-mix(in srgb, var(--order-text) 5%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
 .dark .customer-order-page .customer-progress-track span {
-  background: rgba(255,248,236,0.2);
+  background: color-mix(in srgb, var(--order-text) 20%, transparent);
 }
 .dark .customer-order-page .customer-progress-track span::after {
   background: var(--order-accent);
@@ -870,7 +865,7 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 }
 .dark .customer-order-page .customer-step-one .customer-choice[aria-checked="true"],
 .dark .customer-order-page .customer-step-one .customer-choice[aria-pressed="true"] {
-  background: rgba(255,176,46,0.10);
+  background: color-mix(in srgb, var(--order-accent) 10%, transparent);
   border-color: var(--order-accent);
   box-shadow: inset 0 0 0 1px var(--order-accent);
 }
@@ -893,7 +888,7 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   color: var(--order-text-secondary);
 }
 .dark .customer-order-page .customer-step-one .customer-serving-choice[aria-checked="true"] {
-  background: rgba(255,176,46,0.10);
+  background: color-mix(in srgb, var(--order-accent) 10%, transparent);
   border-color: var(--order-accent);
   box-shadow: inset 0 0 0 1px var(--order-accent);
 }
@@ -935,8 +930,8 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 }
 .dark .customer-order-page .customer-order-form .customer-next-button:disabled,
 .dark .customer-order-page .customer-order-form .customer-next-button[aria-disabled="true"] {
-  background: rgba(255,176,46,0.25);
-  color: rgba(255,248,236,0.7);
+  background: color-mix(in srgb, var(--order-accent) 25%, transparent);
+  color: color-mix(in srgb, var(--order-text) 70%, transparent);
   border-color: transparent;
   cursor: not-allowed;
 }
@@ -947,7 +942,7 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 }
 .dark .customer-order-page .customer-order-form[data-step="2"] {
   --menu-card-stage: var(--order-bg);
-  --menu-card-selected: rgba(255,176,46,0.10);
+  --menu-card-selected: color-mix(in srgb, var(--order-accent) 10%, transparent);
   --menu-card-line: var(--order-border);
   --menu-note-paper: var(--order-surface);
 }
@@ -961,7 +956,7 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 }
 .dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-card[aria-pressed="true"],
 .dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-filter[aria-pressed="true"] {
-  background: rgba(255,176,46,0.10);
+  background: color-mix(in srgb, var(--order-accent) 10%, transparent);
   border-color: var(--order-accent);
   color: var(--order-text);
 }
@@ -997,7 +992,7 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   color: var(--order-accent);
 }
 .dark:has(.customer-order-page) .wawasan-navigation-dock .nav-active-pill {
-  background: rgba(255,176,46,0.10);
+  background: color-mix(in srgb, var(--order-accent) 10%, transparent);
   border-color: var(--order-accent);
   box-shadow: none;
 }

@@ -1,12 +1,11 @@
 /* Restoran Wawasan — shared Espresso / Heritage interface layer.
    Presentation only: no routes, data, permissions or business rules are changed.
-   Brand font is reserved for short navigational and editorial labels; body copy
+   Brand font is reserved for short editorial headings; labels, controls, body copy
    and operational data remain in Plus Jakarta Sans for sustained readability. */
 
 :root {
-  --rw-font-brand: "Uncial Antiqua", "Georgia", serif;
-  --rw-font-display: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif;
-  --rw-font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  /* Reuse the protected brand font token from src/index.css (@theme) instead of redefining it. */
+  --rw-font-brand: var(--font-artistic);
   --rw-brand-card-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--ui-paper) 6%, transparent),
     0 2px 5px -3px color-mix(in srgb, var(--ui-shadow-ink) 52%, transparent),
@@ -17,86 +16,26 @@
     0 20px 34px -22px color-mix(in srgb, var(--ui-shadow-ink) 96%, transparent);
 }
 
-/* Brand typography: clear, short labels only. Keep controls and values in the
-   functional sans family, and never synthesize a heavy Uncial weight. */
+/* Brand typography: short editorial headings and eyebrows only (owner request
+   2026-12-15). Form labels, legends, buttons, tabs, navigation and data stay in
+   Plus Jakarta Sans for legibility; the wordmark keeps its own .font-artistic. */
 .customer-page :is(
   .customer-brand-caption,
-  .settings-section > h2,
-  .customer-progress-copy strong,
-  .customer-choice-title,
-  .customer-calendar-weekday,
-  .customer-calendar-holiday-label,
-  .customer-calendar-date-summary h3,
-  .customer-settings-tabs button,
-  .profile-tabs [role="tab"],
-  .customer-order-help > summary,
-  label,
-  legend
+  .settings-section > h2
 ),
-.wawasan-bottom-nav .nav-label,
 .landing-page :is(
   .landing-eyebrow,
   .landing-hero-kicker,
-  .landing-menu-categories button,
-  .landing-menu-badge,
-  .section-subtitle-artistic,
-  .heritage-stamp,
-  .typography-accent-pill,
-  label,
-  legend
-),
-.wawasan-admin-shell :is(
-  .admin-destinations button,
-  .admin-breadcrumb,
-  .admin-order-filters label,
-  .admin-range button,
-  .admin-panel-heading .admin-text-button,
-  label,
-  legend
+  .section-subtitle-artistic
 ),
 .heritage-stamp,
 .typography-accent-pill {
   font-family: var(--rw-font-brand);
   font-weight: 400;
   letter-spacing: 0.015em;
+  line-height: 1.35;
   text-rendering: optimizeLegibility;
   font-synthesis: none;
-}
-
-/* Uncial has wider, decorative forms. Preserve legibility at small breakpoints. */
-.customer-page :is(
-  .customer-brand-caption,
-  .settings-section > h2,
-  .customer-calendar-weekday,
-  .customer-calendar-holiday-label,
-  .customer-settings-tabs button,
-  .profile-tabs [role="tab"],
-  label,
-  legend
-),
-.landing-page :is(
-  .landing-eyebrow,
-  .landing-hero-kicker,
-  .landing-menu-categories button,
-  .landing-menu-badge,
-  label,
-  legend
-),
-.wawasan-admin-shell :is(
-  .admin-destinations button,
-  .admin-order-filters label,
-  .admin-range button,
-  label,
-  legend
-) {
-  line-height: 1.35;
-}
-
-/* Keep the shared brand labels from becoming cramped in the fixed APK dock. */
-.wawasan-bottom-nav .nav-label {
-  font-size: 0.72rem;
-  line-height: 1.2;
-  letter-spacing: 0;
 }
 
 /* One elevation grammar across workflow, editorial and admin surfaces.

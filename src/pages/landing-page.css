@@ -761,7 +761,8 @@
   color: var(--landing-ink);
 }
 .landing-page #app-footer {
-  background: var(--ui-green);
+  /* Espresso footer in both themes, as in the owner's AIDesigner reference. */
+  background: var(--ui-espresso);
   border-top: 1px solid var(--ui-border);
   padding-top: 48px;
 }
@@ -1160,7 +1161,7 @@
    reaches full strength by 120px, ahead of the artwork mask (0–260px),
    so the brand line near the top is covered before the petals appear. */
 .landing-page #app-footer .landing-footer-scrim {
-  --landing-footer-scrim-color: color-mix(in srgb, var(--ui-green) 30%, black);
+  --landing-footer-scrim-color: var(--ui-espresso);
   position: absolute;
   inset: 0;
   z-index: 1;

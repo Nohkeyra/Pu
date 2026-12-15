@@ -42,7 +42,7 @@ export default function Footer() {
 
   return (
     <footer id="app-footer" className="bg-[var(--ui-canvas)] dark:bg-[var(--ui-canvas)] text-white/90 pt-16 pb-[calc(100px+env(safe-area-inset-bottom,16px))] relative overflow-hidden transition-colors duration-500 border-t border-amber-500/20">
-      <div className="landing-footer-batik" aria-hidden="true" style={{ opacity: 0.68 }}>
+      <div className="landing-footer-batik" aria-hidden="true" style={{ opacity: 0.2 }}>
         <img src={HERITAGE_BATIK_PATTERN_URL} alt="" draggable={false} />
       </div>
       <div className="landing-footer-scrim" aria-hidden="true" />
@@ -54,10 +54,10 @@ export default function Footer() {
             <Link to="/" className="flex items-center gap-3.5 group min-h-[44px]">
               <BrandMark />
               <div>
-                <span className="font-display font-semibold text-2xl text-white tracking-tight group-hover:text-[var(--ui-action-text)] transition-colors drop-shadow-sm">
+                <span className="font-artistic text-2xl text-[var(--ui-yellow)] group-hover:opacity-85 transition-opacity drop-shadow-sm">
                   Restoran Wawasan
                 </span>
-                <span className="microcopy-12-upper block text-[var(--ui-yellow)] mt-0.5 font-semibold">
+                <span className="microcopy-12-upper block text-white/60 mt-1 tracking-[0.2em]">
                   Pak Usop
                 </span>
               </div>
@@ -79,13 +79,13 @@ export default function Footer() {
           </div>
 
           <div className="space-y-6">
-            <h4 className="font-display font-semibold text-lg text-white dark:text-[var(--ui-legacy-white)]">{bm ? 'Terokai' : 'Explore'}</h4>
+            <h4 className="microcopy-12-upper font-semibold tracking-[0.18em] text-[var(--ui-yellow)]">{bm ? 'Terokai' : 'Explore'}</h4>
             <ul className="space-y-3">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="inline-flex min-h-[44px] items-center text-white/80 dark:text-[var(--ui-legacy-white)]/80 hover:text-[var(--ui-action-text)] dark:hover:text-[var(--ui-action-text)] transition-colors text-sm font-medium"
+                    className="inline-flex min-h-[44px] items-center text-white/80 dark:text-[var(--ui-legacy-white)]/80 hover:text-[var(--ui-yellow)] transition-colors text-base font-normal"
                   >
                     {link.label}
                   </a>
