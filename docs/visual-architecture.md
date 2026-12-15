@@ -13,6 +13,8 @@
 | Theme/light-dark sync | `src/context/ThemeContext.tsx` and `src/context/SettingsContext.tsx` | Preserve branding sync; SettingsContext owns the active local palette role. |
 | Landing base styles | `src/pages/landing-page.css` | `heritage-hero.css` is intentionally more specific for the current hero. |
 | Current heritage hero visuals | `src/pages/heritage-hero.css` | Do not add another hero overlay stylesheet. |
+| AIDesigner landing pieces (`.landing-card`, eyebrow/title/lede, pill, round button, gold button, section layouts) | end of `src/pages/landing-page.css` | Reuse these classes for new landing sections instead of per-section styles. |
+| AIDesigner patterns inside the app (eyebrow, Uncial titles, 14px cards) | end of `src/styles/wawasan-brand-system.css` | Add a page's card or heading selector to the shared lists; rules start at `:root` to win over lazy page sheets. Card/button radii come from `--ui-radius-card` / `--ui-radius-button` in `tokens/radius.css`. |
 
 ### Token rule
 
@@ -52,8 +54,8 @@ in the page/component owners, rather than in successive global overrides.
   and APK footer reservation only.
 - `components/customer-pages.css`: shared customer header, forms, settings and
   native density; `pages/customer-calendar-profile.css`: calendar and profile access.
-- `pages/heritage-hero.css`: one hero composition for web and APK. The landing page
-  intentionally scrolls; compact native sizing applies to the operational pages.
+- `pages/heritage-hero.css`: the web landing hero (the APK starts on Login, Home or
+  Admin and never renders the landing page, its top navigation or its footer).
 - `pages/customer-dashboard.css`, `pages/login-page.css`: dashboard and access screens.
 - `components/admin/admin-panel.css`, `components/profile/profile-dashboard.css`,
   `components/layout/bottom-navigation-polish.css`: their respective feature chrome.

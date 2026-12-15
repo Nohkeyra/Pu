@@ -981,7 +981,8 @@
   backdrop-filter: blur(16px);
   box-shadow: 0 20px 40px -20px color-mix(in srgb, var(--ui-shadow-ink) 40%, transparent);
 }
-.landing-page #app-header #desktop-navigation {
+.landing-page #app-header #desktop-navigation,
+html .landing-page #app-header:not(.topbar-shell) #desktop-navigation {
   background: transparent;
   border: 0;
   box-shadow: none;
