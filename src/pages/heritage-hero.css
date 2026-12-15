@@ -3,7 +3,9 @@
    Uncial wordmark, two actions, then three numbered quick-link cards. */
 .landing-page .landing-hero.heritage-hero {
   position: relative; isolation: isolate; width: 100%; overflow: hidden;
-  min-height: 100svh; margin: 0; padding: calc(128px + var(--sat, 0px)) 0 80px;
+  /* Full screen on ordinary screens, capped so tall portrait viewports (tablets,
+     phones in desktop mode) do not open a large empty gap inside the hero. */
+  min-height: min(100svh, 1000px); margin: 0; padding: calc(128px + var(--sat, 0px)) 0 80px;
   display: flex; flex-direction: column; justify-content: center;
   color: var(--landing-ink); background: var(--landing-canvas);
 }
@@ -21,6 +23,7 @@
 .landing-page .heritage-hero-content {
   position: relative; z-index: 1; width: 100%; max-width: 1024px; margin-inline: auto;
   display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
+  flex: none; /* .content-container would otherwise grow and push the quick links down */
 }
 .heritage-hero-eyebrow {
   display: inline-flex; align-items: center; gap: 8px; margin: 0 0 32px; padding: 6px 16px;
@@ -54,6 +57,9 @@
 .landing-page .landing-quick-links {
   position: relative; z-index: 1; width: 100%; max-width: 1152px; margin: 96px auto 0;
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+  /* .content-container grows (flex: 1 1 auto) inside page shells; in this 100svh
+     flex hero that stretched the cards into empty columns on tall viewports. */
+  flex: none;
 }
 .landing-quick-link {
   display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: 160px; padding: 24px;
