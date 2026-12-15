@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
-import { Menu, User as UserIcon, Sun, Moon, Settings as SettingsIcon } from 'lucide-react';
+import { Menu, User as UserIcon, Sun, Moon, Settings as SettingsIcon, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link, useNavigate } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
@@ -16,8 +16,8 @@ const AuthModal = lazy(() => import('../auth/AuthModal'));
 const UserProfileDashboard = lazy(() => import('../profile/UserProfileDashboard'));
 
 const NAV_LINKS: { label: string; href: string; isButton?: boolean }[] = [
-  { label: 'story', href: '#story' },
   { label: 'menu', href: '#menu' },
+  { label: 'story', href: '#story' },
   { label: 'experience', href: '#experience' },
   { label: 'reviews', href: '#reviews' },
   { label: 'visit', href: '#visit' },
@@ -227,6 +227,10 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
                 </>
               )}
             </Button>
+            <Link to="/order" className="landing-header-order">
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              <span>{t('nav_order')}</span>
+            </Link>
           </div>
 
           <div className="flex items-center gap-1 sm:gap-1.5 xl:hidden shrink-0">

@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { MotionConfig } from 'motion/react';
+import { Capacitor } from '@capacitor/core';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import HeroSection from '@/sections/HeroSection';
-import HighlightsSection from '@/sections/HighlightsSection';
 import StorySection from '@/sections/StorySection';
 import MenuSection from '@/sections/MenuSection';
 import ExperienceSection from '@/sections/ExperienceSection';
@@ -13,6 +13,7 @@ import './landing-page.css';
 import './heritage-hero.css';
 
 export default function LandingPage() {
+  const isNative = Capacitor.isNativePlatform();
   useEffect(() => {
     const previous = document.documentElement.style.scrollBehavior;
     document.documentElement.style.scrollBehavior = window.matchMedia(
@@ -28,12 +29,11 @@ export default function LandingPage() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="landing-page">
-        {/* Default variant restores the transparent header over the full-bleed hero,
-            then uses the existing scroll-aware header styling further down. */}
-        <Header variant="default" />
+        {/* Web only: the APK keeps the bottom tab bar as its only primary
+            navigation, so the landing top navigation and footer never render there. */}
+        {!isNative && <Header variant="default" />}
         <main id="main-content" tabIndex={-1}>
           <HeroSection />
-          <HighlightsSection />
           <MenuSection />
           <div className="landing-heritage-rule batik-container" aria-hidden="true" />
           <StorySection />
@@ -41,7 +41,7 @@ export default function LandingPage() {
           <ReviewsSection />
           <VisitSection />
         </main>
-        <Footer />
+        {!isNative && <Footer />}
       </div>
     </MotionConfig>
   );

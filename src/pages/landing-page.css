@@ -257,68 +257,6 @@
   color: var(--landing-accent-text);
   font-weight: 700;
 }
-.landing-highlights {
-  padding: 12px 0 48px;
-}
-.landing-highlights-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-.landing-highlight {
-  display: flex;
-  gap: 13px;
-  position: relative;
-  padding: 22px 18px;
-  border: 1px solid var(--landing-line);
-  border-radius: 18px 18px 8px 18px;
-  background: var(--landing-surface);
-  box-shadow: var(--rw-paper-shadow);
-  min-width: 0;
-  transition:
-    border-color 0.2s,
-    background 0.2s;
-}
-@media (hover: hover) {
-  .landing-highlight:hover {
-    background: var(--landing-soft);
-    border-color: var(--landing-accent);
-  }
-}
-.landing-highlight-icon {
-  color: var(--landing-accent-text);
-  flex: none;
-  padding-top: 5px;
-}
-.landing-highlight-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding-right: 8px;
-}
-.landing-highlight-copy small {
-  font-size: 12px;
-  color: var(--landing-muted);
-  margin-bottom: 7px;
-  letter-spacing: 1px;
-}
-.landing-highlight-copy strong {
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--landing-ink);
-  font-weight: 650;
-}
-.landing-highlight-copy > span {
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--landing-muted);
-  margin-top: 7px;
-}
-.landing-highlight-arrow {
-  margin-left: auto;
-  flex: none;
-  color: var(--landing-muted);
-}
 .landing-menu-section {
   padding: clamp(64px, 9vw, 128px) 0;
   background: var(--landing-canvas);
@@ -818,19 +756,6 @@
     font-size: 12px;
     padding: 12px 14px;
   }
-  .landing-highlights-grid {
-    gap: 10px;
-  }
-  .landing-highlight {
-    padding: 17px 13px;
-    gap: 9px;
-  }
-  .landing-highlight-icon svg {
-    width: 18px;
-  }
-  .landing-highlight-arrow {
-    display: none;
-  }
   .landing-menu-toolbar {
     flex-direction: column;
     align-items: stretch;
@@ -930,48 +855,6 @@
   }
   .landing-hero-note > span {
     max-width: 28ch;
-  }
-  .landing-highlights {
-    padding: 6px 0 30px;
-  }
-  .landing-highlights-grid {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .landing-highlight {
-    border-radius: 0;
-    border-width: 0 0 1px;
-    padding: 15px 2px;
-    background: transparent;
-    align-items: center;
-  }
-  .landing-highlight-copy {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 10px;
-    row-gap: 4px;
-    flex: 1;
-  }
-  .landing-highlight-copy small {
-    grid-row: span 2;
-    margin: 0;
-    align-self: center;
-    font-size: 12px;
-  }
-  .landing-highlight-copy strong {
-    font-size: 12px;
-  }
-  .landing-highlight-copy > span {
-    grid-column: 2;
-    margin: 0;
-    font-size: 12px;
-  }
-  .landing-highlight-icon {
-    padding: 0;
-  }
-  .landing-highlight-arrow {
-    display: block;
-    width: 15px;
   }
   .landing-section-heading {
     display: block;
@@ -1177,9 +1060,61 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .landing-highlight { animation: wawasan-content-reveal var(--motion-moderate, 220ms) ease-out both; }
-  .landing-highlight:nth-child(2) { animation-delay: 45ms; }
-  .landing-highlight:nth-child(3) { animation-delay: 90ms; }
   .heritage-hero-action { transition: scale var(--motion-fast, 120ms) ease-out; }
   .heritage-hero-action:active { scale: 0.96; }
+}
+
+/* Floating web navigation (AIDesigner reference): one glass pill, gold Order
+   action. Web only; the APK never renders this header (LandingPage.tsx). */
+.landing-page #app-header,
+.landing-page #app-header:not(.topbar-shell) {
+  background: transparent;
+  border-bottom: 0;
+  box-shadow: none;
+  padding-block: calc(16px + var(--sat, 0px)) 0;
+}
+.landing-page #app-header > .content-container {
+  width: min(95%, 1280px);
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--landing-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--landing-surface) 82%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 40px -20px color-mix(in srgb, var(--ui-shadow-ink) 40%, transparent);
+}
+.landing-page #app-header #desktop-navigation {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.landing-page #app-header #desktop-navigation a {
+  color: var(--landing-ink);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+@media (hover: hover) {
+  .landing-page #app-header #desktop-navigation a:hover { color: var(--landing-accent-text); }
+}
+.landing-page .landing-header-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--ui-action);
+  color: var(--ui-on-action);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .landing-page #app-header > .content-container {
+    width: calc(100% - 16px);
+    padding: 6px 6px 6px 10px;
+    border-radius: 24px;
+  }
 }

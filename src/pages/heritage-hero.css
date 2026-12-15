@@ -1,47 +1,93 @@
-/* Heritage hero owns its layout, artwork and header treatment. Same web/APK
-   landing composition: this marketing page is intentionally allowed to scroll. */
+/* Heritage hero owns its layout, artwork and header treatment. Centred
+   composition from the owner's AIDesigner reference (2026-12-15): eyebrow pill,
+   Uncial wordmark, two actions, then three numbered quick-link cards. */
 .landing-page .landing-hero.heritage-hero {
   position: relative; isolation: isolate; width: 100%; overflow: hidden;
-  min-height: 0; margin: 0; padding: calc(132px + var(--sat, 0px)) 0 64px;
+  min-height: 100svh; margin: 0; padding: calc(128px + var(--sat, 0px)) 0 80px;
+  display: flex; flex-direction: column; justify-content: center;
   color: var(--landing-ink); background: var(--landing-canvas);
 }
 .heritage-hero-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .heritage-hero-artwork { position: absolute; inset: -3% 0; transform-origin: center; }
 .heritage-hero-artwork .heritage-hero-batik-image { opacity: .09; filter: saturate(.3); }
 .dark .heritage-hero-artwork .heritage-hero-batik-image { opacity: .08; filter: saturate(.9); }
+/* Ambient gold glow behind the wordmark. */
+.heritage-hero-glow {
+  position: absolute; top: 50%; left: 50%; width: min(800px, 120vw); aspect-ratio: 1;
+  translate: -50% -50%; border-radius: 50%; filter: blur(120px);
+  background: color-mix(in srgb, var(--ui-yellow) 10%, transparent);
+}
 .heritage-hero-dissolve { position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(transparent, var(--landing-canvas)); }
 .landing-page .heritage-hero-content {
-  position: relative; z-index: 1; width: 100%; max-width: 960px; margin-inline: auto;
-  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center;
-  align-content: center; text-align: center; padding: 40px 32px;
+  position: relative; z-index: 1; width: 100%; max-width: 1024px; margin-inline: auto;
+  display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px;
 }
-.heritage-hero-eyebrow { grid-column: 1; align-self: end; justify-self: center; color: var(--landing-accent-text); font: 700 .75rem/1.5 var(--font-body); letter-spacing: .16em; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
-.heritage-hero-eyebrow::before { content: ''; display: block; width: 28px; height: 2px; background: var(--landing-accent); }
-.landing-page .heritage-hero-title { grid-column: 1; max-width: 11ch; margin: 0 0 20px; font-family: var(--font-artistic); font-size: clamp(2.7rem, 5.5vw, 5rem); font-weight: 400; letter-spacing: -.025em; line-height: 1.08; color: var(--landing-ink); text-shadow: none; text-wrap: balance; }
-.landing-page .heritage-hero-description { grid-column: 1; max-width: 46ch; margin: 0 0 24px; padding: 0; border: 0; background: transparent; color: var(--landing-muted); font-size: 1rem; font-weight: 500; line-height: 1.7; box-shadow: none; text-wrap: pretty; }
-.landing-page .heritage-hero-actions { grid-column: 1; display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 12px; width: 100%; }
-.landing-page .heritage-hero-action { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; min-width: 0; padding: 12px 20px; border: 1px solid var(--landing-line); border-radius: 12px; font-size: .875rem; line-height: 1.4; font-weight: 700; text-decoration: none; }
-.landing-page .heritage-hero-action-primary { background: var(--ui-action); color: var(--ui-on-action); border-color: var(--ui-action); box-shadow: 0 4px 0 color-mix(in srgb, var(--ui-shadow-ink) 16%, transparent); }
+.heritage-hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 32px; padding: 6px 16px;
+  border: 1px solid color-mix(in srgb, var(--landing-line) 50%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, var(--landing-surface) 30%, transparent); backdrop-filter: blur(4px);
+  color: var(--landing-accent-text); font: 700 12px/1.5 var(--font-body); letter-spacing: .1em; text-transform: uppercase;
+}
+.landing-page .heritage-hero-title {
+  max-width: 9ch; margin: 0 0 32px; font-family: var(--font-artistic); font-size: clamp(3.75rem, 9vw, 6.25rem);
+  font-weight: 400; letter-spacing: 0; line-height: .9; color: var(--landing-ink); text-shadow: none; text-wrap: balance;
+}
+.landing-page .heritage-hero-description {
+  max-width: 42rem; margin: 0 0 48px; padding: 0; border: 0; background: transparent; color: var(--landing-muted);
+  font-size: clamp(1.125rem, 1.6vw, 1.25rem); font-weight: 300; line-height: 1.65; box-shadow: none; text-wrap: pretty;
+}
+.landing-page .heritage-hero-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; }
+.landing-page .heritage-hero-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; min-width: 0;
+  padding: 16px 32px; border: 1px solid var(--landing-line); border-radius: var(--ui-radius-button);
+  font-size: .875rem; line-height: 1.4; font-weight: 700; text-decoration: none;
+}
+.landing-page .heritage-hero-action-primary { background: var(--ui-action); color: var(--ui-on-action); border-color: var(--ui-action); }
 .landing-page .heritage-hero-action-secondary { background: var(--landing-surface); color: var(--landing-ink); }
 .landing-page .heritage-hero-action svg { flex: none; }
-.landing-page .heritage-hero-scroll-hint { grid-column: 1; display: inline-flex; justify-self: center; align-items: center; gap: 10px; margin-top: 28px; min-height: 44px; color: var(--landing-muted); font-size: .75rem; letter-spacing: .07em; text-transform: uppercase; }
-.heritage-hero-scroll-line { width: 28px; height: 1px; background: var(--landing-accent); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing-page .heritage-hero-action-primary svg { transition: translate var(--motion-fast, 120ms) ease-out; }
+  .landing-page .heritage-hero-action-primary:hover svg { translate: 4px 0; }
+  .landing-page .heritage-hero-action-secondary:hover { background: var(--landing-soft); }
+}
+/* Quick links: three numbered glass cards (AIDesigner "Hero Quick Links"). */
+.landing-page .landing-quick-links {
+  position: relative; z-index: 1; width: 100%; max-width: 1152px; margin: 96px auto 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+}
+.landing-quick-link {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: 160px; padding: 24px;
+  border: 1px solid var(--landing-line); border-radius: var(--ui-radius-card);
+  background: color-mix(in srgb, var(--landing-surface) 72%, transparent); backdrop-filter: blur(12px);
+  color: var(--landing-ink); text-align: left; text-decoration: none; transition: border-color .2s ease;
+}
+.landing-quick-link-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.landing-quick-link-number { color: var(--landing-accent-text); font: 500 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.landing-quick-link-arrow { color: var(--landing-muted); transition: color .2s ease; }
+.landing-quick-link-copy { display: flex; flex-direction: column; gap: 4px; }
+.landing-quick-link-copy strong { font-size: 18px; line-height: 1.35; font-weight: 700; }
+.landing-quick-link-copy > span { font-size: 12px; line-height: 1.6; color: var(--landing-muted); }
+@media (hover: hover) {
+  .landing-quick-link:hover { border-color: color-mix(in srgb, var(--landing-accent) 50%, transparent); }
+  .landing-quick-link:hover .landing-quick-link-arrow { color: var(--landing-accent-text); }
+}
+.landing-page .heritage-hero-scroll-hint {
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-self: center; align-items: center; gap: 8px;
+  margin-top: 48px; min-height: 44px; color: var(--landing-muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase;
+}
+.heritage-hero-scroll-line { width: 1px; height: 32px; background: linear-gradient(var(--landing-muted), transparent); }
 .landing-page #app-header:not(.topbar-shell) { background: transparent; border-bottom-color: transparent; box-shadow: none; padding-block: calc(12px + var(--sat, 0px)) 12px; }
 .landing-page #app-header:not(.topbar-shell) :is(.font-artistic, .font-accent) { color: var(--landing-ink); text-shadow: none; }
 .landing-page #app-header:not(.topbar-shell) :is(.icon-button-soft, .landing-header-actions button, .flex.xl\:hidden > button, #desktop-navigation) { background: var(--landing-surface); color: var(--landing-ink); border-color: var(--landing-line); text-shadow: none; }
 .landing-page #app-header:not(.topbar-shell) #desktop-navigation a { color: var(--landing-ink); text-shadow: none; }
-@media (max-width: 760px) {
-  .landing-page .landing-hero.heritage-hero { padding-block: calc(100px + var(--sat, 0px)) 32px; }
-  .landing-page .heritage-hero-content { grid-template-columns: minmax(0, 1fr); padding: 20px 24px; }
-  .heritage-hero-eyebrow { margin-bottom: 14px; }
-  .landing-page .heritage-hero-title { max-width: 12ch; font-size: clamp(2.25rem, 9vw, 3.6rem); margin-bottom: 16px; }
-  .landing-page .heritage-hero-description { font-size: .9375rem; margin-bottom: 20px; max-width: 43ch; }
-  .landing-page .heritage-hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .landing-page .heritage-hero-action { padding: 12px 8px; font-size: .8125rem; }
-  .landing-page .heritage-hero-action-primary svg:last-child { display: none; }
+@media (max-width: 767px) {
+  .landing-page .landing-hero.heritage-hero { min-height: 0; padding-block: calc(108px + var(--sat, 0px)) 40px; }
+  .landing-page .heritage-hero-content { padding: 0 20px; }
+  .heritage-hero-eyebrow { margin-bottom: 24px; }
+  .landing-page .heritage-hero-title { font-size: clamp(3rem, 15vw, 3.75rem); margin-bottom: 24px; }
+  .landing-page .heritage-hero-description { font-size: 1rem; margin-bottom: 32px; }
+  .landing-page .heritage-hero-actions { flex-direction: column; align-items: stretch; width: 100%; gap: 12px; }
+  .landing-page .landing-quick-links { grid-template-columns: 1fr; margin-top: 40px; gap: 12px; }
+  .landing-quick-link { min-height: 0; padding: 20px; }
   .landing-page .heritage-hero-scroll-hint { display: none; }
-}
-@media (max-width: 359px) {
-  .landing-page .heritage-hero-content { padding-inline: 16px; }
-  .landing-page .heritage-hero-actions { grid-template-columns: 1fr; }
 }
