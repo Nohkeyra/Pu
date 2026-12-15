@@ -5,7 +5,7 @@ import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { getOrderStatus, VALID_STATUS_TRANSITIONS } from '@/lib/orderStatus';
 import { hasPositiveOrderPricing } from '@/lib/adminKpiStats';
 import { formatAdminEvent, getAdminEventDate, getAdminEventTime, getAdminOrderPax } from '@/lib/adminOrderFilters';
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   Search,
   Download,
@@ -163,6 +163,19 @@ export function AdminTablesTab({
   );
   const [showColumnPicker, setShowColumnPicker] = useState(false);
   const columnPickerTrigger = useRef<HTMLButtonElement>(null);
+
+  // Escape closes the column picker wherever focus is (trigger or panel) and returns focus to the trigger.
+  useEffect(() => {
+    if (!showColumnPicker) return undefined;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setShowColumnPicker(false);
+      columnPickerTrigger.current?.focus();
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [showColumnPicker]);
 
   // Pagination
   const [pageSize, setPageSize] = useRememberedState<number>(viewScope + ':tables:pageSize', 15);
@@ -442,13 +455,6 @@ export function AdminTablesTab({
                     id="admin-column-picker-panel"
                     role="group"
                     aria-label={isBm ? 'Sesuaikan Lajur' : 'Customize Columns'}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') {
-                        event.preventDefault();
-                        setShowColumnPicker(false);
-                        columnPickerTrigger.current?.focus();
-                      }
-                    }}
                     className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-60 max-w-[calc(100vw-2.5rem)] bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-2xl shadow-2xl z-30 p-3 space-y-2"
                   >
                     <div className="flex items-center justify-between border-b border-stone/10 dark:border-white/5 pb-2 px-1">

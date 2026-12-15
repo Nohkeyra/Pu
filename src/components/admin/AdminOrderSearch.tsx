@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LayoutList, Search, SlidersHorizontal, Table2, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { adminOrderFilterOptions } from '@/lib/adminOrderFilters';
@@ -26,6 +26,19 @@ export function AdminOrderSearch({ filters, onChange, clients, resultCount, layo
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const filterTrigger = useRef<HTMLButtonElement>(null);
+  const filterPanel = useRef<HTMLDivElement>(null);
+
+  // Close the filter panel when the pointer lands outside the panel and its trigger.
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && (filterPanel.current?.contains(target) || filterTrigger.current?.contains(target))) return;
+      setExpanded(false);
+    };
+    document.addEventListener('pointerdown', closeOnOutsidePointer);
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer);
+  }, [expanded]);
   const { search, status, client, from, to } = filters;
   const activeFilters = [
     status !== 'all' && { label: t(`admin_filter_${status}`), clear: () => onChange({ status: 'all' }) },
@@ -61,7 +74,7 @@ export function AdminOrderSearch({ filters, onChange, clients, resultCount, layo
           ))}
         </div>
       </div>
-      <div id="admin-filter-dropdown-panel" hidden={!expanded} className="admin-order-filters"
+      <div ref={filterPanel} id="admin-filter-dropdown-panel" hidden={!expanded} className="admin-order-filters"
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault();

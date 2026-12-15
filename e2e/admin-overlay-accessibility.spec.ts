@@ -218,8 +218,8 @@ for (const theme of ['light', 'dark'] as const) {
       const backdrop = page.locator('#order-detail-dialog-overlay > div').first();
       const backdropStyle = await backdrop.evaluate(el => {
         const s = getComputedStyle(el);
-        const raw = s.backgroundColor.match(/[\\d.]+/g)?.map(Number) || [];
-        const pageBg = getComputedStyle(document.querySelector('main')!).backgroundColor.match(/[\\d.]+/g)?.map(Number) || [];
+        const raw = s.backgroundColor.match(/[\d.]+/g)?.map(Number) || [];
+        const pageBg = getComputedStyle(document.querySelector('main')!).backgroundColor.match(/[\d.]+/g)?.map(Number) || [];
         const alpha = raw[3] ?? 1;
         const composite = [0, 1, 2].map(i => Math.round((raw[i] ?? 0) * alpha + (pageBg[i] ?? 0) * (1 - alpha)));
         return { color: s.backgroundColor, alpha, composite, blur: s.backdropFilter };
