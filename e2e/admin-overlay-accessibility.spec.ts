@@ -11,6 +11,8 @@ const fixture = `
     import RefreshRuntime from '/@react-refresh';
     import '/src/index.css';
     import '/src/styles/wawasan-four-colour-theme.css';
+    import '/src/components/ui/presentation.css';
+    import '/src/components/admin/admin-panel.css';
     RefreshRuntime.injectIntoGlobalHook(window);
     window.$RefreshReg$ = () => {};
     window.$RefreshSig$ = () => type => type;
