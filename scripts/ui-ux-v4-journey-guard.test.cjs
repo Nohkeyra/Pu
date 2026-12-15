@@ -31,16 +31,21 @@ test('approved light and dark base hues and unchanged brand font token ownership
 test('Espresso palette text and action accents meet their contrast requirements', () => {
   const theme = src('tokens/colors.css');
   assert.match(theme, /data-wawasan-accent='yellow'\]\s*\{\s*--ui-action: rgb\(from var\(--ui-yellow\) calc\(r \* \.54\)/);
-  const yellowAccent = rgbHex(229 * .54, 195 * .54, 122 * .54);
-  assert.ok(contrast(yellowAccent, '211A19') >= 3, 'Selected yellow accent remains distinguishable on espresso canvas');
-  assert.ok(contrast('F0B45B', '211A19') >= 4.5);
-  assert.ok(contrast('FFB02E', '211A19') >= 4.5);
-  const colors = src('tokens/colors.css');
-  // Verify active Espresso neutral tokens and accessible text/action inks.
-  for (const token of ['--ui-canvas: #211A19;', '--ui-ink: #FFF8EC;', '--ui-muted: #C9BBAA;', '--ui-raised: #382B24;', '--ui-surface: #30251F;', '--ui-action-text: #F0B45B;', '--ui-action-base: #C05712;', '--ui-action: var(--ui-action-base);', '--ui-on-action: #FFFFFF;']) {
-    assert.ok(colors.includes(token), `Missing Espresso palette token: ${token}`);
+  const [light, dark] = [theme.slice(0, theme.indexOf('.dark {')), theme.slice(theme.indexOf('.dark {'))];
+  // Light (Siang) keeps the oatmeal canvas with dark ink; espresso is dark-only (owner correction 2026-12-15).
+  for (const token of ['--ui-canvas: #F7F3EE;', '--ui-ink: #222528;', '--ui-muted: #5A626A;', '--ui-surface: #FFFFFF;', '--ui-raised: #F0EBE3;', '--ui-border: #D1C9BC;', '--ui-action-base: #C05712;', '--ui-on-action: #FFFFFF;']) {
+    assert.ok(light.includes(token), `Missing light palette token: ${token}`);
   }
-  for (const [foreground, background] of [['FFF8EC', '211A19'], ['C9BBAA', '30251F'], ['F0B45B', '211A19'], ['F0B45B', '30251F'], ['FFFFFF', 'C05712'], ['354A32', 'FFFFFF']]) {
+  // Dark (Malam) follows the owner's AIDesigner reference palette.
+  for (const token of ['--ui-canvas: #211A19;', '--ui-surface: #2E2726;', '--ui-border: #4D4643;', '--ui-yellow: #FFB02E;', '--ui-ink: var(--ui-paper);']) {
+    assert.ok(dark.includes(token), `Missing dark reference token: ${token}`);
+  }
+  const yellowAccent = rgbHex(229 * .54, 195 * .54, 122 * .54);
+  assert.ok(contrast(yellowAccent, 'F7F3EE') >= 3, 'Selected yellow accent remains distinguishable on the light canvas');
+  for (const [foreground, background] of [
+    ['222528', 'F7F3EE'], ['5A626A', 'F7F3EE'], ['5A626A', 'FFFFFF'], ['FFFFFF', 'C05712'], ['8C3B0A', 'FFF8EC'], ['354A32', 'FFFFFF'],
+    ['FFF8EC', '211A19'], ['FFF8EC', '2E2726'], ['FFB02E', '211A19'], ['FFB02E', '2E2726'], ['211A19', 'FFB02E'],
+  ]) {
     assert.ok(contrast(foreground, background) >= 4.5, `${foreground}/${background} contrast`);
   }
 });

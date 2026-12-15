@@ -5,19 +5,21 @@
   --ui-orange: #D96519;
   --ui-yellow: #E5C37A;
   --ui-green: #354A32;
-  --ui-canvas: #211A19;
-  --ui-ink: #FFF8EC;
-  --ui-muted: #C9BBAA;
-  --ui-surface: #30251F;
-  --ui-raised: #382B24;
-  --ui-border: color-mix(in srgb, #FFF8EC 16%, #211A19);
+  /* Light (Siang) theme: warm oatmeal canvas with dark ink. The espresso palette
+     belongs to .dark only (owner correction 2026-12-15). */
+  --ui-canvas: #F7F3EE;
+  --ui-ink: #222528;
+  --ui-muted: #5A626A;
+  --ui-surface: #FFFFFF;
+  --ui-raised: #F0EBE3;
+  --ui-border: #D1C9BC;
   --ui-action-base: #C05712;
   --ui-action: var(--ui-action-base);
   /* Text-only action colour: 4.5:1+ on canvas, raised and surface. Fills keep --ui-action. */
-  --ui-action-text: #F0B45B;
+  --ui-action-text: color-mix(in srgb, var(--ui-action) 80%, var(--ui-ink));
   --ui-on-action: #FFFFFF;
-  --ui-on-accent: var(--ui-paper);
-  --ui-on-yellow: #211A19;
+  --ui-on-accent: var(--ui-surface);
+  --ui-on-yellow: var(--ui-ink);
   --ui-order-selection: var(--ui-action);
   --ui-order-status-pending: rgb(from var(--ui-yellow) calc(r * .56) calc(g * .56) calc(b * .56));
   --ui-order-status-success: var(--ui-success);
@@ -26,13 +28,13 @@
   /* Text for destructive actions on paper surfaces (Delete Account): 4.5:1+ on --ui-paper. */
   --ui-danger-text: #8C3B0A;
   --ui-success: #50794B;
-  --ui-shadow-ink: #120E0C;
-  /* Espresso Botanical: warm depth and readable decorative motifs. */
+  --ui-shadow-ink: var(--ui-ink);
+  /* Botanical Oatmeal: warm depth and readable decorative motifs. */
   --ui-shadow-warm: color-mix(in srgb, var(--ui-border) 84%, var(--ui-muted));
-  --ui-batik-tint: color-mix(in srgb, var(--ui-yellow) 36%, #211A19);
+  --ui-batik-tint: color-mix(in srgb, var(--ui-action-base) 25%, var(--ui-ink));
   --ui-batik-label-mid: 30%;
   --ui-batik-label-edge: 80%;
-  --ui-botanical-opacity: .28;
+  --ui-botanical-opacity: .40;
   /* Brand frame (light only): forest green introduces, gold highlights,
      orange stays the single action. Dark keeps its existing surfaces. */
   --ui-frame: var(--ui-green);
@@ -157,13 +159,14 @@
   --ui-orange: #E83D20;
   --ui-yellow: #FFB02E;
   --ui-green: #186B45;
-  /* Richer espresso brown: distinct from charcoal while preserving warm contrast. */
-  --ui-canvas: #30231F;
+  /* Espresso palette from the owner's AIDesigner reference (2026-12-15):
+     bg #211A19, surface #2E2726, border #4D4643, text #FFF8EC, accent #FFB02E. */
+  --ui-canvas: #211A19;
   --ui-ink: var(--ui-paper);
   --ui-muted: color-mix(in srgb, var(--ui-paper) 72%, var(--ui-canvas));
-  --ui-surface: #3B2B24;
-  --ui-raised: #463329;
-  --ui-border: color-mix(in srgb, var(--ui-paper) 20%, var(--ui-canvas));
+  --ui-surface: #2E2726;
+  --ui-raised: color-mix(in srgb, var(--ui-surface) 90%, var(--ui-paper));
+  --ui-border: #4D4643;
   --ui-feature: color-mix(in srgb, var(--ui-orange) 86%, var(--ui-canvas));
   --ui-on-feature: var(--ui-paper);
   --ui-action-base: var(--ui-yellow);
