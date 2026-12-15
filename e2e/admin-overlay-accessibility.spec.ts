@@ -83,6 +83,11 @@ const fixture = `
   </script>`;
 
 async function openFixture(page, theme: 'light' | 'dark', width: number) {
+  const browserErrors: string[] = [];
+  page.on('pageerror', error => browserErrors.push(`pageerror: ${error.stack || error.message}`));
+  page.on('console', message => {
+    if (message.type() === 'error') browserErrors.push(`console: ${message.text()}`);
+  });
   await page.setViewportSize({ width, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/*', route => {
@@ -98,7 +103,19 @@ async function openFixture(page, theme: 'light' | 'dark', width: number) {
     document.documentElement.classList.toggle('dark', selected === 'dark');
     document.documentElement.classList.toggle('light', selected === 'light');
   }, theme);
-  await expect(page.getByRole('button', { name: 'Filters' })).toBeVisible();
+  const filterButton = page.getByRole('button', { name: 'Filters' });
+  try {
+    await expect(filterButton).toBeVisible({ timeout: 5_000 });
+  } catch (error) {
+    const diagnostics = await page.locator('#root').innerText().catch(() => '<root unavailable>');
+    throw new Error([
+      `Admin fixture did not render the Filters button (${theme}, ${width}px).`,
+      `Root text: ${diagnostics || '<empty>'}`,
+      `Browser errors:\\n${browserErrors.join('\\n') || '<none captured>'}`,
+      `HTML: ${(await page.locator('#root').innerHTML().catch(() => '<unavailable>')).slice(0, 4_000)}`,
+      `Original assertion: ${String(error)}`,
+    ].join('\\n\\n'));
+  }
 }
 
 for (const theme of ['light', 'dark'] as const) {
