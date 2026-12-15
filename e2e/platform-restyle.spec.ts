@@ -257,7 +257,8 @@ for (const theme of ['light', 'dark']) {
         expect(pair.value, pair.alias).toEqual(pair.source);
         expect(pair.value[3], pair.alias + ' must be opaque').toBe(255);
       }
-      expect(colors.canvasColor).toEqual(theme === 'dark' ? [48, 35, 31, 255] : [33, 26, 25, 255]);
+      // Light keeps the oatmeal canvas; dark uses the AIDesigner reference espresso #211A19.
+      expect(colors.canvasColor).toEqual(theme === 'dark' ? [33, 26, 25, 255] : [247, 243, 238, 255]);
       expect(colors.contrast).toBeGreaterThanOrEqual(4.5);
       if (theme === 'light') expect(colors.danger).toEqual(colors.dangerBase);
       if (accent === 'orange') expect(colors.action).toEqual(colors.dangerBase);
@@ -273,14 +274,14 @@ for (const theme of ['light', 'dark']) {
     await page.setViewportSize({ width: 390, height: 844 });
     await openScreen(page, '/order', theme, true);
     await expect(page.locator('.customer-step-one')).toBeVisible();
-    const name = 'botanical-espresso.webp';
+    const name = theme === 'dark' ? 'botanical-espresso.webp' : 'botanical-oatmeal.webp';
     const canvas = await page.locator('.customer-order-page').evaluate(el => {
       const style = getComputedStyle(el, '::before');
       return { image: style.backgroundImage, opacity: Number(style.opacity), filter: style.filter,
         mask: style.maskImage, pointerEvents: style.pointerEvents, size: style.backgroundSize };
     });
     expect(canvas.image).toContain(name);
-    expect(canvas.opacity).toBeCloseTo(.28, 2);
+    expect(canvas.opacity).toBeCloseTo(theme === 'dark' ? .28 : .40, 2);
     expect(canvas.filter).toBe('none');
     expect(canvas.mask).toBe('none');
     expect(canvas.pointerEvents).toBe('none');
