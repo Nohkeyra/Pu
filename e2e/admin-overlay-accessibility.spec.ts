@@ -227,14 +227,6 @@ for (const theme of ['light', 'dark'] as const) {
       const titleContrast = await dialogSurface.evaluate(el => {
         const title = el.querySelector('h2')!;
         const header = el.querySelector('#order-detail-header')!;
-        const rgb = (value: string) => {
-          const canvas = document.createElement('canvas');
-          canvas.width = canvas.height = 1;
-          const ctx = canvas.getContext('2d')!;
-          ctx.fillStyle = value;
-          ctx.fillRect(0, 0, 1, 1);
-          return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
-        };
         const lum = (v: number[]) => v.map(x => x / 255)
           .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)
           .reduce((sum, x, i) => sum + x * [.2126, .7152, .0722][i], 0);
