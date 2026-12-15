@@ -271,13 +271,18 @@ for (const theme of ['light', 'dark']) {
 }
 
 
-// WCAG 2.2 AA regression: measure resolved browser colors on the surfaces
-// where semantic text and keyboard focus actually appear.
+// WCAG 2.2 AA regression: resolve semantic token pairs against the
+// explicitly selected theme. This is a token-level guard; component-layer
+// contrast still requires separate checks on rendered controls and overlays.
 for (const theme of ['light', 'dark']) {
-  test(`${theme}: semantic text and focus colors meet WCAG contrast on real surfaces`, async ({ page }) => {
+  test(`${theme}: semantic token contrast pairs meet WCAG thresholds`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openScreen(page, '/order', theme, false);
-    const pairs = await page.evaluate(() => {
+    const pairs = await page.evaluate((selectedTheme) => {
+      // ThemeProvider may hydrate a durable preference asynchronously. Pin the
+      // theme for this isolated palette test so the test name matches the CSS.
+      document.documentElement.classList.toggle('dark', selectedTheme === 'dark');
+      document.documentElement.classList.toggle('light', selectedTheme === 'light');
       const probe = document.createElement('span');
       probe.style.cssText = 'position:fixed;left:-10000px;top:0;color:transparent;background:transparent';
       document.body.append(probe);
@@ -317,7 +322,7 @@ for (const theme of ['light', 'dark']) {
       });
       probe.remove();
       return result;
-    });
+    }, theme);
     for (const pair of pairs) {
       expect(pair.ratio, `${pair.label}: ${pair.ratio.toFixed(2)}:1 (minimum ${pair.minimum}:1)`).toBeGreaterThanOrEqual(pair.minimum);
     }
