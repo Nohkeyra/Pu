@@ -285,7 +285,7 @@ for (const theme of ['light', 'dark']) {
         probe.style[property] = '';
         probe.style[property] = `var(${token})`;
         const value = getComputedStyle(probe)[property];
-        const match = value.match(/[\\d.]+/g);
+        const match = value.match(/[\d.]+/g);
         if (!match || match.length < 3) throw new Error(`Could not resolve ${token}: ${value}`);
         return match.slice(0, 3).map(Number);
       };
