@@ -42,6 +42,9 @@ const screens = [
 for (const theme of ['light', 'dark']) {
   for (const device of [
     { name: 'desktop', width: 1280, height: 900, native: false },
+    { name: 'tablet-768', width: 768, height: 900, native: false },
+    { name: 'tablet-1024', width: 1024, height: 900, native: false },
+    { name: 'tablet-1279', width: 1279, height: 900, native: false },
     { name: 'mobile-web', width: 390, height: 844, native: false },
     { name: 'compact-apk', width: 320, height: 640, native: true },
     { name: 'phone-apk', width: 390, height: 844, native: true },
