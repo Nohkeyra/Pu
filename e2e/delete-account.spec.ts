@@ -525,7 +525,8 @@ for (const theme of ['dark', 'light'] as const) {
 
 // Light theme frames one brand block per screen in forest green with gold
 // highlights; dark keeps its existing colours.
-const FOREST = 'rgb(53, 74, 50)';
+// Light brand frame: espresso #211A19 (AIDesigner system, owner-approved 2026-12-15).
+const FRAME = 'rgb(33, 26, 25)';
 for (const theme of ['light', 'dark'] as const) {
   test(`${theme}: brand frame colours on Order, Profile and the privacy policy`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -551,11 +552,11 @@ for (const theme of ['light', 'dark'] as const) {
     const scene = await colours('.lc-paper-scene', '.lc-paper-copy h2');
     const tag = await colours('.lc-paper-scene', '.lc-paper-tag');
     if (theme === 'light') {
-      expect(scene.bg).toBe(FOREST);
+      expect(scene.bg).toBe(FRAME);
       expect(await contrast(scene.fg, scene.bg)).toBeGreaterThanOrEqual(7);
       expect(await contrast(tag.fg, tag.bg)).toBeGreaterThanOrEqual(4.5);
     } else {
-      expect(scene.bg).not.toBe(FOREST);
+      expect(scene.bg).not.toBe(FRAME);
       expect(tag.fg).toBe(scene.fg);
     }
 
@@ -564,7 +565,7 @@ for (const theme of ['light', 'dark'] as const) {
     const welcome = await colours('.profile-welcome', 'h2');
     const greeting = await colours('.profile-welcome', 'p');
     if (theme === 'light') {
-      expect(welcome.bg).toBe(FOREST);
+      expect(welcome.bg).toBe(FRAME);
       expect(await contrast(welcome.fg, welcome.bg)).toBeGreaterThanOrEqual(7);
       expect(await contrast(greeting.fg, greeting.bg)).toBeGreaterThanOrEqual(4.5);
     } else {

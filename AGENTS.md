@@ -105,6 +105,33 @@ offline reliability, preserve the original font, license and visual appearance.
 
 ---
 
+## Design System — AIDesigner reference (owner-approved 2026-12-15)
+
+The owner's AIDesigner redesign of the landing page is the single visual reference
+for the **whole app** (customer pages, landing and admin). It replaces earlier
+design-direction notes (for example lime/mint "playful" directions, Golden Heritage
+or green brand frames). AIDesigner output is a reference, not code to paste: build
+it through the tokens and shared patterns below.
+
+- **Palette (dark):** espresso canvas `#211A19` (`--ui-espresso`), surface `#2E2726`,
+  border `#4D4643` (decorative only, ~1.9:1), cream text `#FFF8EC`, one gold accent
+  `#FFB02E`. Text on gold is espresso, never white. No red or green panels.
+- **Palette (light, Siang):** stays a light theme (oatmeal canvas `#F7F3EE`, white
+  surfaces, dark ink). Brand frames and the landing footer use espresso with gold.
+- **Type:** Uncial Antiqua (`--font-artistic`, weight 400) only for the wordmark,
+  section titles and dish names (≥20px). Plus Jakarta Sans for everything else.
+- **Section header pattern:** eyebrow (12px, bold, uppercase, 0.1em tracking, gold)
+  → Uncial title (36–48px) → muted body (15–16px). Reuse `.landing-eyebrow`,
+  `.landing-section-title`, `.landing-section-lede`; do not invent per-section styles.
+- **Cards:** surface background, 1px border, 14px radius; image on top, copy below,
+  never copy over photos. Buttons 12px radius or pill; touch targets ≥48px.
+- **Navigation:** web landing may use the top navigation; the APK keeps the bottom
+  tab bar as the only primary navigation.
+
+All colour values live in `tokens/colors.css`. Change the token, not a page.
+
+---
+
 ## Individual Document Master & PETRONAS Company Code Rules — permanent owner requirement
 
 ### 1. Single Approved Master per Document Type

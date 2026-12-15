@@ -23,11 +23,6 @@
   .customer-brand-caption,
   .settings-section > h2
 ),
-.landing-page :is(
-  .landing-eyebrow,
-  .landing-hero-kicker,
-  .section-subtitle-artistic
-),
 .heritage-stamp,
 .typography-accent-pill {
   font-family: var(--rw-font-brand);

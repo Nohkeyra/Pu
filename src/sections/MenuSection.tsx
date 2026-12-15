@@ -7,16 +7,16 @@ import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { triggerLightImpact } from '@/lib/haptics';
 
 const MenuCard = React.memo(
-  ({ item, bm, onOrder }: { item: FeaturedMenuItem; bm: boolean; onOrder: () => void }) => (
-    <article className="landing-menu-card">
+  ({ item, bm, featured, onOrder }: { item: FeaturedMenuItem; bm: boolean; featured: boolean; onOrder: () => void }) => (
+    <article className={featured ? 'landing-menu-card is-featured' : 'landing-menu-card'}>
       <div className="landing-menu-photo">
         <ResponsiveImage
           src={item.image || ''}
           alt={bm ? item.nameBm : item.nameEn}
           aspectRatio="4/3"
-          width={600}
-          height={450}
-          sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+          width={featured ? 900 : 600}
+          height={featured ? 675 : 450}
+          sizes={featured ? '(max-width: 767px) 100vw, 66vw' : '(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw'}
           containerClassName="w-full h-full"
         />
         {item.tags?.includes('signature') && (
@@ -101,8 +101,8 @@ export default function MenuSection() {
           <div>
             <p className="landing-eyebrow">{bm ? 'DIPILIH UNTUK ANDA' : 'PICKED FOR YOU'}</p>
             <h2 id="landing-menu-title" className="landing-section-title">{t('menu_title')}</h2>
+            <p className="landing-section-lede">{t('menu_subtitle')}</p>
           </div>
-          <p>{t('menu_subtitle')}</p>
         </div>
         <div className="landing-menu-toolbar">
           <div
@@ -154,8 +154,14 @@ export default function MenuSection() {
         </p>
         {items.length ? (
           <div className="landing-menu-grid">
-            {items.map((item) => (
-              <MenuCard key={item.id} item={item} bm={bm} onOrder={order} />
+            {items.map((item, index) => (
+              <MenuCard
+                key={item.id}
+                item={item}
+                bm={bm}
+                featured={index === 0 && items.length >= 3 && activeCategory === 'all' && !searchQuery.trim()}
+                onOrder={order}
+              />
             ))}
           </div>
         ) : (
