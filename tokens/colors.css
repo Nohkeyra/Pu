@@ -2,6 +2,9 @@
    Artwork, photography, PDF content and maps are deliberately independent media. */
 :root {
   --ui-paper: #FFF8EC;
+  /* Reference espresso (AIDesigner, 2026-12-15): the dark canvas, and the landing
+     footer in both themes. */
+  --ui-espresso: #211A19;
   --ui-orange: #D96519;
   --ui-yellow: #E5C37A;
   --ui-green: #354A32;
@@ -161,7 +164,7 @@
   --ui-green: #186B45;
   /* Espresso palette from the owner's AIDesigner reference (2026-12-15):
      bg #211A19, surface #2E2726, border #4D4643, text #FFF8EC, accent #FFB02E. */
-  --ui-canvas: #211A19;
+  --ui-canvas: var(--ui-espresso);
   --ui-ink: var(--ui-paper);
   --ui-muted: color-mix(in srgb, var(--ui-paper) 72%, var(--ui-canvas));
   --ui-surface: #2E2726;

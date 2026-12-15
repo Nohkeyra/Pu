@@ -22,7 +22,7 @@ function rgbHex(r, g, b) {
 test('approved light and dark base hues and unchanged brand font token ownership', () => {
   const color = src('tokens/colors.css');
   const typography = src('tokens/typography.css');
-  for (const token of ['--ui-orange: #D96519;', '--ui-yellow: #E5C37A;', '--ui-green: #354A32;', '--ui-canvas: #211A19;', '--ui-orange: #E83D20;', '--ui-yellow: #FFB02E;', '--ui-green: #186B45;', '--ui-canvas: #211A19;']) {
+  for (const token of ['--ui-orange: #D96519;', '--ui-yellow: #E5C37A;', '--ui-green: #354A32;', '--ui-espresso: #211A19;', '--ui-orange: #E83D20;', '--ui-yellow: #FFB02E;', '--ui-green: #186B45;', '--ui-canvas: var(--ui-espresso);']) {
     assert.ok(color.includes(token), `Missing preserved brand palette value: ${token}`);
   }
   assert.ok(typography.includes('Uncial Antiqua') || src('src/index.css').includes('Uncial Antiqua'));
@@ -37,7 +37,7 @@ test('Espresso palette text and action accents meet their contrast requirements'
     assert.ok(light.includes(token), `Missing light palette token: ${token}`);
   }
   // Dark (Malam) follows the owner's AIDesigner reference palette.
-  for (const token of ['--ui-canvas: #211A19;', '--ui-surface: #2E2726;', '--ui-border: #4D4643;', '--ui-yellow: #FFB02E;', '--ui-ink: var(--ui-paper);']) {
+  for (const token of ['--ui-canvas: var(--ui-espresso);', '--ui-surface: #2E2726;', '--ui-border: #4D4643;', '--ui-yellow: #FFB02E;', '--ui-ink: var(--ui-paper);']) {
     assert.ok(dark.includes(token), `Missing dark reference token: ${token}`);
   }
   const yellowAccent = rgbHex(229 * .54, 195 * .54, 122 * .54);
