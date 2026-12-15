@@ -7,7 +7,8 @@ import {
   readInvoicePreviewPdf,
   cleanExpiredInvoicePreviews,
 } from '../services/invoiceEmailPreviews.js';
-import { hasIssuedInvoice, issuedInvoiceNumber, type InvoiceBatch } from '../../src/lib/invoiceBatch.js';
+import { hasIssuedInvoice, issuedInvoiceNumber, storedInvoiceNumber, type InvoiceBatch } from '../../src/lib/invoiceBatch.js';
+import { getOrderEventDate } from '../../src/lib/orderTimestamp.js';
 import { whatsappBusinessService } from '../services/whatsappBusinessService.js';
 import { getFirestore, isFirebaseAdminIdentity, verifyFirebaseIdToken } from '../firebaseAdmin.js';
 import {
@@ -98,34 +99,43 @@ export function isOrderOwnedByCaller(order: Record<string, any>, auth: InvoiceCa
 
 // WhatsApp API Endpoint for Admin Invoice Sharing
 router.post('/send-invoice-whatsapp', verifyAdminToken, async (req, res) => {
-  // Any invoiceNo in the body is ignored: the number comes from the stored order.
-  const { orderId, recipientPhone, customerName, eventDate, pax, totalAmount, pdfDownloadUrl, lang } =
-    req.body || {};
+  // Only the recipient, the download link and the message language come from the request.
+  // Every fact about the order (number, customer, date, pax, total) is read from the stored
+  // order, so a stale or edited client copy can never be sent to a customer.
+  const { orderId, recipientPhone, pdfDownloadUrl, lang } = req.body || {};
 
-  if (typeof orderId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(orderId) || !recipientPhone || !customerName) {
+  if (typeof orderId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(orderId) || !recipientPhone) {
     return res.status(400).json({
       success: false,
-      error: 'orderId, recipientPhone and customerName are required fields.',
+      error: 'orderId and recipientPhone are required fields.',
     });
   }
 
   try {
     const snap = await getFirestore().collection('orders').doc(orderId).get();
     if (!snap.exists) return res.status(404).json({ success: false, error: 'Order not found.' });
-    const invoiceNo = issuedInvoiceNumber(snap.data() || {});
+    const order = snap.data() || {};
+    const invoiceNo = issuedInvoiceNumber(order);
     if (!invoiceNo) {
       return res.status(409).json({
         success: false,
         error: 'This order has no issued invoice number yet. Bill the order before sending its invoice.',
       });
     }
+    const customerName = typeof order.name === 'string' ? order.name.trim() : '';
+    if (!customerName) {
+      return res.status(409).json({ success: false, error: 'This order has no customer name to address the message to.' });
+    }
+    // Malaysia-time calendar date, shown as DD/MM/YYYY like the rest of the app.
+    const eventDay = getOrderEventDate(order);
+    const total = Number(order.totalAmount);
     const result = await whatsappBusinessService.shareInvoiceToCustomer({
       recipientPhone,
       customerName,
       invoiceNo,
-      eventDate: eventDate || 'Akan Dimaklumkan',
-      pax: pax || '-',
-      totalAmount: Number(totalAmount) || 0,
+      eventDate: eventDay ? eventDay.split('-').reverse().join('/') : 'Akan Dimaklumkan',
+      pax: order.quantity || '-',
+      totalAmount: Number.isFinite(total) && total > 0 ? total : 0,
       pdfDownloadUrl,
       lang: lang === 'en' ? 'en' : 'bm',
     });
@@ -306,7 +316,7 @@ router.get('/invoice/:orderId/pdf', async (req: Request, res: Response) => {
     const storedNo = String(
       (effectiveType === 'quotation'
         ? orderData.quoteNo
-        : orderData.invoiceBatchNo || orderData.officialInvoiceNo || orderData.invoiceNo) || ''
+        : storedInvoiceNumber(orderData)) || ''
     ).trim().replace(/[\\/:*?"<>|\r\n]/g, '_');
     const filePrefix = effectiveType === 'quotation' ? 'Quotation' : 'Invoice';
     const filename = `${filePrefix}${storedNo ? `_${storedNo}` : ''}.pdf`;
