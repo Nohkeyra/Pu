@@ -7,7 +7,7 @@ import {
   readInvoicePreviewPdf,
   cleanExpiredInvoicePreviews,
 } from '../services/invoiceEmailPreviews.js';
-import { hasIssuedInvoice, type InvoiceBatch } from '../../src/lib/invoiceBatch.js';
+import { hasIssuedInvoice, issuedInvoiceNumber, type InvoiceBatch } from '../../src/lib/invoiceBatch.js';
 import { whatsappBusinessService } from '../services/whatsappBusinessService.js';
 import { getFirestore, isFirebaseAdminIdentity, verifyFirebaseIdToken } from '../firebaseAdmin.js';
 import {
@@ -98,25 +98,27 @@ export function isOrderOwnedByCaller(order: Record<string, any>, auth: InvoiceCa
 
 // WhatsApp API Endpoint for Admin Invoice Sharing
 router.post('/send-invoice-whatsapp', verifyAdminToken, async (req, res) => {
-  const {
-    recipientPhone,
-    customerName,
-    invoiceNo,
-    eventDate,
-    pax,
-    totalAmount,
-    pdfDownloadUrl,
-    lang,
-  } = req.body || {};
+  // Any invoiceNo in the body is ignored: the number comes from the stored order.
+  const { orderId, recipientPhone, customerName, eventDate, pax, totalAmount, pdfDownloadUrl, lang } =
+    req.body || {};
 
-  if (!recipientPhone || !customerName || !invoiceNo) {
+  if (typeof orderId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(orderId) || !recipientPhone || !customerName) {
     return res.status(400).json({
       success: false,
-      error: 'recipientPhone, customerName, and invoiceNo are required fields.',
+      error: 'orderId, recipientPhone and customerName are required fields.',
     });
   }
 
   try {
+    const snap = await getFirestore().collection('orders').doc(orderId).get();
+    if (!snap.exists) return res.status(404).json({ success: false, error: 'Order not found.' });
+    const invoiceNo = issuedInvoiceNumber(snap.data() || {});
+    if (!invoiceNo) {
+      return res.status(409).json({
+        success: false,
+        error: 'This order has no issued invoice number yet. Bill the order before sending its invoice.',
+      });
+    }
     const result = await whatsappBusinessService.shareInvoiceToCustomer({
       recipientPhone,
       customerName,
@@ -300,11 +302,14 @@ router.get('/invoice/:orderId/pdf', async (req: Request, res: Response) => {
       pdfBuffer = await generateServerInvoicePdf(orderData, effectiveType === 'invoice', effectiveType);
     }
 
-    const invoiceNo =
-      (effectiveType === 'quotation' ? orderData.quoteNo || orderData.invoiceNo : orderData.invoiceBatchNo || orderData.officialInvoiceNo || orderData.invoiceNo) ||
-      `RW_${orderId.substring(0, 5).toUpperCase()}`;
+    // Only numbers stored on the order name the file; none is made up from the order ID.
+    const storedNo = String(
+      (effectiveType === 'quotation'
+        ? orderData.quoteNo
+        : orderData.invoiceBatchNo || orderData.officialInvoiceNo || orderData.invoiceNo) || ''
+    ).trim().replace(/[\\/:*?"<>|\r\n]/g, '_');
     const filePrefix = effectiveType === 'quotation' ? 'Quotation' : 'Invoice';
-    const filename = `${filePrefix}_${invoiceNo}.pdf`;
+    const filename = `${filePrefix}${storedNo ? `_${storedNo}` : ''}.pdf`;
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${filename}"`);

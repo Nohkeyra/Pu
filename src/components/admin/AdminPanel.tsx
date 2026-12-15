@@ -30,7 +30,6 @@ import { AdminOrderSearch, type AdminOrderLayout, type AdminOrderSearchState } f
 import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
 import { adminNavigationDestination, adminViewTitleKey, isAdminMoreSubpage, parseAdminView, type AdminView } from '@/lib/adminViews';
 import { filterAdminOrders, getAdminConflictOrderIds, getAdminOfficialInvoiceNo, matchesAdminOrderFilter, type AdminScheduleRange } from '@/lib/adminOrderFilters';
-import { getDisplayInvoiceNo } from '@/lib/utils';
 import '../ui/presentation.css';
 import './admin-panel.css';
 
@@ -193,7 +192,7 @@ export default function AdminPanel({
     openSendDialog: openInvoiceSender,
     handleSendEmail,
     handleSendWhatsApp,
-  } = useAdminMessaging({ t, language, toast, authHeaders, getDisplayInvoiceNo });
+  } = useAdminMessaging({ t, language, toast, authHeaders });
 
   const detailOrigin = useRef<HTMLElement | null>(null);
   const trackingOrigin = useRef<HTMLElement | null>(null);
@@ -419,7 +418,7 @@ export default function AdminPanel({
           serviceChargeRate: charges.serviceChargeRate,
           serviceChargeAmount: charges.serviceChargeAmount,
           totalAmount: charges.totalAmount,
-          invoiceNo: allocatedInvoiceNo || getDisplayInvoiceNo(order),
+          invoiceNo: allocatedInvoiceNo || order.invoiceNo,
           status: 'billed',
         },
         true

@@ -19,7 +19,7 @@ import {
 import type { Order } from '@/types';
 import { auth } from '@/firebaseConfig';
 import { getApiUrl } from '@/lib/api';
-import { formatDateDisplay, getDisplayInvoiceNo } from '@/lib/utils';
+import { documentFileName, formatDateDisplay, getOrderDocumentNo } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import WawasanLoader from '@/components/brand/WawasanLoader';
 import { NotificationType, triggerLightImpact, triggerNotification } from '@/lib/haptics';
@@ -64,17 +64,11 @@ export function CustomerInvoicePreviewModal({
 
   const isOrderFinal = Boolean(order && hasIssuedInvoice(order) && docType !== 'quotation');
   const effectiveDocType = isOrderFinal ? 'invoice' : 'quotation';
+  // Only numbers stored on the order: the quotation's QT number, or the issued invoice's RW number.
   const invoiceNo =
-    (effectiveDocType === 'quotation' ? order?.quoteNo : order?.invoiceBatchNo) ||
-    (order ? getDisplayInvoiceNo(order) : '') ||
-    order?.invoiceNo ||
-    order?.officialInvoiceNo ||
-    order?.quoteNo ||
-    order?.orderId ||
-    'RW PREVIEW';
-  const safeFileName = `${
-    effectiveDocType === 'quotation' ? 'Quotation' : 'Invoice'
-  }_${String(invoiceNo).replace(/[\\/:*?"<>|]/g, '_')}.pdf`;
+    (effectiveDocType === 'quotation' ? order?.quoteNo : order?.invoiceBatchNo || getOrderDocumentNo(order)) || '';
+  const displayInvoiceNo = invoiceNo || (language === 'bm' ? 'Belum berinvois' : 'Not invoiced yet');
+  const safeFileName = documentFileName(effectiveDocType === 'quotation' ? 'Quotation' : 'Invoice', invoiceNo);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -156,6 +150,7 @@ export function CustomerInvoicePreviewModal({
   }, [isOpen, order?.id, isOrderFinal, language, effectiveDocType, reloadNonce]);
 
   const handleCopyInvoiceNo = useCallback(async () => {
+    if (!invoiceNo) return;
     try {
       await navigator.clipboard.writeText(invoiceNo);
       setCopiedInvoiceNo(true);
@@ -230,8 +225,8 @@ export function CustomerInvoicePreviewModal({
     const totalAmount = Number(order?.totalAmount || 0);
     const msg =
       language === 'bm'
-        ? `Salam Sejahtera Restoran Wawasan,\n\nSaya ingin merujuk dokumen katering saya:\nNo. Rujukan: *${invoiceNo}*\nNama: *${customerName}*\nTarikh Majlis: *${dateStr}*\nKuantiti: *${qty} Pax*${isOrderFinal && totalAmount > 0 ? `\nJumlah: *RM ${totalAmount.toFixed(2)}*` : ''}\n\nMohon semakan dan maklum balas lanjut. Terima kasih!`
-        : `Hello Restoran Wawasan,\n\nI would like to refer to my catering document:\nReference No: *${invoiceNo}*\nName: *${customerName}*\nEvent Date: *${dateStr}*\nQuantity: *${qty} Pax*${isOrderFinal && totalAmount > 0 ? `\nTotal: *RM ${totalAmount.toFixed(2)}*` : ''}\n\nThank you!`;
+        ? `Salam Sejahtera Restoran Wawasan,\n\nSaya ingin merujuk dokumen katering saya:\n${invoiceNo ? `No. Rujukan: *${invoiceNo}*\n` : ''}Nama: *${customerName}*\nTarikh Majlis: *${dateStr}*\nKuantiti: *${qty} Pax*${isOrderFinal && totalAmount > 0 ? `\nJumlah: *RM ${totalAmount.toFixed(2)}*` : ''}\n\nMohon semakan dan maklum balas lanjut. Terima kasih!`
+        : `Hello Restoran Wawasan,\n\nI would like to refer to my catering document:\n${invoiceNo ? `Reference No: *${invoiceNo}*\n` : ''}Name: *${customerName}*\nEvent Date: *${dateStr}*\nQuantity: *${qty} Pax*${isOrderFinal && totalAmount > 0 ? `\nTotal: *RM ${totalAmount.toFixed(2)}*` : ''}\n\nThank you!`;
 
     launchWhatsApp({
       phone: RESTORAN_CONTACT.whatsappRaw,
@@ -294,8 +289,8 @@ export function CustomerInvoicePreviewModal({
             </span>
 
             <div className="flex items-center gap-1 text-xs sm:text-sm font-mono font-bold text-stone-700 dark:text-stone-200">
-              <span className="truncate">{invoiceNo}</span>
-              <Button
+              <span className="truncate">{displayInvoiceNo}</span>
+              {invoiceNo && <Button
                 variant="ghost"
                 size="icon"
                 type="button"
@@ -308,7 +303,7 @@ export function CustomerInvoicePreviewModal({
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
-              </Button>
+              </Button>}
             </div>
           </div>
 
