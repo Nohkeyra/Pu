@@ -30,7 +30,8 @@
   --ui-danger: var(--ui-action-base);
   /* Text for destructive actions on paper surfaces (Delete Account): 4.5:1+ on --ui-paper. */
   --ui-danger-text: #8C3B0A;
-  --ui-success: #50794B;
+  /* Success icon/text token: keep >=4.5:1 on canvas, white and raised surfaces. */
+  --ui-success: color-mix(in srgb, var(--ui-green) 65%, var(--ui-ink));
   --ui-shadow-ink: var(--ui-ink);
   /* Botanical Oatmeal: warm depth and readable decorative motifs. */
   --ui-shadow-warm: color-mix(in srgb, var(--ui-border) 84%, var(--ui-muted));
@@ -184,7 +185,7 @@
   --ui-danger: color-mix(in srgb, var(--ui-orange) 50%, var(--ui-yellow));
   --ui-danger-text: var(--ui-action-text);
   /* Status text must remain readable on both espresso canvas and raised surfaces. */
-  --ui-success: color-mix(in srgb, var(--ui-green) 65%, var(--ui-paper));
+  --ui-success: color-mix(in srgb, var(--ui-green) 45%, var(--ui-paper));
   --ui-shadow-ink: var(--ui-canvas);
   /* Botanical Espresso: keep the approved dark palette, add bronze depth. */
   --ui-shadow-warm: black;
