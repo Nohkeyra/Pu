@@ -120,22 +120,37 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-// Regression (owner, 2026-12-15): the header wordmark wrapped to two lines at 390–412 px.
+// Regression (owner, 2026-12-15): the header wordmark wrapped to two lines at 390–412 px,
+// then clipped at 360 px in CI only (no spare room, buttons resizing mid-measure).
 for (const theme of ['light', 'dark'] as const) {
   test(`${theme}: header wordmark stays on one line, unclipped, with one theme control`, async ({ page }) => {
     await openLanding(page, theme);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const wordmark = page.locator('#app-header a span.font-artistic', { hasText: 'Restoran Wawasan' });
     const theme_ = page.locator('#app-header .landing-header-theme');
-    for (const width of [320, 340, 360, 390, 412, 768]) {
+    for (const width of [320, 340, 359, 360, 375, 390, 412, 768]) {
       await page.setViewportSize({ width, height: 900 });
-      const metrics = await wordmark.evaluate((element) => ({
-        lines: Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)),
-        clipped: element.scrollWidth > element.clientWidth + 1,
-        font: getComputedStyle(element).fontFamily,
-      }));
-      expect(metrics, `${width}px`).toMatchObject({ lines: 1, clipped: false });
-      expect(metrics.font).toContain('Uncial Antiqua');
+      const metrics = await wordmark.evaluate((element) => {
+        const link = element.closest('a')!;
+        const bar = link.parentElement!;
+        const actions = bar.lastElementChild!;
+        return {
+          lines: Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)),
+          clipped: element.scrollWidth > element.clientWidth + 1,
+          // Room left between the brand link and the buttons: a fit with no spare room
+          // passed here and clipped in CI, where font metrics differ slightly.
+          spare: Math.floor(actions.getBoundingClientRect().left - link.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).columnGap)),
+          // The self-hosted face is really in use, not a system fallback.
+          uncialLoaded: document.fonts.check(`${getComputedStyle(element).fontSize} "Uncial Antiqua"`),
+          // Nothing in the header is still animating its size after the resize.
+          sizeTransitions: document.getAnimations().filter((animation) =>
+            (animation as CSSTransition).transitionProperty?.match(/width|height|padding|font-size/) &&
+            (animation.effect as KeyframeEffect | null)?.target instanceof Element &&
+            document.getElementById('app-header')!.contains((animation.effect as KeyframeEffect).target as Element)).length,
+        };
+      });
+      expect(metrics, `${width}px`).toMatchObject({ lines: 1, clipped: false, uncialLoaded: true, sizeTransitions: 0 });
+      expect(metrics.spare, `${width}px spare room`).toBeGreaterThanOrEqual(8);
       await expect(theme_).toBeVisible();
     }
     // The small-screen menu reaches Order and Sign in, and carries no second theme control.

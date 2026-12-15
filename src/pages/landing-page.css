@@ -754,20 +754,43 @@
     min-width: 0;
     flex-shrink: 1;
   }
-  /* The wordmark stays on one line (owner, 2026-12-15): Uncial scales with the viewport
-     instead of wrapping, and is never truncated. */
+  /* The wordmark stays on one line (owner, 2026-12-15) and is never truncated. Its size
+     follows the room the header bar really leaves it, not the viewport: the bar is a size
+     container (100cqw = its content box) and --header-fixed is everything else in that box
+     (logo, gaps, the theme and menu buttons). "Restoran Wawasan" in Uncial is about 11.1 em
+     wide; dividing by 12 and keeping 12 px spare absorbs font-metric differences between
+     machines (CI clipped a fit that had no margin). */
+  .landing-page #app-header > .content-container {
+    container-type: inline-size;
+    --header-fixed: 154px;
+  }
+  /* One 44 px target size for the theme, account and menu buttons on every small screen
+     (owner decision K3), so nothing changes size when the width crosses 360 px. */
+  .landing-page #app-header#app-header .xl\:hidden > button { width: 44px; min-width: 44px; height: 44px; }
   .landing-page #app-header > div > a .font-artistic {
     white-space: nowrap;
-    font-size: clamp(0.875rem, 4.1vw, 1rem);
+    font-size: clamp(0.75rem, calc((100cqw - var(--header-fixed) - 12px) / 12), 1rem);
+  }
+  /* The caption gives way first below 360 px (owner decision D1). */
+  .landing-page #app-header > div > a .microcopy-12-upper {
+    display: none;
   }
 }
-/* At 320–359 px the wordmark steps down to 13 px and the theme and menu buttons keep a 44 px
-   target (WCAG 2.5.5 AAA; was 48) so the one-line wordmark, the theme control and the menu
+@media (min-width: 360px) and (max-width: 639px) {
+  .landing-page #app-header > div > a .microcopy-12-upper {
+    display: block;
+  }
+}
+/* Header buttons animate colour and press feedback only, never their size or layout. */
+.landing-page #app-header button {
+  transition-property: color, background-color, border-color, box-shadow, opacity, scale, transform;
+}
+/* At 320–359 px the logo and gaps shrink and the theme and menu buttons keep a 44 px
+   target (owner decision K3) so the one-line wordmark, the theme control and the menu
    all fit without clipping. */
 @media (max-width: 359px) {
   .landing-page #app-header > div > a { gap: 6px; }
-  .landing-page #app-header > div > a .font-artistic { font-size: 0.8125rem; }
-  .landing-page #app-header#app-header .xl\:hidden > button { width: 44px; min-width: 44px; height: 44px; }
+  .landing-page #app-header > .content-container { --header-fixed: 142px; }
   .landing-page #app-header .h-11.w-11 {
     flex-shrink: 0;
     width: 36px;
