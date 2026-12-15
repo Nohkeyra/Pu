@@ -38,9 +38,9 @@
   --ui-batik-label-mid: 30%;
   --ui-batik-label-edge: 80%;
   --ui-botanical-opacity: .40;
-  /* Brand frame (light only): forest green introduces, gold highlights,
-     orange stays the single action. Dark keeps its existing surfaces. */
-  --ui-frame: var(--ui-green);
+  /* Brand frame (light only): espresso introduces, gold highlights, orange stays
+     the single action (AIDesigner system, owner-approved 2026-12-15). */
+  --ui-frame: var(--ui-espresso);
   --ui-on-frame: var(--ui-paper);
   --ui-frame-accent: var(--ui-yellow);
   --ui-selected-glow: color-mix(in srgb, var(--ui-action-base) 26%, transparent);
@@ -170,7 +170,8 @@
   --ui-surface: #2E2726;
   --ui-raised: color-mix(in srgb, var(--ui-surface) 90%, var(--ui-paper));
   --ui-border: #4D4643;
-  --ui-feature: color-mix(in srgb, var(--ui-orange) 86%, var(--ui-canvas));
+  /* Feature panels (order intro, calendar month) sit on espresso surface, not red. */
+  --ui-feature: color-mix(in srgb, var(--ui-yellow) 8%, var(--ui-surface));
   --ui-on-feature: var(--ui-paper);
   --ui-action-base: var(--ui-yellow);
   --ui-on-action: var(--ui-canvas);

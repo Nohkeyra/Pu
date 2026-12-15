@@ -10,14 +10,14 @@ import { playClickSound } from "@/lib/haptics"
  * Button Variants — Restoran Wawasan Design System
  * 
  * Compliances:
- *   • Radius: --radius-md (6px) using `rounded-md`
+ *   • Radius: --ui-radius-button (12px, AIDesigner system) via `rounded-[var(--ui-radius-button)]`
  *   • WCAG AA contrast compliant color tokens
  *   • 44px+ minimum touch target sizes on interactive controls
  *   • Tactile micro-interactions (hover, active scale, focus-visible)
  *   • Seamless disabled and loading states
  */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-all duration-200 ease-out active:scale-[0.96] motion-reduce:transform-none motion-reduce:transition-none hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:transform-none select-none",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-[var(--ui-radius-button)] text-sm font-semibold ring-offset-background transition-all duration-200 ease-out active:scale-[0.96] motion-reduce:transform-none motion-reduce:transition-none hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:transform-none select-none",
   {
     variants: {
       variant: {
@@ -39,14 +39,14 @@ const buttonVariants = cva(
           "text-[var(--ui-action-text)] underline-offset-4 hover:underline font-bold",
       },
       size: {
-        sm:      "h-10  min-h-[48px] px-4 rounded-md text-xs gap-1.5",
-        md:      "h-11 min-h-[48px] px-5 rounded-md text-sm gap-2",
-        default: "h-11 min-h-[48px] px-5 rounded-md text-sm gap-2",
-        lg:      "h-12 min-h-[48px] px-7 rounded-md text-base gap-2.5",
-        icon:    "h-12 w-12 min-h-[48px] min-w-[48px] rounded-md flex items-center justify-center",
-        compact: "h-9 min-h-[44px] px-3.5 rounded-md text-xs gap-1.5",
-        cta:     "h-12 min-h-[48px] px-6 rounded-md text-base font-bold gap-2.5",
-        "icon-sm": "h-10 w-10 min-h-[44px] min-w-[44px] rounded-md flex items-center justify-center",
+        sm:      "h-10  min-h-[48px] px-4 rounded-[var(--ui-radius-button)] text-xs gap-1.5",
+        md:      "h-11 min-h-[48px] px-5 rounded-[var(--ui-radius-button)] text-sm gap-2",
+        default: "h-11 min-h-[48px] px-5 rounded-[var(--ui-radius-button)] text-sm gap-2",
+        lg:      "h-12 min-h-[48px] px-7 rounded-[var(--ui-radius-button)] text-base gap-2.5",
+        icon:    "h-12 w-12 min-h-[48px] min-w-[48px] rounded-[var(--ui-radius-button)] flex items-center justify-center",
+        compact: "h-9 min-h-[44px] px-3.5 rounded-[var(--ui-radius-button)] text-xs gap-1.5",
+        cta:     "h-12 min-h-[48px] px-6 rounded-[var(--ui-radius-button)] text-base font-bold gap-2.5",
+        "icon-sm": "h-10 w-10 min-h-[44px] min-w-[44px] rounded-[var(--ui-radius-button)] flex items-center justify-center",
       },
     },
     defaultVariants: {

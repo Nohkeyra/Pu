@@ -1,9 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { Star, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ReviewCard from '@/components/marketing/ReviewCard';
-import { useCarousel } from '@/hooks/ui/useCarousel';
 import { useLanguage } from '@/context/LanguageContext';
-import { motion, useReducedMotion } from 'motion/react';
 
 const REVIEWS = [
   {
@@ -57,142 +55,59 @@ const REVIEWS = [
   },
 ];
 
+/** Reviews (AIDesigner reference): header with a count pill and arrows,
+ *  then a horizontal scroll-snap row of saved excerpts. No live rating feed. */
 const ReviewsSection = React.memo(() => {
-  const { t, language } = useLanguage();
-  const reduceMotion = useReducedMotion();
-  const [slidesToShow, setSlidesToShow] = useState(3);
+  const { t } = useLanguage();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
 
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < 768) {
-        setSlidesToShow(1);
-      } else if (window.innerWidth < 1024) {
-        setSlidesToShow(2);
-      } else {
-        setSlidesToShow(3);
-      }
-    };
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+  const updateEdges = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const max = track.scrollWidth - track.clientWidth;
+    setEdges({ start: track.scrollLeft <= 4, end: track.scrollLeft >= max - 4 });
   }, []);
 
-  const {
-    currentIndex,
-    setIsHovered,
-    goNext,
-    goPrev,
-    onTouchStart,
-    onTouchMove,
-    onTouchEnd,
-    containerRef,
-  } = useCarousel({
-    totalSlides: REVIEWS.length,
-    slidesToShow,
-    autoPlayInterval: reduceMotion ? 0 : 5000,
-  });
+  useEffect(() => {
+    updateEdges();
+    window.addEventListener('resize', updateEdges);
+    return () => window.removeEventListener('resize', updateEdges);
+  }, [updateEdges]);
 
-  const headerVariants = {
-    hidden: {},
-    visible: {
-      transition: {
-        staggerChildren: 0.12,
-      },
-    },
-  };
-
-  const headerItemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] },
-    },
+  const scrollByCard = (direction: 1 | -1) => {
+    const track = trackRef.current;
+    const card = track?.querySelector<HTMLElement>('.landing-review-card');
+    if (!track || !card) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    track.scrollBy({ left: direction * (card.offsetWidth + 24), behavior: reduce ? 'auto' : 'smooth' });
   };
 
   return (
-    <section id="reviews" tabIndex={-1} className="section-padding bg-cream dark:bg-background relative">
-      <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+    <section id="reviews" tabIndex={-1} className="landing-reviews">
       <div className="content-container">
-        
-        <motion.div 
-          variants={headerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.15 }}
-          className="flex flex-col md:flex-row md:items-end md:justify-between mb-16"
-        >
-          <div className="text-center md:text-left">
-            <motion.div variants={headerItemVariants} className="review-header flex justify-center md:justify-start mb-4">
-              <div className="section-subtitle-artistic">
-                {t('reviews')}
-              </div>
-            </motion.div>
-            <motion.h2 variants={headerItemVariants} className="review-header section-title-artistic text-center md:text-left">
-              {t('what_they_say')}
-            </motion.h2>
+        <header className="landing-section-heading">
+          <div>
+            <p className="landing-eyebrow">{t('reviews')}</p>
+            <h2 className="landing-section-title">{t('what_they_say')}</h2>
+            <p className="landing-reviews-note">{t('reviews_disclaimer')}</p>
           </div>
-          
-          <motion.div variants={headerItemVariants} className="review-header flex items-center justify-center gap-6 mt-8 md:mt-0">
-            <div className="flex items-center gap-3 bg-cream-dark/60 dark:bg-card/80 backdrop-blur-md border border-deep-forest/10 dark:border-white/10 rounded-2xl px-5 py-3 shadow-lg">
-              <Star className="w-5 h-5 text-[var(--ui-action-text)] fill-sunshine animate-pulse" />
-              <div className="flex flex-col">
-                <span className="font-bold text-deep-forest dark:text-white leading-none">{REVIEWS.length}</span>
-                <span className="text-[var(--ui-muted)] microcopy-12-upper uppercase font-bold tracking-widest mt-1">{language === 'bm' ? 'Petikan ulasan' : 'Review excerpts'}</span>
-              </div>
-            </div>
-            
-            <div className="flex gap-2">
-              <button
-                onClick={goPrev}
-                className="w-12 h-12 rounded-full bg-deep-forest/[0.04] dark:bg-white/5 border border-deep-forest/10 dark:border-white/10 flex items-center justify-center hover:bg-[var(--color-sunshine-cta)] hover:border-[var(--color-sunshine-cta)] hover:text-deep-forest text-deep-forest transition-all duration-300 shadow-lg hover:shadow-[0_8px_30px_rgba(246,153,19,0.30)]"
-                aria-label="Previous slide"
-              >
-                <ChevronLeft className="w-6 h-6" />
-              </button>
-              <button
-                onClick={goNext}
-                className="w-12 h-12 rounded-full bg-deep-forest/[0.04] dark:bg-white/5 border border-deep-forest/10 dark:border-white/10 flex items-center justify-center hover:bg-[var(--color-sunshine-cta)] hover:border-[var(--color-sunshine-cta)] hover:text-deep-forest text-deep-forest transition-all duration-300 shadow-lg hover:shadow-[0_8px_30px_rgba(246,153,19,0.30)]"
-                aria-label="Next slide"
-              >
-                <ChevronRight className="w-6 h-6" />
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-
-        <p className="mb-6 text-center text-sm leading-relaxed text-deep-forest/80 dark:text-stone-300">
-          {language === 'bm'
-            ? 'Petikan ulasan yang disimpan daripada bahan sedia ada. Ini bukan rating atau suapan langsung Google Maps.'
-            : 'Saved review excerpts from existing material. This is not a live Google Maps rating or feed.'}
-        </p>
-        {/* Carousel */}
-        <div
-          ref={containerRef}
-          className="relative"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-          onTouchStart={onTouchStart}
-          onTouchMove={onTouchMove}
-          onTouchEnd={onTouchEnd}
-        >
-          <div className="overflow-hidden pb-8 pt-4 -mx-3 px-3">
-            <div
-              className="flex transition-transform duration-700 ease-out"
-              style={{
-                transform: `translateX(-${currentIndex * (100 / slidesToShow)}%)`,
-              }}
-            >
-              {REVIEWS.map((review, i) => (
-                <div
-                  key={i}
-                  className="w-full md:w-1/2 lg:w-1/3 flex-shrink-0 px-3"
-                >
-                  <ReviewCard {...review} />
-                </div>
-              ))}
-            </div>
+          <div className="landing-reviews-controls">
+            <span className="landing-pill">
+              <strong>{REVIEWS.length}</strong> {t('review_excerpts')}
+            </span>
+            <button type="button" className="landing-round-button" onClick={() => scrollByCard(-1)} disabled={edges.start} aria-label={t('reviews_prev')}>
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <button type="button" className="landing-round-button" onClick={() => scrollByCard(1)} disabled={edges.end} aria-label={t('reviews_next')}>
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
           </div>
+        </header>
+        <div ref={trackRef} className="landing-reviews-track" onScroll={updateEdges}>
+          {REVIEWS.map((review) => (
+            <ReviewCard key={review.name} {...review} />
+          ))}
         </div>
       </div>
     </section>

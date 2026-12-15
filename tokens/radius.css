@@ -12,4 +12,7 @@
   --radius-2xl: var(--wawasan-source-radius-2xl);
   --wawasan-source-radius-full: 999px;
   --radius-full: var(--wawasan-source-radius-full);
+  /* AIDesigner system (owner-approved 2026-12-15): cards 14px, buttons 12px or pill. */
+  --ui-radius-card: 14px;
+  --ui-radius-button: 12px;
 }
