@@ -189,10 +189,10 @@ for (const theme of ['light', 'dark']) {
         await expect(page.getByRole('note')).toBeHidden();
         // In the APK, Help sits behind the compact progress bar's actions button.
         await page.getByRole('button', { name: /Tindakan kemajuan tempahan|Order progress actions/ }).click();
-        await page.locator('.customer-order-help > summary').click();
+        await page.getByRole('button', { name: /^(Bantuan|Help)$/ }).click();
         await expect(page.getByRole('note')).toBeVisible();
         await expect(page.getByRole('button', { name: /Watch demo|Tonton demo/ })).toBeVisible();
-        await page.locator('.customer-order-help > summary').click();
+        await page.getByRole('button', { name: /^(Bantuan|Help)$/ }).click();
         await page.getByRole('button', { name: /Tindakan kemajuan tempahan|Order progress actions/ }).click();
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(2);
         await page.screenshot({ path: info.outputPath(`compact-${width}-${language}.png`) });

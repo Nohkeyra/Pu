@@ -185,7 +185,7 @@ html.wawasan-native .lc-order-experience button.lc-paper-action { margin-top: 8p
 .customer-order-progress[data-preview-docked="true"] .customer-progress-track span::after { background: var(--ui-frame-accent); }
 .dark .customer-order-progress[data-preview-docked="true"] .customer-progress-track span::after { background: currentColor; }
 html .customer-page .customer-order-progress[data-preview-docked="true"] .customer-progress-extras,
-html .customer-page .customer-order-progress[data-preview-docked="true"] .customer-progress-extras :is(button, .customer-order-help > summary) { color: inherit; }
+html .customer-page .customer-order-progress[data-preview-docked="true"] .customer-progress-extras button { color: inherit; }
 .customer-order-progress[data-keyboard-visible="true"] .lc-preview-mini-art,
 .customer-order-progress[data-keyboard-visible="true"] .lc-preview-mini-copy strong { display: none; }
 .customer-order-progress[data-keyboard-visible="true"] .lc-preview-trigger { min-height: 44px; padding-inline-start: 4px; }

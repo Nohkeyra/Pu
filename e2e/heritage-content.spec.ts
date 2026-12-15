@@ -28,13 +28,28 @@ test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 for (const theme of ['light', 'dark'] as const) {
   test(`${theme}: help, summary, advanced controls and customer calendar keep their scope`, async ({ page }, info) => {
     await open(page, '/order', theme);
-    const help = page.locator('.customer-order-help');
-    await expect(help).not.toHaveAttribute('open', '');
+    const help = page.getByRole('button', { name: 'Bantuan', exact: true });
+    await expect(help).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('button', { name: 'Tonton demo' })).toBeHidden();
-    await help.locator('summary').click();
+    await help.click();
+    await expect(help).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByRole('button', { name: 'Tonton demo' })).toBeVisible();
     await expect(page.getByRole('note')).toBeVisible();
-    await help.locator('summary').click();
+    // Regression (owner screenshot 2026-12-15): opening Help must not split Share and Help onto
+    // separate rows, and every Help action starts on the same left edge as the note.
+    const share = page.getByRole('button', { name: /Kongsi|Share/ }).first();
+    const [shareBox, helpBox] = [await share.boundingBox(), await help.boundingBox()];
+    expect(Math.abs(shareBox!.y - helpBox!.y)).toBeLessThanOrEqual(2);
+    const edges = await page.locator('.customer-order-help-content').evaluate(panel => {
+      const actions = [...panel.querySelectorAll('.customer-order-help-actions > button')].map(button => {
+        const first = button.firstElementChild ?? button;
+        return Math.round(first.getBoundingClientRect().left);
+      });
+      return { text: Math.round(panel.getBoundingClientRect().left), actions };
+    });
+    for (const left of edges.actions) expect(Math.abs(left - edges.text)).toBeLessThanOrEqual(1);
+    await help.click();
+    await expect(help).toHaveAttribute('aria-expanded', 'false');
     const summary = page.locator('.customer-order-summary');
     await expect(summary).not.toHaveAttribute('open', '');
     await summary.locator('summary').click();
