@@ -307,6 +307,7 @@ for (const theme of ['light', 'dark']) {
         ['action text / canvas', '--ui-action-text', '--ui-canvas', 4.5],
         ['action text / card', '--ui-action-text', '--ui-surface', 4.5],
         ['button label / action fill', '--ui-on-action', '--ui-action', 4.5],
+        ['success fill / paper label', '--ui-paper', '--ui-green', 4.5],
         ['success status / canvas', '--ui-success', '--ui-canvas', 4.5],
         ['success status / card', '--ui-success', '--ui-surface', 4.5],
         ['success status / raised card', '--ui-success', '--ui-raised', 4.5],
