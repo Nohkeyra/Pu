@@ -754,9 +754,20 @@
     min-width: 0;
     flex-shrink: 1;
   }
+  /* The wordmark stays on one line (owner, 2026-12-15): Uncial scales with the viewport
+     instead of wrapping, and is never truncated. */
   .landing-page #app-header > div > a .font-artistic {
-    white-space: normal;
+    white-space: nowrap;
+    font-size: clamp(0.875rem, 4.1vw, 1rem);
   }
+}
+/* At 320–359 px the wordmark steps down to 13 px and the theme and menu buttons keep a 44 px
+   target (WCAG 2.5.5 AAA; was 48) so the one-line wordmark, the theme control and the menu
+   all fit without clipping. */
+@media (max-width: 359px) {
+  .landing-page #app-header > div > a { gap: 6px; }
+  .landing-page #app-header > div > a .font-artistic { font-size: 0.8125rem; }
+  .landing-page #app-header#app-header .xl\:hidden > button { width: 44px; min-width: 44px; height: 44px; }
   .landing-page #app-header .h-11.w-11 {
     flex-shrink: 0;
     width: 36px;
@@ -888,11 +899,6 @@
 .landing-page #app-header .icon-button-soft svg {
   flex-shrink: 0;
 }
-@media (max-width: 399px) {
-  .landing-page #app-header[data-member='true'] .landing-header-theme {
-    display: none;
-  }
-}
 
 @media (max-width: 359px) {
   .landing-hero-actions {
@@ -904,12 +910,6 @@
   }
   .landing-hero-since {
     margin-left: 0;
-  }
-}
-/* Keep the original wordmark readable on compact screens; theme remains in the menu. */
-@media (max-width: 359px) {
-  .landing-page #app-header .landing-header-theme {
-    display: none;
   }
 }
 

@@ -1076,5 +1076,4 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; min-width: 48px;
   padding-inline: var(--space-3); border-radius: var(--space-2); font-size: 0.8125rem; font-weight: 600; color: var(--ui-muted); cursor: pointer;
 }
-.customer-nav-segment svg { width: 16px; height: 16px; }
 .customer-nav-segment.is-active { background: var(--ui-surface); color: var(--ui-ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-shadow-ink) 18%, transparent); }

@@ -1225,7 +1225,9 @@ test('Android administrator can open Settings and return without signing out', a
   await expect(page.getByRole('heading', { name: 'Tetapan', exact: true })).toBeAttached();
   await expect(page.getByRole('heading', { name: 'Kawalan Pentadbir' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Kembali', exact: true }).click();
+  // Settings is a top-level destination, so it has no header ←; the bottom tab bar returns to Admin.
+  await expect(page.locator('.customer-page-header .customer-back-button')).toHaveCount(0);
+  await page.locator('#bottom-navigation').getByRole('button', { name: 'Admin', exact: true }).click();
   await expect(page).toHaveURL(/#\/admin$/);
   await expect(adminNavigation).toBeVisible();
 });

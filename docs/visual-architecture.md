@@ -62,8 +62,9 @@ in the page/component owners, rather than in successive global overrides.
 - Primary navigation per platform (2026-12-15): the APK renders `BottomNavigation`
   only; the web renders `CustomerTopNav` inside `CustomerPageHeader` (inline links from
   1024px, one menu button below it; the menu is a Radix dialog anchored under the header,
-  so it closes on Escape and outside click and returns focus to its button). On the web the
-  header start holds the menu button instead of Back; the APK keeps Back. Without a
+  so it closes on Escape and outside click and returns focus to its button). Top-level
+  pages carry no header Back on either platform; a nested screen passes `back`, and its ←
+  takes the menu button's place. The theme toggle sits in the header only. Without a
   dock, web customer content ends with 48px of room and the Order step action sticks
   10px above the viewport edge. The menu sheet is portalled outside `.customer-page`,
   so its styles read global `--ui-*` tokens, never page-scoped `--customer-*` ones.
@@ -79,9 +80,9 @@ native presentation marker at compact, phone and landscape viewports. This
 browser emulation does not verify a physical Android WebView or native plugins.
 
 The shared customer header centers the brand text between equal-width side slots.
-The existing Back action is visible on the left beside the logo; its destination
-continues to come from the page. Home can omit Back. The original wordmark font
-is retained, and narrow screens allow wrapping without truncating the name.
+The start slot holds the logo (and, on the web, the menu button, or ← on a nested
+screen). The original wordmark font is retained. The landing header keeps the
+wordmark on one line at every width: Uncial steps down to 13–16px instead of wrapping.
 
 `components/brand/KraftLunchboxArtwork.tsx` owns the carton illustration shared
 by the landing hero, order scene, login and customer dashboard. Each rendered

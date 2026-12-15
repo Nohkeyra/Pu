@@ -256,7 +256,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
               size="icon"
               type="button"
               onClick={handleAuthClick}
-              className={`${mobileActionClass} header-icon-only ${variant === 'landing' ? 'landing-header-account' : ''}`}
+              className={`${mobileActionClass} header-icon-only landing-header-account`}
               aria-label={currentUser ? (language === 'bm' ? 'Akaun' : 'Account') : (language === 'bm' ? 'Log masuk' : 'Sign in')}
             >
               {currentUser ? (

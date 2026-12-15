@@ -70,14 +70,13 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(toolbar.getByRole('button', { name: 'Tempah untuk tarikh ini' })).toBeVisible();
   });
 
-  test(`${theme}: APK Home and Back labels match their destinations`, async ({ page }) => {
+  test(`${theme}: APK top-level pages have no header Back; history and Home still work`, async ({ page }) => {
     await openCalendar(page, theme, { unavailable: false, native: true });
     const home = () => page.locator('.customer-page-header').getByRole('button', { name: 'Restoran Wawasan Pak Usop — halaman utama', exact: true });
     await expect(home()).toBeVisible();
     await page.locator('#bottom-navigation').getByRole('button', { name: 'Profil', exact: true }).click();
-    const back = page.locator('.customer-page-header').getByRole('button', { name: 'Kembali', exact: true });
-    await expect(back).toBeVisible();
-    await back.click();
+    await expect(page.locator('.customer-page-header .customer-back-button')).toHaveCount(0);
+    await page.goBack();
     await expect(page).toHaveURL(/#\/calendar$/);
     await home().click();
     await expect(page).toHaveURL(/#\/app$/);

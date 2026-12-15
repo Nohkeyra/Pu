@@ -6,8 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { db, auth } from '@/firebaseConfig';
-import { Capacitor } from '@capacitor/core';
-import { getCustomerHomePath, getCustomerBookingPath } from '@/lib/appEntryRoutes';
+import { getCustomerBookingPath } from '@/lib/appEntryRoutes';
 import { useLanguage } from '@/context/LanguageContext';
 import { getApiUrl } from '@/lib/api';
 import { sortOrdersByCreatedAt } from '@/lib/orderTimestamp';
@@ -777,10 +776,8 @@ export default function CalendarPage() {
     <ErrorBoundary>
       <CustomerPageLayout className="customer-calendar-page">
         <CustomerPageHeader
-          backDestination="home"
           title={tl('Catering schedule', 'Jadual katering')}
           subtitle={tl('Bookings by date', 'Tempahan mengikut tarikh')}
-          onBack={() => navigate(getCustomerHomePath(Capacitor.isNativePlatform(), Boolean(currentUser)))}
           actions={[
             { label: tl('Go to today', 'Kembali ke hari ini'), onSelect: () => { void handleToday(); } },
             { label: currentUser ? tl('Your account', 'Akaun anda') : tl('Sign in', 'Log masuk'), onSelect: () => {

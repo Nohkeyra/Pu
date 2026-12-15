@@ -138,6 +138,11 @@ it through the tokens and shared patterns below.
   `src/lib/appEntryRoutes.ts` is the platform rule. E2E specs that check APK navigation or
   other Capacitor-dependent behaviour emulate the APK with `e2e/support/androidShell.ts`; the
   `wawasan-native` class alone gives only native density on a web page.
+  Back (owner decision 2026-12-15, Material/HIG): top-level destinations (/app, /order, /profile,
+  /calendar, /settings) show no ← in the header. Only a nested screen passes `back` to
+  `CustomerPageHeader`, and its ← then replaces the web menu button. Order steps 2–4 keep their
+  Back button beside Next inside the form. Android hardware/gesture Back stays with
+  `useNativeBackButton`. The theme control lives in the header only, never again in a menu.
 
 All colour values live in `tokens/colors.css`. Change the token, not a page.
 

@@ -77,6 +77,9 @@ for (const theme of ['light', 'dark']) {
     const sheet = page.getByRole('dialog', { name: 'Menu' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('link', { name: 'Tetapan', exact: true })).toHaveAttribute('aria-current', 'page');
+    // One theme control (owner, 2026-12-15): it lives in the header, not again in the sheet.
+    await expect(sheet.getByRole('group', { name: 'Tema' })).toHaveCount(0);
+    await expect(page.locator('.customer-page-header .customer-theme-toggle')).toBeVisible();
     await page.screenshot({ path: info.outputPath(`${theme}-web-menu-open.png`) });
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
@@ -105,13 +108,15 @@ for (const theme of ['light', 'dark']) {
     await page.keyboard.press('Escape');
   });
 
-  test(`${theme}: the APK keeps the bottom tab bar, Back and a centred wordmark`, async ({ page }, info) => {
+  test(`${theme}: the APK keeps the bottom tab bar and a centred wordmark, with no header Back on top-level pages`, async ({ page }, info) => {
     await openCalendar(page, theme, true);
     await expect(page.locator('html')).toHaveClass(/wawasan-native/);
     await expect(page.getByRole('button', { name: 'Buka menu', exact: true })).toHaveCount(0);
     await expect(page.locator('#customer-top-navigation')).toHaveCount(0);
     await expect(page.locator('#bottom-navigation')).toBeVisible();
-    const back = page.getByRole('button', { name: 'Kembali ke halaman utama', exact: true });
+    // Material/HIG: top-level destinations carry no ← in the header; Android Back is handled by
+    // useNativeBackButton (covered in app-integrity.spec.ts).
+    const headerBack = page.locator('.customer-page-header .customer-back-button');
     for (const width of [320, 360, 390, 768]) {
       await page.setViewportSize({ width, height: 844 });
       const metrics = await headerMetrics(page);
@@ -120,14 +125,13 @@ for (const theme of ['light', 'dark']) {
       expect(metrics.brandEnd).toBeLessThanOrEqual(metrics.endStart);
       expect(metrics.clipped).toBe(false);
       expect(metrics.font).toContain('Uncial Antiqua');
-      await expect(back).toBeVisible();
+      await expect(headerBack).toHaveCount(0);
       if (width === 390) await page.screenshot({ path: info.outputPath(`${theme}-apk.png`) });
     }
     await page.locator('#bottom-navigation button').last().click();
     await expect(page).toHaveURL(/#\/settings$/);
-    await page.getByRole('button', { name: 'Kembali', exact: true }).click();
+    await expect(headerBack).toHaveCount(0);
+    await page.goBack();
     await expect(page).toHaveURL(/#\/calendar$/);
-    await back.click();
-    await expect(page).toHaveURL(/#\/app$/);
   });
 }

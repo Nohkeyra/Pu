@@ -120,6 +120,36 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
+// Regression (owner, 2026-12-15): the header wordmark wrapped to two lines at 390–412 px.
+for (const theme of ['light', 'dark'] as const) {
+  test(`${theme}: header wordmark stays on one line, unclipped, with one theme control`, async ({ page }) => {
+    await openLanding(page, theme);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const wordmark = page.locator('#app-header a span.font-artistic', { hasText: 'Restoran Wawasan' });
+    const theme_ = page.locator('#app-header .landing-header-theme');
+    for (const width of [320, 340, 360, 390, 412, 768]) {
+      await page.setViewportSize({ width, height: 900 });
+      const metrics = await wordmark.evaluate((element) => ({
+        lines: Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)),
+        clipped: element.scrollWidth > element.clientWidth + 1,
+        font: getComputedStyle(element).fontFamily,
+      }));
+      expect(metrics, `${width}px`).toMatchObject({ lines: 1, clipped: false });
+      expect(metrics.font).toContain('Uncial Antiqua');
+      await expect(theme_).toBeVisible();
+    }
+    // The small-screen menu reaches Order and Sign in, and carries no second theme control.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
+    const menu = page.getByRole('dialog', { name: 'Menu utama' });
+    await expect(menu.getByRole('link', { name: 'Tempah', exact: true })).toBeVisible();
+    await expect(menu.getByRole('button', { name: /Log Masuk Ahli/ })).toBeVisible();
+    await expect(menu.getByRole('button', { name: /^(Cerah|Gelap)$/ })).toHaveCount(0);
+    await menu.getByRole('link', { name: 'Tempah', exact: true }).click();
+    await expect(page).toHaveURL(/#\/order$/);
+  });
+}
+
 for (const width of [320, 390, 1280, 1440]) {
   test(`landing navigation and header fit at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

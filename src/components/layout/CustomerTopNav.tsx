@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, Moon, Sun } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { useTheme } from '@/context/ThemeContext';
 import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
@@ -39,7 +38,6 @@ export function CustomerTopNavLinks() {
 
 export function CustomerNavMenu() {
   const { t, language, setLanguage } = useLanguage();
-  const { theme, setTheme } = useTheme();
   const { items, currentId } = useCustomerNavigation();
   const [open, setOpen] = useState(false);
 
@@ -89,25 +87,6 @@ export function CustomerNavMenu() {
                   {code.toUpperCase()}
                 </button>
               ))}
-            </div>
-          </div>
-          <div className="customer-nav-sheet-pref">
-            <span className="customer-nav-sheet-pref-label" id="customer-nav-theme">{t('nav_theme')}</span>
-            <div role="group" aria-labelledby="customer-nav-theme" className="customer-nav-segments">
-              {(['light', 'dark'] as const).map(value => {
-                const Icon = value === 'light' ? Sun : Moon;
-                return (
-                  <button
-                    key={value} type="button"
-                    aria-pressed={theme === value}
-                    className={cn('customer-nav-segment', theme === value && 'is-active')}
-                    onClick={() => { void triggerLightImpact(); setTheme(value); }}
-                  >
-                    <Icon aria-hidden="true" />
-                    <span>{t(value === 'light' ? 'nav_theme_light' : 'nav_theme_dark')}</span>
-                  </button>
-                );
-              })}
             </div>
           </div>
         </div>
