@@ -16,13 +16,14 @@ const fixture = `
     window.$RefreshSig$ = () => type => type;
     window.__vite_plugin_react_preamble_installed__ = true;
 
-    const [{ useState }, { AdminOrderSearch }, { AdminTablesTab }, { OrderDetailModal }, { ToastProvider }] =
+    const [{ useState }, { AdminOrderSearch }, { AdminTablesTab }, { OrderDetailModal }, { ToastProvider }, { LanguageProvider }] =
       await Promise.all([
         import('/node_modules/.vite/deps/react.js'),
         import('/src/components/admin/AdminOrderSearch.tsx'),
         import('/src/components/admin/AdminTablesTab.tsx'),
         import('/src/components/admin/OrderDetailModal.tsx'),
         import('/src/components/ui/Toast.tsx'),
+        import('/src/context/LanguageContext.tsx'),
       ]);
     const noop = () => {};
     const t = key => ({
@@ -52,7 +53,8 @@ const fixture = `
       const [selectedIds, setSelectedIds] = useState(new Set());
       const [modalOpen, setModalOpen] = useState(false);
       const [prices, setPrices] = useState({ lunch: '9' });
-      return React.createElement(ToastProvider, null,
+      return React.createElement(LanguageProvider, null,
+        React.createElement(ToastProvider, null,
         React.createElement('main', { style: { minHeight: '100vh', padding: 24, background: 'var(--ui-canvas)', color: 'var(--ui-ink)' } },
           React.createElement(AdminOrderSearch, {
             filters, onChange: patch => setFilters(current => ({ ...current, ...patch })),
@@ -73,7 +75,7 @@ const fixture = `
             handleApprove: noop, handleRejectOrder: noop, openSendDialog: noop,
           })
         )
-      );
+      ));
     }
     ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(Fixture));
   </script>`;
