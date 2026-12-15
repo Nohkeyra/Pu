@@ -5,7 +5,11 @@ import { MemoryRouter } from 'react-router-dom';
 
 const native = vi.hoisted(() => ({ value: false }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native.value } }));
-vi.mock('@/components/layout/Header', () => ({ default: () => React.createElement('header', { id: 'web-nav' }) }));
+vi.mock('@/components/layout/CustomerPageHeader', () => ({ CustomerPageHeader: () => React.createElement('header', { id: 'web-nav' }) }));
+vi.mock('@/components/layout/LandingSectionNav', () => ({ LandingSectionNav: () => React.createElement('nav', { id: 'section-nav' }) }));
+vi.mock('@/firebaseConfig', () => ({ auth: { currentUser: null } }));
+vi.mock('firebase/auth', () => ({ onAuthStateChanged: () => () => {} }));
+vi.mock('@/context/LanguageContext', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('@/components/layout/Footer', () => ({ default: () => React.createElement('footer', { id: 'web-footer' }) }));
 for (const name of ['HeroSection', 'StorySection', 'MenuSection', 'ExperienceSection', 'ReviewsSection', 'VisitSection']) {
   vi.doMock(`@/sections/${name}`, () => ({ default: () => React.createElement('section', { 'data-name': name }) }));
@@ -25,6 +29,7 @@ describe('landing navigation by platform', () => {
     native.value = false;
     const html = await render();
     expect(html).toContain('id="web-nav"');
+    expect(html).toContain('id="section-nav"');
     expect(html).toContain('id="web-footer"');
   });
 
@@ -33,6 +38,7 @@ describe('landing navigation by platform', () => {
     native.value = true;
     const html = await render();
     expect(html).not.toContain('id="web-nav"');
+    expect(html).not.toContain('id="section-nav"');
     expect(html).not.toContain('id="web-footer"');
     expect(html).toContain('data-name="HeroSection"');
   });

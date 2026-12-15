@@ -64,6 +64,7 @@ const translations: Translation = {
   experience: { en: 'Experience', bm: 'Pengalaman' },
   reviews: { en: 'Reviews', bm: 'Ulasan' },
   visit: { en: 'Visit', bm: 'Lawatan' },
+  landing_sections_label: { en: 'On this page', bm: 'Di halaman ini' },
   our_story: { en: 'Our Story', bm: 'Kisah Kami' },
   our_menu: { en: 'Our Menu', bm: 'Menu Kami' },
   visit_us: { en: 'Visit Us', bm: 'Layari Kami' },

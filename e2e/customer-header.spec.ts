@@ -28,7 +28,11 @@ const headerMetrics = (page: Page) => page.locator('.customer-brand').evaluate(e
   const brand = el.getBoundingClientRect();
   const nav = box('#customer-top-navigation');
   return {
-    center: brand.x + brand.width / 2, viewport: innerWidth / 2,
+    // The wordmark is centred in the room between the start controls and the actions. It is not
+    // pinned to the viewport centre: at 320px that would leave it 104px and force two lines (D1).
+    center: brand.x + brand.width / 2,
+    between: (box('.customer-header-start')!.right + box('.customer-brand-actions')!.left) / 2,
+    lines: (() => { const n = document.querySelector('.customer-brand-name')!; return Math.round(n.getBoundingClientRect().height / parseFloat(getComputedStyle(n).lineHeight)); })(),
     startEnd: box('.customer-header-start')!.right, brandStart: brand.left, brandEnd: brand.right,
     navStart: nav && nav.width ? nav.left : null, navEnd: nav && nav.width ? nav.right : null,
     endStart: box('.customer-brand-actions')!.left,
@@ -52,10 +56,11 @@ for (const theme of ['light', 'dark']) {
       expect(metrics.font).toContain('Uncial Antiqua');
       expect(metrics.startEnd).toBeLessThanOrEqual(metrics.brandStart);
       if (width < 1024) {
-        // Small screens: the links collapse behind one menu button; the wordmark stays centred.
+        // Small screens: the links collapse behind one menu button; the wordmark stays centred on one line.
         await expect(menu).toBeVisible();
         await expect(topNav).toBeHidden();
-        expect(Math.abs(metrics.center - metrics.viewport)).toBeLessThan(1);
+        expect(Math.abs(metrics.center - metrics.between)).toBeLessThan(1);
+        expect(metrics.lines).toBe(1);
         expect(metrics.brandEnd).toBeLessThanOrEqual(metrics.endStart);
       } else {
         await expect(menu).toBeHidden();
@@ -120,7 +125,8 @@ for (const theme of ['light', 'dark']) {
     for (const width of [320, 360, 390, 768]) {
       await page.setViewportSize({ width, height: 844 });
       const metrics = await headerMetrics(page);
-      expect(Math.abs(metrics.center - metrics.viewport)).toBeLessThan(1);
+      expect(Math.abs(metrics.center - metrics.between)).toBeLessThan(1);
+      expect(metrics.lines).toBe(1);
       expect(metrics.startEnd).toBeLessThanOrEqual(metrics.brandStart);
       expect(metrics.brandEnd).toBeLessThanOrEqual(metrics.endStart);
       expect(metrics.clipped).toBe(false);

@@ -1,5 +1,6 @@
 /* Scoped to customer pages; aligned with splashscreen heritage vibe & authentic batik styling. */
-.customer-page {
+.customer-page,
+.customer-page-header {
   --customer-canvas: var(--ui-canvas);
   --customer-surface: var(--ui-surface);
   /* Semantic ink is deeper than brand green so small text remains readable. */
@@ -11,13 +12,16 @@
   --customer-accent-text: var(--ui-action-text);
   --customer-selected: color-mix(in srgb, var(--ui-yellow) 28%, var(--ui-surface));
   --customer-header-height: calc(64px + var(--sat,0px));
+}
+.customer-page {
   background: var(--customer-canvas);
   color: var(--customer-ink);
   min-height: 100dvh;
   position: relative;
   isolation: isolate;
 }
-.dark .customer-page {
+.dark .customer-page,
+.dark .customer-page-header {
   --customer-canvas: var(--ui-canvas);
   --customer-surface: var(--ui-surface);
   --customer-soft: var(--ui-raised);
@@ -58,18 +62,20 @@
   opacity: 0.75;
   pointer-events: none;
 }
-.customer-brand-bar {display:grid;grid-template-columns:88px minmax(0,1fr) 88px;align-items:center;gap:4px;min-height:64px}
+.customer-brand-bar {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px;min-height:64px}
 .customer-header-start {display:flex;align-items:center;gap:4px;min-width:0}
 .customer-brand-actions {display:flex;align-items:center;justify-content:flex-end;gap:0;min-width:0}
-.customer-brand {display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;text-align:center;background:transparent;color:inherit;cursor:pointer}
+.customer-brand {display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;text-align:center;background:transparent;color:inherit;cursor:pointer;container-type:inline-size}
 .customer-brand-logo {width:40px;height:40px;object-fit:contain;flex:none}
 .customer-brand-copy {display:block;min-width:0;width:100%}
-.customer-brand-name {display:block;white-space:normal;text-wrap:balance;font-size:clamp(13px,3.7vw,18px);line-height:1.2;letter-spacing:0;max-width:100%}
+/* The wordmark is the logo (owner K2/D1): one line always. Its size follows the width the bar leaves
+   (about 11.1em wide in Uncial Antiqua, measured), keeping 8px spare, between 12px and 18px. */
+.customer-brand-name {display:block;white-space:nowrap;font-size:clamp(12px,calc((100cqw - 8px) / 11.4),18px);line-height:1.2;letter-spacing:0;max-width:100%}
 .customer-brand-caption {display:block;margin-top:3px;font-size:0.625rem;font-weight:700;line-height:1.4;text-transform:uppercase;letter-spacing:2px;color:var(--customer-accent)}
-.customer-page .customer-header-icon {min-width:44px;width:44px;height:44px;min-height:44px;border-radius:14px;flex:none;background:transparent;color:var(--customer-ink);border:1px solid transparent;padding:0}
-.customer-page .customer-header-icon svg {width:20px;height:20px}
+:is(.customer-page,.customer-page-header) .customer-header-icon {min-width:44px;width:44px;height:44px;min-height:44px;border-radius:14px;flex:none;background:transparent;color:var(--customer-ink);border:1px solid transparent;padding:0}
+:is(.customer-page,.customer-page-header) .customer-header-icon svg {width:20px;height:20px}
 @media (hover: hover) {
-  .customer-page .customer-header-icon:hover {background:var(--customer-soft);color:var(--customer-ink)}
+  :is(.customer-page,.customer-page-header) .customer-header-icon:hover {background:var(--customer-soft);color:var(--customer-ink)}
 }
 .customer-content {padding-top:calc(var(--customer-header-height) + 24px);padding-bottom:calc(100px + var(--sab,0px));min-width: 0}
 .customer-settings-content {max-width:1000px;padding-bottom:calc(100px + var(--sab,0px));display:flex;flex-direction:column;gap:16px}
@@ -250,7 +256,7 @@ html.light .customer-page .customer-progress-extras button {color:color-mix(in s
 /* At 320–359px, four equal tab tracks force long Malay labels into tiny columns. */
 @media(max-width:359px) {
   .customer-settings-tabs button {flex-basis:calc(50% - 2px);font-size:0.8125rem;min-height:48px;}
-  .customer-brand-caption {letter-spacing:0.12em;}
+  .customer-brand-caption {display:none;}
   .customer-page .customer-review-actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
@@ -273,7 +279,7 @@ html.light .customer-page .customer-progress-extras button {color:color-mix(in s
 }
 @media(min-width:640px) {.customer-page{--customer-nav-height:72px}.customer-header-frame,.customer-content{padding-inline:24px}.customer-step-content{padding:24px}}
 @media(min-width:1024px) {.customer-content{padding-bottom:40px}.customer-step-one .customer-step-next{display:flex}}
-@media(max-width:350px) {.customer-header-frame,.customer-content{padding-inline:16px}.customer-brand{gap:7px}.customer-brand-logo{width:34px;height:34px}.customer-brand-name{font-size:13px}.customer-brand-actions{gap:0}.customer-step-content{padding:14px}.customer-step-heading h2{font-size:1.3125rem}.customer-step-one .customer-choice-title{font-size:0.75rem}.customer-step-one .customer-choice-description{font-size:0.75rem}.customer-page .settings-row{padding-inline:11px}}
+@media(max-width:350px) {.customer-header-frame,.customer-content{padding-inline:16px}.customer-brand{gap:7px}.customer-brand-logo{width:34px;height:34px}.customer-brand-actions{gap:0}.customer-step-content{padding:14px}.customer-step-heading h2{font-size:1.3125rem}.customer-step-one .customer-choice-title{font-size:0.75rem}.customer-step-one .customer-choice-description{font-size:0.75rem}.customer-page .settings-row{padding-inline:11px}}
 @media(max-width:1023px) {
   .customer-step-one .customer-step-next { display: flex; }
 }
@@ -470,7 +476,7 @@ html:has(.customer-page) { scroll-padding-block-end: calc(var(--bottom-nav-occup
 html.wawasan-native .customer-page { --customer-header-height: calc(56px + var(--sat, 0px)); }
 html.wawasan-native .customer-page .customer-brand-bar { min-height: 56px; }
 html.wawasan-native .customer-page .customer-brand-logo { width: 34px; height: 34px; }
-html.wawasan-native .customer-page .customer-brand-name { font-size: clamp(13px, 3.7vw, 17px); }
+html.wawasan-native .customer-page .customer-brand-name { font-size: clamp(12px, calc((100cqw - 8px) / 11.4), 17px); }
 html.wawasan-native .customer-page .customer-brand-caption { margin-top: 2px; }
 html.wawasan-native .customer-page .customer-header-frame,
 html.wawasan-native .customer-page .customer-content { padding-left: max(15px, var(--sal, 0px)); padding-right: max(15px, var(--sar, 0px)); }
@@ -1026,6 +1032,11 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 /* No bottom dock on the web: content needs only normal breathing room at the end. */
 .customer-page:has(.customer-page-header[data-platform="web"]) .customer-content,
 .customer-page:has(.customer-page-header[data-platform="web"]) .customer-settings-content { padding-bottom: calc(var(--space-12) + var(--sab, 0px)); }
+/* Below 400px a 44px control (menu or ←) already sits at the start, so the wordmark carries the brand alone. */
+@media (max-width: 399px) {
+  .customer-page-header[data-platform="web"] .customer-nav-menu-button ~ .customer-brand-logo,
+  .customer-back-button ~ .customer-brand-logo { display: none; }
+}
 @media (min-width: 1024px) {
   .customer-page-header[data-platform="web"] .customer-brand-bar {
     grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -1033,7 +1044,9 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   }
   .customer-page-header[data-platform="web"] .customer-nav-menu-button { display: none; }
   .customer-page-header[data-platform="web"] .customer-brand { justify-content: flex-start; text-align: left; }
-  .customer-page-header[data-platform="web"] .customer-brand-name { white-space: nowrap; }
+  /* The brand column is sized by its content here, so it cannot be a size container. */
+  .customer-page-header[data-platform="web"] .customer-brand { container-type: normal; }
+  .customer-page-header[data-platform="web"] .customer-brand-name { font-size: 18px; }
   .customer-page-header[data-platform="web"] .customer-top-nav {
     display: flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: 0;
   }

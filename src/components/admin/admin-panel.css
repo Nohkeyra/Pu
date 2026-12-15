@@ -37,8 +37,8 @@
 .admin-brand { padding: .4rem .35rem; margin-bottom: 1.5rem; }
 .admin-brand-logo { width: 2.4rem; height: 2.4rem; object-fit: contain; flex: none; }
 .admin-mobile-brand { display: none; }
-/* Keep the two-line wordmark of the sidebar however much room the bar has. */
-.admin-mobile-brand .font-artistic { width: min-content; }
+/* The wordmark is the logo and stays on one line in the bar (owner decision D1). */
+.admin-mobile-brand .font-artistic { white-space: nowrap; }
 .admin-destinations { display: grid; gap: .3rem; }
 .admin-destinations button {
   display: flex;
@@ -110,6 +110,19 @@
 .admin-account { position: relative; }
 .admin-account-trigger { position: relative; }
 .admin-account-trigger[aria-expanded='true'] { background: var(--ui-raised); }
+/* Header icons show the icon only: no box, border or shadow (owner decision K7). The 44px
+   target stays at every width (K3); hover, open and focus keep a visible state. */
+.admin-header-tools .admin-control {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .admin-header-tools .admin-control:hover:not(:disabled) { background: var(--ui-raised); }
+}
+.admin-header-tools .admin-account-trigger[aria-expanded='true'] { background: var(--ui-raised); }
 .admin-account-dot {
   position: absolute;
   top: .45rem;
@@ -416,7 +429,7 @@
     padding: calc(.2rem + var(--sat, 0px)) max(.45rem, var(--sar, 0px)) .2rem max(.45rem, var(--sal, 0px));
   }
   .admin-header-tools { gap: .2rem; }
-  .admin-header-tools .admin-control { min-width: 2.35rem; padding-inline: .32rem; }
+  .admin-header-tools .admin-control { padding-inline: .32rem; }
   .wawasan-admin-content {
     padding: .6rem max(.6rem, var(--sar, 0px)) calc(var(--admin-nav-height) + .65rem + var(--sab, 0px)) max(.6rem, var(--sal, 0px));
   }
@@ -495,7 +508,6 @@
 
 @media (max-width: 370px) {
   .admin-mobile-brand { gap: .25rem; }
-  .admin-header-tools .admin-control { min-width: 2rem; }
   .admin-metric { grid-template-columns: minmax(0, 1fr); }
   .admin-metric .admin-tone-icon { display: none; }
   .admin-today .admin-deliveries .admin-panel-heading .admin-text-button { min-height: 1.7rem; }

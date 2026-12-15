@@ -29,30 +29,62 @@
   outline: 3px solid var(--landing-accent);
   outline-offset: 4px;
 }
+.landing-page {
+  --landing-section-nav-height: 53px;
+}
 .landing-page :is(section[id], #main-content) {
   scroll-margin-top: calc(100px + var(--sat, 0px));
 }
-.landing-page #app-header {
-  background: var(--landing-canvas);
+/* The app shell clips sideways overflow with overflow-x: hidden, which makes it a scroll box
+   and stops position: sticky from following the window. clip keeps the same clipping without
+   that, so the section links can stay under the header. */
+body :has(.landing-page) { overflow-x: clip; }
+/* In-page section links under the shared app header (owner decision K1). Sticky below the
+   fixed header; scrolls sideways on narrow screens rather than wrapping. */
+.landing-page .landing-section-nav {
+  position: sticky;
+  top: var(--customer-header-height, calc(64px + var(--sat, 0px)));
+  z-index: 40;
+  margin-top: var(--customer-header-height, calc(64px + var(--sat, 0px)));
+  min-height: var(--landing-section-nav-height);
   border-bottom: 1px solid var(--landing-line);
-  box-shadow: none;
-  padding-block: calc(12px + var(--sat, 0px)) 12px;
+  background: var(--landing-canvas);
 }
-.landing-page #app-header > div {
-  gap: 12px;
+.landing-page:has(> .landing-section-nav) :is(section[id], #main-content) {
+  scroll-margin-top: calc(var(--customer-header-height, calc(64px + var(--sat, 0px))) + var(--landing-section-nav-height) + 16px);
 }
-.landing-page #app-header .icon-button-soft {
-  border: 1px solid var(--landing-line);
-  box-shadow: none;
+.landing-section-nav-list {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  max-width: var(--rw-content-max);
+  margin: 0 auto;
+  padding: 4px var(--rw-content-gutter, 16px);
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.landing-section-nav-list::-webkit-scrollbar { display: none; }
+.landing-section-nav-link {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  min-width: 44px;
-  background: var(--landing-surface);
-  color: var(--landing-ink);
-  border-radius: 14px;
+  padding: 0 14px;
+  border-radius: var(--ui-radius-button);
+  color: var(--landing-muted);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 150ms ease, background-color 150ms ease;
 }
-.landing-page .landing-header-account {
-  display: none;
+@media (hover: hover) {
+  .landing-section-nav-link:hover { color: var(--landing-ink); background: color-mix(in srgb, var(--landing-ink) 6%, transparent); }
 }
+@media (max-width: 559px) {
+  .landing-section-nav-list { justify-content: flex-start; }
+}
+
 .landing-page .landing-hero {
   padding-top: calc(104px + var(--sat, 0px));
   padding-bottom: 0;
@@ -742,63 +774,9 @@
     max-width: 360px;
   }
 }
-@media (max-width: 639px) {
-  .landing-page #app-header > div {
-    gap: 8px;
-  }
-  .landing-page #app-header > div > a {
-    min-width: 0;
-    flex-shrink: 1;
-  }
-  .landing-page #app-header > div > a > :last-child {
-    min-width: 0;
-    flex-shrink: 1;
-  }
-  /* The wordmark stays on one line (owner, 2026-12-15) and is never truncated. Its size
-     follows the room the header bar really leaves it, not the viewport: the bar is a size
-     container (100cqw = its content box) and --header-fixed is everything else in that box
-     (logo, gaps, the theme and menu buttons). "Restoran Wawasan" in Uncial is about 11.1 em
-     wide; dividing by 12 and keeping 12 px spare absorbs font-metric differences between
-     machines (CI clipped a fit that had no margin). */
-  .landing-page #app-header > .content-container {
-    container-type: inline-size;
-    --header-fixed: 154px;
-  }
-  /* One 44 px target size for the theme, account and menu buttons on every small screen
-     (owner decision K3), so nothing changes size when the width crosses 360 px. */
-  .landing-page #app-header#app-header .xl\:hidden > button { width: 44px; min-width: 44px; height: 44px; }
-  .landing-page #app-header > div > a .font-artistic {
-    white-space: nowrap;
-    font-size: clamp(0.75rem, calc((100cqw - var(--header-fixed) - 12px) / 12), 1rem);
-  }
-  /* The caption gives way first below 360 px (owner decision D1). */
-  .landing-page #app-header > div > a .microcopy-12-upper {
-    display: none;
-  }
-}
-@media (min-width: 360px) and (max-width: 639px) {
-  .landing-page #app-header > div > a .microcopy-12-upper {
-    display: block;
-  }
-}
-/* Header buttons animate colour and press feedback only, never their size or layout. */
-.landing-page #app-header button {
-  transition-property: color, background-color, border-color, box-shadow, opacity, scale, transform;
-}
-/* At 320–359 px the logo and gaps shrink and the theme and menu buttons keep a 44 px
-   target (owner decision K3) so the one-line wordmark, the theme control and the menu
-   all fit without clipping. */
+
+/* At 320–359 px the hero frame stacks its copy and actions. */
 @media (max-width: 359px) {
-  .landing-page #app-header > div > a { gap: 6px; }
-  .landing-page #app-header > .content-container { --header-fixed: 142px; }
-  .landing-page #app-header .h-11.w-11 {
-    flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-  }
-  .landing-page #app-header .landing-header-account {
-    display: none;
-  }
   .landing-hero-frame {
     display: flex;
     flex-direction: column;
@@ -913,16 +891,6 @@
   }
 }
 
-/* Text actions need their own width; shared icon-button-soft is fixed at 48 px. */
-.landing-page #app-header .landing-header-actions .icon-button-soft {
-  width: auto;
-  padding-inline: 12px;
-  flex-shrink: 0;
-}
-.landing-page #app-header .icon-button-soft svg {
-  flex-shrink: 0;
-}
-
 @media (max-width: 359px) {
   .landing-hero-actions {
     flex-direction: column;
@@ -984,62 +952,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .heritage-hero-action { transition: scale var(--motion-fast, 120ms) ease-out; }
   .heritage-hero-action:active { scale: 0.96; }
-}
-
-/* Floating web navigation (AIDesigner reference): one glass pill, gold Order
-   action. Web only; the APK never renders this header (LandingPage.tsx). */
-.landing-page #app-header,
-.landing-page #app-header:not(.topbar-shell) {
-  background: transparent;
-  border-bottom: 0;
-  box-shadow: none;
-  padding-block: calc(16px + var(--sat, 0px)) 0;
-}
-.landing-page #app-header > .content-container {
-  width: min(95%, 1280px);
-  padding: 8px 8px 8px 16px;
-  border: 1px solid var(--landing-line);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--landing-surface) 82%, transparent);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 20px 40px -20px color-mix(in srgb, var(--ui-shadow-ink) 40%, transparent);
-}
-.landing-page #app-header #desktop-navigation,
-html .landing-page #app-header:not(.topbar-shell) #desktop-navigation {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-.landing-page #app-header #desktop-navigation a {
-  color: var(--landing-ink);
-  background: transparent;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  text-transform: none;
-}
-@media (hover: hover) {
-  .landing-page #app-header #desktop-navigation a:hover { color: var(--landing-accent-text); }
-}
-.landing-page .landing-header-order {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: 999px;
-  background: var(--ui-action);
-  color: var(--ui-on-action);
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-@media (max-width: 639px) {
-  .landing-page #app-header > .content-container {
-    width: calc(100% - 16px);
-    padding: 6px 6px 6px 10px;
-    border-radius: 24px;
-  }
 }
 
 /* ── AIDesigner shared landing pieces (owner-approved 2026-12-15) ─────────────
@@ -1197,15 +1109,3 @@ html .landing-page #app-header:not(.topbar-shell) #desktop-navigation {
   .landing-visit-photo figcaption { font-size: 20px; }
 }
 
-/* Owner (2026-12-16): header icon buttons show the icon only, no box. The 44px
-   hit area stays; hover and focus keep a visible state. */
-/* Doubled id: the hero header rule above reaches two-id specificity through :is(#desktop-navigation). */
-.landing-page #app-header#app-header .header-icon-only.header-icon-only {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-@media (hover: hover) {
-  .landing-page #app-header#app-header .header-icon-only.header-icon-only:hover { background: color-mix(in srgb, var(--landing-ink) 8%, transparent); }
-}
