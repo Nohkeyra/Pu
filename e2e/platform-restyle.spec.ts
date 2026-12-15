@@ -286,13 +286,17 @@ for (const theme of ['light', 'dark']) {
       const probe = document.createElement('span');
       probe.style.cssText = 'position:fixed;left:-10000px;top:0;color:transparent;background:transparent';
       document.body.append(probe);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext('2d')!;
       const read = (property: 'color' | 'backgroundColor', token: string) => {
         probe.style[property] = '';
         probe.style[property] = `var(${token})`;
         const value = getComputedStyle(probe)[property];
-        const match = value.match(/[\d.]+/g);
-        if (!match || match.length < 3) throw new Error(`Could not resolve ${token}: ${value}`);
-        return match.slice(0, 3).map(Number);
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = value;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
       };
       const combinations = [
         ['primary text / canvas', '--ui-ink', '--ui-canvas', 4.5],
