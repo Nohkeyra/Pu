@@ -5,7 +5,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import type { Order } from '@/types';
 import { getApiUrl } from '@/lib/api';
-import { getDisplayInvoiceNo } from '@/lib/utils';
+import { documentFileName, getOrderDocumentNo } from '@/lib/utils';
 import type { ToastVariant } from '@/components/ui/Toast';
 
 interface UseAdminPdfProps {
@@ -30,8 +30,11 @@ export function useAdminPdf({ t, language, toast, authHeaders }: UseAdminPdfProp
     setGeneratingInvoice(order.id);
     try {
       if (!order.id) throw new Error('Missing database ID');
-      const invoiceNo = revisionId ? (order.invoiceNo || getDisplayInvoiceNo(order)) : (isFinal ? order.invoiceBatchNo : order.quoteNo) || getDisplayInvoiceNo(order);
-      const fileName = `${isFinal ? 'Invoice' : 'Quotation'}_${invoiceNo}${revisionId ? `_${revisionId}` : ''}.pdf`;
+      // File names carry only numbers stored on the order, never one made up from its ID.
+      const invoiceNo = revisionId
+        ? order.invoiceNo || order.officialInvoiceNo
+        : isFinal ? order.invoiceBatchNo || getOrderDocumentNo(order) : order.quoteNo;
+      const fileName = documentFileName(isFinal ? 'Invoice' : 'Quotation', invoiceNo, revisionId ? `_${revisionId}` : '');
       const path = revisionId
         ? `/api/admin/invoice/${encodeURIComponent(order.id)}/revisions/${encodeURIComponent(revisionId)}/pdf`
         : `/api/invoice/${order.id}/pdf?final=${isFinal}&lang=${language === 'en' ? 'en' : 'bm'}`;
@@ -75,8 +78,8 @@ export function useAdminPdf({ t, language, toast, authHeaders }: UseAdminPdfProp
     setGeneratingInvoice(order.id);
 
     try {
-      const invoiceNo = (isFinal ? order.invoiceBatchNo : order.quoteNo) || getDisplayInvoiceNo(order);
-      const fileName = `${isFinal ? 'Invoice' : 'Quotation'}_${invoiceNo}.pdf`;
+      const invoiceNo = isFinal ? order.invoiceBatchNo || getOrderDocumentNo(order) : order.quoteNo;
+      const fileName = documentFileName(isFinal ? 'Invoice' : 'Quotation', invoiceNo);
 
       const serverRes = await fetch(
         getApiUrl(`/api/invoice/${order.id}/pdf?final=${isFinal}&lang=${language === 'en' ? 'en' : 'bm'}`),

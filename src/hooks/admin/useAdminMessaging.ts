@@ -40,7 +40,6 @@ interface UseAdminMessagingProps {
     duration?: number;
   }) => void;
   authHeaders: () => HeadersInit;
-  getDisplayInvoiceNo: (order: Order) => string;
   language?: string;
 }
 
@@ -48,7 +47,6 @@ export function useAdminMessaging({
   t,
   toast,
   authHeaders,
-  getDisplayInvoiceNo,
   language,
 }: UseAdminMessagingProps) {
   const [isSendDialogOpen, setIsSendDialogOpen] = useState(false);
@@ -303,7 +301,6 @@ export function useAdminMessaging({
     if (!sendOrder) return;
 
     try {
-      const invoiceNo = getDisplayInvoiceNo(sendOrder);
       const total = sendOrder.totalAmount || 0;
       const formattedPhone = recipientPhone.replace(/\D/g, '').replace(/^0/, '60');
       const eventDateDisplay = formatDateDisplay(
@@ -318,8 +315,9 @@ export function useAdminMessaging({
         },
         body: JSON.stringify({
           recipientPhone: formattedPhone,
+          // The server reads the issued invoice number from the stored order.
+          orderId: sendOrder.id,
           customerName: sendOrder.name,
-          invoiceNo,
           eventDate: eventDateDisplay,
           pax: sendOrder.quantity || '-',
           totalAmount: total,
@@ -327,8 +325,8 @@ export function useAdminMessaging({
         }),
       });
 
-      if (!response.ok) throw new Error('Failed to generate WhatsApp link from server');
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Failed to generate WhatsApp link from server');
       const url = data.whatsappUrl;
 
       if (Capacitor.isNativePlatform()) {

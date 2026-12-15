@@ -7,6 +7,7 @@ import { signAdminJwt, verifyAdminJwt } from '../adminAuth.js';
 import { getFirestore } from '../firebaseAdmin.js';
 import { commitConsolidatedInvoice, reserveConsolidatedNumber } from '../services/consolidatedInvoices';
 import * as firebaseAdminModule from '../firebaseAdmin.js';
+import { whatsappBusinessService } from '../services/whatsappBusinessService.js';
 
 describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
   let app: express.Express;
@@ -416,5 +417,72 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
     expect(res.status).toBe(400);
+  });
+});
+
+describe('WhatsApp invoice sharing reads the issued number from Firestore', () => {
+  let server: Server;
+  let baseUrl: string;
+  const originalEnv = { ...process.env };
+
+  beforeEach(async () => {
+    process.env = { ...originalEnv, ADMIN_JWT_SECRET: 'test-invoice-jwt-secret', ADMIN_EMAILS: 'admin@wawasan.test' };
+    const app = express();
+    app.use(express.json());
+    app.use('/api', invoiceRoutes);
+    await new Promise<void>((resolve) => {
+      server = app.listen(0, () => {
+        const addr = server.address();
+        if (addr && typeof addr === 'object') baseUrl = `http://127.0.0.1:${addr.port}`;
+        resolve();
+      });
+    });
+  });
+
+  afterEach(async () => {
+    process.env = { ...originalEnv };
+    vi.restoreAllMocks();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  const send = (body: Record<string, unknown>) =>
+    fetch(`${baseUrl}/api/send-invoice-whatsapp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${signAdminJwt({ uid: 'admin_root' })}` },
+      body: JSON.stringify({ recipientPhone: '60123456789', customerName: 'Aisyah', ...body }),
+    });
+
+  it('refuses to send when the order has no issued invoice number', async () => {
+    const share = vi.spyOn(whatsappBusinessService, 'shareInvoiceToCustomer');
+    await getFirestore().collection('orders').doc('wa_unissued').set({
+      status: 'approved', quoteNo: 'QT 2026-11111', invoiceNo: 'RW266789', totalAmount: 0,
+    });
+    const response = await send({ orderId: 'wa_unissued', invoiceNo: 'RW 2026-FAKE1' });
+    expect(response.status).toBe(409);
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it('uses the stored number even when the client sends another', async () => {
+    const share = vi.spyOn(whatsappBusinessService, 'shareInvoiceToCustomer');
+    await getFirestore().collection('orders').doc('wa_issued').set({
+      status: 'billed', invoiceNo: 'RW260042', totalAmount: 1500, billedAt: '2026-12-10T02:00:00.000Z',
+    });
+    const response = await send({ orderId: 'wa_issued', invoiceNo: 'RW260999' });
+    expect(response.status).toBe(200);
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ invoiceNo: 'RW260042' }));
+  });
+
+  it('rejects a request without a valid order ID', async () => {
+    expect((await send({ invoiceNo: 'RW260001' })).status).toBe(400);
+    expect((await send({ orderId: '../x', invoiceNo: 'RW260001' })).status).toBe(400);
+  });
+
+  it('names a PDF without a stored number with no invented number', async () => {
+    await getFirestore().collection('orders').doc('pdf_no_quote').set({ status: 'pending', totalAmount: 0, quantity: 10, meals: ['lunch'] });
+    const response = await fetch(`${baseUrl}/api/invoice/pdf_no_quote/pdf?docType=quotation`, {
+      headers: { Authorization: `Bearer ${signAdminJwt({ uid: 'admin_root' })}` },
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-disposition')).toContain('filename="Quotation.pdf"');
   });
 });
