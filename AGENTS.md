@@ -115,9 +115,12 @@ it through the tokens and shared patterns below.
 
 - **Palette (dark):** espresso canvas `#211A19` (`--ui-espresso`), surface `#2E2726`,
   border `#4D4643` (decorative only, ~1.9:1), cream text `#FFF8EC`, one gold accent
-  `#FFB02E`. Text on gold is espresso, never white. No red or green panels.
+  `#FFB02E`. Text on gold is espresso, never white. Feature panels (Order progress, calendar month,
+  Profile and Dashboard cards) keep the original orange `--ui-feature` (owner, 2026-12-16).
 - **Palette (light, Siang):** stays a light theme (oatmeal canvas `#F7F3EE`, white
-  surfaces, dark ink). Brand frames and the landing footer use espresso with gold.
+  surfaces, dark ink). The landing footer uses espresso with gold. Light-mode brand frames (Order progress,
+  Profile and Dashboard cards) stay forest green #354A32: the owner rejected espresso there
+  on 2026-12-16 because it reads as black on cream.
 - **Type:** Uncial Antiqua (`--font-artistic`, weight 400) only for the wordmark,
   section titles and dish names (≥20px). Plus Jakarta Sans for everything else.
 - **Section header pattern:** eyebrow (12px, bold, uppercase, 0.1em tracking, gold)
