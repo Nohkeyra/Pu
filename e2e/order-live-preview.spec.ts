@@ -225,7 +225,7 @@ for (const theme of ['light', 'dark']) {
       await expect(sheet).toHaveCount(0);
       await expect(trigger).toBeFocused();
       await page.getByRole('button', { name: 'Tindakan kemajuan tempahan', exact: true }).click();
-      await expect(page.locator('.customer-order-help')).toBeVisible();
+      await expect(page.locator('.customer-order-help-toggle')).toBeVisible();
       await page.getByRole('button', { name: 'Tindakan kemajuan tempahan', exact: true }).click();
       await page.getByRole('radio', { name: /Bufet/ }).click();
       await scrollPastScene(page);
