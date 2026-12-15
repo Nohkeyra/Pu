@@ -296,3 +296,11 @@ html .customer-page .customer-order-progress[data-preview-docked="true"] .custom
 .dark .lc-order-experience .customer-order-progress[data-preview-docked="true"] {
   border-color: color-mix(in srgb, var(--ui-on-feature) 88%, transparent);
 }
+
+/* Light theme: the progress card sits on the espresso frame, so the Help panel
+   (tip + notes) must use the frame's on-colour, not light-page ink. */
+html.light .customer-order-progress[data-preview-docked="true"] .customer-order-help-content { color: var(--ui-on-frame); }
+html.light .customer-order-progress[data-preview-docked="true"] .customer-order-help-content :is([role="note"], [role="note"] p, p) {
+  color: color-mix(in srgb, var(--ui-on-frame) 82%, transparent);
+}
+html.light .customer-order-progress[data-preview-docked="true"] .customer-order-help-content [role="note"] p:first-child { color: var(--ui-on-frame); }
