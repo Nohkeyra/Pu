@@ -68,34 +68,36 @@ export function formatPrice(price: number) {
   return `RM ${price.toFixed(2)}`;
 }
 
-// Clean display helper for order reference / invoice number
-export function getDisplayInvoiceNo(
-  order?: {
-    invoiceNo?: string;
-    officialInvoiceNo?: string;
-    consolidatedInvoiceNo?: string;
-    id?: string;
-    status?: string;
-  } | null
-): string {
-  if (!order) return 'ORDER';
-  if (order.consolidatedInvoiceNo) return order.consolidatedInvoiceNo;
-  if (order.invoiceNo) return order.invoiceNo;
-  if (order.officialInvoiceNo) return order.officialInvoiceNo;
-  if (order.id) {
-    if (order.id.length > 12) {
-      const prefix = order.status === 'pending' ? 'QT' : 'RW';
-      const year = new Date().getFullYear();
-      const tail = order.id
-        .replace(/[^A-Za-z0-9]/g, '')
-        .slice(-5)
-        .toUpperCase()
-        .padStart(5, '0');
-      return `${prefix} ${year}-${tail}`;
-    }
-    return order.id;
+type OrderDocumentNumbers = {
+  consolidatedInvoiceNo?: string;
+  invoiceNo?: string;
+  officialInvoiceNo?: string;
+  quoteNo?: string;
+};
+
+/**
+ * The document number stored on the order: consolidated page number, then
+ * its own invoice number, then the quotation number. Empty when the order has
+ * none. A number is never synthesised from the document ID or the date.
+ */
+export function getOrderDocumentNo(order?: OrderDocumentNumbers | null): string {
+  if (!order) return '';
+  for (const value of [order.consolidatedInvoiceNo, order.invoiceNo, order.officialInvoiceNo, order.quoteNo]) {
+    const text = typeof value === 'string' ? value.trim() : '';
+    if (text) return text;
   }
-  return 'ORDER';
+  return '';
+}
+
+/** The stored document number, or `notInvoicedLabel` (a translated "Not invoiced yet"). */
+export function getDisplayInvoiceNo(order: OrderDocumentNumbers | null | undefined, notInvoicedLabel: string): string {
+  return getOrderDocumentNo(order) || notInvoicedLabel;
+}
+
+/** "Invoice_RW260001.pdf", or "Invoice.pdf" when there is no real number. */
+export function documentFileName(kind: 'Invoice' | 'Quotation', number?: string, suffix = ''): string {
+  const safe = (number || '').trim().replace(/[\\/:*?"<>|]/g, '_');
+  return `${kind}${safe ? `_${safe}` : ''}${suffix}.pdf`;
 }
 
 /**

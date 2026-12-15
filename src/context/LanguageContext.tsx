@@ -394,6 +394,7 @@ const translations: Translation = {
   admin_pickup: { en: 'Self-pickup', bm: 'Ambil sendiri' },
   admin_delivery: { en: 'Delivery', bm: 'Penghantaran' },
   admin_location_missing: { en: 'Location unavailable', bm: 'Lokasi belum diisi' },
+  document_not_invoiced: { en: 'Not invoiced yet', bm: 'Belum berinvois' },
   admin_client_missing: { en: 'Client unavailable', bm: 'Nama pelanggan belum tersedia' },
   admin_menu: { en: 'Menu manager', bm: 'Pengurus menu' },
   admin_menu_description: { en: 'Manage menu items, prices and visibility.', bm: 'Urus item menu, harga dan paparan pelanggan.' },

@@ -28,6 +28,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import type { Order } from '../../types';
 import type { ToastMessage } from '../ui/Toast';
 import { Button } from '@/components/ui/button';
+import { translate } from '@/context/LanguageContext';
 import { exportOrdersAsCsv } from '@/lib/exportUtils';
 import {
   compareTimestampValues,
@@ -189,6 +190,7 @@ export function AdminTablesTab({
   const [lastSaved, setLastSaved] = useState<Order | null>(null);
 
   const isBm = language === 'bm';
+  const notInvoiced = translate('document_not_invoiced', language);
 
   const isModalOpen =
     showConsolidateModal !== undefined ? showConsolidateModal : localShowConsolidateModal;
@@ -230,8 +232,8 @@ export function AdminTablesTab({
           valA = (a.status || '').toLowerCase();
           valB = (b.status || '').toLowerCase();
         } else if (sortField === 'invoiceNo') {
-          valA = getDisplayInvoiceNo(a).toLowerCase();
-          valB = getDisplayInvoiceNo(b).toLowerCase();
+          valA = getDisplayInvoiceNo(a, notInvoiced).toLowerCase();
+          valB = getDisplayInvoiceNo(b, notInvoiced).toLowerCase();
         } else if (sortField === 'pricePerPax') {
           const getPaxPriceSum = (order: Order): number => {
             if (!order.prices || typeof order.prices !== 'object') return -1;
@@ -248,7 +250,7 @@ export function AdminTablesTab({
         if (valA > valB) return sortOrder === 'asc' ? 1 : -1;
         return 0;
       });
-  }, [filteredOrders, sortField, sortOrder]);
+  }, [filteredOrders, sortField, sortOrder, notInvoiced]);
 
   // Paginated Data
   const totalPages = Math.ceil(filteredAndSortedOrders.length / pageSize) || 1;
@@ -741,7 +743,7 @@ export function AdminTablesTab({
                                 {isBm ? 'No. rujukan / invois' : 'Reference / invoice'}
                               </dt>
                               <dd className="mt-1 break-all text-deep-forest dark:text-stone-100">
-                                {getDisplayInvoiceNo(order)}
+                                {getDisplayInvoiceNo(order, notInvoiced)}
                               </dd>
                             </div>
                           )}
@@ -1223,7 +1225,7 @@ export function AdminTablesTab({
                             onClick={() => openOrderDetail(order)}
                             className="hover:text-[var(--ui-action-text)] text-left underline-offset-2 hover:underline transition-colors"
                           >
-                            {getDisplayInvoiceNo(order)}
+                            {getDisplayInvoiceNo(order, notInvoiced)}
                           </button>
                         </td>
                       )}

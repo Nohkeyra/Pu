@@ -108,6 +108,20 @@ export function hasIssuedInvoice(order: {
       Boolean(order.billedAt));
 }
 
+/** The RW number of the invoice actually issued for this order, read from the
+ * stored order the same way the invoice PDF reads it: the consolidated page
+ * number for an order on a saved consolidated invoice, otherwise its own
+ * individual number. Empty when no invoice has been issued; never invented. */
+export function issuedInvoiceNumber(order: {
+  invoiceNo?: unknown; officialInvoiceNo?: unknown; invoiceBatchNo?: unknown;
+  consolidatedInvoiceNo?: unknown; totalAmount?: unknown; status?: unknown; billedAt?: unknown;
+}): string {
+  if (!hasIssuedInvoice(order)) return '';
+  if (invoiceText(order.invoiceBatchNo))
+    return invoiceText(order.consolidatedInvoiceNo) || invoiceText(order.invoiceBatchNo);
+  return invoiceText(order.officialInvoiceNo) || invoiceText(order.invoiceNo);
+}
+
 export function invoiceAmountCents(order: InvoiceRecord): number {
   if (
     order.totalAmount == null ||
