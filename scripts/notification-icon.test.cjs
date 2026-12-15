@@ -35,3 +35,24 @@ test('the status-bar icon is an opaque white silhouette inside the 24 dp frame',
   assert.ok(maxX - minX >= 70, 'the glyph spans the live area');
   assert.ok(covered / (info.width * info.height) > 0.12, 'the glyph is solid enough to read');
 });
+
+test('status-bar icons ship at every density as white-on-transparent silhouettes', async () => {
+  const sizes = { mdpi: 24, hdpi: 36, xhdpi: 48, xxhdpi: 72, xxxhdpi: 96 };
+  for (const name of ['ic_stat_wh', 'ic_stat_rider', 'ic_stat_invoice']) {
+    for (const [density, size] of Object.entries(sizes)) {
+      const file = path.join(root, 'android/app/src/main/res', `drawable-${density}`, name + '.png');
+      assert.ok(fs.existsSync(file), `missing ${density} ${name}.png`);
+      const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      assert.equal(info.width, size, `${density} ${name} width`);
+      assert.equal(info.height, size, `${density} ${name} height`);
+      let ink = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] === 0) continue;
+        ink++;
+        // Android tints status icons from alpha only; colour must stay white.
+        assert.ok(data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240, `${density} ${name} has non-white pixels`);
+      }
+      assert.ok(ink / (size * size) > 0.2, `${density} ${name} is too faint`);
+    }
+  }
+});
