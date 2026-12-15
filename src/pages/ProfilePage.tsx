@@ -68,13 +68,8 @@ export default function ProfilePage() {
   return (
     <CustomerPageLayout className="customer-profile-page relative">
       <CustomerPageHeader
-          backDestination={window.history.state?.idx > 0 ? 'history' : 'home'}
         title={t('nav_profile')}
         subtitle={language === 'bm' ? 'Ruang anda bersama Wawasan' : 'Your space with Wawasan'}
-        onBack={() => {
-          if (window.history.state?.idx > 0) navigate(-1);
-          else navigate(homePath);
-        }}
         actions={[
           { label: t('share_order_btn'), onSelect: () => { void shareOrder(); } },
           ...(!currentUser ? [{ label: language === 'bm' ? 'Log masuk' : 'Sign in', onSelect: () => { setAuthMode('signin'); setAuthModalOpen(true); } }] : []),

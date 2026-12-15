@@ -96,7 +96,8 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
   const sheetDish = foodDishes.find(dish => dish.id === sheetDishChoice?.id) ?? packedDish;
   const menuDish = step === 2 ? foodDishes.at(-1) : packedDish;
   const isBox = preparationType === 'meal_box';
-  const servingStyle = isBox ? 'Pre-Pack' : 'Buffet';
+  // Same names Step 1 shows for the choice (Set Box / Bufet in BM)
+  const servingStyle = isBox ? (bm ? 'Set Box' : 'Pre-Pack') : (bm ? 'Bufet' : 'Buffet');
   const mini = nativeCompact || docked || isKeyboardVisible;
   const folded = foldOverride?.step === step ? foldOverride.folded : step >= 4;
   const carton = {
@@ -198,8 +199,8 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
                   {/* WCAG 2.5.3: the visible step and count stay in the name, after the action. */}
                   <span className="sr-only">{translate('order_preview_open_prefix', language)}</span>
                   <span className="lc-preview-mini-copy">
-                    <strong>{bm ? 'Langkah' : 'Step'} {step}/4 <span>· {stepName || (preparationType === 'buffet' ? 'Buffet' : 'Pre-Pack')}</span></strong>
-                    <span key={`${guests}-${selections.length}`} className="lc-preview-live-count">{guests} pax · {selections.length} {bm ? 'pilihan' : selections.length === 1 ? 'selection' : 'selections'}{stepName ? (preparationType === 'buffet' ? ' · Buffet' : ' · Pre-Pack') : ''}{isDemo ? ' · DEMO' : ''}</span>
+                    <strong>{bm ? 'Langkah' : 'Step'} {step}/4 <span>· {stepName || servingStyle}</span></strong>
+                    <span key={`${guests}-${selections.length}`} className="lc-preview-live-count">{guests} pax · {selections.length} {bm ? 'pilihan' : selections.length === 1 ? 'selection' : 'selections'}{stepName ? ` · ${servingStyle}` : ''}{isDemo ? ' · DEMO' : ''}</span>
                   </span>
                   <ChevronUp aria-hidden="true" />
                 </button>

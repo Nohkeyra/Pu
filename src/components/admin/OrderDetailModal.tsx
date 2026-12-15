@@ -304,7 +304,7 @@ export function OrderDetailModal({
                       value: getAdminOrderSessions(selectedOrder).map((session) => t(`admin_${session}`)).join(' · ') || safeMeals.join(', ') || '—',
                     },
                     {
-                      label: 'MENU DETAILS :',
+                      label: t('admin_menu_details'),
                       value:
                         selectedOrder.menu ||
                         (selectedOrder.dishes && selectedOrder.dishes.length > 0
@@ -312,12 +312,12 @@ export function OrderDetailModal({
                           : '-'),
                     },
                     {
-                      label: 'PREPARATION TYPE :',
+                      label: t('admin_serving_style'),
                       value:
                         selectedOrder.preparationType === 'meal_box'
-                          ? 'Meal Box'
+                          ? t('admin_serving_style_meal_box')
                           : selectedOrder.preparationType === 'buffet'
-                            ? 'Buffet'
+                            ? t('admin_serving_style_buffet')
                             : '-',
                     },
                     {
@@ -332,47 +332,44 @@ export function OrderDetailModal({
                       value: t(pickup ? 'admin_pickup' : 'admin_delivery'),
                     },
                     {
-                      label: 'SUBMITTED DATE :',
+                      label: t('admin_field_submitted'),
                       value: formatDateTimeDisplay(selectedOrder.createdAt),
                     },
                     {
-                      label: 'CLIENT / ORGANIZATION :',
+                      label: t('admin_field_client'),
                       value: selectedOrder.to || selectedOrder.company || '-',
                     },
                     {
-                      label:
-                        language === 'bm'
-                          ? 'KOD SYARIKAT PETRONAS :'
-                          : 'PETRONAS COMPANY CODE :',
+                      label: t('admin_field_company_code'),
                       value: getVerifiedOrderCompanyCode(selectedOrder) || '-',
                     },
                     selectedOrder.department
                       ? {
-                          label: language === 'bm' ? 'DEPARTMENT :' : 'DEPARTMENT :',
+                          label: t('admin_field_department'),
                           value: selectedOrder.department,
                         }
                       : null,
                     {
-                      label: language === 'bm' ? 'ATTN :' : 'ATTN :',
+                      label: t('admin_field_attn'),
                       value: selectedOrder.attn || '-',
                     },
                     {
-                      label: language === 'bm' ? 'CONTACT PERSON :' : 'CONTACT PERSON :',
+                      label: t('admin_field_contact_person'),
                       value: selectedOrder.name || '-',
                     },
                     {
-                      label: language === 'bm' ? 'CONTACT NUMBER :' : 'CONTACT NUMBER :',
+                      label: t('admin_field_contact_number'),
                       value: selectedOrder.contact || '-',
                     },
                     selectedOrder.email
                       ? {
-                          label: language === 'bm' ? 'EMAIL ADDRESS :' : 'EMAIL ADDRESS :',
+                          label: t('admin_field_email'),
                           value: selectedOrder.email,
                         }
                       : null,
                     selectedOrder.notes
                       ? {
-                          label: language === 'bm' ? 'NOTES :' : 'NOTES :',
+                          label: t('admin_field_notes'),
                           value: selectedOrder.notes,
                         }
                       : null,

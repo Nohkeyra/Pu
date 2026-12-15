@@ -229,10 +229,10 @@ for (const theme of ['light', 'dark']) {
       await page.getByRole('button', { name: 'Tindakan kemajuan tempahan', exact: true }).click();
       await page.getByRole('radio', { name: /Bufet/ }).click();
       await scrollPastScene(page);
-      await expect(trigger).toContainText('Buffet');
+      await expect(trigger).toContainText('Bufet');
       await expect(page.locator('.lc-preview-mini-art svg[data-serving-style]')).toHaveAttribute('data-serving-style', 'buffet');
       await trigger.click();
-      await expect(sheet).toContainText('75 orang · Buffet');
+      await expect(sheet).toContainText('75 orang · Bufet');
       await expect(sheet.getByRole('button', { name: 'Lihat lipatan kotak', exact: true })).toHaveCount(0);
       await page.screenshot({ path: info.outputPath('buffet-sheet.png') });
       await page.keyboard.press('Escape');

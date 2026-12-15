@@ -804,13 +804,8 @@ export default function SettingsPage() {
     <ErrorBoundary>
       <CustomerPageLayout className="customer-settings-page relative">
         <CustomerPageHeader
-          backDestination={window.history.state?.idx > 0 ? 'history' : 'home'}
           title={language === 'bm' ? 'Tetapan' : 'Settings'}
           subtitle={language === 'bm' ? 'Pilihan aplikasi anda' : 'Make the app yours'}
-          onBack={() => {
-            if (window.history.state?.idx > 0) navigate(-1);
-            else navigate(getCustomerHomePath(Capacitor.isNativePlatform(), Boolean(currentUser)), { replace: true });
-          }}
           actions={[
             { label: language === 'bm' ? 'Akaun anda' : 'Your account', onSelect: () => jumpToSettings('settings-account') },
             { label: language === 'bm' ? 'Soalan lazim' : 'Frequently asked questions', onSelect: () => setFaqModalOpen(true) },

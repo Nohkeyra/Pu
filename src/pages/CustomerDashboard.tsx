@@ -49,8 +49,6 @@ export default function CustomerDashboard() {
         <CustomerPageHeader
           title={t('customer_home_title')}
           subtitle={t('customer_home_subtitle')}
-          showBack={false}
-          onBack={() => navigate('/app')}
           actions={[
             { label: t('share_order_btn'), onSelect: () => { void shareOrder(); } },
             { label: t('customer_start_booking'), onSelect: () => navigate('/order') },
@@ -84,8 +82,6 @@ export default function CustomerDashboard() {
       <CustomerPageHeader
         title={t('customer_home_title')}
         subtitle={t('customer_home_subtitle')}
-        showBack={false}
-        onBack={() => navigate('/app')}
         actions={[
           { label: t('share_order_btn'), onSelect: () => { void shareOrder(); } },
           { label: t('customer_start_booking'), onSelect: () => navigate('/order') },

@@ -79,10 +79,8 @@ export default function OrderPage() {
         </div>
 
         <CustomerPageHeader
-          backDestination="home"
           title={language === 'bm' ? 'Tempah katering' : 'Catering order'}
           subtitle={language === 'bm' ? 'Butiran majlis anda' : 'Your event details'}
-          onBack={() => navigate(homePath, { replace: true })}
           actions={[
             { label: t('share_order_btn'), onSelect: () => { void shareOrder(); } },
             { label: currentUser ? (language === 'bm' ? 'Akaun anda' : 'Your account') : (language === 'bm' ? 'Log masuk' : 'Sign in'), onSelect: () => {

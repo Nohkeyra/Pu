@@ -19,16 +19,16 @@ import '../customer-pages.css';
 interface CustomerPageHeaderProps {
   title: string;
   subtitle: string;
-  onBack: () => void;
-  backDestination?: 'home' | 'history';
-  showBack?: boolean;
+  /** Nested screens only (Material/HIG): a top-level destination passes nothing and shows no ←.
+   *  When set, ← replaces the web menu button and returns to the parent screen. */
+  back?: { onBack: () => void; destination?: 'home' | 'history' };
   actions: { label: string; onSelect: () => void }[];
 }
 
 /**
  * Shared customer page header. Page structure and footer are owned by CustomerPageLayout.
  */
-export function CustomerPageHeader({ title, subtitle, onBack, backDestination = 'history', showBack = true, actions }: CustomerPageHeaderProps) {
+export function CustomerPageHeader({ title, subtitle, back, actions }: CustomerPageHeaderProps) {
   const { language, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -62,9 +62,10 @@ export function CustomerPageHeader({ title, subtitle, onBack, backDestination = 
 
 
   const bm = language === 'bm';
-  // Web pages carry the top navigation; the APK keeps its bottom tab bar and Back button.
+  // Web pages carry the top navigation; the APK keeps its bottom tab bar. Android Back is handled
+  // by NativeBackButtonHandler, not by this header.
   const isWeb = !usesBottomNavigation(Capacitor.isNativePlatform());
-  const backLabel = backDestination === 'home'
+  const backLabel = back?.destination === 'home'
     ? (bm ? 'Kembali ke halaman utama' : 'Back to home')
     : (bm ? 'Kembali' : 'Back');
 
@@ -73,13 +74,13 @@ export function CustomerPageHeader({ title, subtitle, onBack, backDestination = 
       <header ref={headerRef} className="customer-page-header" data-platform={isWeb ? 'web' : 'apk'}>
         <div className="customer-header-frame customer-brand-bar">
           <div className="customer-header-start">
-            {isWeb && <CustomerNavMenu />}
-            {showBack && !isWeb && (
+            {isWeb && !back && <CustomerNavMenu />}
+            {back && (
               <Button
                 type="button" variant="ghost" size="icon"
                 className="customer-header-icon customer-back-button"
                 aria-label={backLabel} title={backLabel}
-                onClick={() => { void triggerLightImpact(); onBack(); }}
+                onClick={() => { void triggerLightImpact(); back.onBack(); }}
               >
                 <ArrowLeft aria-hidden="true" />
               </Button>

@@ -3,8 +3,7 @@ import gsap from 'gsap';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '@/context/LanguageContext';
-import { useTheme } from '@/context/ThemeContext';
-import { Shield, ArrowRight, User as UserIcon, Download, Sun, Moon, X } from 'lucide-react';
+import { Shield, ArrowRight, User as UserIcon, Download, ShoppingBag, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { User } from 'firebase/auth';
 import { triggerLightImpact } from '@/lib/haptics';
@@ -22,16 +21,10 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
   const overlayRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<HTMLDivElement>(null);
   const { language, setLanguage, t } = useLanguage();
-  const { theme, toggleTheme } = useTheme();
 
   const toggleLanguage = async () => {
     await triggerLightImpact();
     setLanguage(language === 'en' ? 'bm' : 'en');
-  };
-
-  const handleThemeToggle = async () => {
-    await triggerLightImpact();
-    toggleTheme();
   };
 
   useEffect(() => {
@@ -178,6 +171,14 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
 
           {/* Bottom Action Grid */}
           <div className="mt-8 space-y-2.5">
+            <Link
+              to="/order"
+              onClick={onClose}
+              className="flex w-full min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[var(--ui-action)] px-6 text-sm font-bold text-[var(--ui-on-action)] shadow-sm hover:brightness-105"
+            >
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              <span>{t('nav_order')}</span>
+            </Link>
             {/* Member Sign In / Account */}
             <Button
               variant="outline"
@@ -200,42 +201,20 @@ export default function MobileMenu({ isOpen, onClose, links, currentUser, onAuth
               )}
             </Button>
 
-            {/* Language & Theme Controls Row */}
-            <div className="grid grid-cols-2 gap-2.5">
-              {/* Language Switcher */}
-              <Button
-                variant="outline"
-                type="button"
-                onClick={toggleLanguage}
-                className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone/15 bg-white text-sm font-semibold text-deep-forest shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:bg-stone-50 dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)] dark:hover:bg-[var(--ui-canvas)]"
-              >
-                <span className="tracking-wider text-xs">
-                  <span className={language === 'en' ? 'text-[var(--ui-action-text)] font-extrabold' : 'text-stone-400 dark:text-stone-500'}>EN</span>
-                  <span className="mx-1 text-stone-300 dark:text-stone-600">/</span>
-                  <span className={language === 'bm' ? 'text-[var(--ui-action-text)] font-extrabold' : 'text-stone-400 dark:text-stone-500'}>BM</span>
-                </span>
-              </Button>
-
-              {/* Theme Switcher */}
-              <Button
-                variant="outline"
-                type="button"
-                onClick={handleThemeToggle}
-                className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone/15 bg-white text-sm font-semibold text-deep-forest shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:bg-stone-50 dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)] dark:hover:bg-[var(--ui-canvas)]"
-              >
-                {theme === 'dark' ? (
-                  <>
-                    <Sun className="h-4 w-4 text-[var(--ui-action-text)]" />
-                    <span className="text-xs">{language === 'bm' ? 'Cerah' : 'Light'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="h-4 w-4 text-[var(--ui-action-text)]" />
-                    <span className="text-xs">{language === 'bm' ? 'Gelap' : 'Dark'}</span>
-                  </>
-                )}
-              </Button>
-            </div>
+            {/* Language. Theme lives in the header only (owner, 2026-12-15: one theme control). */}
+            <Button
+              variant="outline"
+              type="button"
+              onClick={toggleLanguage}
+              aria-label={t('language_toggle_label')}
+              className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-stone/15 bg-white text-sm font-semibold text-deep-forest shadow-sm hover:border-[var(--color-sunshine-cta)]/40 hover:bg-stone-50 dark:border-white/10 dark:bg-[var(--ui-canvas)] dark:text-[var(--ui-legacy-white)] dark:hover:bg-[var(--ui-canvas)]"
+            >
+              <span className="tracking-wider text-xs">
+                <span className={language === 'en' ? 'text-[var(--ui-action-text)] font-extrabold' : 'text-stone-400 dark:text-stone-500'}>EN</span>
+                <span className="mx-1 text-stone-300 dark:text-stone-600">/</span>
+                <span className={language === 'bm' ? 'text-[var(--ui-action-text)] font-extrabold' : 'text-stone-400 dark:text-stone-500'}>BM</span>
+              </span>
+            </Button>
 
             {/* Download APK */}
             <a
