@@ -271,6 +271,60 @@ for (const theme of ['light', 'dark']) {
 }
 
 
+// WCAG 2.2 AA regression: measure resolved browser colors on the surfaces
+// where semantic text and keyboard focus actually appear.
+for (const theme of ['light', 'dark']) {
+  test(`${theme}: semantic text and focus colors meet WCAG contrast on real surfaces`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openScreen(page, '/order', theme, false);
+    const pairs = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.cssText = 'position:fixed;left:-10000px;top:0;color:transparent;background:transparent';
+      document.body.append(probe);
+      const read = (property: 'color' | 'backgroundColor', token: string) => {
+        probe.style[property] = '';
+        probe.style[property] = `var(${token})`;
+        const value = getComputedStyle(probe)[property];
+        const match = value.match(/[\\d.]+/g);
+        if (!match || match.length < 3) throw new Error(`Could not resolve ${token}: ${value}`);
+        return match.slice(0, 3).map(Number);
+      };
+      const combinations = [
+        ['primary text / canvas', '--ui-ink', '--ui-canvas', 4.5],
+        ['primary text / card', '--ui-ink', '--ui-surface', 4.5],
+        ['primary text / raised card', '--ui-ink', '--ui-raised', 4.5],
+        ['secondary text / canvas', '--ui-muted', '--ui-canvas', 4.5],
+        ['secondary text / card', '--ui-muted', '--ui-surface', 4.5],
+        ['action text / canvas', '--ui-action-text', '--ui-canvas', 4.5],
+        ['action text / card', '--ui-action-text', '--ui-surface', 4.5],
+        ['button label / action fill', '--ui-on-action', '--ui-action', 4.5],
+        ['success status / canvas', '--ui-success', '--ui-canvas', 4.5],
+        ['success status / card', '--ui-success', '--ui-surface', 4.5],
+        ['order success status / card', '--ui-order-status-success', '--ui-surface', 4.5],
+        ['danger label / canvas', '--ui-danger-text', '--ui-canvas', 4.5],
+        ['danger label / card', '--ui-danger-text', '--ui-surface', 4.5],
+        ['keyboard focus / canvas', '--color-ring', '--ui-canvas', 3],
+        ['keyboard focus / card', '--color-ring', '--ui-surface', 3],
+      ] as const;
+      const luminance = (rgb: number[]) => rgb.map(v => v / 255)
+        .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const result = combinations.map(([label, foreground, background, minimum]) => {
+        const fg = read('color', foreground);
+        const bg = read('backgroundColor', background);
+        const a = luminance(fg), b = luminance(bg);
+        return { label, foreground, background, minimum, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+      });
+      probe.remove();
+      return result;
+    });
+    for (const pair of pairs) {
+      expect(pair.ratio, `${pair.label}: ${pair.ratio.toFixed(2)}:1 (minimum ${pair.minimum}:1)`).toBeGreaterThanOrEqual(pair.minimum);
+    }
+  });
+}
+
+
 // Verify the actual approved local assets, not just the existence of color tokens.
 for (const theme of ['light', 'dark']) {
   test(`${theme}: approved botanical artwork loads independently of label batik`, async ({ page }, info) => {
