@@ -426,7 +426,6 @@ export function AdminTablesTab({
                 type="button"
                 aria-expanded={showColumnPicker}
                 aria-controls="admin-column-picker-panel"
-                aria-haspopup="true"
                 onClick={() => setShowColumnPicker(!showColumnPicker)}
                 className="flex items-center gap-1.5 px-3 h-11 min-h-[44px] bg-cream/60 dark:bg-background/40 border border-stone/15 dark:border-white/10 rounded-xl text-xs font-semibold text-deep-forest dark:text-white hover:bg-stone/10 transition-all"
               >
