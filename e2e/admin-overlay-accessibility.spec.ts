@@ -111,10 +111,34 @@ for (const theme of ['light', 'dark'] as const) {
         const s = getComputedStyle(el);
         const label = el.querySelector('label');
         const ls = label ? getComputedStyle(label) : null;
-        return { color: s.color, background: s.backgroundColor, labelColor: ls?.color };
+        const surface = getComputedStyle(el.parentElement!);
+        const select = el.querySelector('select');
+        const selectStyle = select ? getComputedStyle(select) : null;
+        const rgb = (value: string) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const ctx = canvas.getContext('2d')!;
+          ctx.fillStyle = value;
+          ctx.fillRect(0, 0, 1, 1);
+          return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        };
+        const luminance = (value: number[]) => value.map(v => v / 255)
+          .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+          .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const contrast = (fg: string, bg: string) => {
+          const a = luminance(rgb(fg)), b = luminance(rgb(bg));
+          return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+        };
+        return {
+          color: s.color, background: s.backgroundColor, labelColor: ls?.color,
+          labelRatio: ls ? contrast(ls.color, surface.backgroundColor) : 0,
+          selectRatio: selectStyle ? contrast(selectStyle.color, selectStyle.backgroundColor) : 0,
+        };
       });
       expect(filterStyle.color).not.toBe(filterStyle.background);
       expect(filterStyle.labelColor).toBeTruthy();
+      expect(filterStyle.labelRatio, 'filter label contrast').toBeGreaterThanOrEqual(4.5);
+      expect(filterStyle.selectRatio, 'filter select contrast').toBeGreaterThanOrEqual(4.5);
       await page.keyboard.press('Escape');
       await expect(filterPanel).toBeHidden();
       await expect(filterTrigger).toBeFocused();
@@ -132,14 +156,30 @@ for (const theme of ['light', 'dark'] as const) {
         const ts = text ? getComputedStyle(text) : null;
         const input = el.querySelector('input[type="checkbox"]');
         const is = input ? getComputedStyle(input) : null;
+        const rgb = (value: string) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const ctx = canvas.getContext('2d')!;
+          ctx.fillStyle = value;
+          ctx.fillRect(0, 0, 1, 1);
+          return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        };
+        const luminance = (value: number[]) => value.map(v => v / 255)
+          .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+          .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+        const ratio = ts ? (() => {
+          const a = luminance(rgb(ts.color)), b = luminance(rgb(s.backgroundColor));
+          return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+        })() : 0;
         return {
           background: s.backgroundColor, border: s.borderTopColor,
-          text: ts?.color, inputAccent: is?.accentColor,
+          text: ts?.color, inputAccent: is?.accentColor, textRatio: ratio,
           width: el.getBoundingClientRect().width,
         };
       });
       expect(panelStyles.background).not.toBe('rgba(0, 0, 0, 0)');
       expect(panelStyles.text).toBeTruthy();
+      expect(panelStyles.textRatio, 'column picker text contrast').toBeGreaterThanOrEqual(4.5);
       expect(panelStyles.width).toBeLessThanOrEqual(width - 40);
       await page.keyboard.press('Escape');
       await expect(columnPanel).toHaveCount(0);
@@ -168,14 +208,37 @@ for (const theme of ['light', 'dark'] as const) {
       const dialogStyle = await dialogSurface.evaluate(el => {
         const s = getComputedStyle(el);
         const title = el.querySelector('h2');
+        const header = el.querySelector('#order-detail-header');
+        const titleStyle = title ? getComputedStyle(title) : null;
+        const headerStyle = header ? getComputedStyle(header) : null;
         return {
           color: s.color, background: s.backgroundColor,
-          titleColor: title ? getComputedStyle(title).color : null,
+          titleColor: titleStyle?.color,
+          titleBackground: headerStyle?.backgroundColor,
           bounds: el.getBoundingClientRect().toJSON(),
         };
       });
       expect(dialogStyle.color).not.toBe(dialogStyle.background);
       expect(dialogStyle.titleColor).toBeTruthy();
+      const titleContrast = await dialogSurface.evaluate(el => {
+        const title = el.querySelector('h2')!;
+        const header = el.querySelector('#order-detail-header')!;
+        const rgb = (value: string) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const ctx = canvas.getContext('2d')!;
+          ctx.fillStyle = value;
+          ctx.fillRect(0, 0, 1, 1);
+          return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        };
+        const lum = (v: number[]) => v.map(x => x / 255)
+          .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)
+          .reduce((sum, x, i) => sum + x * [.2126, .7152, .0722][i], 0);
+        const a = lum(rgb(getComputedStyle(title).color));
+        const b = lum(rgb(getComputedStyle(header).backgroundColor));
+        return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      });
+      expect(titleContrast, 'order dialog title contrast').toBeGreaterThanOrEqual(4.5);
       expect(dialogStyle.bounds.width).toBeLessThanOrEqual(width);
       expect(dialogStyle.bounds.height).toBeLessThanOrEqual(900);
       await page.keyboard.press('Escape');
