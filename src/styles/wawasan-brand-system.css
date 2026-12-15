@@ -19,10 +19,7 @@
 /* Brand typography: short editorial headings and eyebrows only (owner request
    2026-12-15). Form labels, legends, buttons, tabs, navigation and data stay in
    Plus Jakarta Sans for legibility; the wordmark keeps its own .font-artistic. */
-.customer-page :is(
-  .customer-brand-caption,
-  .settings-section > h2
-),
+.customer-page .customer-brand-caption,
 .heritage-stamp,
 .typography-accent-pill {
   font-family: var(--rw-font-brand);
@@ -47,9 +44,7 @@
   .settings-section-card
 ),
 .landing-page :is(
-  .landing-highlight,
   .landing-menu-card,
-  .review-card,
   .landing-order-callout
 ),
 .wawasan-admin-shell :is(
@@ -70,16 +65,76 @@
     .customer-dashboard-latest,
     .settings-section-card
   ):hover,
-  .landing-page :is(.landing-highlight, .landing-menu-card, .review-card):hover,
+  .landing-page .landing-menu-card:hover,
   .wawasan-admin-shell :is(.admin-metric, .admin-overview-panel, .admin-more-card):hover {
     box-shadow: var(--rw-brand-card-shadow-hover);
   }
 }
 
-/* The warm outline remains subtle; keyboard focus continues to use each page's
-   existing high-contrast focus treatment. */
+/* Card outline is the plain border token (AIDesigner #4D4643 in dark); keyboard
+   focus continues to use each page's existing high-contrast focus treatment. */
 .customer-page :is(.customer-form-panel, .customer-calendar-panel, .settings-section-card),
-.landing-page :is(.landing-highlight, .review-card),
 .wawasan-admin-shell :is(.admin-metric, .admin-overview-panel, .admin-more-card) {
-  border-color: color-mix(in srgb, var(--ui-yellow) 10%, var(--ui-border));
+  border-color: var(--ui-border);
 }
+
+/* ── AIDesigner system inside the app (owner-approved 2026-12-15) ──────────────
+   The landing patterns, applied to Order, Profile, Calendar, Settings, Home and
+   Admin: gold sans eyebrow -> Uncial title -> muted body; cards on the surface
+   with a 1px border and 14px radius; buttons 12px radius (Button component). This sheet loads before the lazy
+   page sheets, so each rule starts at :root to win over the older page values. */
+
+/* Eyebrow: 12px, bold, uppercase, 0.1em, gold text token. */
+:root .customer-page :is(.settings-section > h2, .customer-guest-eyebrow) {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ui-action-text);
+}
+:root .customer-page .settings-section > h2 {
+  padding: 8px 4px 0;
+  border: 0;
+  background: none;
+}
+:root .customer-page .settings-section > h2::before { display: none; }
+
+/* Uncial titles: short editorial headings only (>= 20px). */
+:root .customer-page :is(.customer-guest-hero h2, .customer-profile-access-title) {
+  font-family: var(--rw-font-brand);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+:root .customer-page .customer-guest-hero h2 { font-size: clamp(24px, 6.4vw, 30px); }
+:root .customer-page .customer-profile-access-title { font-size: clamp(26px, 7vw, 32px); }
+
+/* Cards: surface, 1px border, 14px radius. Brand frames keep their own fill. */
+:root .customer-page :is(
+  .customer-form-panel,
+  .customer-calendar-panel,
+  .customer-calendar-empty,
+  .customer-calendar-error,
+  .customer-profile-access,
+  .customer-dashboard-latest,
+  .customer-dashboard-steps,
+  .customer-dashboard-action,
+  .customer-live-summary,
+  .settings-section-card,
+  .settings-advanced
+),
+:root .wawasan-admin-shell :is(
+  .admin-metric,
+  .admin-overview-panel,
+  .admin-order-search,
+  .admin-order-tools,
+  .admin-more-card
+) {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--ui-radius-card);
+}
+:root .customer-page :is(.customer-guest-hero, .customer-order-progress) { border-radius: var(--ui-radius-card); }
+:root .wawasan-admin-shell .admin-more-card > svg { color: var(--ui-action-text); }
