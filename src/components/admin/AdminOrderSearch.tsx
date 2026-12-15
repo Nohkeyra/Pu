@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LayoutList, Search, SlidersHorizontal, Table2, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { adminOrderFilterOptions } from '@/lib/adminOrderFilters';
@@ -25,6 +25,20 @@ interface AdminOrderSearchProps {
 export function AdminOrderSearch({ filters, onChange, clients, resultCount, layout, onLayoutChange }: AdminOrderSearchProps) {
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
+  const filterTrigger = useRef<HTMLButtonElement>(null);
+  const filterPanel = useRef<HTMLDivElement>(null);
+
+  // Close the filter panel when the pointer lands outside the panel and its trigger.
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && (filterPanel.current?.contains(target) || filterTrigger.current?.contains(target))) return;
+      setExpanded(false);
+    };
+    document.addEventListener('pointerdown', closeOnOutsidePointer);
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer);
+  }, [expanded]);
   const { search, status, client, from, to } = filters;
   const activeFilters = [
     status !== 'all' && { label: t(`admin_filter_${status}`), clear: () => onChange({ status: 'all' }) },
@@ -40,8 +54,15 @@ export function AdminOrderSearch({ filters, onChange, clients, resultCount, layo
           <input id="admin-order-search" type="search" value={search} onChange={(event) => onChange({ search: event.target.value })}
             aria-label={t('admin_search')} placeholder={t('admin_search_placeholder')} />
         </div>
-        <button id="admin-filter-dropdown-toggle" type="button" className="admin-control" aria-expanded={expanded}
-          aria-controls="admin-filter-dropdown-panel" onClick={() => setExpanded(!expanded)}>
+        <button ref={filterTrigger} id="admin-filter-dropdown-toggle" type="button" className="admin-control" aria-expanded={expanded}
+          aria-controls="admin-filter-dropdown-panel" onClick={() => setExpanded(!expanded)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && expanded) {
+              event.preventDefault();
+              setExpanded(false);
+              filterTrigger.current?.focus();
+            }
+          }}>
           <SlidersHorizontal size={16} aria-hidden="true" /> {t('admin_filters')}
         </button>
         <div role="group" aria-label={t('admin_layout')} className="admin-range admin-layout">
@@ -53,7 +74,14 @@ export function AdminOrderSearch({ filters, onChange, clients, resultCount, layo
           ))}
         </div>
       </div>
-      <div id="admin-filter-dropdown-panel" hidden={!expanded} className="admin-order-filters">
+      <div ref={filterPanel} id="admin-filter-dropdown-panel" hidden={!expanded} className="admin-order-filters"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            setExpanded(false);
+            filterTrigger.current?.focus();
+          }
+        }}>
         <label>{t('admin_filter_status')}
           <select value={status} onChange={(event) => onChange({ status: event.target.value })}>
             {adminOrderFilterOptions.map((option) => <option key={option} value={option}>{t(`admin_filter_${option}`)}</option>)}

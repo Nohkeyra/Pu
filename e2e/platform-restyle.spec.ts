@@ -42,6 +42,9 @@ const screens = [
 for (const theme of ['light', 'dark']) {
   for (const device of [
     { name: 'desktop', width: 1280, height: 900, native: false },
+    { name: 'tablet-768', width: 768, height: 900, native: false },
+    { name: 'tablet-1024', width: 1024, height: 900, native: false },
+    { name: 'tablet-1279', width: 1279, height: 900, native: false },
     { name: 'mobile-web', width: 390, height: 844, native: false },
     { name: 'compact-apk', width: 320, height: 640, native: true },
     { name: 'phone-apk', width: 390, height: 844, native: true },
@@ -265,6 +268,72 @@ for (const theme of ['light', 'dark']) {
       if (accent === 'green') expect(colors.action).not.toEqual(colors.danger);
     });
   }
+}
+
+
+// WCAG 2.2 AA regression: resolve semantic token pairs against the
+// explicitly selected theme. This is a token-level guard; component-layer
+// contrast still requires separate checks on rendered controls and overlays.
+for (const theme of ['light', 'dark']) {
+  test(`${theme}: semantic token contrast pairs meet WCAG thresholds`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openScreen(page, '/order', theme, false);
+    const pairs = await page.evaluate((selectedTheme) => {
+      // ThemeProvider may hydrate a durable preference asynchronously. Pin the
+      // theme for this isolated palette test so the test name matches the CSS.
+      document.documentElement.classList.toggle('dark', selectedTheme === 'dark');
+      document.documentElement.classList.toggle('light', selectedTheme === 'light');
+      const probe = document.createElement('span');
+      probe.style.cssText = 'position:fixed;left:-10000px;top:0;color:transparent;background:transparent';
+      document.body.append(probe);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext('2d')!;
+      const read = (property: 'color' | 'backgroundColor', token: string) => {
+        probe.style[property] = '';
+        probe.style[property] = `var(${token})`;
+        const value = getComputedStyle(probe)[property];
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = value;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      };
+      const combinations = [
+        ['primary text / canvas', '--ui-ink', '--ui-canvas', 4.5],
+        ['primary text / card', '--ui-ink', '--ui-surface', 4.5],
+        ['primary text / raised card', '--ui-ink', '--ui-raised', 4.5],
+        ['secondary text / canvas', '--ui-muted', '--ui-canvas', 4.5],
+        ['secondary text / card', '--ui-muted', '--ui-surface', 4.5],
+        ['action text / canvas', '--ui-action-text', '--ui-canvas', 4.5],
+        ['action text / card', '--ui-action-text', '--ui-surface', 4.5],
+        ['button label / action fill', '--ui-on-action', '--ui-action', 4.5],
+        ['success fill / paper label', '--ui-paper', '--ui-green', 4.5],
+        ['success status / canvas', '--ui-success', '--ui-canvas', 4.5],
+        ['success status / card', '--ui-success', '--ui-surface', 4.5],
+        ['success status / raised card', '--ui-success', '--ui-raised', 4.5],
+        ['order success status / card', '--ui-order-status-success', '--ui-surface', 4.5],
+        ['order success status / raised card', '--ui-order-status-success', '--ui-raised', 4.5],
+        ['danger label / canvas', '--ui-danger-text', '--ui-canvas', 4.5],
+        ['danger label / card', '--ui-danger-text', '--ui-surface', 4.5],
+        ['keyboard focus / canvas', '--color-ring', '--ui-canvas', 3],
+        ['keyboard focus / card', '--color-ring', '--ui-surface', 3],
+      ] as const;
+      const luminance = (rgb: number[]) => rgb.map(v => v / 255)
+        .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const result = combinations.map(([label, foreground, background, minimum]) => {
+        const fg = read('color', foreground);
+        const bg = read('backgroundColor', background);
+        const a = luminance(fg), b = luminance(bg);
+        return { label, foreground, background, minimum, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+      });
+      probe.remove();
+      return result;
+    }, theme);
+    for (const pair of pairs) {
+      expect(pair.ratio, `${pair.label}: ${pair.ratio.toFixed(2)}:1 (minimum ${pair.minimum}:1)`).toBeGreaterThanOrEqual(pair.minimum);
+    }
+  });
 }
 
 

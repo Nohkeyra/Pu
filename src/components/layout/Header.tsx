@@ -83,19 +83,19 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
 
   const brandTextClass = isScrolled 
     ? 'brand-title font-artistic' 
-    : 'font-artistic text-white dark:text-[var(--ui-legacy-white)] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]';
+    : 'font-artistic text-white dark:text-[var(--ui-legacy-white)]';
   
   const brandSubClass = isScrolled 
     ? 'brand-subtitle' 
-    : 'font-accent text-[12px] font-black uppercase tracking-[0.18em] text-amber-400 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]';
+    : 'font-accent text-[12px] font-black uppercase tracking-[0.18em] text-amber-400';
 
   const desktopActionClass = isScrolled
     ? 'icon-button-soft touch-target-row h-11 px-4 font-bold'
-    : 'inline-flex h-11 items-center justify-center rounded-2xl border border-tomato-burst/50 bg-deep-forest/40 px-4 text-white font-bold shadow-md backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:bg-deep-forest/60 hover:text-[var(--ui-action-text)] active:scale-[0.96] drop-shadow-[0_1px_2px_rgba(12,69,60,0.80)]';
+    : 'inline-flex h-11 items-center justify-center rounded-2xl border border-tomato-burst/50 bg-deep-forest/40 px-4 text-white font-bold shadow-md backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:bg-deep-forest/60 hover:text-[var(--ui-action-text)] active:scale-[0.96]';
 
   const mobileActionClass = isScrolled
     ? 'icon-button-soft h-10 w-10 sm:h-11 sm:w-11 font-bold'
-    : 'inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl border border-tomato-burst/50 bg-deep-forest/40 text-white font-bold shadow-md backdrop-blur-xl transition-all duration-300 hover:bg-deep-forest/60 active:scale-[0.96] drop-shadow-[0_1px_2px_rgba(12,69,60,0.80)]';
+    : 'inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl border border-tomato-burst/50 bg-deep-forest/40 text-white font-bold shadow-md backdrop-blur-xl transition-all duration-300 hover:bg-deep-forest/60 active:scale-[0.96]';
 
   return (
     <>
@@ -150,7 +150,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
                 className={
                   isScrolled
                     ? 'nav-pill'
-                    : 'rounded-full px-3.5 py-1.5 microcopy-14-upper text-white transition-all duration-300 hover:bg-white/20 hover:text-[var(--ui-action-text)] drop-shadow-[0_1px_2px_rgba(12,69,60,0.80)]'
+                    : 'rounded-full px-3.5 py-1.5 microcopy-14-upper text-white transition-all duration-300 hover:bg-white/20 hover:text-[var(--ui-action-text)]'
                 }
               >
                 {t(link.label as Parameters<typeof t>[0]) || link.label.charAt(0).toUpperCase() + link.label.slice(1)}
@@ -167,7 +167,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
                 await triggerLightImpact();
                 navigate('/settings');
               }}
-              className={desktopActionClass}
+              className={`${desktopActionClass} header-icon-only`}
               aria-label={language === 'bm' ? 'Tetapan' : 'Settings'}
               title={language === 'bm' ? 'Tetapan' : 'Settings'}
             >
@@ -179,7 +179,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
               size="icon"
               type="button"
               onClick={handleThemeToggle}
-              className={desktopActionClass}
+              className={`${desktopActionClass} header-icon-only`}
               aria-label={theme === 'light' ? (language === 'bm' ? 'Tukar ke tema gelap' : 'Switch to dark theme') : (language === 'bm' ? 'Tukar ke tema cerah' : 'Switch to light theme')}
             >
               {theme === 'light' ? <Moon className="h-4.5 w-4.5" /> : <Sun className="h-4.5 w-4.5 text-[var(--ui-action-text)]" />}
@@ -239,7 +239,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
               size="icon"
               type="button"
               onClick={handleThemeToggle}
-              className={`${mobileActionClass} landing-header-theme focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)]/40`}
+              className={`${mobileActionClass} header-icon-only landing-header-theme focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)]/40`}
               aria-label={theme === 'light' ? (language === 'bm' ? 'Tukar ke tema gelap' : 'Switch to dark theme') : (language === 'bm' ? 'Tukar ke tema cerah' : 'Switch to light theme')}
             >
               {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5 text-[var(--ui-action-text)]" />}
@@ -256,7 +256,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
               size="icon"
               type="button"
               onClick={handleAuthClick}
-              className={`${mobileActionClass} ${variant === 'landing' ? 'landing-header-account' : ''}`}
+              className={`${mobileActionClass} header-icon-only ${variant === 'landing' ? 'landing-header-account' : ''}`}
               aria-label={currentUser ? (language === 'bm' ? 'Akaun' : 'Account') : (language === 'bm' ? 'Log masuk' : 'Sign in')}
             >
               {currentUser ? (
@@ -276,7 +276,7 @@ export default function Header({ variant = 'default' }: { variant?: 'default' | 
                 await triggerLightImpact();
                 setMobileOpen(true);
               }}
-              className={mobileActionClass}
+              className={`${mobileActionClass} header-icon-only`}
               aria-label={language === 'bm' ? 'Buka menu' : 'Open menu'}
             >
               <Menu className="h-5 w-5" />

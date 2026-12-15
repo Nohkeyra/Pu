@@ -5,7 +5,7 @@ import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { getOrderStatus, VALID_STATUS_TRANSITIONS } from '@/lib/orderStatus';
 import { hasPositiveOrderPricing } from '@/lib/adminKpiStats';
 import { formatAdminEvent, getAdminEventDate, getAdminEventTime, getAdminOrderPax } from '@/lib/adminOrderFilters';
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   Search,
   Download,
@@ -162,6 +162,20 @@ export function AdminTablesTab({
     new Set(ALL_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key))
   );
   const [showColumnPicker, setShowColumnPicker] = useState(false);
+  const columnPickerTrigger = useRef<HTMLButtonElement>(null);
+
+  // Escape closes the column picker wherever focus is (trigger or panel) and returns focus to the trigger.
+  useEffect(() => {
+    if (!showColumnPicker) return undefined;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setShowColumnPicker(false);
+      columnPickerTrigger.current?.focus();
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [showColumnPicker]);
 
   // Pagination
   const [pageSize, setPageSize] = useRememberedState<number>(viewScope + ':tables:pageSize', 15);
@@ -421,8 +435,12 @@ export function AdminTablesTab({
             {/* Columns Customizer Popover */}
             <div className="relative">
               <button
+                ref={columnPickerTrigger}
+                type="button"
+                aria-expanded={showColumnPicker}
+                aria-controls="admin-column-picker-panel"
                 onClick={() => setShowColumnPicker(!showColumnPicker)}
-                className="flex items-center gap-1.5 px-3 h-9 bg-cream/60 dark:bg-background/40 border border-stone/15 dark:border-white/10 rounded-xl text-xs font-semibold text-deep-forest dark:text-white hover:bg-stone/10 transition-all"
+                className="flex items-center gap-1.5 px-3 h-11 min-h-[44px] bg-cream/60 dark:bg-background/40 border border-stone/15 dark:border-white/10 rounded-xl text-xs font-semibold text-deep-forest dark:text-white hover:bg-stone/10 transition-all"
               >
                 <Columns className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
                 <span>{isBm ? 'Lajur' : 'Columns'}</span>
@@ -432,8 +450,13 @@ export function AdminTablesTab({
               {showColumnPicker && (
                 <>
                   {/* Backdrop for closing popover when clicking outside */}
-                  <div className="fixed inset-0 z-20" onClick={() => setShowColumnPicker(false)} />
-                  <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-60 max-w-[calc(100vw-2.5rem)] bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-2xl shadow-2xl z-30 p-3 space-y-2">
+                  <div className="fixed inset-0 z-20" aria-hidden="true" onClick={() => setShowColumnPicker(false)} />
+                  <div
+                    id="admin-column-picker-panel"
+                    role="group"
+                    aria-label={isBm ? 'Sesuaikan Lajur' : 'Customize Columns'}
+                    className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-60 max-w-[calc(100vw-2.5rem)] bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-2xl shadow-2xl z-30 p-3 space-y-2"
+                  >
                     <div className="flex items-center justify-between border-b border-stone/10 dark:border-white/5 pb-2 px-1">
                       <span className="text-xs font-bold text-deep-forest dark:text-white">
                         {isBm ? 'Sesuaikan Lajur' : 'Customize Columns'}

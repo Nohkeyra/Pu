@@ -1173,3 +1173,16 @@ html .landing-page #app-header:not(.topbar-shell) #desktop-navigation {
   .landing-visit-info { padding: 24px; gap: 32px; }
   .landing-visit-photo figcaption { font-size: 20px; }
 }
+
+/* Owner (2026-12-16): header icon buttons show the icon only, no box. The 44px
+   hit area stays; hover and focus keep a visible state. */
+/* Doubled id: the hero header rule above reaches two-id specificity through :is(#desktop-navigation). */
+.landing-page #app-header#app-header .header-icon-only.header-icon-only {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+@media (hover: hover) {
+  .landing-page #app-header#app-header .header-icon-only.header-icon-only:hover { background: color-mix(in srgb, var(--landing-ink) 8%, transparent); }
+}

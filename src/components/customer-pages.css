@@ -977,23 +977,25 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   color: var(--order-text);
 }
 
-/* Order navigation: surface background, gold current destination, muted inactive destinations. */
+/* Order navigation: surface background, gold current destination, muted inactive destinations.
+   The dock sits outside .customer-order-page, so it cannot read the --order-* variables
+   scoped there (they resolved to nothing and left the APK tab bar transparent). */
 .dark:has(.customer-order-page) .wawasan-navigation-dock .wawasan-bottom-nav {
-  --nav-surface: var(--order-surface);
-  --nav-line: var(--order-border);
-  background: var(--order-surface);
-  border-color: var(--order-border);
+  --nav-surface: var(--ui-surface);
+  --nav-line: var(--ui-border);
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
 }
 .dark:has(.customer-order-page) .wawasan-navigation-dock #bottom-navigation button {
-  color: var(--order-text-muted);
+  color: color-mix(in srgb, var(--ui-ink) 60%, transparent);
 }
 .dark:has(.customer-order-page) .wawasan-navigation-dock #bottom-navigation button[aria-current="page"],
 .dark:has(.customer-order-page) .wawasan-navigation-dock #bottom-navigation button[aria-current="page"] .nav-label {
-  color: var(--order-accent);
+  color: var(--ui-yellow);
 }
 .dark:has(.customer-order-page) .wawasan-navigation-dock .nav-active-pill {
-  background: color-mix(in srgb, var(--order-accent) 10%, transparent);
-  border-color: var(--order-accent);
+  background: color-mix(in srgb, var(--ui-yellow) 10%, transparent);
+  border-color: var(--ui-yellow);
   box-shadow: none;
 }
 

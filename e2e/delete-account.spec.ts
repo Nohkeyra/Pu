@@ -525,8 +525,8 @@ for (const theme of ['dark', 'light'] as const) {
 
 // Light theme frames one brand block per screen in forest green with gold
 // highlights; dark keeps its existing colours.
-// Light brand frame: espresso #211A19 (AIDesigner system, owner-approved 2026-12-15).
-const FRAME = 'rgb(33, 26, 25)';
+// Light brand frame: forest green #354A32 (restored by the owner 2026-12-16).
+const FRAME = 'rgb(53, 74, 50)';
 for (const theme of ['light', 'dark'] as const) {
   test(`${theme}: brand frame colours on Order, Profile and the privacy policy`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

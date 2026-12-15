@@ -1041,7 +1041,7 @@ export default function CalendarPage() {
                                   </span>
                                 )}
                                 {sessions.lunch.count > 0 && (
-                                  <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--color-success)] text-white shadow-2xs leading-none">
+                                  <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--ui-green)] text-white shadow-2xs leading-none">
                                     L
                                   </span>
                                 )}
@@ -1147,7 +1147,7 @@ export default function CalendarPage() {
                         </span>
                       )}
                       {selectedDaySessions.lunch.pax > 0 && (
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--color-success)] text-white flex items-center gap-1.5 shadow-xs">
+                        <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--ui-green)] text-white flex items-center gap-1.5 shadow-xs">
                           <Sun className="w-3.5 h-3.5" />
                           <span>{tl('Lunch', 'Tengah hari')}: {selectedDaySessions.lunch.pax}p</span>
                         </span>
