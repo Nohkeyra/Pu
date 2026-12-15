@@ -238,8 +238,23 @@ for (const theme of ['light', 'dark'] as const) {
         const lum = (v: number[]) => v.map(x => x / 255)
           .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)
           .reduce((sum, x, i) => sum + x * [.2126, .7152, .0722][i], 0);
-        const a = lum(rgb(getComputedStyle(title).color));
-        const b = lum(rgb(getComputedStyle(header).backgroundColor));
+        const rgba = (value: string) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const ctx = canvas.getContext('2d')!;
+          ctx.fillStyle = value;
+          ctx.fillRect(0, 0, 1, 1);
+          const pixel = [...ctx.getImageData(0, 0, 1, 1).data];
+          return { rgb: pixel.slice(0, 3), alpha: pixel[3] / 255 };
+        };
+        const foreground = rgba(getComputedStyle(title).color).rgb;
+        const headerColor = rgba(getComputedStyle(header).backgroundColor);
+        const surfaceColor = rgba(getComputedStyle(el).backgroundColor);
+        const background = [0, 1, 2].map(i => Math.round(
+          headerColor.rgb[i] * headerColor.alpha + surfaceColor.rgb[i] * (1 - headerColor.alpha)
+        ));
+        const a = lum(foreground);
+        const b = lum(background);
         return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
       });
       expect(titleContrast, 'order dialog title contrast').toBeGreaterThanOrEqual(4.5);
@@ -247,6 +262,7 @@ for (const theme of ['light', 'dark'] as const) {
       expect(dialogStyle.bounds.height).toBeLessThanOrEqual(900);
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Open sample details' })).toBeFocused();
     });
   }
 }
