@@ -36,7 +36,7 @@ import {
 import WawasanLoader from '@/components/brand/WawasanLoader';
 import { motion, useMotionValue, useTransform, useReducedMotion, animate, type Variants, type PanInfo } from 'motion/react';
 import type { Order } from '@/types';
-import { getDisplayInvoiceNo, formatDateDisplay } from '@/lib/utils';
+import { getDisplayInvoiceNo, getOrderDocumentNo, formatDateDisplay } from '@/lib/utils';
 import { RESTORAN_CONTACT } from '@/constants/contact';
 import { launchWhatsApp } from '@/lib/nativeService';
 import { orderGuestCount } from '@/lib/orderCharges';
@@ -110,7 +110,7 @@ function OrderItem({
   const x = useMotionValue(0);
   const swipeOpacity = useTransform(x, [-100, -50, 0], [1, 0, 0]);
   const swipeScale = useTransform(x, [-100, -50, 0], [1, 0.8, 0.5]);
-  const displayReference = getDisplayInvoiceNo(order);
+  const displayReference = getDisplayInvoiceNo(order, t('Not invoiced yet', 'Belum berinvois'));
   const bookingReferenceLabel = t('Booking reference', 'Nombor rujukan');
   const menu = order.dishes?.length ? order.dishes.join(', ') : order.menu;
   const trackOrder = order.id && canViewRiderTracking(order.status) ? setTrackingOrder : undefined;
@@ -206,14 +206,14 @@ function OrderItem({
           <Dialog open={actionsOpen} onOpenChange={setActionsOpen}>
             <DialogTrigger asChild>
               <Button type="button" variant="outline" size="icon" className="profile-order-more"
-                aria-label={t(`Actions for order ${getDisplayInvoiceNo(order)}`, `Tindakan tempahan ${getDisplayInvoiceNo(order)}`)}>
+                aria-label={t(`Actions for order ${displayReference}`, `Tindakan tempahan ${displayReference}`)}>
                 <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
               </Button>
             </DialogTrigger>
             <DialogContent className="profile-order-action-sheet">
               <DialogHeader>
                 <DialogTitle>{t('Order actions', 'Tindakan tempahan')}</DialogTitle>
-                <DialogDescription>{getDisplayInvoiceNo(order)}</DialogDescription>
+                <DialogDescription>{displayReference}</DialogDescription>
               </DialogHeader>
               <div className="profile-order-actions" onClickCapture={(event) => {
                 const target = event.target;
@@ -271,9 +271,9 @@ function OrderItem({
           <Button
             onClick={(e) => {
               e.stopPropagation();
-              const invNo = getDisplayInvoiceNo(order);
+              const invNo = getOrderDocumentNo(order);
               const formattedDateStr = formatDateDisplay(order.date || order.eventDate || order.dateTime);
-              const message = `Salam Restoran Wawasan Pak Usop, saya ingin bertanyakan tentang pesanan #${invNo} (${order.eventType === 'pejabat' ? 'Jamuan Pejabat' : 'Majlis Katering'}, ${orderGuestCount(order) ?? '-'} pax, Tarikh: ${formattedDateStr}).`;
+              const message = `Salam Restoran Wawasan Pak Usop, saya ingin bertanyakan tentang pesanan${invNo ? ` #${invNo}` : ''} (${order.eventType === 'pejabat' ? 'Jamuan Pejabat' : 'Majlis Katering'}, ${orderGuestCount(order) ?? '-'} pax, Tarikh: ${formattedDateStr}).`;
               launchWhatsApp({
                 phone: RESTORAN_CONTACT.whatsappRaw,
                 message,
