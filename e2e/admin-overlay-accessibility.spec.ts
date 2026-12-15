@@ -18,9 +18,12 @@ const fixture = `
     window.$RefreshSig$ = () => type => type;
     window.__vite_plugin_react_preamble_installed__ = true;
 
-    const [{ useState }, { AdminOrderSearch }, { AdminTablesTab }, { OrderDetailModal }, { ToastProvider }, { LanguageProvider }] =
+    // Use the same React default export as the fixture renderer. Vite's
+    // optimized React entry exposes hooks on the default React object; its
+    // namespace shape is not a stable source for named hook destructuring.
+    const { useState } = React;
+    const [{ AdminOrderSearch }, { AdminTablesTab }, { OrderDetailModal }, { ToastProvider }, { LanguageProvider }] =
       await Promise.all([
-        import('/node_modules/.vite/deps/react.js'),
         import('/src/components/admin/AdminOrderSearch.tsx'),
         import('/src/components/admin/AdminTablesTab.tsx'),
         import('/src/components/admin/OrderDetailModal.tsx'),
@@ -111,10 +114,10 @@ async function openFixture(page, theme: 'light' | 'dark', width: number) {
     throw new Error([
       `Admin fixture did not render the Filters button (${theme}, ${width}px).`,
       `Root text: ${diagnostics || '<empty>'}`,
-      `Browser errors:\\n${browserErrors.join('\\n') || '<none captured>'}`,
+      `Browser errors:\n${browserErrors.join('\n') || '<none captured>'}`,
       `HTML: ${(await page.locator('#root').innerHTML().catch(() => '<unavailable>')).slice(0, 4_000)}`,
       `Original assertion: ${String(error)}`,
-    ].join('\\n\\n'));
+    ].join('\n\n'));
   }
 }
 
