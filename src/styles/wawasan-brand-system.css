@@ -4,9 +4,8 @@
    and operational data remain in Plus Jakarta Sans for sustained readability. */
 
 :root {
-  --rw-font-brand: "Uncial Antiqua", "Georgia", serif;
-  --rw-font-display: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif;
-  --rw-font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  /* Reuse the protected brand font token from src/index.css (@theme) instead of redefining it. */
+  --rw-font-brand: var(--font-artistic);
   --rw-brand-card-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--ui-paper) 6%, transparent),
     0 2px 5px -3px color-mix(in srgb, var(--ui-shadow-ink) 52%, transparent),

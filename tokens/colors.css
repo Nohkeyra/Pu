@@ -23,6 +23,8 @@
   --ui-order-status-success: var(--ui-success);
   --ui-order-status-danger: rgb(from var(--ui-orange) calc(r * .78) calc(g * .78) calc(b * .78));
   --ui-danger: var(--ui-action-base);
+  /* Text for destructive actions on paper surfaces (Delete Account): 4.5:1+ on --ui-paper. */
+  --ui-danger-text: #8C3B0A;
   --ui-success: #50794B;
   --ui-shadow-ink: #120E0C;
   /* Espresso Botanical: warm depth and readable decorative motifs. */
@@ -173,6 +175,7 @@
   --ui-order-status-success: color-mix(in srgb, var(--ui-green) 45%, var(--ui-paper));
   --ui-order-status-danger: color-mix(in srgb, var(--ui-orange) 65%, var(--ui-paper));
   --ui-danger: color-mix(in srgb, var(--ui-orange) 50%, var(--ui-yellow));
+  --ui-danger-text: var(--ui-action-text);
   --ui-success: var(--ui-green);
   --ui-shadow-ink: var(--ui-canvas);
   /* Botanical Espresso: keep the approved dark palette, add bronze depth. */

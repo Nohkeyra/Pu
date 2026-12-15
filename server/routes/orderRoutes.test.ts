@@ -64,6 +64,9 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
   });
 
   it('preserves the explicit delivery/pickup mode on customer submissions', async () => {
+    // These fixtures book 2026-12-15; pin the clock so they never expire into past bookings.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T09:00:00+08:00'));
     for (const delivery of ['delivery', 'pickup']) {
       const response = await fetch(`${baseUrl}/api/orders`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
@@ -77,6 +80,9 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
   });
 
   it('stores the selected Malaysian event time and corporate details, ignoring a conflicting client timestamp', async () => {
+    // These fixtures book 2026-12-15; pin the clock so they never expire into past bookings.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T09:00:00+08:00'));
     const response = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
       body: JSON.stringify({ name: 'Audit Customer', email: 'audit@example.invalid',
