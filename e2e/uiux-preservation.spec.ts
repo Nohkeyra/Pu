@@ -46,6 +46,8 @@ async function menuStep(page: Page) {
 test.use({ reducedMotion: 'reduce' });
 
 test('a restored review returns to missing contact details and retains the event and dishes', async ({ page }) => {
+  // The form books 2026-12-15; pin the browser clock so the date never expires into the past.
+  await page.clock.setFixedTime(new Date(2026, 10, 23, 12));
   await setup(page);
   await open(page);
   await menuStep(page);

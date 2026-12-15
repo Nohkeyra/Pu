@@ -62,6 +62,8 @@ for (const theme of ['light', 'dark']) {
     });
   }
   test(`${theme}: one progression action per order step and accessible header dialog`, async ({ page }) => {
+    // The form books 2026-12-15; pin the browser clock so the date never expires into the past.
+    await page.clock.setFixedTime(new Date(2026, 10, 23, 12));
     await page.setViewportSize({ width: 390, height: 844 });
     await openScreen(page, '/order', theme, true);
     await expect(page.locator('[data-tour="step1-next"]')).toBeVisible();
