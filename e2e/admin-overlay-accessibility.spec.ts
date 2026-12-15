@@ -164,7 +164,8 @@ for (const theme of ['light', 'dark'] as const) {
       expect(backdropStyle.alpha).toBeLessThanOrEqual(0.71);
       expect(backdropStyle.blur).not.toBe('none');
       expect(backdropStyle.composite).toHaveLength(3);
-      const dialogStyle = await dialog.evaluate(el => {
+      const dialogSurface = dialog.locator('#order-detail-dialog-container');
+      const dialogStyle = await dialogSurface.evaluate(el => {
         const s = getComputedStyle(el);
         const title = el.querySelector('h2');
         return {
@@ -176,6 +177,7 @@ for (const theme of ['light', 'dark'] as const) {
       expect(dialogStyle.color).not.toBe(dialogStyle.background);
       expect(dialogStyle.titleColor).toBeTruthy();
       expect(dialogStyle.bounds.width).toBeLessThanOrEqual(width);
+      expect(dialogStyle.bounds.height).toBeLessThanOrEqual(900);
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
     });
