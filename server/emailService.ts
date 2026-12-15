@@ -69,9 +69,9 @@ export function getStatusCopy(
     },
     approved: {
       subject: `Your order is approved${invoiceNo ? ` — ${invoiceNo}` : ""}`,
-      heading: "Order Approved 🎉",
+      heading: "Order Approved",
       message: `Great news ${who}! Your catering order${invoiceSuffix} has been approved and pricing has been set. We look forward to serving you.`,
-      pushTitle: "Order approved 🎉",
+      pushTitle: "Order approved",
       pushBody: `Your order${invoiceSuffix} has been approved.`,
     },
     billed: {
@@ -97,16 +97,16 @@ export function getStatusCopy(
     },
     cancelled: {
       subject: `Your order has been cancelled${invoiceNo ? ` — ${invoiceNo}` : ""}`,
-      heading: "Order Cancelled 🚫",
+      heading: "Order Cancelled",
       message: `Hi ${who}, your catering order${invoiceSuffix} has been successfully cancelled.`,
-      pushTitle: "Order cancelled 🚫",
+      pushTitle: "Order cancelled",
       pushBody: `Your order${invoiceSuffix} has been cancelled.`,
     },
     delivered: {
-      subject: `Your order has been delivered! Enjoy! 🍽️${invoiceNo ? ` — ${invoiceNo}` : ""}`,
-      heading: "Order Delivered 🎉",
+      subject: `Your order has been delivered! Enjoy!${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      heading: "Order Delivered",
       message: `Hi ${who}, your catering order${invoiceSuffix} has been successfully delivered and set up. We hope you and your guests enjoy the feast! Thank you for choosing Restoran Wawasan.`,
-      pushTitle: "Order delivered! 🎉",
+      pushTitle: "Order delivered!",
       pushBody: `Your order${invoiceSuffix} has been delivered. Enjoy!`,
     },
   };
@@ -121,9 +121,9 @@ export function getStatusCopy(
     },
     approved: {
       subject: `Pesanan anda telah diluluskan${invoiceNo ? ` — ${invoiceNo}` : ""}`,
-      heading: "Pesanan Diluluskan 🎉",
+      heading: "Pesanan Diluluskan",
       message: `Berita baik ${who}! Tempahan katering anda${invoiceSuffix} telah diluluskan dan harga telah ditetapkan. Kami menantikan peluang untuk berkhidmat kepada anda.`,
-      pushTitle: "Pesanan diluluskan 🎉",
+      pushTitle: "Pesanan diluluskan",
       pushBody: `Pesanan anda${invoiceSuffix} telah diluluskan.`,
     },
     billed: {
@@ -149,16 +149,16 @@ export function getStatusCopy(
     },
     cancelled: {
       subject: `Pesanan anda telah dibatalkan${invoiceNo ? ` — ${invoiceNo}` : ""}`,
-      heading: "Pesanan Dibatalkan 🚫",
+      heading: "Pesanan Dibatalkan",
       message: `Salam ${who}, tempahan katering anda${invoiceSuffix} telah berjaya dibatalkan.`,
-      pushTitle: "Pesanan dibatalkan 🚫",
+      pushTitle: "Pesanan dibatalkan",
       pushBody: `Pesanan anda${invoiceSuffix} telah dibatalkan.`,
     },
     delivered: {
-      subject: `Tempahan anda telah dihantar! Selamat menjamu selera! 🍽️${invoiceNo ? ` — ${invoiceNo}` : ""}`,
-      heading: "Pesanan Dihantar 🎉",
+      subject: `Tempahan anda telah dihantar! Selamat menjamu selera!${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      heading: "Pesanan Dihantar",
       message: `Salam ${who}, tempahan katering anda${invoiceSuffix} telah berjaya dihantar dan disediakan. Kami berharap anda dan para tetamu menikmati hidangan ini! Terima kasih kerana memilih Restoran Wawasan.`,
-      pushTitle: "Pesanan dihantar! 🎉",
+      pushTitle: "Pesanan dihantar!",
       pushBody: `Pesanan anda${invoiceSuffix} telah selamat dihantar. Selamat menjamu selera!`,
     },
   };

@@ -83,3 +83,6 @@ wawasan-backup.part*
 firestore-debug.log
 firebase-debug.log
 ui-debug.log
+
+# Owner brand masters kept outside git (stored in the owner's Google Drive)
+assets/brand/neon-sign-logo.webp
