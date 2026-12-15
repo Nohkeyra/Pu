@@ -684,31 +684,6 @@
     will-change: auto !important;
   }
 }
-.landing-page :is(#story, #experience, #reviews, #visit) {
-  background: var(--landing-canvas);
-  padding-block: 64px;
-}
-.landing-page #experience {
-  background: var(--landing-soft);
-  border-block: 1px solid var(--landing-line);
-}
-.landing-page #story > .content-container > div {
-  gap: 48px;
-}
-.landing-page #story p.font-body,
-.landing-page #experience p.font-body {
-  font-size: 14px;
-  line-height: 1.9;
-  color: var(--landing-muted);
-  font-weight: 400;
-}
-.landing-page #visit > div:last-child {
-  max-width: 1280px;
-  padding-inline: clamp(20px, 4vw, 48px);
-}
-.landing-page #visit h3 {
-  color: var(--landing-ink);
-}
 .landing-page #app-footer {
   /* Espresso footer in both themes, as in the owner's AIDesigner reference. */
   background: var(--ui-espresso);
@@ -893,15 +868,6 @@
     height: 12px;
     margin-top: 25px;
   }
-  .landing-page :is(#story, #experience, #reviews, #visit) {
-    padding-block: 42px;
-  }
-  .landing-page #story > .content-container > div {
-    gap: 30px;
-  }
-  .landing-page #story .space-y-6 {
-    margin-bottom: 24px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .landing-page *,
@@ -945,73 +911,6 @@
   .landing-page #app-header .landing-header-theme {
     display: none;
   }
-}
-
-.landing-page #experience .principle-card,
-.landing-page #reviews .review-card {
-  background: var(--landing-surface);
-  border-color: var(--landing-line);
-  border-radius: 20px;
-  box-shadow: none;
-  backdrop-filter: none;
-  transform: none;
-  padding: 24px;
-}
-.landing-page #experience {
-  --principle-icon-sparkle: #B45309;
-  --principle-icon-sparkle-twinkle: #D97706;
-  --principle-icon-heart: #C81E1E;
-  --principle-icon-flame-base: #C2410C;
-  --principle-icon-flame-tip: #D97706;
-  --principle-icon-hand: #8B4E24;
-}
-.dark .landing-page #experience {
-  --principle-icon-sparkle: #FACC15;
-  --principle-icon-sparkle-twinkle: #FDE047;
-  --principle-icon-heart: #F85A5A;
-  --principle-icon-flame-base: #FF6B2B;
-  --principle-icon-flame-tip: #FBBF24;
-  --principle-icon-hand: #E5A97C;
-}
-.landing-page #experience .principle-card > div {
-  background: var(--landing-soft);
-  border-color: var(--landing-line);
-  box-shadow: none;
-  transform: none;
-}
-.landing-page #experience .principle-card h3 {
-  color: var(--landing-ink);
-  font-size: 18px;
-  font-weight: 600;
-}
-.landing-page #reviews .review-card p {
-  color: var(--landing-ink);
-}
-@media (hover: hover) {
-  .landing-page #reviews .review-card:hover {
-    border-color: var(--landing-accent);
-  }
-}
-.landing-page #visit p {
-  color: var(--landing-muted);
-  font-size: 13px;
-  line-height: 1.8;
-}
-.landing-page #visit a[href^="https://maps"]
-{
-  background: var(--landing-accent);
-  color: var(--ui-on-action);
-  box-shadow: none;
-  border-radius: 14px;
-  font-weight: 600;
-  font-size: 13px;
-  min-height: 48px;
-}
-/* Maps CTA uses the same on-action ink in both themes. */
-.landing-page #story .rounded-3xl {
-  border-radius: 20px;
-  box-shadow: none;
-  border-color: var(--landing-line);
 }
 
 /* V9 — single full-bleed heritage artwork, not a tiled wallpaper.
@@ -1117,4 +1016,159 @@
     padding: 6px 6px 6px 10px;
     border-radius: 24px;
   }
+}
+
+/* ── AIDesigner shared landing pieces (owner-approved 2026-12-15) ─────────────
+   Cards: surface + 1px border + 14px radius. Buttons: 12px radius or pill,
+   48px touch targets. Section rhythm: 128px desktop, 64px phone. */
+.landing-card {
+  border: 1px solid var(--landing-line);
+  border-radius: var(--ui-radius-card);
+  background: var(--landing-surface);
+  color: var(--landing-ink);
+}
+.landing-eyebrow-icon { display: flex; align-items: center; gap: 8px; margin: 0; }
+.landing-section-heading.is-centered { justify-content: center; text-align: center; }
+.landing-section-heading.is-centered .landing-section-lede { margin-inline: auto; }
+.landing-icon-circle {
+  display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px;
+  border: 1px solid var(--landing-line); border-radius: 50%; background: var(--landing-canvas); color: var(--landing-accent-text);
+}
+.landing-pill {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px;
+  border: 1px solid var(--landing-line); border-radius: 999px; background: var(--landing-surface);
+  font-size: 12px; font-weight: 700; color: var(--landing-ink); white-space: nowrap;
+}
+.landing-pill strong { color: var(--landing-accent-text); }
+.landing-round-button {
+  display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none;
+  border: 1px solid var(--landing-line); border-radius: 50%; background: transparent; color: var(--landing-ink);
+  transition: background-color .2s ease, opacity .2s ease;
+}
+.landing-round-button:disabled { opacity: .5; cursor: not-allowed; }
+@media (hover: hover) { .landing-round-button:not(:disabled):hover { background: var(--landing-surface); } }
+.landing-button-gold {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px;
+  padding: 12px 24px; border-radius: var(--ui-radius-button); background: var(--ui-action); color: var(--ui-on-action);
+  font-size: 14px; font-weight: 700; text-decoration: none;
+}
+
+.landing-story, .landing-experience, .landing-reviews, .landing-visit {
+  position: relative; padding-block: clamp(64px, 9vw, 128px); background: var(--landing-canvas);
+}
+.landing-story { border-top: 1px solid color-mix(in srgb, var(--landing-line) 30%, transparent); }
+
+/* Our Story */
+.landing-story-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; align-items: center; }
+.landing-story-media { position: relative; }
+.landing-story-photo {
+  position: relative; z-index: 1; aspect-ratio: 4 / 5; overflow: hidden;
+  border: 1px solid var(--landing-line); border-radius: var(--ui-radius-card);
+}
+.landing-story-photo::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, color-mix(in srgb, var(--landing-canvas) 80%, transparent), transparent 55%);
+}
+.landing-story-badge {
+  position: absolute; z-index: 2; inset: auto 24px 24px; display: flex; align-items: center; gap: 16px; padding: 16px;
+  border: 1px solid var(--landing-line); border-radius: 12px;
+  background: color-mix(in srgb, var(--landing-surface) 82%, transparent); backdrop-filter: blur(12px);
+}
+.landing-story-badge-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border-radius: 50%;
+  background: color-mix(in srgb, var(--ui-yellow) 20%, transparent); color: var(--landing-accent-text);
+}
+.landing-story-badge strong { display: block; font-size: 14px; font-weight: 700; color: var(--landing-accent-text); }
+.landing-story-badge small { display: block; margin-top: 4px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--landing-muted); }
+.landing-story-offset {
+  position: absolute; inset: -32px -32px 32px 32px; z-index: 0; pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--landing-accent) 30%, transparent); border-radius: var(--ui-radius-card);
+}
+.landing-story-copy .landing-section-title { margin-bottom: 32px; }
+.landing-story-body { display: grid; gap: 24px; font-size: 14px; line-height: 1.7; color: var(--landing-muted); }
+.landing-story-body p { margin: 0; max-width: 65ch; }
+.landing-stat-strip {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 48px 0 0; padding-top: 48px;
+  border-top: 1px solid color-mix(in srgb, var(--landing-line) 50%, transparent);
+}
+.landing-stat-strip > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; margin: 0; }
+.landing-stat-strip dd { margin: 0; font-family: var(--font-artistic); font-size: 30px; line-height: 1.2; color: var(--landing-accent-text); }
+.landing-stat-strip dt { font-size: 12px; line-height: 1.4; letter-spacing: .05em; text-transform: uppercase; color: var(--landing-muted); }
+
+/* More Than a Meal */
+.landing-experience {
+  background: color-mix(in srgb, var(--landing-surface) 30%, var(--landing-canvas));
+  border-block: 1px solid color-mix(in srgb, var(--landing-line) 30%, transparent);
+}
+.landing-experience-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; max-width: 1152px; margin: 0 auto; padding: 0; list-style: none;
+}
+.landing-experience-card { padding: 32px; transition: border-color .2s ease; }
+.landing-experience-card .landing-icon-circle { margin-bottom: 24px; }
+.landing-experience-card h3 { margin: 0 0 12px; font-size: 18px; font-weight: 700; color: var(--landing-ink); }
+.landing-experience-card p { margin: 0; font-size: 12px; line-height: 1.7; color: var(--landing-muted); }
+@media (hover: hover) {
+  .landing-experience-card:hover { border-color: color-mix(in srgb, var(--landing-accent) 50%, transparent); }
+}
+
+/* Reviews */
+.landing-reviews-note { margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: var(--landing-muted); }
+.landing-reviews-controls { display: flex; align-items: center; gap: 8px; flex: none; }
+.landing-reviews-controls .landing-pill { margin-right: 8px; }
+.landing-reviews-track {
+  display: flex; gap: 24px; overflow-x: auto; padding-bottom: 24px; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.landing-reviews-track::-webkit-scrollbar { display: none; }
+.landing-review-card {
+  display: flex; flex-direction: column; flex: 0 0 min(400px, 85%); min-height: 350px; padding: 32px; scroll-snap-align: start;
+}
+.landing-review-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+.landing-review-stars { display: inline-flex; gap: 4px; color: var(--landing-accent-text); }
+.landing-review-stars .is-empty { color: var(--landing-line); }
+.landing-review-source { font: 500 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--landing-muted); }
+.landing-review-text { flex: 1 1 auto; margin: 0 0 24px; font-size: 14px; line-height: 1.7; font-style: italic; color: var(--landing-ink); }
+.landing-review-author {
+  display: flex; align-items: center; gap: 12px; padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--landing-line) 50%, transparent);
+}
+.landing-review-avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--ui-action); color: var(--ui-on-action); font-size: 12px; font-weight: 700;
+}
+.landing-review-author strong { display: block; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.landing-review-author small { display: block; font-size: 12px; color: var(--landing-muted); }
+
+/* Visit Us */
+.landing-visit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; }
+.landing-visit-info { display: flex; flex-direction: column; gap: 40px; padding: 32px; }
+.landing-visit-info dl { display: grid; gap: 32px; margin: 0; }
+.landing-visit-info dt { margin-bottom: 8px; }
+.landing-visit-info dd { margin: 0; font-size: 14px; line-height: 1.7; color: var(--landing-ink); }
+.landing-visit-info .landing-button-gold { margin-top: auto; }
+.landing-visit-media { display: grid; grid-template-rows: auto minmax(280px, 1fr); gap: 24px; }
+.landing-visit-photo { margin: 0; overflow: hidden; }
+.landing-visit-photo-frame { aspect-ratio: 16 / 9; overflow: hidden; }
+.landing-visit-photo figcaption { padding: 16px 24px; font-size: 24px; line-height: 1.3; color: var(--landing-ink); }
+.landing-visit-map { overflow: hidden; min-height: 280px; }
+.landing-visit-map iframe { display: block; width: 100%; height: 100%; min-height: 280px; }
+
+@media (max-width: 1023px) {
+  .landing-story-grid { grid-template-columns: 1fr; gap: 48px; }
+  .landing-story-media { max-width: 520px; }
+  .landing-story-offset { display: none; }
+  .landing-experience-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .landing-visit-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+  .landing-section-heading { flex-direction: column; align-items: stretch; }
+  .landing-section-heading.is-centered { align-items: center; }
+  .landing-story-photo { aspect-ratio: 4 / 4.2; }
+  .landing-stat-strip { margin-top: 32px; padding-top: 32px; }
+  .landing-stat-strip dd { font-size: 26px; }
+  .landing-experience-grid { grid-template-columns: 1fr; gap: 16px; }
+  .landing-experience-card { padding: 24px; }
+  .landing-reviews-controls { flex-wrap: wrap; }
+  .landing-review-card { flex-basis: 85%; min-height: 320px; padding: 24px; }
+  .landing-visit-info { padding: 24px; gap: 32px; }
+  .landing-visit-photo figcaption { font-size: 20px; }
 }

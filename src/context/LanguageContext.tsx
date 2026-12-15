@@ -192,6 +192,7 @@ const translations: Translation = {
   // Landing story, experience, reviews and visit
   story_badge_title: { en: 'Halal & family-friendly', bm: 'Halal & mesra keluarga' },
   story_badge_sub: { en: 'Breakfast, lunch, catering', bm: 'Sarapan, makan tengah hari, katering' },
+  story_photo_alt: { en: 'Restoran Wawasan dining area', bm: 'Ruang makan Restoran Wawasan' },
   story_stats_label: { en: 'Restoran Wawasan in numbers', bm: 'Restoran Wawasan dalam angka' },
   principle_clean_title: { en: 'Cleanliness', bm: 'Kebersihan' },
   principle_clean_desc: { en: 'Impeccable standards in every corner. A spotless environment for your dining comfort.', bm: 'Standard tanpa cela di setiap sudut. Persekitaran yang bersih untuk keselesaan menjamu selera anda.' },
