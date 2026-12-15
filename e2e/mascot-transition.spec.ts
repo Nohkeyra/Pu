@@ -38,9 +38,11 @@ test('maskot and page move together and selection step completes', async ({ page
   await video.evaluate(mascot => {
     (mascot as HTMLVideoElement).play = () => Promise.resolve();
   });
-  const now = Date.now();
-  await page.clock.install({ time: now });
-  await page.clock.pauseAt(now + 1_000);
+  await page.clock.install({ time: Date.now() });
+  // The installed clock keeps running until paused, so measure the pause target from the
+  // page's own clock: a fixed "install time + 1 s" is already in the past on a slow runner
+  // (CI failed with "Cannot fast-forward to the past").
+  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1_000);
   await page.locator('[data-tour="step2-next"]').click();
   await expect(page.locator('.customer-step-content')).toHaveAttribute('aria-busy', 'true');
   // Advance through the windup into the pull, leaving the handoff timer paused.
