@@ -183,7 +183,8 @@
   --ui-order-status-danger: color-mix(in srgb, var(--ui-orange) 65%, var(--ui-paper));
   --ui-danger: color-mix(in srgb, var(--ui-orange) 50%, var(--ui-yellow));
   --ui-danger-text: var(--ui-action-text);
-  --ui-success: var(--ui-green);
+  /* Status text must remain readable on both espresso canvas and raised surfaces. */
+  --ui-success: color-mix(in srgb, var(--ui-green) 65%, var(--ui-paper));
   --ui-shadow-ink: var(--ui-canvas);
   /* Botanical Espresso: keep the approved dark palette, add bronze depth. */
   --ui-shadow-warm: black;
