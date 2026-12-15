@@ -112,14 +112,25 @@ export function hasIssuedInvoice(order: {
  * stored order the same way the invoice PDF reads it: the consolidated page
  * number for an order on a saved consolidated invoice, otherwise its own
  * individual number. Empty when no invoice has been issued; never invented. */
+/**
+ * The invoice number stored on an order, with no check that it was issued: an order on a
+ * consolidated invoice uses its RW page number (consolidatedInvoiceNo), others their own.
+ * Every place that shows or names an invoice (WhatsApp message, PDF file name) reads this,
+ * so the two can never disagree. Nothing is allocated or renumbered here.
+ */
+export function storedInvoiceNumber(order: {
+  invoiceNo?: unknown; officialInvoiceNo?: unknown; invoiceBatchNo?: unknown; consolidatedInvoiceNo?: unknown;
+}): string {
+  if (invoiceText(order.invoiceBatchNo))
+    return invoiceText(order.consolidatedInvoiceNo) || invoiceText(order.invoiceBatchNo);
+  return invoiceText(order.officialInvoiceNo) || invoiceText(order.invoiceNo);
+}
+
 export function issuedInvoiceNumber(order: {
   invoiceNo?: unknown; officialInvoiceNo?: unknown; invoiceBatchNo?: unknown;
   consolidatedInvoiceNo?: unknown; totalAmount?: unknown; status?: unknown; billedAt?: unknown;
 }): string {
-  if (!hasIssuedInvoice(order)) return '';
-  if (invoiceText(order.invoiceBatchNo))
-    return invoiceText(order.consolidatedInvoiceNo) || invoiceText(order.invoiceBatchNo);
-  return invoiceText(order.officialInvoiceNo) || invoiceText(order.invoiceNo);
+  return hasIssuedInvoice(order) ? storedInvoiceNumber(order) : '';
 }
 
 export function invoiceAmountCents(order: InvoiceRecord): number {

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { Order } from '@/types';
 
 import { getApiUrl } from '@/lib/api';
-import { formatDateDisplay } from '@/lib/utils';
 import { Capacitor } from '@capacitor/core';
 import type { ToastVariant } from '@/components/ui/Toast';
 
@@ -301,11 +300,7 @@ export function useAdminMessaging({
     if (!sendOrder) return;
 
     try {
-      const total = sendOrder.totalAmount || 0;
       const formattedPhone = recipientPhone.replace(/\D/g, '').replace(/^0/, '60');
-      const eventDateDisplay = formatDateDisplay(
-        sendOrder.dateTime || sendOrder.eventDate || sendOrder.date
-      );
 
       const response = await fetch(getApiUrl('/api/send-invoice-whatsapp'), {
         method: 'POST',
@@ -315,12 +310,8 @@ export function useAdminMessaging({
         },
         body: JSON.stringify({
           recipientPhone: formattedPhone,
-          // The server reads the issued invoice number from the stored order.
+          // The server reads the number, customer, date, pax and total from the stored order.
           orderId: sendOrder.id,
-          customerName: sendOrder.name,
-          eventDate: eventDateDisplay,
-          pax: sendOrder.quantity || '-',
-          totalAmount: total,
           lang: sendOrder.lang,
         }),
       });

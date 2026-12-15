@@ -420,7 +420,7 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
   });
 });
 
-describe('WhatsApp invoice sharing reads the issued number from Firestore', () => {
+describe('WhatsApp invoice sharing reads the order from Firestore, not the request', () => {
   let server: Server;
   let baseUrl: string;
   const originalEnv = { ...process.env };
@@ -465,11 +465,50 @@ describe('WhatsApp invoice sharing reads the issued number from Firestore', () =
   it('uses the stored number even when the client sends another', async () => {
     const share = vi.spyOn(whatsappBusinessService, 'shareInvoiceToCustomer');
     await getFirestore().collection('orders').doc('wa_issued').set({
-      status: 'billed', invoiceNo: 'RW260042', totalAmount: 1500, billedAt: '2026-12-10T02:00:00.000Z',
+      status: 'billed', invoiceNo: 'RW260042', totalAmount: 1500, billedAt: '2026-12-10T02:00:00.000Z', name: 'Aisyah',
     });
     const response = await send({ orderId: 'wa_issued', invoiceNo: 'RW260999' });
     expect(response.status).toBe(200);
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ invoiceNo: 'RW260042' }));
+  });
+
+  it('sends the stored customer, event date, pax and total, ignoring the values the client sends', async () => {
+    const share = vi.spyOn(whatsappBusinessService, 'shareInvoiceToCustomer');
+    await getFirestore().collection('orders').doc('wa_stored_fields').set({
+      status: 'billed', invoiceNo: 'RW260043', billedAt: '2026-12-10T02:00:00.000Z',
+      name: 'Puan Rohana', quantity: 120, totalAmount: 2460.5,
+      // A stored instant (Firestore Timestamp): 01:00 on 20 December in Malaysia is still
+      // 19 December in UTC, where the server runs. The message must say the 20th.
+      dateTime: { seconds: Date.parse('2026-12-19T17:00:00.000Z') / 1000, nanoseconds: 0 },
+    });
+    const response = await send({
+      orderId: 'wa_stored_fields', customerName: 'Someone Else', eventDate: '01/01/2030', pax: 5, totalAmount: 1,
+    });
+    expect(response.status).toBe(200);
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({
+      customerName: 'Puan Rohana', eventDate: '20/12/2026', pax: 120, totalAmount: 2460.5, invoiceNo: 'RW260043',
+    }));
+  });
+
+  it('uses the consolidated RW page number for an order on a consolidated invoice', async () => {
+    const share = vi.spyOn(whatsappBusinessService, 'shareInvoiceToCustomer');
+    await getFirestore().collection('orders').doc('wa_consolidated').set({
+      status: 'billed', invoiceNo: 'RW260050', invoiceBatchNo: 'CB-1', consolidatedInvoiceNo: 'RW260051',
+      totalAmount: 800, billedAt: '2026-12-10T02:00:00.000Z', name: 'Encik Hafiz', eventDate: '2026-12-22', quantity: 40,
+    });
+    const response = await send({ orderId: 'wa_consolidated' });
+    expect(response.status).toBe(200);
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ invoiceNo: 'RW260051', eventDate: '22/12/2026' }));
+  });
+
+  it('refuses to send when the stored order has no customer name, whatever the client sends', async () => {
+    const share = vi.spyOn(whatsappBusinessService, 'shareInvoiceToCustomer');
+    await getFirestore().collection('orders').doc('wa_no_name').set({
+      status: 'billed', invoiceNo: 'RW260044', totalAmount: 900, billedAt: '2026-12-10T02:00:00.000Z',
+    });
+    const response = await send({ orderId: 'wa_no_name', customerName: 'Aisyah' });
+    expect(response.status).toBe(409);
+    expect(share).not.toHaveBeenCalled();
   });
 
   it('rejects a request without a valid order ID', async () => {
