@@ -150,7 +150,7 @@
 .customer-page .customer-progress-extras button {min-height:44px;color:var(--customer-accent-text);font-size:0.75rem;padding:5px 8px;background:transparent}
 /* The batik is strongest at the card's right edge, behind Share and Help. On the light theme their
    accent text is deepened slightly so it stays at WCAG AA over the motif. */
-html.light .customer-page .customer-progress-extras :is(button, .customer-order-help > summary) {color:color-mix(in srgb, var(--customer-accent-text) 85%, var(--ui-ink))}
+html.light .customer-page .customer-progress-extras button {color:color-mix(in srgb, var(--customer-accent-text) 85%, var(--ui-ink))}
 @media (max-width: 600px) {
   .customer-page .customer-order-form { gap: 10px; }
   .customer-page .customer-order-progress:not([data-preview-docked="true"]) { padding: 8px 12px; }
@@ -507,16 +507,19 @@ html.wawasan-native .customer-page .settings-row { min-height: 60px; padding: 8p
 html.wawasan-native .customer-progress-extras { margin-top: 0; }
 html.wawasan-native .customer-progress-extras button { padding-block: 4px; }
 /* Keep support and full quote details available without competing with fields. */
-.customer-order-help { min-width: 0; }
-.customer-order-help > summary { display: flex; align-items: center; justify-content: flex-end; gap: 7px; min-height: 44px; padding: 6px 8px; color: var(--customer-accent-text); cursor: pointer; list-style: none; font-size: .8125rem; font-weight: 700; }
-.customer-order-help > summary::-webkit-details-marker,
 .customer-order-summary > summary::-webkit-details-marker,
 .settings-advanced > summary::-webkit-details-marker { display: none; }
-.customer-order-help[open] { flex: 1 1 100%; }
-/* An open Help panel takes its own full-width line instead of squeezing Share Form. */
-.customer-order-tools:has(> .customer-order-help[open]) { flex: 1 1 100%; }
-.customer-order-help-content { padding-top: 8px; display: grid; gap: 8px; }
-.customer-order-help-content > button { justify-self: start; }
+.customer-order-help-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.customer-page .customer-progress-extras .customer-order-help-toggle { font-size: .8125rem; font-weight: 700; }
+.customer-order-help-chevron { transition: transform var(--motion-fast, 120ms) ease-out; }
+.customer-order-help-toggle[aria-expanded="true"] .customer-order-help-chevron { transform: rotate(180deg); }
+/* Help opens as its own full-width row under the saved status and tools:
+   the note and the three actions share one left edge and one rhythm. */
+.customer-order-help-content { flex: 1 1 100%; display: grid; gap: var(--space-2); padding-top: var(--space-3); margin-top: var(--space-1); border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); font-size: .8125rem; line-height: 1.5; color: var(--customer-muted); }
+.customer-order-help-content[hidden] { display: none; }
+.customer-order-help-content > p { margin: 0; }
+.customer-order-help-actions { display: flex; flex-direction: column; align-items: flex-start; margin-inline: calc(var(--space-2) * -1); }
+.customer-page .customer-progress-extras .customer-order-help-actions > button { min-height: 44px; padding-inline: var(--space-2); gap: var(--space-2); font-size: .8125rem; font-weight: 700; }
 .customer-order-summary-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-height: 44px; cursor: pointer; list-style: none; color: var(--customer-ink); }
 .customer-order-summary-label { flex: 1; min-width: 110px; }
 .customer-order-summary-title { flex: 1; min-width: 110px; font: 700 .875rem/1.4 var(--font-display); }
@@ -525,7 +528,7 @@ html.wawasan-native .customer-progress-extras button { padding-block: 4px; }
 .customer-order-summary[open] .customer-order-summary-heading > svg { transform: rotate(180deg); }
 .customer-order-summary-content { padding-top: 16px; border-top: 1px solid var(--customer-line); margin-top: 12px; }
 .customer-page .customer-order-summary { overflow: visible; }
-.customer-page :is(.customer-order-help, .customer-order-summary, .settings-advanced) > summary:focus-visible { outline: 3px solid var(--customer-accent); outline-offset: 3px; border-radius: 8px; }
+.customer-page :is(.customer-order-summary, .settings-advanced) > summary:focus-visible { outline: 3px solid var(--customer-accent); outline-offset: 3px; border-radius: 8px; }
 .settings-advanced { border: 1px solid var(--customer-line); border-radius: 18px; background: var(--customer-surface); padding: 4px 16px; }
 .settings-advanced > summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; font: 700 .875rem/1.4 var(--font-body); cursor: pointer; }
 .settings-advanced > summary::after { content: '+'; font-size: 1.25rem; color: var(--customer-accent-text); }
@@ -726,9 +729,8 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
    so the first event choice is not pushed further below the fold.
    The Share button keeps its accessible name; only its visible label is dropped. */
 @media (max-width: 399px) {
-  .customer-page .customer-progress-extras:not(:has(.customer-order-help[open])) { flex-wrap: nowrap; }
-  .customer-page .customer-progress-extras:not(:has(.customer-order-help[open])) > span { flex: 1 1 0; min-width: 0; }
-  .customer-page .customer-progress-extras:not(:has(.customer-order-help[open])) .customer-order-tools { flex: 0 0 auto; flex-wrap: nowrap; }
+  .customer-page .customer-progress-extras > span { flex: 1 1 0; min-width: 0; }
+  .customer-page .customer-progress-extras .customer-order-tools { flex: 0 0 auto; flex-wrap: nowrap; }
   .customer-page .customer-progress-extras .customer-share-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .customer-page .customer-progress-extras button:has(.customer-share-label) { min-width: 44px; justify-content: center; }
 }
@@ -1013,3 +1015,66 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 .dark .customer-order-page .customer-order-form .customer-next-button[aria-disabled="true"] {
   pointer-events: none;
 }
+
+/* ---------------------------------------------------------------------------
+   Web top navigation (owner decision 2026-12-15): web customer pages carry the
+   primary navigation in the header; the APK keeps its bottom tab bar only.
+   Below 1024px the links collapse behind one menu button at the header start.
+   --------------------------------------------------------------------------- */
+.customer-top-nav { display: none; }
+.customer-page-header[data-platform="web"] .customer-nav-menu-button { display: inline-flex; }
+/* No bottom dock on the web: content needs only normal breathing room at the end. */
+.customer-page:has(.customer-page-header[data-platform="web"]) .customer-content,
+.customer-page:has(.customer-page-header[data-platform="web"]) .customer-settings-content { padding-bottom: calc(var(--space-12) + var(--sab, 0px)); }
+@media (min-width: 1024px) {
+  .customer-page-header[data-platform="web"] .customer-brand-bar {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: var(--space-3);
+  }
+  .customer-page-header[data-platform="web"] .customer-nav-menu-button { display: none; }
+  .customer-page-header[data-platform="web"] .customer-brand { justify-content: flex-start; text-align: left; }
+  .customer-page-header[data-platform="web"] .customer-brand-name { white-space: nowrap; }
+  .customer-page-header[data-platform="web"] .customer-top-nav {
+    display: flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: 0;
+  }
+}
+.customer-top-nav-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding-inline: var(--space-4);
+  border-radius: var(--ui-radius-button); color: var(--customer-muted);
+  font-size: 0.875rem; font-weight: 600; line-height: 1.2; white-space: nowrap; text-decoration: none;
+  transition-property: background-color, color, box-shadow; transition-duration: .15s;
+}
+@media (hover: hover) { .customer-top-nav-link:hover { background: var(--customer-soft); color: var(--customer-ink); } }
+.customer-top-nav-link[aria-current="page"] { color: var(--customer-ink); box-shadow: inset 0 -2px 0 var(--customer-accent); border-radius: var(--ui-radius-button) var(--ui-radius-button) 0 0; }
+
+/* Menu sheet: drops from the header start, under the header, instead of a centred modal.
+   It is portalled outside .customer-page, so it reads the header height from the root copy
+   (--customer-header-measured), never the page-scoped --customer-header-height. */
+[data-slot='dialog-content'].customer-nav-sheet {
+  top: calc(var(--customer-header-measured, calc(64px + var(--sat, 0px))) + var(--space-2)); left: max(var(--space-3), var(--sal, 0px)); right: auto;
+  translate: none; transform: none; width: min(22rem, calc(100% - 2 * var(--space-3))); max-width: none;
+  max-height: calc(100dvh - var(--customer-header-measured, calc(64px + var(--sat, 0px))) - var(--space-6));
+  gap: var(--space-4); padding: var(--space-4); border-radius: var(--ui-radius-card);
+  background: var(--ui-surface); color: var(--ui-ink); border: 1px solid var(--ui-border);
+}
+.customer-nav-sheet-header { padding-inline-end: var(--space-12); }
+.customer-nav-sheet-links { display: grid; gap: var(--space-1); }
+.customer-nav-sheet-link {
+  display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding-inline: var(--space-3);
+  border-radius: var(--ui-radius-button); color: var(--ui-ink); font-size: 1rem; font-weight: 600; text-decoration: none;
+}
+.customer-nav-sheet-link svg { width: 20px; height: 20px; flex: none; color: var(--ui-muted); }
+@media (hover: hover) { .customer-nav-sheet-link:hover { background: var(--ui-raised); } }
+.customer-nav-sheet-link[aria-current="page"] { background: var(--ui-raised); box-shadow: inset 3px 0 0 var(--ui-action); }
+.customer-nav-sheet-link[aria-current="page"] svg { color: var(--ui-action-text); }
+.customer-nav-sheet-link:focus-visible, .customer-nav-segment:focus-visible { outline: 3px solid var(--ui-action); outline-offset: 2px; }
+.customer-nav-sheet-prefs { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--ui-border); }
+.customer-nav-sheet-pref { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.customer-nav-sheet-pref-label { font-size: 0.875rem; font-weight: 600; color: var(--ui-muted); }
+.customer-nav-segments { display: inline-flex; gap: var(--space-1); padding: var(--space-1); border-radius: var(--ui-radius-button); background: var(--ui-raised); border: 1px solid var(--ui-border); }
+.customer-nav-segment {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; min-width: 48px;
+  padding-inline: var(--space-3); border-radius: var(--space-2); font-size: 0.8125rem; font-weight: 600; color: var(--ui-muted); cursor: pointer;
+}
+.customer-nav-segment svg { width: 16px; height: 16px; }
+.customer-nav-segment.is-active { background: var(--ui-surface); color: var(--ui-ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-shadow-ink) 18%, transparent); }

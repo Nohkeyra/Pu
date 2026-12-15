@@ -764,8 +764,14 @@ for (const [language, theme, width] of [
     await expect(page.getByText('Pelanggan Ujian', { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(bm ? 'Sahkan e-mel sebelum menghantar tempahan.' : 'Verify your email before submitting an order.')).toBeVisible();
     await expect(page.getByText(bm ? 'Belum ada tempahan.' : 'No bookings yet.', { exact: true })).toBeVisible();
-    await page.getByRole('navigation', { name: bm ? 'Navigasi utama' : 'Main navigation' })
-      .getByRole('button', { name: bm ? 'Tetapan' : 'Settings', exact: true }).click();
+    // Web: the top navigation shows its links from 1024px; narrower screens open them from the menu button.
+    await expect(page.locator('#bottom-navigation')).toHaveCount(0);
+    if (width < 1024) {
+      await page.getByRole('button', { name: bm ? 'Buka menu' : 'Open menu', exact: true }).click();
+      await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: bm ? 'Tetapan' : 'Settings', exact: true }).click();
+    } else {
+      await page.locator('#customer-top-navigation').getByRole('link', { name: bm ? 'Tetapan' : 'Settings', exact: true }).click();
+    }
     await expect(page).toHaveURL(/#\/settings$/);
     await page.locator('.settings-advanced summary').click();
     const haptics = page.getByRole('switch', { name: bm ? 'Getaran Maklum Balas (Haptic)' : 'Haptic Feedback' });

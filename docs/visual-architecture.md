@@ -59,6 +59,14 @@ in the page/component owners, rather than in successive global overrides.
 - `pages/customer-dashboard.css`, `pages/login-page.css`: dashboard and access screens.
 - `components/admin/admin-panel.css`, `components/profile/profile-dashboard.css`,
   `components/layout/bottom-navigation-polish.css`: their respective feature chrome.
+- Primary navigation per platform (2026-12-15): the APK renders `BottomNavigation`
+  only; the web renders `CustomerTopNav` inside `CustomerPageHeader` (inline links from
+  1024px, one menu button below it; the menu is a Radix dialog anchored under the header,
+  so it closes on Escape and outside click and returns focus to its button). On the web the
+  header start holds the menu button instead of Back; the APK keeps Back. Without a
+  dock, web customer content ends with 48px of room and the Order step action sticks
+  10px above the viewport edge. The menu sheet is portalled outside `.customer-page`,
+  so its styles read global `--ui-*` tokens, never page-scoped `--customer-*` ones.
 - `styles/living-canvas-order.css`: state-driven order illustration, including its
   native variant. `wawasan-four-colour-theme.css` only adapts palette and shared states.
 

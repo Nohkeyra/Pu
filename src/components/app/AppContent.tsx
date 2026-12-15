@@ -134,7 +134,7 @@ function PageTransition({ children }: { children: ReactNode }) {
 // Actual AppContent component
 import React, { Component } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
-import { getNativeStartRoute } from '@/lib/appEntryRoutes';
+import { getNativeStartRoute, usesBottomNavigation } from '@/lib/appEntryRoutes';
 
 interface RouteErrorBoundaryProps {
   children: ReactNode;
@@ -259,6 +259,8 @@ export default function AppContent() {
   const isLandingScreen = !Capacitor.isNativePlatform() && ['/', '/home', '/main'].includes(location.pathname);
   const isAdminScreen = location.pathname === '/admin';
   const isStandaloneScreen = location.pathname === '/login' || isLandingScreen || isAdminScreen;
+  // APK: the bottom tab bar is the only primary navigation. Web: customer pages carry the top navigation.
+  const showBottomNavigation = !isStandaloneScreen && usesBottomNavigation(Capacitor.isNativePlatform());
   const RouteContainer = isLandingScreen ? 'div' : 'main';
   // Presentation marker only: native customer screens manage their own dock clearance.
   const isCustomerScreen = ['/app', '/order', '/profile', '/calendar', '/settings'].includes(location.pathname);
@@ -323,7 +325,7 @@ export default function AppContent() {
         </div>
       </motion.div>
 
-      <RouteContainer id={isLandingScreen ? undefined : 'main-content'} tabIndex={isLandingScreen ? undefined : -1} className={cn('flex-grow relative focus:outline-none', isCustomerScreen && 'wawasan-customer-main', !isStandaloneScreen && !isCustomerScreen && 'pb-[calc(96px+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,16px)))]')}>
+      <RouteContainer id={isLandingScreen ? undefined : 'main-content'} tabIndex={isLandingScreen ? undefined : -1} className={cn('flex-grow relative focus:outline-none', isCustomerScreen && 'wawasan-customer-main', showBottomNavigation && !isCustomerScreen && 'pb-[calc(96px+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,16px)))]')}>
         <RouteErrorBoundary resetKey={location.pathname}>
           <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-cream dark:bg-background"><WawasanLoader size={80} /></div>}>
             <AnimatePresence mode="wait">
@@ -332,7 +334,7 @@ export default function AppContent() {
           </Suspense>
         </RouteErrorBoundary>
       </RouteContainer>
-      {!isStandaloneScreen && <BottomNavigation />}
+      {showBottomNavigation && <BottomNavigation />}
     </div>
   );
 }

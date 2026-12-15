@@ -1,55 +1,17 @@
-import { useMemo, useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { Home, Utensils, Settings, User, Shield, Calendar } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { cn, HERITAGE_BATIK_PATTERN_URL } from '@/lib/utils';
-import { auth } from '@/firebaseConfig';
-import { Capacitor } from '@capacitor/core';
-import { getCustomerHomePath } from '@/lib/appEntryRoutes';
 import { triggerLightImpact } from '@/lib/haptics';
 import { useMobileKeyboard } from '@/hooks/native/useMobileKeyboard';
-import { onAuthStateChanged } from 'firebase/auth';
+import { prefetchCustomerRoute, useCustomerNavigation } from '@/hooks/ui/useCustomerNavigation';
 import './bottom-navigation-polish.css';
 
-// Helper to determine tab ID from pathname
-function getTabIdFromPath(pathname: string, adminFlag: boolean): string | null {
-  if (pathname === '/' || pathname === '/home' || pathname === '/main' || pathname === '/app') return 'home';
-  if (pathname.startsWith('/order')) return 'order';
-  if (pathname.startsWith('/calendar')) return 'calendar';
-  if (pathname.startsWith('/admin')) return adminFlag ? 'admin' : null;
-  if (pathname.startsWith('/profile')) return !adminFlag ? 'profile' : null;
-  if (pathname.startsWith('/settings')) return 'settings';
-  return null;
-}
-
-// Prefetch chunk on hover / touchstart for instant navigation
-function prefetchTabModule(path: string) {
-  try {
-    if (path.includes('order')) {
-      import('../../pages/OrderPage').catch(() => {});
-    } else if (path.includes('calendar')) {
-      import('../../pages/CalendarPage').catch(() => {});
-    } else if (path.includes('profile')) {
-      import('../../pages/ProfilePage').catch(() => {});
-    } else if (path.includes('settings')) {
-      import('../../pages/SettingsPage').catch(() => {});
-    } else if (path.includes('admin')) {
-      import('../../pages/AdminPage').catch(() => {});
-    } else if (path === '/app') {
-      import('../../pages/CustomerDashboard').catch(() => {});
-    } else if (path.includes('home') || path.includes('main')) {
-      import('../../pages/LandingPage').catch(() => {});
-    }
-  } catch {
-    // Best-effort prefetch
-  }
-}
-
+/** APK-only primary navigation. The web uses CustomerTopNav instead (see usesBottomNavigation). */
 export default function BottomNavigation() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const { t, language } = useLanguage();
+  const { language } = useLanguage();
   const reduceMotion = useReducedMotion();
   const { isKeyboardVisible } = useMobileKeyboard();
   const dock = useRef<HTMLDivElement>(null);
@@ -72,53 +34,7 @@ export default function BottomNavigation() {
     };
   }, [isKeyboardVisible]);
 
-  const [signedIn, setSignedIn] = useState(() => Boolean(auth.currentUser));
-  const [isAdmin, setIsAdmin] = useState(() => {
-    try {
-      return localStorage.getItem('wawasan_admin_token') !== null || auth.currentUser?.uid === 'admin';
-    } catch {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    const checkAdmin = () => {
-      const isUserAdmin = localStorage.getItem('wawasan_admin_token') !== null || auth.currentUser?.uid === 'admin';
-      setIsAdmin(isUserAdmin);
-    };
-    checkAdmin();
-
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setSignedIn(Boolean(user));
-      checkAdmin();
-    });
-
-    window.addEventListener('admin:login-state-change', checkAdmin);
-    window.addEventListener('storage', checkAdmin);
-    return () => {
-      unsubscribe();
-      window.removeEventListener('admin:login-state-change', checkAdmin);
-      window.removeEventListener('storage', checkAdmin);
-    };
-  }, []);
-
-  const currentTabId = useMemo(
-    () => getTabIdFromPath(location.pathname, isAdmin),
-    [location.pathname, isAdmin]
-  );
-
-  const tabs = useMemo(() => [
-    { id: 'home', icon: Home, label: t('nav_home'), path: getCustomerHomePath(Capacitor.isNativePlatform(), signedIn) },
-    { id: 'order', icon: Utensils, label: t('nav_order'), path: '/order' },
-    {
-      id: isAdmin ? 'admin' : 'profile',
-      icon: isAdmin ? Shield : User,
-      label: isAdmin ? (t('nav_admin') || 'Admin') : t('nav_profile'),
-      path: isAdmin ? '/admin' : '/profile',
-    },
-    { id: 'calendar', icon: Calendar, label: t('nav_calendar'), path: '/calendar' },
-    { id: 'settings', icon: Settings, label: t('nav_settings'), path: '/settings' },
-  ], [isAdmin, signedIn, t]);
+  const { items: tabs, currentId: currentTabId } = useCustomerNavigation();
 
   // The keyboard already occupies the lower viewport; do not cover form inputs.
   if (isKeyboardVisible) return null;
@@ -156,9 +72,9 @@ export default function BottomNavigation() {
               whileTap={reduceMotion ? undefined : { scale: 0.96 }}
               aria-label={tab.label}
               aria-current={isActive ? 'page' : undefined}
-              onMouseEnter={() => prefetchTabModule(tab.path)}
-              onTouchStart={() => prefetchTabModule(tab.path)}
-              onFocus={() => prefetchTabModule(tab.path)}
+              onMouseEnter={() => prefetchCustomerRoute(tab.path)}
+              onTouchStart={() => prefetchCustomerRoute(tab.path)}
+              onFocus={() => prefetchCustomerRoute(tab.path)}
               onClick={() => {
                 if (isActive) return;
                 triggerLightImpact();

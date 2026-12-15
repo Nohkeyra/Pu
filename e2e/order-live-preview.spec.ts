@@ -175,7 +175,9 @@ for (const theme of ['light', 'dark']) {
     await expect(progress).toHaveAttribute('data-keyboard-visible', 'true');
     await expect(page.locator('.lc-preview-mini-art')).toBeHidden();
     await expect(page.locator('.customer-progress-extras')).toBeHidden();
-    await expect(page.locator('#bottom-navigation')).toBeHidden();
+    // This spec renders the web scene, which has no bottom tab bar; the APK keyboard hiding
+    // the tab bar is covered with the emulated Android shell in uiux-preservation.spec.ts.
+    await expect(page.locator('#bottom-navigation')).toHaveCount(0);
     await field.fill('120');
     await expect(progress).toContainText('120 pax');
     await expect.poll(async () => {
@@ -223,7 +225,7 @@ for (const theme of ['light', 'dark']) {
       await expect(sheet).toHaveCount(0);
       await expect(trigger).toBeFocused();
       await page.getByRole('button', { name: 'Tindakan kemajuan tempahan', exact: true }).click();
-      await expect(page.locator('.customer-order-help')).toBeVisible();
+      await expect(page.locator('.customer-order-help-toggle')).toBeVisible();
       await page.getByRole('button', { name: 'Tindakan kemajuan tempahan', exact: true }).click();
       await page.getByRole('radio', { name: /Bufet/ }).click();
       await scrollPastScene(page);

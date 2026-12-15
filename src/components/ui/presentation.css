@@ -11,7 +11,9 @@
   z-index: -1;
   border-radius: inherit;
   background: linear-gradient(100deg, transparent 15%, color-mix(in srgb, var(--ui-batik-tint) var(--ui-batik-label-mid), transparent) 55%, color-mix(in srgb, var(--ui-batik-tint) var(--ui-batik-label-edge), transparent));
-  mask: url('../../../public/assets/heritage/batik_pattern.jpg?inline') right center / clamp(480px, 72vw, 760px) auto no-repeat;
+  /* Width follows the viewport; on a tall card (Help open) the height grows to the card so the
+     motif never stops in a hard band. 0.5625 is the artwork's aspect (675 / 1200). */
+  mask: url('../../../public/assets/heritage/batik_pattern.jpg?inline') right center / auto max(100%, calc(clamp(480px, 72vw, 760px) * 0.5625)) no-repeat;
   mask-mode: luminance;
   pointer-events: none;
 }

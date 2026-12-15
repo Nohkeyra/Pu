@@ -1,8 +1,8 @@
 import { minimumServingQuantity } from '@/lib/bookingPolicy';
-import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useId } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { Button } from '@/components/ui/button';
-import { Check, Phone, User as UserIcon, Ghost, CircleHelp, ChevronDown, Share2, X } from 'lucide-react';
+import { Check, Phone, User as UserIcon, Ghost, CircleHelp, ChevronDown, RotateCcw, Share2, X } from 'lucide-react';
 import { safeCopyToClipboard, getAssetUrl, safeJsonStringify } from '@/lib/utils';
 import { CustomerInvoicePreviewModal } from '@/components/order/CustomerInvoicePreviewModal';
 import { motion, useReducedMotion } from 'motion/react';
@@ -342,6 +342,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   const [showPdfPreviewModal, setShowPdfPreviewModal] = useState<boolean>(false);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpPanelId = useId();
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [verificationBusy, setVerificationBusy] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -1429,32 +1431,40 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                   <span className="customer-share-label">{t('share_order_btn')}</span>
                 </button>
-                <details className="customer-order-help">
-                  <summary>
-                    <CircleHelp className="h-4 w-4" aria-hidden="true" />
-                    <span>{tText('Help', 'Bantuan')}</span>
-                  </summary>
-                  <div className="customer-order-help-content">
-                    <OrderFormTip language={language} />
-                    <p className="text-xs text-[var(--ui-muted)]">{tText('Contact details are not saved on this device. Re-enter them when you return.', 'Maklumat hubungan tidak disimpan pada peranti ini. Masukkan semula apabila kembali.')}</p>
-                    {!currentUser && (
-                      <Button variant="ghost" type="button" onClick={() => { setAuthMode('signin'); setAuthModalOpen(true); }}>
-                        <UserIcon className="h-4 w-4" aria-hidden="true" />
-                        {tText('Sign in or sign up', 'Log masuk atau daftar')}
-                      </Button>
-                    )}
-                    {draftSavedAt && <Button variant="ghost" type="button" onClick={handleDiscardDraft}>{tText('Start over', 'Mula semula')}</Button>}
-                    <Button
-                      variant="ghost"
-                      type="button"
-                      onClick={handleStartDemo}
-                      aria-label={tText('Watch demo', 'Tonton demo')}
-                    >
-                      <Ghost className="h-4 w-4" aria-hidden="true" />
-                      {tText('Watch demo', 'Tonton demo')}
+                <button
+                  type="button"
+                  className="customer-order-help-toggle"
+                  aria-expanded={helpOpen}
+                  aria-controls={helpPanelId}
+                  onClick={() => setHelpOpen(open => !open)}
+                >
+                  <CircleHelp className="h-4 w-4" aria-hidden="true" />
+                  <span>{tText('Help', 'Bantuan')}</span>
+                  <ChevronDown className="customer-order-help-chevron h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              {/* Help opens on its own full-width row, so Share and Help stay together on the tools row. */}
+              <div id={helpPanelId} className="customer-order-help-content" hidden={!helpOpen}>
+                <OrderFormTip language={language} />
+                <p>{tText('Contact details are not saved on this device. Re-enter them when you return.', 'Maklumat hubungan tidak disimpan pada peranti ini. Masukkan semula apabila kembali.')}</p>
+                <div className="customer-order-help-actions">
+                  {!currentUser && (
+                    <Button variant="ghost" type="button" onClick={() => { setAuthMode('signin'); setAuthModalOpen(true); }}>
+                      <UserIcon className="h-4 w-4" aria-hidden="true" />
+                      {tText('Sign in or sign up', 'Log masuk atau daftar')}
                     </Button>
-                  </div>
-                </details>
+                  )}
+                  {draftSavedAt && (
+                    <Button variant="ghost" type="button" onClick={handleDiscardDraft}>
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      {tText('Start over', 'Mula semula')}
+                    </Button>
+                  )}
+                  <Button variant="ghost" type="button" onClick={handleStartDemo}>
+                    <Ghost className="h-4 w-4" aria-hidden="true" />
+                    {tText('Watch demo', 'Tonton demo')}
+                  </Button>
+                </div>
               </div>
             </div>
           )}

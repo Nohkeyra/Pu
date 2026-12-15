@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { DEFAULT_MENU_ITEMS } from '../src/constants/menu';
+import { installAndroidShell, setAndroidKeyboard } from './support/androidShell';
 
 // All data and responses are local fixtures. No real account or order is used.
 async function setup(page: Page, options: { language?: 'en' | 'bm'; theme?: 'light' | 'dark'; native?: boolean; largeText?: boolean } = {}) {
@@ -10,6 +11,7 @@ async function setup(page: Page, options: { language?: 'en' | 'bm'; theme?: 'lig
     if (url.pathname.startsWith('/api/')) return route.fulfill({ json: { success: true, orders: [], sessions: {}, settings: {} } });
     return route.continue();
   });
+  if (options.native) await installAndroidShell(page);
   await page.addInitScript(({ language = 'en', theme = 'light', native, largeText }) => {
     localStorage.setItem('wawasan_language', language);
     localStorage.setItem('app_theme', theme);
@@ -203,13 +205,15 @@ for (const theme of ['light', 'dark'] as const) {
         await page.evaluate(() => document.fonts.ready);
         const geometry = await page.evaluate(() => {
           const choice = document.querySelector('[data-tour="step1-event-type"] button')!.getBoundingClientRect();
-          const nav = document.querySelector('#bottom-navigation')!.getBoundingClientRect();
-          return { overflow: document.documentElement.scrollWidth - innerWidth, firstChoice: choice.top, dockTop: nav.top,
+          // The web has no bottom dock (top navigation only); the APK keeps it.
+          const nav = document.querySelector('#bottom-navigation')?.getBoundingClientRect();
+          return { overflow: document.documentElement.scrollWidth - innerWidth, firstChoice: choice.top, dockTop: nav?.top ?? innerHeight, hasDock: Boolean(nav),
             labels: [...document.querySelectorAll('.nav-label')].map(el => ({ height: el.getBoundingClientRect().height, line: Number.parseFloat(getComputedStyle(el).lineHeight), width: el.getBoundingClientRect().width, scroll: el.scrollWidth })),
             touch: [...document.querySelectorAll('#bottom-navigation button')].map(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height })),
             font: getComputedStyle(document.querySelector('.customer-brand-name')!).fontFamily };
         });
         expect(geometry.overflow).toBeLessThanOrEqual(2);
+        expect(geometry.hasDock).toBe(Boolean(device.native));
         if (device.height > 500) expect(geometry.firstChoice).toBeLessThan(geometry.dockTop);
         for (const label of geometry.labels) {
           expect(label.height).toBeLessThanOrEqual(label.line + 1);
@@ -238,6 +242,8 @@ for (const theme of ['light', 'dark'] as const) {
     expect(labelsFit).toBe(true);
     await page.locator('#guests-input').focus();
     await page.setViewportSize({ width: 320, height: 430 });
+    // On the device the WebView shrinks and the Keyboard plugin reports the keyboard.
+    await setAndroidKeyboard(page, 414);
     await expect(page.locator('#bottom-navigation')).toHaveCount(0);
     await page.locator('#guests-input').fill('120');
     await expect.poll(async () => {
