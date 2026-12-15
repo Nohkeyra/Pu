@@ -193,7 +193,7 @@ export function OrderDetailModal({
       id="order-detail-dialog-overlay"
     >
       {/* Backdrop with blur - separate from content to avoid layout issues */}
-      <div className="absolute inset-0 bg-black/70 dark:bg-black/55 backdrop-blur-md" />
+      <div className="absolute inset-0 bg-[var(--ui-scrim)] backdrop-blur-md" />
 
       <motion.div
         ref={modalRef}

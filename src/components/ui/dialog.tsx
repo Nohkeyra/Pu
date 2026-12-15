@@ -39,7 +39,7 @@ const DialogOverlay = React.forwardRef<
     ref={ref}
     data-slot="dialog-overlay"
     className={cn(
-      "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 motion-reduce:animate-none fixed inset-0 z-[var(--rw-z-dialog-backdrop)] bg-black/70 dark:bg-black/55 backdrop-blur-sm",
+      "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 motion-reduce:animate-none fixed inset-0 z-[var(--rw-z-dialog-backdrop)] bg-[var(--ui-scrim)] backdrop-blur-sm",
       className
     )}
     {...props}

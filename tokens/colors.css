@@ -43,6 +43,8 @@
      the single action (AIDesigner system, owner-approved 2026-12-15). */
   --ui-frame: var(--ui-espresso);
   --ui-on-frame: var(--ui-paper);
+  /* Modal backdrop: espresso brand scrim, 70% so the page behind stays recognisable. */
+  --ui-scrim: color-mix(in srgb, var(--ui-espresso) 70%, transparent);
   --ui-frame-accent: var(--ui-yellow);
   --ui-selected-glow: color-mix(in srgb, var(--ui-action-base) 26%, transparent);
   --ui-selected-edge: color-mix(in srgb, var(--ui-action-base) 65%, var(--ui-yellow));
@@ -189,6 +191,8 @@
   --ui-shadow-ink: var(--ui-canvas);
   /* Botanical Espresso: keep the approved dark palette, add bronze depth. */
   --ui-shadow-warm: black;
+  /* Dark canvas is already espresso: a neutral black scrim separates the dialog. */
+  --ui-scrim: color-mix(in srgb, black 55%, transparent);
   --ui-batik-tint: color-mix(in srgb, var(--ui-yellow) 48%, var(--ui-paper));
   --ui-batik-label-mid: 28%;
   --ui-batik-label-edge: 78%;
