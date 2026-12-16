@@ -646,7 +646,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/#/profile');
     await expect(page.locator('.profile-welcome h2')).toBeVisible({ timeout: 20_000 });
     // Profile's welcome is a brand frame in both themes.
-    for (const text of theme === 'dark' ? ['h2', 'p'] : ['h2']) {
+    for (const text of ['h2', 'p']) {
       const profile = await layer('.profile-welcome', text);
       expect(profile.display).toBe('block');
       expect(profile.opacity).toBeCloseTo(theme === 'light' ? 0.15 : 0.3, 2);
