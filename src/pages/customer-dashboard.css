@@ -234,16 +234,6 @@
   text-align: center;
 }
 
-.customer-dashboard-empty-art {
-  width: min(calc(var(--space-12) * 2), 44%);
-}
-
-.customer-dashboard-empty-art > svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 .customer-dashboard-action {
   display: grid;
   grid-template-columns: var(--space-8) minmax(0, 1fr) var(--space-4);

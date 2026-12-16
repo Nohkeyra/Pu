@@ -8,7 +8,6 @@ import { CustomerPageHeader } from '@/components/layout/CustomerPageHeader';
 import { Card } from '@/components/ui/card';
 import { Button, buttonVariants } from '@/components/ui/button';
 import WawasanLoader from '@/components/brand/WawasanLoader';
-import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
 import { DishTrioArtwork } from '@/components/brand/DishTrioArtwork';
 import { useLanguage } from '@/context/LanguageContext';
 import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
@@ -152,7 +151,6 @@ export default function CustomerDashboard() {
               )}
               {isEmpty && (
                 <div className="customer-dashboard-empty">
-                  <div aria-hidden="true" className="customer-dashboard-empty-art"><KraftLunchboxArtwork /></div>
                   <p className="customer-dashboard-booking-message">{t('customer_no_bookings')}</p>
                   <Link to="/order" className={buttonVariants({ className: 'customer-dashboard-primary' })}>
                     {t('customer_start_booking')} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />

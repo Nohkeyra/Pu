@@ -766,6 +766,8 @@ for (const [language, theme, width] of [
     await expect(page.getByText('Pelanggan Ujian', { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(bm ? 'Sahkan e-mel sebelum menghantar tempahan.' : 'Verify your email before submitting an order.')).toBeVisible();
     await expect(page.getByText(bm ? 'Belum ada tempahan.' : 'No bookings yet.', { exact: true })).toBeVisible();
+    // The empty booking card is text and one action: no carton artwork (owner, 2026-12-16).
+    await expect(page.locator('.customer-dashboard-empty svg:not(.lucide)')).toHaveCount(0);
     // Web: the top navigation shows its links from 1024px; narrower screens open them from the menu button.
     await expect(page.locator('#bottom-navigation')).toHaveCount(0);
     if (width < 1024) {
