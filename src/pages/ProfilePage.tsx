@@ -132,7 +132,7 @@ export default function ProfilePage() {
                 <Button
                   variant="ghost"
                   onClick={() => navigate('/order')}
-                  className="w-full py-3 px-2 min-h-[44px] text-xs font-semibold text-stone hover:text-deep-forest dark:hover:text-white flex items-center justify-center gap-2 transition-colors group text-center leading-relaxed whitespace-normal h-auto"
+                  className="w-full py-3 px-2 min-h-[44px] text-xs font-semibold text-stone hover:text-deep-forest dark:hover:text-foreground flex items-center justify-center gap-2 transition-colors group text-center leading-relaxed whitespace-normal h-auto"
                 >
                   <span>
                     {language === 'bm'

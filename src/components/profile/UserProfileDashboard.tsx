@@ -611,7 +611,7 @@ export default function UserProfileDashboard({
     >
       {/* Header (Only shown when not embedded as a page) */}
       {!isEmbedded && (
-        <div className="px-6 border-b border-border flex items-center justify-between pt-[var(--sat)] h-[calc(76px+var(--sat))] relative overflow-hidden bg-white dark:bg-card">
+        <div className="px-6 border-b border-border flex items-center justify-between pt-[var(--sat)] h-[calc(76px+var(--sat))] relative overflow-hidden bg-card">
           <div className="absolute inset-0 pattern-dots opacity-20 pointer-events-none"></div>
           <div className="flex items-center gap-3 relative z-10">
             <div className="w-10 h-10 rounded-full bg-[var(--color-sunshine-cta)]/10 border border-[var(--color-sunshine-cta)]/20 flex items-center justify-center text-[var(--ui-action-text)]">
@@ -636,7 +636,7 @@ export default function UserProfileDashboard({
                   disabled={isSharing}
                   onClick={() => { void shareOrder(); }}
                   aria-label={tGlobal('share_order_btn')}
-                  className="text-stone hover:text-deep-forest dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 rounded-lg"
+                  className="text-stone hover:text-deep-forest dark:hover:text-foreground hover:bg-foreground/5 dark:hover:bg-foreground/10 rounded-lg"
                 >
                   <Share2 className="w-5 h-5" />
                 </Button>
@@ -841,10 +841,10 @@ export default function UserProfileDashboard({
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
-            className="relative w-full max-w-sm bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-2xl p-6 shadow-2xl space-y-6"
+            className="relative w-full max-w-sm bg-card border border-stone/15 dark:border-foreground/10 rounded-2xl p-6 shadow-2xl space-y-6"
           >
             <div className="space-y-2">
-              <h3 id="profile-combine-modal-title" className="font-display font-bold text-lg text-deep-forest dark:text-white">
+              <h3 id="profile-combine-modal-title" className="font-display font-bold text-lg text-deep-forest dark:text-foreground">
                 {t('Invoice Layout', 'Susun Atur Invois')}
               </h3>
               <p className="text-xs text-stone dark:text-stone/75 leading-relaxed">

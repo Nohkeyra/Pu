@@ -164,10 +164,10 @@ function OrderItem({
         style={{ x }}
         className={`profile-order-card relative z-10 transition-colors ${isFocusedBooking ? 'outline-2 -outline-offset-2 outline-[var(--ui-action)]' : ''} ${
           isSelected
-            ? 'bg-stone-50/50 dark:bg-stone-900/30 border-primary/50 ring-2 ring-primary/20 shadow-sm'
+            ? 'bg-card/50 dark:bg-background/30 border-primary/50 ring-2 ring-primary/20 shadow-sm'
             : order.deletedByAdmin
             ? 'bg-rose-50/20 dark:bg-rose-950/10 border-rose-200/80 dark:border-rose-900/40 hover:border-rose-300'
-            : 'bg-white dark:bg-card border-stone-200/80 dark:border-white/10 hover:border-stone-300 dark:hover:border-white/20'
+            : 'bg-card border-secondary/80 dark:border-foreground/10 hover:border-secondary dark:hover:border-foreground/20'
         }`}
       >
         <div className="profile-order-top">
@@ -249,7 +249,7 @@ function OrderItem({
             }}
             variant="outline"
             size="sm"
-            className="rounded-lg border-stone-200 dark:border-stone-800 text-deep-forest dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-xs gap-1.5 h-8 px-3"
+            className="rounded-lg border-secondary text-deep-forest dark:text-foreground hover:bg-secondary font-bold text-xs gap-1.5 h-8 px-3"
           >
             <RotateCcw className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
             <span>{t('Reorder', 'Pesan Semula')}</span>
@@ -262,7 +262,7 @@ function OrderItem({
             }}
             variant="ghost"
             size="sm"
-            className="rounded-lg text-deep-forest dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 font-bold text-xs gap-1.5 h-8 px-3"
+            className="rounded-lg text-deep-forest dark:text-foreground hover:bg-secondary font-bold text-xs gap-1.5 h-8 px-3"
           >
             <FileDown className="w-3.5 h-3.5" />
             <span>{t('View Invoice', 'Lihat Invois')}</span>
@@ -459,10 +459,10 @@ export function ProfileOrdersTab({
   );
 
   return (
-    <Card className="profile-section profile-orders-section bg-card dark:bg-card/40 border border-stone-200/80 dark:border-white/10 p-5 sm:p-6 shadow-sm space-y-5">
-      <CardHeader className="profile-section-header batik-header flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-200/80 dark:border-white/10 font-sans p-0 space-y-0">
+    <Card className="profile-section profile-orders-section bg-card dark:bg-card/40 border border-secondary/80 dark:border-foreground/10 p-5 sm:p-6 shadow-sm space-y-5">
+      <CardHeader className="profile-section-header batik-header flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-secondary/80 dark:border-foreground/10 font-sans p-0 space-y-0">
         <div>
-          <CardTitle className="text-base sm:text-lg font-bold text-deep-forest dark:text-white flex items-center gap-2">
+          <CardTitle className="text-base sm:text-lg font-bold text-deep-forest dark:text-foreground flex items-center gap-2">
             <History className="w-5 h-5 text-[var(--ui-action-text)]" />
             <span>{t('Your orders', 'Tempahan anda')}</span>
           </CardTitle>
@@ -475,7 +475,7 @@ export function ProfileOrdersTab({
                 onClick={() => setIsSelectMode(true)}
                 variant="outline"
                 size="sm"
-                className="rounded-lg border-stone-200 dark:border-stone-800 text-deep-forest dark:text-white hover:bg-stone-50 font-bold text-xs gap-1.5"
+                className="rounded-lg border-secondary text-deep-forest dark:text-foreground hover:bg-secondary font-bold text-xs gap-1.5"
               >
                 <FileDown className="w-3.5 h-3.5" />
                 <span>{t('Combine Invoices', 'Gabung Invois')}</span>
@@ -486,7 +486,7 @@ export function ProfileOrdersTab({
                   onClick={handleSelectAllForCombine}
                   variant="ghost"
                   size="sm"
-                  className="rounded-lg text-stone hover:bg-stone-100 font-bold text-xs"
+                  className="rounded-lg text-stone hover:bg-secondary font-bold text-xs"
                 >
                   {selectedOrders.size === orders.length ? t('Deselect All', 'Batal Semua') : t('Select All', 'Pilih Semua')}
                 </Button>
@@ -494,7 +494,7 @@ export function ProfileOrdersTab({
                   onClick={() => setIsSelectMode(false)}
                   variant="ghost"
                   size="sm"
-                  className="rounded-lg text-stone hover:bg-stone-100 font-bold text-xs"
+                  className="rounded-lg text-stone hover:bg-secondary font-bold text-xs"
                 >
                   {t('Done', 'Selesai')}
                 </Button>
@@ -595,13 +595,13 @@ export function ProfileOrdersTab({
 
       {/* Edit Pending Order Modal */}
       <Dialog open={!!editingOrder} onOpenChange={(open: boolean) => !open && setEditingOrder(null)}>
-        <DialogContent className="profile-order-edit-sheet max-w-md bg-card border-stone-200 dark:border-white/10 text-deep-forest dark:text-white rounded-2xl">
+        <DialogContent className="profile-order-edit-sheet max-w-md bg-card border-secondary dark:border-foreground/10 text-deep-forest dark:text-foreground rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-base font-bold flex items-center gap-2">
               <Pencil className="w-4 h-4 text-amber-500" />
               <span>{t('Update order notes & serving time', 'Kemas kini nota & masa sajian')}</span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-stone-500 dark:text-stone-400">
+            <DialogDescription className="text-xs text-muted-foreground">
               {t('Modify special notes or serving time before the restaurant confirms this order.', 'Tukar arahan khas atau masa sajian sebelum restoran mengesahkan tempahan ini.')}
             </DialogDescription>
           </DialogHeader>
@@ -634,7 +634,7 @@ export function ProfileOrdersTab({
             <Button
               variant="outline"
               onClick={() => setEditingOrder(null)}
-              className="rounded-xl border-stone-200 dark:border-stone-700 font-bold text-xs"
+              className="rounded-xl border-secondary font-bold text-xs"
             >
               {t('Cancel', 'Batal')}
             </Button>

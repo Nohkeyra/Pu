@@ -48,10 +48,10 @@ export function ProfileLocationsTab({
   t,
 }: ProfileLocationsTabProps) {
   return (
-    <Card className="profile-section bg-card dark:bg-card/40 border border-stone-200/80 dark:border-white/10 p-5 sm:p-6 shadow-sm space-y-5">
-      <CardHeader className="profile-section-header batik-header flex flex-row items-center justify-between pb-4 border-b border-stone-200/80 dark:border-white/10 p-0 space-y-0">
+    <Card className="profile-section bg-card dark:bg-card/40 border border-secondary/80 dark:border-foreground/10 p-5 sm:p-6 shadow-sm space-y-5">
+      <CardHeader className="profile-section-header batik-header flex flex-row items-center justify-between pb-4 border-b border-secondary/80 dark:border-foreground/10 p-0 space-y-0">
         <div>
-          <CardTitle className="text-base sm:text-lg font-bold text-deep-forest dark:text-white">
+          <CardTitle className="text-base sm:text-lg font-bold text-deep-forest dark:text-foreground">
             {t('Saved Delivery Locations', 'Lokasi Penghantaran Tersimpan')}
           </CardTitle>
           <CardDescription className="microcopy-12 font-normal mt-0.5">
@@ -79,32 +79,32 @@ export function ProfileLocationsTab({
       <CardContent className="space-y-5 p-0 pt-0">
         {/* Form: Add or Edit location */}
         {isAddingLocation && (
-          <Card variant="outlined" className="bg-stone-50 dark:bg-stone-900/40 p-4 rounded-xl border border-stone-200 dark:border-stone-800 space-y-4 shadow-none">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-deep-forest dark:text-white">
+          <Card variant="outlined" className="bg-card dark:bg-background/40 p-4 rounded-xl border border-secondary space-y-4 shadow-none">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-deep-forest dark:text-foreground">
               {editingLocationId ? t('Edit Saved Location', 'Kemaskini Lokasi') : t('Add New Delivery Location', 'Tambah Lokasi Baru')}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-sans">
               <div className="space-y-1">
-                <Label className="text-xs font-bold text-stone-500 dark:text-stone-400">{t('Location Label / Name', 'Label Lokasi *')}</Label>
+                <Label className="text-xs font-bold text-muted-foreground">{t('Location Label / Name', 'Label Lokasi *')}</Label>
                 <Input
                   value={newLocationLabel}
                   onChange={(e) => setNewLocationLabel(e.target.value)}
                   placeholder={t('e.g. Main HQ Boardroom, Bilik Mesyuarat Utama', 'Cth: Bilik Mesyuarat Utama')}
-                  className="rounded-lg bg-white dark:bg-card border-stone-200 dark:border-stone-800 text-sm font-semibold h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+                  className="rounded-lg bg-card border-secondary text-sm font-semibold h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <Label className="text-xs font-bold text-stone-500 dark:text-stone-400">{t('Full Address', 'Alamat Penuh *')}</Label>
+                <Label className="text-xs font-bold text-muted-foreground">{t('Full Address', 'Alamat Penuh *')}</Label>
                 <Textarea
                   value={newLocationAddress}
                   onChange={(e) => setNewLocationAddress(e.target.value)}
                   rows={2}
                   placeholder={t('Enter building name, floor, street & postcode', 'Masukkan nama bangunan, tingkat, jalan & poskod')}
-                  className="rounded-lg bg-white dark:bg-card border-stone-200 dark:border-stone-800 text-sm font-semibold resize-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+                  className="rounded-lg bg-card border-secondary text-sm font-semibold resize-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor="saved-location-details" className="text-xs font-bold text-stone-500 dark:text-stone-400">
+                <Label htmlFor="saved-location-details" className="text-xs font-bold text-muted-foreground">
                   {t('Location details (optional)', 'Butiran Lokasi (pilihan)')}
                 </Label>
                 <Input
@@ -113,7 +113,7 @@ export function ProfileLocationsTab({
                   maxLength={LOCATION_DETAILS_MAX_LENGTH}
                   onChange={(e) => setNewLocationDetails(e.target.value)}
                   placeholder={t('e.g. Block C, Level 5, Cempaka Meeting Room', 'Contoh: Blok C, Aras 5, Bilik Mesyuarat Cempaka')}
-                  className="rounded-lg bg-white dark:bg-card border-stone-200 dark:border-stone-800 text-sm font-semibold h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+                  className="rounded-lg bg-card border-secondary text-sm font-semibold h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
                 />
               </div>
             </div>
@@ -125,7 +125,7 @@ export function ProfileLocationsTab({
                 }}
                 variant="ghost"
                 size="sm"
-                className="rounded-lg text-stone hover:bg-stone-100 dark:hover:bg-stone-800 font-bold text-xs"
+                className="rounded-lg text-stone hover:bg-secondary font-bold text-xs"
               >
                 {t('Cancel', 'Batal')}
               </Button>
@@ -142,12 +142,12 @@ export function ProfileLocationsTab({
 
         {/* List of saved locations */}
         {savedLocations.length === 0 ? (
-          <div className="text-center py-12 bg-stone-50/50 dark:bg-stone-900/10 rounded-xl border border-dashed border-stone-200 dark:border-stone-800">
-            <MapPin className="w-6 h-6 text-stone-400 mx-auto mb-2" />
-            <p className="text-xs font-bold text-deep-forest dark:text-stone-300">
+          <div className="text-center py-12 bg-card/50 dark:bg-background/10 rounded-xl border border-dashed border-secondary">
+            <MapPin className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
+            <p className="text-xs font-bold text-deep-forest dark:text-muted-foreground">
               {t('No Saved Locations Yet', 'Tiada Lokasi Tersimpan')}
             </p>
-            <p className="microcopy-12 text-stone-500 dark:text-stone-400 mt-1 max-w-sm mx-auto leading-relaxed">
+            <p className="microcopy-12 text-muted-foreground mt-1 max-w-sm mx-auto leading-relaxed">
               {t('Add your office address to quickly select it when creating future catering orders.', 'Tambah alamat pejabat anda untuk kemudahan tempahan katering akan datang.')}
             </p>
           </div>
@@ -158,45 +158,45 @@ export function ProfileLocationsTab({
                 key={loc.id}
                 className={`profile-location-card p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
                   loc.isDefault
-                    ? 'bg-stone-50/50 dark:bg-stone-900/30 border-stone-300 dark:border-stone-700 shadow-sm'
-                    : 'bg-white dark:bg-card border-stone-200/80 dark:border-white/10 hover:border-stone-300 dark:hover:border-stone-800'
+                    ? 'bg-card/50 dark:bg-background/30 border-secondary shadow-sm'
+                    : 'bg-card border-secondary/80 dark:border-foreground/10 hover:border-secondary'
                 }`}
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <Building className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                      <span className="text-xs font-bold text-deep-forest dark:text-white leading-none">{loc.label}</span>
+                      <Building className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                      <span className="text-xs font-bold text-deep-forest dark:text-foreground leading-none">{loc.label}</span>
                     </div>
                     {loc.isDefault && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-200/50 dark:border-stone-700">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-card dark:bg-secondary text-muted-foreground border border-secondary/50 dark:border-secondary">
                         <CheckCircle2 className="w-2.5 h-2.5 text-emerald-500" />
                         {t('Default', 'Utama')}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 font-normal leading-relaxed pl-5">
+                  <p className="text-xs text-muted-foreground font-normal leading-relaxed pl-5">
                     {loc.address}
                   </p>
                   {loc.details && (
-                    <p className="text-xs text-stone-500 dark:text-stone-400 font-semibold leading-relaxed pl-5">
+                    <p className="text-xs text-muted-foreground font-semibold leading-relaxed pl-5">
                       {loc.details}
                     </p>
                   )}
                 </div>
 
-                <div className="profile-location-actions flex items-center justify-between pt-2 border-t border-stone-100 dark:border-white/5 text-xs">
+                <div className="profile-location-actions flex items-center justify-between pt-2 border-t border-card dark:border-foreground/5 text-xs">
                   {!loc.isDefault && handleSetDefaultLocation ? (
                     <Button
                       variant="ghost"
                       type="button"
                       onClick={() => handleSetDefaultLocation && handleSetDefaultLocation(loc.id)}
-                      className="h-auto p-0 text-stone-500 hover:text-deep-forest dark:hover:text-stone-200 font-bold text-xs"
+                      className="h-auto p-0 text-muted-foreground hover:text-deep-forest dark:hover:text-foreground font-bold text-xs"
                     >
                       {t('Set as Default', 'Jadikan Utama')}
                     </Button>
                   ) : (
-                    <span className="text-stone-400 dark:text-stone-500 text-xs font-semibold">{loc.isDefault ? t('Primary Address', 'Alamat Utama') : ''}</span>
+                    <span className="text-muted-foreground text-xs font-semibold">{loc.isDefault ? t('Primary Address', 'Alamat Utama') : ''}</span>
                   )}
 
                   <div className="flex items-center gap-1">
@@ -211,7 +211,7 @@ export function ProfileLocationsTab({
                         setNewLocationDetails(loc.details ?? '');
                         setIsAddingLocation(true);
                       }}
-                      className="h-7 w-7 text-stone-400 hover:text-deep-forest dark:hover:text-white rounded transition-colors"
+                      className="h-7 w-7 text-muted-foreground hover:text-deep-forest dark:hover:text-foreground rounded transition-colors"
                       title={t('Edit', 'Kemaskini')}
                       aria-label={t(`Edit location ${loc.label}`, `Kemaskini lokasi ${loc.label}`)}
                     >
