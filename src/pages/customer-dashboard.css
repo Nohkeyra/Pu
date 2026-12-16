@@ -17,8 +17,9 @@
   min-width: 0;
 }
 
-/* Light theme: the welcome is Home's one brand frame, as on Profile. Dark is
-   unchanged, so its calligraphy layer is not shown. */
+/* The welcome is Home's one brand frame in both themes, as on Profile: forest
+   green with a gold edge in light, the feature orange with engraved Jawi
+   calligraphy in dark (owner, 2026-12-16). */
 :root:not(.dark) .customer-dashboard-welcome {
   --jawi-ink: var(--ui-frame-accent);
   --jawi-opacity: .15;
@@ -39,7 +40,25 @@
   color: var(--ui-frame);
 }
 :root:not(.dark) .customer-dashboard-page .customer-dashboard-welcome .customer-dashboard-account:focus-visible { outline-color: var(--ui-frame-accent); }
-.dark .customer-dashboard-welcome > .jawi-calligraphy { display: none; }
+.dark .customer-dashboard-welcome {
+  --jawi-ink: var(--ui-jawi-engrave);
+  --jawi-opacity: .30;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--ui-feature);
+  color: var(--ui-on-feature);
+}
+.dark .customer-dashboard-welcome :is(h2, .customer-dashboard-identity) { color: inherit; }
+.dark .customer-dashboard-welcome .customer-dashboard-identity { font-weight: var(--font-bold); }
+.dark .customer-dashboard-page .customer-dashboard-welcome .customer-dashboard-account {
+  border-color: transparent;
+  background: var(--ui-on-feature);
+  color: var(--ui-feature);
+}
+.dark .customer-dashboard-page .customer-dashboard-welcome .customer-dashboard-account:focus-visible { outline-color: var(--ui-on-feature); }
 
 /* Keep token sizes relative to the text size selected in Settings. */
 .customer-dashboard-welcome h2,

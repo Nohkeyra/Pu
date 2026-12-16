@@ -654,17 +654,15 @@ for (const theme of ['light', 'dark'] as const) {
       expect(profile.worst, text).toBeGreaterThanOrEqual(4.5);
     }
 
-    // Home's welcome is framed in light only.
+    // Home's welcome is framed like Profile's, in both themes.
     await page.goto('/#/app');
     await expect(page.locator('.customer-dashboard-welcome h2')).toBeVisible({ timeout: 20_000 });
-    if (theme === 'light') {
-      for (const text of ['h2', '.customer-dashboard-identity']) {
-        const home = await layer('.customer-dashboard-welcome', text);
-        expect(home.display).toBe('block');
-        expect(home.worst, text).toBeGreaterThanOrEqual(4.5);
-      }
-    } else {
-      await expect(page.locator('.customer-dashboard-welcome > .jawi-calligraphy')).toBeHidden();
+    for (const text of ['h2', '.customer-dashboard-identity']) {
+      const home = await layer('.customer-dashboard-welcome', text);
+      expect(home.display).toBe('block');
+      expect(home.opacity).toBeCloseTo(theme === 'light' ? 0.15 : 0.3, 2);
+      if (theme === 'dark') expect(Math.max(...home.ink)).toBeLessThan(80);
+      expect(home.worst, text).toBeGreaterThanOrEqual(4.5);
     }
 
     // The customer's month header is the Calendar's brand frame in both themes.
