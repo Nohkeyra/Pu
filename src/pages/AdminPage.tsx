@@ -94,13 +94,13 @@ export default function AdminPage() {
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-artistic text-deep-forest dark:text-white">
+            <h2 className="text-2xl font-artistic text-deep-forest dark:text-foreground">
               {t('Admin Access Restricted', 'Akses Pentadbir Terhad')}
             </h2>
             {error ? (
               <p className="text-red-600 dark:text-red-400 font-medium text-sm">{error}</p>
             ) : (
-              <p className="text-stone-600 dark:text-stone-300 text-sm">
+              <p className="text-muted-foreground text-sm">
                 {t('You must be logged in as an authorized administrator.', 'Anda perlu log masuk sebagai pentadbir yang diberi kuasa.')}
               </p>
             )}
@@ -137,7 +137,7 @@ export default function AdminPage() {
               </Button>
             )}
 
-            <Button onClick={() => navigate('/login')} variant="ghost" className="w-full text-stone-600 dark:text-stone-400">
+            <Button onClick={() => navigate('/login')} variant="ghost" className="w-full text-muted-foreground">
               {t('Back to Main Menu', 'Kembali ke Menu Utama')}
             </Button>
           </div>

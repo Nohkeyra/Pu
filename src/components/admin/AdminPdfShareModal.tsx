@@ -126,17 +126,17 @@ export function AdminPdfShareModal({
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full h-full max-w-6xl bg-white dark:bg-stone-900 border border-white/20 rounded-[1.5rem] sm:rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden relative z-[2001]"
+        className="w-full h-full max-w-6xl bg-card dark:bg-background border border-white/20 rounded-[1.5rem] sm:rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden relative z-[2001]"
         onClick={(e) => e.stopPropagation()}
         id="pdf-preview-dialog-container"
       >
         {/* Header */}
-        <div className="px-4 sm:px-8 py-3 sm:py-5 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between bg-stone-50/80 dark:bg-stone-900/80 backdrop-blur-md flex-shrink-0" id="pdf-preview-header">
+        <div className="px-4 sm:px-8 py-3 sm:py-5 border-b border-secondary flex items-center justify-between bg-card/80 dark:bg-background/80 backdrop-blur-md flex-shrink-0" id="pdf-preview-header">
           <div className="flex-1 min-w-0">
-            <h2 id="pdf-preview-title" className="text-xl md:text-2xl font-display font-bold text-deep-forest dark:text-white truncate">
+            <h2 id="pdf-preview-title" className="text-xl md:text-2xl font-display font-bold text-deep-forest dark:text-foreground truncate">
               {previewFileName || 'PDF Invoice Preview'}
             </h2>
-            <p className="text-xs md:text-sm text-stone-500 mt-0.5">
+            <p className="text-xs md:text-sm text-muted-foreground mt-0.5">
               {t('pdf_preview_desc')}
             </p>
           </div>
@@ -144,28 +144,28 @@ export function AdminPdfShareModal({
             variant="ghost"
             size="icon"
             onClick={onClose}
-            className="ml-4 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800"
+            className="ml-4 rounded-full hover:bg-card dark:hover:bg-secondary"
             aria-label="Close"
             id="pdf-preview-close-btn"
           >
-            <X className="w-6 h-6 text-stone-400" />
+            <X className="w-6 h-6 text-muted-foreground" />
           </Button>
         </div>
 
         {/* PDF View Container */}
-        <div className="flex-1 min-h-0 bg-stone-100 dark:bg-black/20 overflow-hidden relative" id="pdf-preview-viewport">
+        <div className="flex-1 min-h-0 bg-card dark:bg-background/20 overflow-hidden relative" id="pdf-preview-viewport">
           {previewPdfUrl ? (
             <AdminPdfCanvasPreview pdfUrl={previewPdfUrl} language={language} />
           ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center space-y-4 text-stone-400">
+            <div className="absolute inset-0 flex flex-col items-center justify-center space-y-4 text-muted-foreground">
               <WawasanLoader size={64} />
-              <p className="font-bold tracking-widest uppercase text-xs text-stone-500 dark:text-stone-400 animate-pulse">{t('loading') || 'Generating Document'}</p>
+              <p className="font-bold tracking-widest uppercase text-xs text-muted-foreground animate-pulse">{t('loading') || 'Generating Document'}</p>
             </div>
           )}
         </div>
 
         {/* Footer Actions */}
-        <div className="px-4 sm:px-8 py-3 sm:py-5 border-t border-stone-200 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-900/80 backdrop-blur-md flex flex-wrap gap-2 sm:gap-4 items-center justify-end flex-shrink-0" id="pdf-preview-footer">
+        <div className="px-4 sm:px-8 py-3 sm:py-5 border-t border-secondary bg-card/80 dark:bg-background/80 backdrop-blur-md flex flex-wrap gap-2 sm:gap-4 items-center justify-end flex-shrink-0" id="pdf-preview-footer">
           <Button
             id="btn-pdf-download"
             onClick={handleDownload}
@@ -179,7 +179,7 @@ export function AdminPdfShareModal({
               id="btn-pdf-share"
               variant="outline"
               onClick={handleShare}
-              className="rounded-2xl px-5 sm:px-8 py-3 sm:py-5 h-auto font-bold flex-1 sm:flex-none uppercase tracking-wide border-stone-300 dark:border-stone-700"
+              className="rounded-2xl px-5 sm:px-8 py-3 sm:py-5 h-auto font-bold flex-1 sm:flex-none uppercase tracking-wide border-secondary"
             >
               <Share2 className="w-5 h-5 mr-2" />
               {language === 'bm' ? 'Kongsi' : 'Share'}
@@ -189,7 +189,7 @@ export function AdminPdfShareModal({
             id="btn-pdf-preview-close"
             variant="ghost"
             onClick={onClose}
-            className="hidden sm:inline-flex text-stone-500 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 rounded-2xl px-5 sm:px-10 py-3 sm:py-5 h-auto font-black uppercase tracking-widest transition-all"
+            className="hidden sm:inline-flex text-muted-foreground hover:text-foreground hover:bg-card dark:hover:bg-secondary rounded-2xl px-5 sm:px-10 py-3 sm:py-5 h-auto font-black uppercase tracking-widest transition-all dark:text-muted-foreground"
           >
             {t('close')}
           </Button>

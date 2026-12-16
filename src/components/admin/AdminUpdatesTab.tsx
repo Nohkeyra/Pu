@@ -216,7 +216,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
             <Radio className="w-6 h-6 animate-pulse" />
           </div>
           <div>
-            <h3 className="font-display font-bold text-lg text-deep-forest dark:text-white">
+            <h3 className="font-display font-bold text-lg text-deep-forest dark:text-foreground">
               {isBM ? 'Pusat Kawalan In-App Live Updates' : 'In-App Live Updates Broadcast Center'}
             </h3>
             <p className="text-xs text-stone dark:text-stone/75 mt-0.5">
@@ -240,9 +240,9 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
       </div>
 
       {/* Current Active Broadcast Version Card */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-card border border-border shadow-sm space-y-4">
+      <div className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-border/60 pb-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-deep-forest dark:text-white flex items-center gap-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-deep-forest dark:text-foreground flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
             {isBM ? 'Versi Disiarkan Semasa' : 'Current Live Broadcast Version'}
           </span>
@@ -270,7 +270,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
               <span className="text-xs uppercase text-stone dark:text-stone/70 block">
                 {isBM ? 'Versi Minimum' : 'Min Mandatory'}
               </span>
-              <span className="font-mono text-base font-bold text-deep-forest dark:text-white">
+              <span className="font-mono text-base font-bold text-deep-forest dark:text-foreground">
                 v{currentConfig.minVersion}
               </span>
             </div>
@@ -297,11 +297,11 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
       </div>
 
       {/* Broadcast Form */}
-      <form onSubmit={handlePublish} className="p-6 rounded-3xl bg-white dark:bg-card border border-border shadow-sm space-y-6">
+      <form onSubmit={handlePublish} className="p-6 rounded-3xl bg-card border border-border shadow-sm space-y-6">
         <div className="flex items-center justify-between border-b border-border/60 pb-3 gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-[var(--ui-action-text)]" />
-            <h4 className="font-bold text-deep-forest dark:text-white">
+            <h4 className="font-bold text-deep-forest dark:text-foreground">
               {isBM ? 'Bina & Siarkan Kemaskini Baru' : 'Publish New Live Release'}
             </h4>
           </div>

@@ -442,7 +442,7 @@ export function AdminTablesTab({
                 aria-expanded={showColumnPicker}
                 aria-controls="admin-column-picker-panel"
                 onClick={() => setShowColumnPicker(!showColumnPicker)}
-                className="flex items-center gap-1.5 px-3 h-11 min-h-[44px] bg-cream/60 dark:bg-background/40 border border-stone/15 dark:border-white/10 rounded-xl text-xs font-semibold text-deep-forest dark:text-white hover:bg-stone/10 transition-all"
+                className="flex items-center gap-1.5 px-3 h-11 min-h-[44px] bg-cream/60 dark:bg-background/40 border border-stone/15 dark:border-foreground/10 rounded-xl text-xs font-semibold text-deep-forest dark:text-foreground hover:bg-stone/10 transition-all"
               >
                 <Columns className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
                 <span>{isBm ? 'Lajur' : 'Columns'}</span>
@@ -457,10 +457,10 @@ export function AdminTablesTab({
                     id="admin-column-picker-panel"
                     role="group"
                     aria-label={isBm ? 'Sesuaikan Lajur' : 'Customize Columns'}
-                    className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-60 max-w-[calc(100vw-2.5rem)] bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-2xl shadow-2xl z-30 p-3 space-y-2"
+                    className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-60 max-w-[calc(100vw-2.5rem)] bg-card border border-stone/15 dark:border-foreground/10 rounded-2xl shadow-2xl z-30 p-3 space-y-2"
                   >
-                    <div className="flex items-center justify-between border-b border-stone/10 dark:border-white/5 pb-2 px-1">
-                      <span className="text-xs font-bold text-deep-forest dark:text-white">
+                    <div className="flex items-center justify-between border-b border-stone/10 dark:border-foreground/5 pb-2 px-1">
+                      <span className="text-xs font-bold text-deep-forest dark:text-foreground">
                         {isBm ? 'Sesuaikan Lajur' : 'Customize Columns'}
                       </span>
                       <button
@@ -474,7 +474,7 @@ export function AdminTablesTab({
                       {ALL_COLUMNS.map((col) => (
                         <label
                           key={col.key}
-                          className="flex items-center justify-between text-xs py-1.5 px-2 hover:bg-cream dark:hover:bg-white/5 rounded-lg cursor-pointer transition-colors"
+                          className="flex items-center justify-between text-xs py-1.5 px-2 hover:bg-cream dark:hover:bg-foreground/5 rounded-lg cursor-pointer transition-colors"
                         >
                           <span className="text-deep-forest/80 dark:text-stone/80 font-medium">
                             {isBm ? col.labelBm : col.labelEn}
@@ -494,7 +494,7 @@ export function AdminTablesTab({
             </div>
 
             {/* Density Selector */}
-            <div className="hidden md:flex items-center bg-cream/60 dark:bg-background/40 border border-stone/15 dark:border-white/10 rounded-xl p-1">
+            <div className="hidden md:flex items-center bg-cream/60 dark:bg-background/40 border border-stone/15 dark:border-foreground/10 rounded-xl p-1">
               <button
                 onClick={() => setDensity('compact')}
                 title="Compact View"
@@ -533,7 +533,7 @@ export function AdminTablesTab({
             {/* Compact CSV download: exports the filtered orders in one file */}
             <button
               onClick={handleDownloadAllCsv}
-              className="h-8 px-2.5 bg-cream/60 dark:bg-background/40 hover:bg-stone/10 border border-stone/15 dark:border-white/10 rounded-xl text-deep-forest dark:text-white transition-all text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-[0.96]"
+              className="h-8 px-2.5 bg-cream/60 dark:bg-background/40 hover:bg-stone/10 border border-stone/15 dark:border-foreground/10 rounded-xl text-deep-forest dark:text-foreground transition-all text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-[0.96]"
               title={
                 isBm
                   ? 'Muat turun hasil tapisan dalam satu fail CSV'
@@ -550,7 +550,7 @@ export function AdminTablesTab({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-card border border-stone/15 dark:border-foreground/10 rounded-2xl shadow-sm overflow-hidden">
         {/* Selected Rows Bulk Actions Bar */}
         {selectedIds.size > 0 && (
           <div className="bg-charcoal text-white px-4 py-3 flex items-center justify-between text-xs">
@@ -587,13 +587,13 @@ export function AdminTablesTab({
 
         {/* Compact, expandable records for smaller screens */}
         <div className="md:hidden">
-          <div className="flex items-end gap-2 border-b border-stone/15 px-4 py-3 dark:border-white/10">
+          <div className="flex items-end gap-2 border-b border-stone/15 px-4 py-3 dark:border-foreground/10">
             <label className="min-w-0 flex-1 text-xs font-medium text-deep-forest/70 dark:text-stone/70">
               {isBm ? 'Susun mengikut' : 'Sort by'}
               <select
                 value={sortField}
                 onChange={(e) => setSortField(e.target.value as SortField)}
-                className="mt-1 block min-h-11 w-full rounded-lg border border-stone/20 bg-white px-3 text-sm text-deep-forest dark:border-white/10 dark:bg-background dark:text-white"
+                className="mt-1 block min-h-11 w-full rounded-lg border border-stone/20 bg-card px-3 text-sm text-deep-forest dark:border-foreground/10 dark:bg-background dark:text-foreground"
               >
                 <option value="createdAt">{isBm ? 'Tarikh hantar' : 'Submitted date'}</option>
                 <option value="date">{isBm ? 'Tarikh acara' : 'Event date'}</option>
@@ -609,7 +609,7 @@ export function AdminTablesTab({
             <button
               type="button"
               onClick={() => setSortOrder((order) => (order === 'asc' ? 'desc' : 'asc'))}
-              className="min-h-11 rounded-lg border border-stone/20 px-3 text-sm font-semibold text-deep-forest dark:border-white/10 dark:text-white"
+              className="min-h-11 rounded-lg border border-stone/20 px-3 text-sm font-semibold text-deep-forest dark:border-foreground/10 dark:text-foreground"
               aria-label={isBm ? 'Tukar arah susunan' : 'Change sort direction'}
             >
               {sortOrder === 'asc' ? '↑' : '↓'}
@@ -623,7 +623,7 @@ export function AdminTablesTab({
             </p>
           ) : (
             <>
-              <label className="flex items-center gap-3 border-b border-stone/15 px-4 py-3 text-sm font-medium text-deep-forest/70 dark:border-white/10 dark:text-stone/70">
+              <label className="flex items-center gap-3 border-b border-stone/15 px-4 py-3 text-sm font-medium text-deep-forest/70 dark:border-foreground/10 dark:text-stone/70">
                 <input
                   type="checkbox"
                   checked={
@@ -641,7 +641,7 @@ export function AdminTablesTab({
                   return (
                     <article
                       key={order.id || index}
-                      className="rounded-2xl border border-stone/15 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-card"
+                      className="rounded-2xl border border-stone/15 bg-card p-4 shadow-sm dark:border-foreground/10"
                     >
                       <div className="flex items-start gap-3">
                         <input
@@ -653,7 +653,7 @@ export function AdminTablesTab({
                           className="mt-1 h-4 w-4 shrink-0 rounded border-stone/30"
                         />
                         <div className="min-w-0 flex-1">
-                          <h3 className="break-words font-bold text-deep-forest dark:text-white">
+                          <h3 className="break-words font-bold text-deep-forest dark:text-foreground">
                             {order.to || order.name || (isBm ? 'Tanpa nama' : 'Unnamed')}
                           </h3>
                           {order.to && order.name && (
@@ -671,7 +671,7 @@ export function AdminTablesTab({
                               <OrderStatusBadge status={order.status} language={language} />
                             )}
                             {visibleColumns.has('quantity') && (
-                              <span className="rounded-full bg-stone/10 px-2.5 py-1 font-semibold text-deep-forest dark:bg-white/10 dark:text-stone-100">
+                              <span className="rounded-full bg-stone/10 px-2.5 py-1 font-semibold text-deep-forest dark:bg-foreground/10 dark:text-foreground">
                                 {order.quantity || 0} pax
                               </span>
                             )}
@@ -687,8 +687,8 @@ export function AdminTablesTab({
                           </div>
                         </div>
                       </div>
-                      <details className="group mt-4 border-t border-stone/10 pt-3 dark:border-white/10">
-                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-deep-forest dark:text-stone-100">
+                      <details className="group mt-4 border-t border-stone/10 pt-3 dark:border-foreground/10">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-deep-forest dark:text-foreground">
                           {isBm ? 'Butiran dan tindakan' : 'Details and actions'}
                           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
                         </summary>
@@ -698,7 +698,7 @@ export function AdminTablesTab({
                               <dt className="text-xs text-deep-forest/60 dark:text-stone/60">
                                 {isBm ? 'Hidangan' : 'Meals'}
                               </dt>
-                              <dd className="mt-1 break-words text-deep-forest dark:text-stone-100">
+                              <dd className="mt-1 break-words text-deep-forest dark:text-foreground">
                                 {(order.meals || []).join(', ') || '—'}
                               </dd>
                             </div>
@@ -708,7 +708,7 @@ export function AdminTablesTab({
                               <dt className="text-xs text-deep-forest/60 dark:text-stone/60">
                                 Menu
                               </dt>
-                              <dd className="mt-1 whitespace-pre-wrap break-words text-deep-forest dark:text-stone-100">
+                              <dd className="mt-1 whitespace-pre-wrap break-words text-deep-forest dark:text-foreground">
                                 {order.menu || '—'}
                               </dd>
                             </div>
@@ -718,7 +718,7 @@ export function AdminTablesTab({
                               <dt className="text-xs text-deep-forest/60 dark:text-stone/60">
                                 {isBm ? 'Sajian' : 'Serving style'}
                               </dt>
-                              <dd className="mt-1 text-deep-forest dark:text-stone-100">
+                              <dd className="mt-1 text-deep-forest dark:text-foreground">
                                 {order.preparationType === 'meal_box' ? 'Meal Box' : 'Buffet'}
                               </dd>
                             </div>
@@ -728,7 +728,7 @@ export function AdminTablesTab({
                               <dt className="text-xs text-deep-forest/60 dark:text-stone/60">
                                 {isBm ? 'Harga per pax' : 'Price per pax'}
                               </dt>
-                              <dd className="mt-1 text-deep-forest dark:text-stone-100">
+                              <dd className="mt-1 text-deep-forest dark:text-foreground">
                                 {order.prices
                                   ? Object.entries(order.prices)
                                       .map(([meal, price]) => `${meal}: RM ${price.toFixed(2)}`)
@@ -742,7 +742,7 @@ export function AdminTablesTab({
                               <dt className="text-xs text-deep-forest/60 dark:text-stone/60">
                                 {isBm ? 'No. rujukan / invois' : 'Reference / invoice'}
                               </dt>
-                              <dd className="mt-1 break-all text-deep-forest dark:text-stone-100">
+                              <dd className="mt-1 break-all text-deep-forest dark:text-foreground">
                                 {getDisplayInvoiceNo(order, notInvoiced)}
                               </dd>
                             </div>
@@ -752,7 +752,7 @@ export function AdminTablesTab({
                               <dt className="text-xs text-deep-forest/60 dark:text-stone/60">
                                 {isBm ? 'Tarikh hantar' : 'Submitted'}
                               </dt>
-                              <dd className="mt-1 text-deep-forest dark:text-stone-100">
+                              <dd className="mt-1 text-deep-forest dark:text-foreground">
                                 {formatDateDisplay(order.createdAt)}
                               </dd>
                             </div>
@@ -762,7 +762,7 @@ export function AdminTablesTab({
                               <dt className="text-xs text-deep-forest/60 dark:text-stone/60">
                                 {isBm ? 'Telefon' : 'Phone'}
                               </dt>
-                              <dd className="mt-1 break-words text-deep-forest dark:text-stone-100">
+                              <dd className="mt-1 break-words text-deep-forest dark:text-foreground">
                                 {order.contact || '—'}
                               </dd>
                             </div>
@@ -772,7 +772,7 @@ export function AdminTablesTab({
                               <dt className="text-xs text-deep-forest/60 dark:text-stone/60">
                                 Email
                               </dt>
-                              <dd className="mt-1 break-all text-deep-forest dark:text-stone-100">
+                              <dd className="mt-1 break-all text-deep-forest dark:text-foreground">
                                 {order.email || '—'}
                               </dd>
                             </div>
@@ -782,7 +782,7 @@ export function AdminTablesTab({
                               <dt className="text-xs text-deep-forest/60 dark:text-stone/60">
                                 {isBm ? 'Lokasi' : 'Location'}
                               </dt>
-                              <dd className="mt-1 break-words text-deep-forest dark:text-stone-100">
+                              <dd className="mt-1 break-words text-deep-forest dark:text-foreground">
                                 {order.location || '—'}
                               </dd>
                             </div>
@@ -802,7 +802,7 @@ export function AdminTablesTab({
                                 disabled={updatingId === order.id || isTerminal}
                                 value={order.status || currentKey}
                                 onChange={(e) => handleQuickStatusChange(order, e.target.value)}
-                                className="mt-1 block min-h-11 w-full rounded-lg border border-stone/20 bg-white px-3 text-sm text-deep-forest dark:border-white/10 dark:bg-background dark:text-white disabled:opacity-60"
+                                className="mt-1 block min-h-11 w-full rounded-lg border border-stone/20 bg-card px-3 text-sm text-deep-forest dark:border-foreground/10 dark:bg-background dark:text-foreground disabled:opacity-60"
                               >
                                 {statusOptions.map((st) => (
                                   <option key={st} value={st}>
@@ -825,14 +825,14 @@ export function AdminTablesTab({
                             <button
                               type="button"
                               onClick={() => handlePreviewPDF(order, isFinal)}
-                              className="min-h-11 rounded-lg border border-stone/20 px-3 text-sm dark:border-white/15 dark:text-white"
+                              className="min-h-11 rounded-lg border border-stone/20 px-3 text-sm dark:border-foreground/15 dark:text-foreground"
                             >
                               {isBm ? 'Pratonton PDF' : 'Preview PDF'}
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDownloadPDF(order, isFinal)}
-                              className="min-h-11 rounded-lg border border-stone/20 px-3 text-sm dark:border-white/15 dark:text-white"
+                              className="min-h-11 rounded-lg border border-stone/20 px-3 text-sm dark:border-foreground/15 dark:text-foreground"
                             >
                               {isBm ? 'Muat turun' : 'Download'}
                             </button>
@@ -860,7 +860,7 @@ export function AdminTablesTab({
         <div className="hidden md:block overflow-x-auto min-h-[400px] scrollbar-thin">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-cream/70 dark:bg-white/5 border-b border-stone/15 dark:border-white/10 text-deep-forest/80 dark:text-stone/70 font-bold text-xs uppercase tracking-wider sticky top-0 z-10 backdrop-blur-md">
+              <tr className="bg-cream/70 dark:bg-foreground/5 border-b border-stone/15 dark:border-foreground/10 text-deep-forest/80 dark:text-stone/70 font-bold text-xs uppercase tracking-wider sticky top-0 z-10 backdrop-blur-md">
                 <th className="py-3 px-4 w-10 min-w-[40px] text-center whitespace-nowrap">
                   <input
                     type="checkbox"
@@ -1020,7 +1020,7 @@ export function AdminTablesTab({
 
                 {visibleColumns.has('actions') && (
                   <th
-                    className={`py-3 px-2 ${openActionRowId ? 'min-w-[320px]' : 'min-w-[60px]'} text-center sticky right-0 bg-cream dark:bg-background border-l border-stone/15 dark:border-white/10 shadow-[-4px_0_8px_rgba(0,0,0,0.05)] z-20 whitespace-nowrap transition-colors duration-200`}
+                    className={`py-3 px-2 ${openActionRowId ? 'min-w-[320px]' : 'min-w-[60px]'} text-center sticky right-0 bg-cream dark:bg-background border-l border-stone/15 dark:border-foreground/10 shadow-[-4px_0_8px_rgba(0,0,0,0.05)] z-20 whitespace-nowrap transition-colors duration-200`}
                   >
                     {openActionRowId ? (
                       isBm ? (
@@ -1036,7 +1036,7 @@ export function AdminTablesTab({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-stone/10 dark:divide-white/5 font-sans">
+            <tbody className="divide-y divide-stone/10 dark:divide-foreground/5 font-sans">
               {paginatedOrders.length === 0 ? (
                 <tr>
                   <td
@@ -1105,7 +1105,7 @@ export function AdminTablesTab({
                             {(order.meals || []).map((m) => (
                               <span
                                 key={m}
-                                className="px-1.5 py-0.5 bg-stone/10 dark:bg-white/10 rounded microcopy-12-upper font-medium uppercase tracking-wider text-deep-forest dark:text-white"
+                                className="px-1.5 py-0.5 bg-stone/10 dark:bg-foreground/10 rounded microcopy-12-upper font-medium uppercase tracking-wider text-deep-forest dark:text-foreground"
                               >
                                 {m}
                               </span>
@@ -1117,7 +1117,7 @@ export function AdminTablesTab({
                       {/* Pax */}
                       {visibleColumns.has('quantity') && (
                         <td
-                          className={`${densityCellPadding} text-right font-bold text-deep-forest dark:text-white whitespace-nowrap`}
+                          className={`${densityCellPadding} text-right font-bold text-deep-forest dark:text-foreground whitespace-nowrap`}
                         >
                           {order.quantity || 0}
                         </td>
@@ -1151,7 +1151,7 @@ export function AdminTablesTab({
                       {/* Price per Pax */}
                       {visibleColumns.has('pricePerPax') && (
                         <td
-                          className={`${densityCellPadding} text-right font-mono font-bold text-deep-forest dark:text-white whitespace-nowrap`}
+                          className={`${densityCellPadding} text-right font-mono font-bold text-deep-forest dark:text-foreground whitespace-nowrap`}
                         >
                           {order.prices ? (
                             <div className="flex flex-col items-end">
@@ -1173,7 +1173,7 @@ export function AdminTablesTab({
                       {/* Total Amount */}
                       {visibleColumns.has('totalAmount') && (
                         <td
-                          className={`${densityCellPadding} text-right font-mono font-bold text-deep-forest dark:text-white whitespace-nowrap`}
+                          className={`${densityCellPadding} text-right font-mono font-bold text-deep-forest dark:text-foreground whitespace-nowrap`}
                         >
                           {order.totalAmount ? (
                             <span className="text-emerald-700 dark:text-emerald-400">
@@ -1219,7 +1219,7 @@ export function AdminTablesTab({
                       {/* Invoice / Ref */}
                       {visibleColumns.has('invoiceNo') && (
                         <td
-                          className={`${densityCellPadding} font-mono font-bold text-deep-forest dark:text-white whitespace-nowrap`}
+                          className={`${densityCellPadding} font-mono font-bold text-deep-forest dark:text-foreground whitespace-nowrap`}
                         >
                           <button
                             onClick={() => openOrderDetail(order)}
@@ -1242,7 +1242,7 @@ export function AdminTablesTab({
                       {/* Client / Organization */}
                       {visibleColumns.has('to') && (
                         <td
-                          className={`${densityCellPadding} font-medium text-deep-forest dark:text-white max-w-[180px] truncate`}
+                          className={`${densityCellPadding} font-medium text-deep-forest dark:text-foreground max-w-[180px] truncate`}
                         >
                           <button type="button" className="flex w-full items-center gap-1.5 text-start hover:underline"
                             title={order.to || order.name} onClick={() => openOrderDetail(order)}>
@@ -1255,7 +1255,7 @@ export function AdminTablesTab({
                       {/* Contact Person */}
                       {visibleColumns.has('name') && (
                         <td
-                          className={`${densityCellPadding} font-medium text-deep-forest dark:text-white whitespace-nowrap`}
+                          className={`${densityCellPadding} font-medium text-deep-forest dark:text-foreground whitespace-nowrap`}
                         >
                           {order.name || '-'}
                         </td>
@@ -1301,7 +1301,7 @@ export function AdminTablesTab({
                       {/* Actions Sticky Column - Collapsible */}
                       {visibleColumns.has('actions') && (
                         <td
-                          className={`${densityCellPadding} text-center sticky right-0 bg-white dark:bg-card group-hover:bg-cream dark:group-hover:bg-stone/25 border-l border-stone/15 dark:border-white/10 shadow-[-4px_0_8px_rgba(0,0,0,0.05)] z-10 whitespace-nowrap transition-colors duration-200`}
+                          className={`${densityCellPadding} text-center sticky right-0 bg-card group-hover:bg-cream dark:group-hover:bg-stone/25 border-l border-stone/15 dark:border-foreground/10 shadow-[-4px_0_8px_rgba(0,0,0,0.05)] z-10 whitespace-nowrap transition-colors duration-200`}
                         >
                           <div className="flex items-center justify-center">
                             <AnimatePresence initial={false}>
@@ -1373,7 +1373,7 @@ export function AdminTablesTab({
                               }
                               className={`p-2 rounded-full transition-all duration-300 ${
                                 openActionRowId === order.id
-                                  ? 'bg-stone/10 text-deep-forest dark:text-white'
+                                  ? 'bg-stone/10 text-deep-forest dark:text-foreground'
                                   : 'text-[var(--ui-action-text)] hover:bg-[var(--color-sunshine-cta)]/10'
                               }`}
                               title={
@@ -1404,7 +1404,7 @@ export function AdminTablesTab({
         </div>
 
         {/* Jotform Grid Footer Pagination */}
-        <div className="bg-cream/60 dark:bg-background/40 border-t border-stone/15 dark:border-white/10 px-4 py-3 flex flex-col sm:flex-row items-center justify-between text-xs gap-3">
+        <div className="bg-cream/60 dark:bg-background/40 border-t border-stone/15 dark:border-foreground/10 px-4 py-3 flex flex-col sm:flex-row items-center justify-between text-xs gap-3">
           <div className="flex items-center gap-4">
             <span className="text-deep-forest/60 dark:text-stone/60 font-medium">
               {isBm
@@ -1423,7 +1423,7 @@ export function AdminTablesTab({
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-lg px-2 py-1 font-semibold text-deep-forest dark:text-white focus:outline-none"
+                className="bg-card border border-stone/15 dark:border-foreground/10 rounded-lg px-2 py-1 font-semibold text-deep-forest dark:text-foreground focus:outline-none"
               >
                 <option value={10}>10</option>
                 <option value={15}>15</option>
@@ -1440,11 +1440,11 @@ export function AdminTablesTab({
               aria-label={isBm ? 'Halaman sebelumnya' : 'Previous page'}
               disabled={currentPage === 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-stone/15 dark:border-white/10 bg-white dark:bg-card text-deep-forest dark:text-white disabled:opacity-40 hover:bg-stone/10 transition-all"
+              className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-stone/15 dark:border-foreground/10 bg-card text-deep-forest dark:text-foreground disabled:opacity-40 hover:bg-stone/10 transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="font-semibold text-deep-forest dark:text-white px-2">
+            <span className="font-semibold text-deep-forest dark:text-foreground px-2">
               {currentPage} / {totalPages}
             </span>
             <button
@@ -1452,7 +1452,7 @@ export function AdminTablesTab({
               aria-label={isBm ? 'Halaman seterusnya' : 'Next page'}
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-stone/15 dark:border-white/10 bg-white dark:bg-card text-deep-forest dark:text-white disabled:opacity-40 hover:bg-stone/10 transition-all"
+              className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-stone/15 dark:border-foreground/10 bg-card text-deep-forest dark:text-foreground disabled:opacity-40 hover:bg-stone/10 transition-all"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

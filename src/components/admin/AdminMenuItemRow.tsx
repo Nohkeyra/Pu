@@ -22,8 +22,8 @@ export function AdminMenuItemRow({
       {...longPressProps}
       className={`group relative flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-all duration-150 select-none cursor-pointer ${
         isVisible 
-          ? 'bg-white dark:bg-card border-stone-200/80 dark:border-white/10 hover:border-amber-500/40 dark:hover:border-amber-500/30 hover:shadow-xs' 
-          : 'bg-stone-50/70 dark:bg-stone-900/40 border-stone-200/50 dark:border-white/5 opacity-70 hover:opacity-100'
+          ? 'bg-card border-secondary/80 dark:border-foreground/10 hover:border-amber-500/40 dark:hover:border-amber-500/30 hover:shadow-xs' 
+          : 'bg-card/70 dark:bg-background/40 border-secondary/50 dark:border-foreground/5 opacity-70 hover:opacity-100'
       }`}
     >
       {/* Left: Category Icon & Item Name & Price */}
@@ -32,7 +32,7 @@ export function AdminMenuItemRow({
         {imagePath && failedImage !== imagePath ? (
           <img src={getAssetUrl(imagePath)} alt="" loading="lazy"
             onError={() => setFailedImage(imagePath)}
-            className={`h-10 w-10 shrink-0 rounded-lg border border-stone-200 dark:border-white/10 ${isMenuCutoutImage(imagePath) ? 'object-contain' : 'object-cover'}`} />
+            className={`h-10 w-10 shrink-0 rounded-lg border border-secondary dark:border-foreground/10 ${isMenuCutoutImage(imagePath) ? 'object-contain' : 'object-cover'}`} />
         ) : (
           <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-xs font-bold ${badge.colorClass}`}
             title={`${badge.num} - ${badge.name}`}>
@@ -43,11 +43,11 @@ export function AdminMenuItemRow({
         {/* Name and Price */}
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <h4 className="text-xs sm:text-[13px] font-bold text-deep-forest dark:text-stone-100 truncate leading-tight">
+            <h4 className="text-xs sm:text-[13px] font-bold text-deep-forest dark:text-foreground truncate leading-tight">
               {displayName}
             </h4>
             {showAltName && (
-              <span className="text-xs text-stone-400 dark:text-stone-500 hidden md:inline truncate max-w-[120px]">
+              <span className="text-xs text-muted-foreground hidden md:inline truncate max-w-[120px]">
                 ({altName})
               </span>
             )}
@@ -57,7 +57,7 @@ export function AdminMenuItemRow({
             <span className="text-xs font-bold text-amber-700 dark:text-amber-400 font-mono">
               RM {Number.isFinite(Number(item.price)) ? Number(item.price).toFixed(2) : '—'}
             </span>
-            <span className="text-xs text-stone-400 dark:text-stone-500 font-medium">
+            <span className="text-xs text-muted-foreground font-medium">
               • {badge.shortName}
             </span>
           </div>
@@ -73,7 +73,7 @@ export function AdminMenuItemRow({
           className={`flex min-h-11 items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
             isVisible
               ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20'
-              : 'bg-stone-200/60 text-stone-600 dark:bg-stone-800 dark:text-stone-400 border-stone-300/60 dark:border-stone-700 hover:bg-stone-200'
+              : 'bg-secondary/60 dark:bg-secondary text-muted-foreground border-secondary/60 dark:border-secondary hover:bg-secondary'
           }`}
           title={isVisible ? tText('Click to hide from customer order form', 'Klik untuk sembunyikan daripada pelanggan') : tText('Click to show to customers', 'Klik untuk paparkan kepada pelanggan')}
         >
@@ -84,7 +84,7 @@ export function AdminMenuItemRow({
             </>
           ) : (
             <>
-              <EyeOff className="w-3 h-3 text-stone-500 dark:text-stone-400" />
+              <EyeOff className="w-3 h-3 text-muted-foreground" />
               <span className="text-xs">{tText('Hidden', 'Sembunyi')}</span>
             </>
           )}
@@ -95,7 +95,7 @@ export function AdminMenuItemRow({
           <button
             onClick={() => handleOpenEditModal(item)}
             aria-label={tText('Edit', 'Kemas kini')}
-            className="flex h-11 w-11 items-center justify-center text-stone-500 hover:text-deep-forest dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg transition-colors cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary rounded-lg transition-colors cursor-pointer"
             title={tText('Edit Item', 'Kemas kini Hidangan')}
           >
             <Edit2 className="w-3.5 h-3.5" />
@@ -103,7 +103,7 @@ export function AdminMenuItemRow({
           <button
             onClick={() => handleDeleteItem(item.id, displayName)}
             aria-label={tText('Delete', 'Padam')}
-            className="flex h-11 w-11 items-center justify-center text-stone-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded-lg transition-colors cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded-lg transition-colors cursor-pointer"
             title={tText('Delete Item', 'Padam Hidangan')}
           >
             <Trash2 className="w-3.5 h-3.5" />
