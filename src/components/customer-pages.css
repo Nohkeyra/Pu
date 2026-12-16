@@ -65,7 +65,10 @@
 .customer-brand-bar {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px;min-height:64px}
 .customer-header-start {display:flex;align-items:center;gap:4px;min-width:0}
 .customer-brand-actions {display:flex;align-items:center;justify-content:flex-end;gap:0;min-width:0}
-.customer-brand {display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;text-align:center;background:transparent;color:inherit;cursor:pointer;container-type:inline-size}
+/* Start-aligned brand (owner asked for the professional choice, 2026-12-16): centred in the room between
+   unequal side controls it sat 22-27px off the screen centre on phones. Start-aligned matches desktop and
+   the Material top app bar. */
+.customer-brand {display:flex;align-items:center;justify-content:flex-start;min-height:44px;min-width:0;text-align:left;padding-inline-start:4px;background:transparent;color:inherit;cursor:pointer;container-type:inline-size}
 .customer-brand-logo {width:40px;height:40px;object-fit:contain;flex:none}
 .customer-brand-copy {display:block;min-width:0;width:100%}
 /* The wordmark is the logo (owner K2/D1): one line always. Its size follows the width the bar leaves
@@ -1043,7 +1046,6 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
     gap: var(--space-3);
   }
   .customer-page-header[data-platform="web"] .customer-nav-menu-button { display: none; }
-  .customer-page-header[data-platform="web"] .customer-brand { justify-content: flex-start; text-align: left; }
   /* The brand column is sized by its content here, so it cannot be a size container. */
   .customer-page-header[data-platform="web"] .customer-brand { container-type: normal; }
   .customer-page-header[data-platform="web"] .customer-brand-name { font-size: 18px; }

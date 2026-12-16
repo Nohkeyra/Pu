@@ -28,10 +28,9 @@ const headerMetrics = (page: Page) => page.locator('.customer-brand').evaluate(e
   const brand = el.getBoundingClientRect();
   const nav = box('#customer-top-navigation');
   return {
-    // The wordmark is centred in the room between the start controls and the actions. It is not
-    // pinned to the viewport centre: at 320px that would leave it 104px and force two lines (D1).
-    center: brand.x + brand.width / 2,
-    between: (box('.customer-header-start')!.right + box('.customer-brand-actions')!.left) / 2,
+    // The wordmark is start-aligned (2026-12-16): it begins just after the start controls (☰, ← or the
+    // logo mark) instead of floating 22-27px off the screen centre between unequal side controls.
+    nameGap: (() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.customer-brand-name')!); return r.getBoundingClientRect().left - box('.customer-header-start')!.right; })(),
     lines: (() => { const n = document.querySelector('.customer-brand-name')!; return Math.round(n.getBoundingClientRect().height / parseFloat(getComputedStyle(n).lineHeight)); })(),
     startEnd: box('.customer-header-start')!.right, brandStart: brand.left, brandEnd: brand.right,
     navStart: nav && nav.width ? nav.left : null, navEnd: nav && nav.width ? nav.right : null,
@@ -56,10 +55,10 @@ for (const theme of ['light', 'dark']) {
       expect(metrics.font).toContain('Uncial Antiqua');
       expect(metrics.startEnd).toBeLessThanOrEqual(metrics.brandStart);
       if (width < 1024) {
-        // Small screens: the links collapse behind one menu button; the wordmark stays centred on one line.
+        // Small screens: the links collapse behind one menu button; the wordmark stays on one line, start-aligned.
         await expect(menu).toBeVisible();
         await expect(topNav).toBeHidden();
-        expect(Math.abs(metrics.center - metrics.between)).toBeLessThan(1);
+        expect(metrics.nameGap).toBeLessThanOrEqual(16);
         expect(metrics.lines).toBe(1);
         expect(metrics.brandEnd).toBeLessThanOrEqual(metrics.endStart);
       } else {
@@ -113,7 +112,7 @@ for (const theme of ['light', 'dark']) {
     await page.keyboard.press('Escape');
   });
 
-  test(`${theme}: the APK keeps the bottom tab bar and a centred wordmark, with no header Back on top-level pages`, async ({ page }, info) => {
+  test(`${theme}: the APK keeps the bottom tab bar and a start-aligned wordmark, with no header Back on top-level pages`, async ({ page }, info) => {
     await openCalendar(page, theme, true);
     await expect(page.locator('html')).toHaveClass(/wawasan-native/);
     await expect(page.getByRole('button', { name: 'Buka menu', exact: true })).toHaveCount(0);
@@ -125,7 +124,7 @@ for (const theme of ['light', 'dark']) {
     for (const width of [320, 360, 390, 768]) {
       await page.setViewportSize({ width, height: 844 });
       const metrics = await headerMetrics(page);
-      expect(Math.abs(metrics.center - metrics.between)).toBeLessThan(1);
+      expect(metrics.nameGap).toBeLessThanOrEqual(16);
       expect(metrics.lines).toBe(1);
       expect(metrics.startEnd).toBeLessThanOrEqual(metrics.brandStart);
       expect(metrics.brandEnd).toBeLessThanOrEqual(metrics.endStart);
