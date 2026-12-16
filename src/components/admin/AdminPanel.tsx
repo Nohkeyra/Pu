@@ -35,6 +35,7 @@ import './admin-panel.css';
 
 // Hooks
 import { useAdminOrders } from '@/hooks/admin/useAdminOrders';
+import { usePaymentAdvice } from '@/hooks/admin/usePaymentAdvice';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useAdminPdf } from '@/hooks/admin/useAdminPdf';
 import { useAdminMessaging } from '@/hooks/admin/useAdminMessaging';
@@ -135,6 +136,7 @@ export default function AdminPanel({
     fetchConflicts,
     dismissConflict,
     handleUpdateOrderStatus,
+    handleUpdatePaymentStatus,
     handleDeleteOrder,
     handleBatchDelete,
     authHeaders,
@@ -288,6 +290,8 @@ export default function AdminPanel({
     enabled: !loading,
     onRefresh: refreshAdminWorkspace,
   });
+
+  const paymentAdvice = usePaymentAdvice(adminToken);
 
   const [calendarState, setCalendarState] = useState<{
     ok: boolean;
@@ -557,7 +561,7 @@ export default function AdminPanel({
             className="mb-3"
           />
         )}
-        {activeTab === 'payment-advice' && <AdminPaymentAdviceTab adminToken={adminToken} />}
+        {activeTab === 'payment-advice' && <AdminPaymentAdviceTab advice={paymentAdvice} />}
         {activeTab === 'today' && showOrderData && <AdminOverview {...overviewProps} compact />}
         {activeTab === 'schedule' && showOrderData && <AdminOverview {...overviewProps} />}
         {activeTab === 'more' && (
@@ -587,7 +591,17 @@ export default function AdminPanel({
             </section>
             <section className="admin-overview-panel admin-more-card">
               <Mail aria-hidden="true" size={22} />
-              <div><h2>{t('admin_payment_advice')}</h2><p>{t('admin_payment_advice_description')}</p></div>
+              <div>
+                <h2>
+                  {t('admin_payment_advice')}
+                  {paymentAdvice.unreviewedCount > 0 && (
+                    <span className="admin-advice-count" aria-label={`${paymentAdvice.unreviewedCount} ${t('admin_advice_unreviewed')}`}>
+                      {paymentAdvice.unreviewedCount}
+                    </span>
+                  )}
+                </h2>
+                <p>{t('admin_payment_advice_description')}</p>
+              </div>
               <button type="button" className="admin-text-button" onClick={() => goTo('payment-advice')}>
                 {t('admin_open_monitor')} <ArrowRight size={16} aria-hidden="true" />
               </button>
@@ -798,6 +812,7 @@ export default function AdminPanel({
         <Suspense fallback={null}>
           {isDetailOpen && effectiveOrder && (
             <OrderDetailModal
+              onUpdatePaymentStatus={handleUpdatePaymentStatus}
               onReadOrder={setReadingOrder}
               isOpen={isDetailOpen}
               onClose={() => setIsDetailOpen(false)}

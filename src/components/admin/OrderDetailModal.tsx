@@ -18,6 +18,7 @@ import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
 import { formatAdminEvent, getAdminOfficialInvoiceNo, getAdminOrderPax, getAdminOrderSessions } from '@/lib/adminOrderFilters';
 import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
 import { BillingModeField } from './BillingModeField';
+import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
 
 interface OrderDetailModalProps {
   onReadOrder?: (order: Order) => void;
@@ -50,6 +51,7 @@ interface OrderDetailModalProps {
   clientDefaultMode?: BillingMode;
   onSetClientDefault?: (mode: BillingMode) => void;
   savingClientDefault?: boolean;
+  onUpdatePaymentStatus?: (orderId: string, paymentStatus: OrderPaymentStatus) => Promise<boolean>;
 }
 
 interface InvoiceRevision {
@@ -146,10 +148,12 @@ export function OrderDetailModal({
   clientDefaultMode = 'individual',
   onSetClientDefault,
   savingClientDefault = false,
+  onUpdatePaymentStatus,
 }: OrderDetailModalProps) {
   const { toast } = useToast();
   const modalRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
+  const [isUpdatingPayment, setIsUpdatingPayment] = useState(false);
 
   useOverlayAccessibility({ isOpen, onClose, containerRef: modalRef });
 
@@ -463,6 +467,40 @@ export function OrderDetailModal({
                   <section className="admin-overview-panel admin-detail-invoice">
                     <h3>{t('admin_invoice_summary')}</h3>
                     <dl><dt>{t('admin_invoice_number')}</dt><dd>{invoiceNo}</dd></dl>
+                    {canRecordOrderPayment(selectedOrder.status) && (
+                      <>
+                        <dl>
+                          <dt>{t('payment_status')}</dt>
+                          <dd>
+                            {selectedOrder.paymentStatus === 'paid' ? t('payment_paid') : t('payment_unpaid')}
+                            {selectedOrder.paymentStatus === 'paid' && (
+                              <small className="block opacity-75">
+                                {selectedOrder.paymentVerifiedBy === 'payment_advice' ? t('verified_by_payment_advice') : t('verified_by_admin')}
+                                {selectedOrder.paidAt ? ` · ${formatDateTimeDisplay(selectedOrder.paidAt)}` : ''}
+                              </small>
+                            )}
+                          </dd>
+                        </dl>
+                        {onUpdatePaymentStatus && selectedOrder.id && (
+                          <Button
+                            variant="outline"
+                            disabled={isUpdatingPayment}
+                            onClick={async () => {
+                              if (!selectedOrder.id || isUpdatingPayment) return;
+                              setIsUpdatingPayment(true);
+                              try {
+                                await onUpdatePaymentStatus(selectedOrder.id, selectedOrder.paymentStatus === 'paid' ? 'unpaid' : 'paid');
+                              } finally {
+                                setIsUpdatingPayment(false);
+                              }
+                            }}
+                          >
+                            {isUpdatingPayment && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+                            {selectedOrder.paymentStatus === 'paid' ? t('mark_as_unpaid') : t('mark_as_paid')}
+                          </Button>
+                        )}
+                      </>
+                    )}
                     {onPreviewInvoice && selectedOrder.id && (
                       <Button variant="outline" onClick={() => onPreviewInvoice(selectedOrder)}>
                         <FileText size={16} aria-hidden="true" /> {t('admin_preview_invoice')}
