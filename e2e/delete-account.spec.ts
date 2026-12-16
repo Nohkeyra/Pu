@@ -569,7 +569,11 @@ for (const theme of ['light', 'dark'] as const) {
       expect(await contrast(welcome.fg, welcome.bg)).toBeGreaterThanOrEqual(7);
       expect(await contrast(greeting.fg, greeting.bg)).toBeGreaterThanOrEqual(4.5);
     } else {
-      expect(welcome.bg).toBe('rgba(0, 0, 0, 0)');
+      // Dark frames the welcome in the feature orange, like the Calendar month.
+      expect(welcome.bg).not.toBe('rgba(0, 0, 0, 0)');
+      expect(welcome.bg).not.toBe(FRAME);
+      expect(await contrast(welcome.fg, welcome.bg)).toBeGreaterThanOrEqual(4.5);
+      expect(await contrast(greeting.fg, greeting.bg)).toBeGreaterThanOrEqual(4.5);
     }
 
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('app:open-privacy-policy')));
@@ -641,16 +645,16 @@ for (const theme of ['light', 'dark'] as const) {
 
     await page.goto('/#/profile');
     await expect(page.locator('.profile-welcome h2')).toBeVisible({ timeout: 20_000 });
-    const profileLayer = page.locator('.profile-welcome > .jawi-calligraphy');
-    if (theme === 'light') {
-      const profile = await layer('.profile-welcome', 'h2');
+    // Profile's welcome is a brand frame in both themes.
+    for (const text of theme === 'dark' ? ['h2', 'p'] : ['h2']) {
+      const profile = await layer('.profile-welcome', text);
       expect(profile.display).toBe('block');
-      expect(profile.worst).toBeGreaterThanOrEqual(4.5);
-    } else {
-      await expect(profileLayer).toBeHidden();
+      expect(profile.opacity).toBeCloseTo(theme === 'light' ? 0.15 : 0.3, 2);
+      if (theme === 'dark') expect(Math.max(...profile.ink)).toBeLessThan(80);
+      expect(profile.worst, text).toBeGreaterThanOrEqual(4.5);
     }
 
-    // Home's welcome is framed like Profile's: light only.
+    // Home's welcome is framed in light only.
     await page.goto('/#/app');
     await expect(page.locator('.customer-dashboard-welcome h2')).toBeVisible({ timeout: 20_000 });
     if (theme === 'light') {

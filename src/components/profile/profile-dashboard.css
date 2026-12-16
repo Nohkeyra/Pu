@@ -18,21 +18,30 @@
   border-radius: 16px; background: var(--profile-soft); color: var(--ui-action-text);
   font-size: 20px; font-weight: 700;
 }
-.dark .profile-avatar { color: var(--color-sunshine); }
 .profile-welcome p { color: var(--profile-muted); font-size: 12px; margin: 0; }
 .profile-welcome h2 { font-family: var(--font-display); font-size: 24px; line-height: 1.2; margin: 3px 0 0; overflow-wrap: anywhere; }
-/* Light theme: the welcome is the screen's one brand frame. Dark is unchanged. */
-:root:not(.dark) .profile-welcome {
+/* The welcome is the screen's one brand frame in both themes, matching the
+   Calendar month and Order progress: forest green with a gold edge in light,
+   the feature orange with engraved Jawi calligraphy in dark (owner, 2026-12-16). */
+.profile-welcome {
   position: relative; isolation: isolate; overflow: hidden;
   flex: 1 1 100%; padding: 16px; border-radius: 18px;
+}
+:root:not(.dark) .profile-welcome {
   background: var(--ui-frame); color: var(--ui-on-frame);
   box-shadow: inset 0 -3px var(--ui-frame-accent);
 }
 :root:not(.dark) .profile-welcome p { color: var(--ui-frame-accent); font-weight: 700; }
 :root:not(.dark) .profile-welcome h2 { color: var(--ui-on-frame); }
 :root:not(.dark) .profile-avatar { background: var(--ui-frame-accent); color: var(--ui-frame); }
-/* Dark has no welcome frame, so there is nothing for the calligraphy to sit in. */
-.dark .profile-welcome > .jawi-calligraphy { display: none; }
+.dark .profile-welcome {
+  --jawi-ink: var(--ui-jawi-engrave);
+  --jawi-opacity: .30;
+  background: var(--ui-feature); color: var(--ui-on-feature);
+}
+.dark .profile-welcome :is(p, h2) { color: inherit; }
+.dark .profile-welcome p { font-weight: 700; }
+.dark .profile-welcome .profile-avatar { background: var(--ui-on-feature); color: var(--ui-feature); }
 .profile-tabs {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px;
   margin: 18px 20px 0; padding: 4px; border-radius: 14px;
