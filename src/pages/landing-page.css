@@ -1049,6 +1049,13 @@ body :has(.landing-page) { overflow-x: clip; }
 
 /* Reviews */
 .landing-reviews-note { margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: var(--landing-muted); }
+.landing-reviews-link {
+  color: var(--landing-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
 .landing-reviews-controls { display: flex; align-items: center; gap: 8px; flex: none; }
 .landing-reviews-controls .landing-pill { margin-right: 8px; }
 .landing-reviews-track {

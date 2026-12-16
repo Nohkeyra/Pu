@@ -7,11 +7,13 @@ interface ReviewCardProps {
   rating: number;
   tag?: string;
   source?: string;
+  translated?: boolean;
 }
 
 /** Saved review excerpt card (AIDesigner reference). The rating is the one
- *  recorded with the excerpt; the footer always states it is a saved excerpt. */
-export default function ReviewCard({ text, name, rating, tag, source = 'Google Maps' }: ReviewCardProps) {
+ *  recorded with the excerpt; the footer states it is a saved excerpt, or that
+ *  Google translated it. */
+export default function ReviewCard({ text, name, rating, tag, source = 'Google Maps', translated = false }: ReviewCardProps) {
   const { t } = useLanguage();
   return (
     <article className="landing-card landing-review-card">
@@ -28,7 +30,7 @@ export default function ReviewCard({ text, name, rating, tag, source = 'Google M
         <span className="landing-review-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
         <span>
           <strong>{name}</strong>
-          <small>{tag ? `${tag} | ` : ''}{t('review_saved_excerpt')}</small>
+          <small>{tag ? `${tag} | ` : ''}{t(translated ? 'review_translated_by_google' : 'review_saved_excerpt')}</small>
         </span>
       </footer>
     </article>
