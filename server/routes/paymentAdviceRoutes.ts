@@ -1,13 +1,26 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
-import { FieldValue } from 'firebase-admin/firestore';
-import { getFirestore } from '../firebaseAdmin.js';
+import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
+import { getFirestore, sendNotificationToTopic } from '../firebaseAdmin.js';
 import { verifyAdminToken } from '../adminAuth.js';
+import {
+  adviceInvoiceForOrder,
+  canRecordOrderPayment,
+  extractInvoiceNumbers,
+  isAllowedSender,
+  isUnreviewedAdvice,
+  parseAllowedDomains,
+  type PaymentAdviceReviewReason,
+  type PaymentAdviceStatus,
+} from '../../src/lib/paymentAdvice.js';
 
 const router = Router();
 const MAX_SUBJECT_LENGTH = 240;
 const MAX_FROM_LENGTH = 240;
 const MAX_EXCERPT_LENGTH = 280;
+const ADVICE_ID = /^[a-f0-9]{64}$/;
+const ORDER_ID = /^[A-Za-z0-9_-]{1,128}$/;
+const INVOICE_FIELDS = ['invoiceNo', 'officialInvoiceNo', 'consolidatedInvoiceNo'] as const;
 
 function isValidIsoDate(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
@@ -19,7 +32,23 @@ function matchesWebhookSecret(provided: string, configured: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-// This endpoint records an email notification only. It never reads or changes orders.
+function adminActor(req: unknown): string {
+  const payload = (req as { adminPayload?: { uid?: unknown; email?: unknown } }).adminPayload;
+  const actor = typeof payload?.email === 'string' ? payload.email : typeof payload?.uid === 'string' ? payload.uid : '';
+  return actor.slice(0, 120) || 'admin';
+}
+
+interface AdviceOutcome {
+  result: 'duplicate' | 'stored';
+  status?: PaymentAdviceStatus;
+  reviewReason?: PaymentAdviceReviewReason;
+  matchedInvoices: string[];
+  matchedOrderIds: string[];
+}
+
+// Records a Payment Advice / Remittance Advice email. An order is marked paid only when the
+// sender's domain is allowed and the email names the RW number actually issued for it
+// (src/lib/paymentAdvice.ts); every other email is recorded for review and changes no order.
 router.post('/payments/inbound-advice', async (req, res) => {
   const configuredSecret = process.env.PAYMENT_WEBHOOK_SECRET;
   const providedSecret = req.header('x-payment-webhook-secret') || '';
@@ -42,33 +71,114 @@ router.post('/payments/inbound-advice', async (req, res) => {
     return res.status(400).json({ success: false, error: 'Invalid payment advice email payload.' });
   }
 
+  const senderAllowed = isAllowedSender(from, parseAllowedDomains(process.env.PAYMENT_ADVICE_ALLOWED_DOMAINS));
+  const invoiceNumbers = extractInvoiceNumbers(`${subject}\n${text}`);
+  const db = getFirestore();
   const id = createHash('sha256').update(messageId).digest('hex');
-  const ref = getFirestore().collection('payment_advice_inbox').doc(id);
+  const adviceRef = db.collection('payment_advice_inbox').doc(id);
 
+  let outcome: AdviceOutcome;
   try {
-    const result = await getFirestore().runTransaction(async (tx) => {
-      const existing = await tx.get(ref);
-      if (existing.exists) return 'duplicate' as const;
+    outcome = await db.runTransaction(async (tx): Promise<AdviceOutcome> => {
+      const existing = await tx.get(adviceRef);
+      if (existing.exists) return { result: 'duplicate', matchedInvoices: [], matchedOrderIds: [] };
 
-      tx.create(ref, {
+      // Reads first (Firestore transactions require every read before any write).
+      const toMark = new Map<string, { ref: DocumentReference; invoiceNo: string }>();
+      if (senderAllowed && invoiceNumbers.length > 0) {
+        for (const invoiceNo of invoiceNumbers) {
+          for (const field of INVOICE_FIELDS) {
+            const snapshot = await tx.get(db.collection('orders').where(field, '==', invoiceNo).limit(50));
+            for (const doc of snapshot.docs) {
+              if (toMark.has(doc.id)) continue;
+              const matched = adviceInvoiceForOrder(doc.data(), invoiceNumbers);
+              if (matched) toMark.set(doc.id, { ref: doc.ref, invoiceNo: matched });
+            }
+          }
+        }
+      }
+
+      const matchedOrderIds = [...toMark.keys()];
+      const matchedInvoices = [...new Set([...toMark.values()].map((entry) => entry.invoiceNo))];
+      const reviewReason: PaymentAdviceReviewReason | undefined = !senderAllowed
+        ? 'sender_not_allowed'
+        : invoiceNumbers.length === 0
+          ? 'no_invoice_number'
+          : matchedOrderIds.length === 0
+            ? 'no_matching_order'
+            : undefined;
+      const status: PaymentAdviceStatus = reviewReason ? 'needs_review' : 'matched';
+      const nowIso = new Date().toISOString();
+
+      for (const [orderId, { ref, invoiceNo }] of toMark) {
+        tx.update(ref, {
+          paymentStatus: 'paid',
+          paidAt: receivedAt,
+          paymentVerifiedBy: 'payment_advice',
+          paymentAdviceId: id,
+        });
+        tx.create(db.collection('audit_logs').doc(), {
+          action: 'payment_advice_marked_paid',
+          orderId,
+          invoiceNo,
+          paymentAdviceId: id,
+          previousPaymentStatus: 'unpaid',
+          paymentStatus: 'paid',
+          actor: 'payment_advice',
+          createdAt: nowIso,
+        });
+      }
+
+      tx.create(adviceRef, {
         messageId,
         subject,
         from,
         receivedAt,
         excerpt: text.replace(/\s+/g, ' ').trim().slice(0, MAX_EXCERPT_LENGTH),
-        status: 'received',
+        status,
+        ...(reviewReason ? { reviewReason } : {}),
+        invoiceNumbers,
+        matchedInvoices,
+        matchedOrderIds,
         source: 'gmail',
         createdAt: FieldValue.serverTimestamp(),
       });
-      return 'stored' as const;
+      return { result: 'stored', status, reviewReason, matchedInvoices, matchedOrderIds };
     });
-
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ success: true, recorded: result === 'stored', duplicate: result === 'duplicate' });
-  } catch {
+  } catch (error) {
+    console.error('[PaymentAdvice] Unable to record payment advice:', error instanceof Error ? error.message : error);
     return res.status(503).json({ success: false, error: 'Unable to record payment advice email.' });
   }
+
+  if (outcome.result === 'stored') {
+    const title = outcome.status === 'matched'
+      ? `Payment Advice: ${outcome.matchedInvoices.join(', ')} ditanda dibayar`
+      : 'Payment Advice perlu semakan';
+    void sendNotificationToTopic('new_orders', title, subject.slice(0, 120), {
+      type: 'payment_advice',
+      adviceId: id,
+    }).catch((error) => {
+      console.warn('[PaymentAdvice] Push notification failed:', error instanceof Error ? error.message : error);
+    });
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({
+    success: true,
+    recorded: outcome.result === 'stored',
+    duplicate: outcome.result === 'duplicate',
+    ...(outcome.result === 'stored' ? {
+      status: outcome.status,
+      ...(outcome.reviewReason ? { reviewReason: outcome.reviewReason } : {}),
+      matchedInvoices: outcome.matchedInvoices,
+      matchedOrderIds: outcome.matchedOrderIds,
+    } : {}),
+  });
 });
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
 
 router.get('/payments/advice', verifyAdminToken, async (_req, res) => {
   try {
@@ -78,22 +188,99 @@ router.get('/payments/advice', verifyAdminToken, async (_req, res) => {
       .limit(50)
       .get();
 
-    res.setHeader('Cache-Control', 'private, no-store');
-    return res.json({
-      messages: snapshot.docs.map((doc) => {
-        const row = doc.data();
-        return {
-          id: doc.id,
-          subject: String(row.subject || ''),
-          from: String(row.from || ''),
-          receivedAt: String(row.receivedAt || ''),
-          excerpt: String(row.excerpt || ''),
-          status: String(row.status || 'received'),
-        };
-      }),
+    const messages = snapshot.docs.map((doc) => {
+      const row = doc.data();
+      return {
+        id: doc.id,
+        subject: String(row.subject || ''),
+        from: String(row.from || ''),
+        receivedAt: String(row.receivedAt || ''),
+        excerpt: String(row.excerpt || ''),
+        status: String(row.status || 'received'),
+        reviewReason: typeof row.reviewReason === 'string' ? row.reviewReason : '',
+        matchedInvoices: stringList(row.matchedInvoices),
+        matchedOrderIds: stringList(row.matchedOrderIds),
+      };
     });
+
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.json({ messages, unreviewedCount: messages.filter((message) => isUnreviewedAdvice(message.status)).length });
   } catch {
     return res.status(503).json({ error: 'Unable to load payment advice monitoring.' });
+  }
+});
+
+router.post('/payments/advice/:id/review', verifyAdminToken, async (req, res) => {
+  const id = String(req.params.id || '');
+  if (!ADVICE_ID.test(id)) return res.status(400).json({ success: false, error: 'Invalid payment advice id.' });
+
+  try {
+    const ref = getFirestore().collection('payment_advice_inbox').doc(id);
+    const outcome = await getFirestore().runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return 'missing' as const;
+      if (!isUnreviewedAdvice(snap.data()?.status)) return 'unchanged' as const;
+      tx.update(ref, { status: 'reviewed', reviewedAt: new Date().toISOString(), reviewedBy: adminActor(req) });
+      return 'reviewed' as const;
+    });
+    if (outcome === 'missing') return res.status(404).json({ success: false, error: 'Payment advice not found.' });
+    return res.json({ success: true, id, changed: outcome === 'reviewed' });
+  } catch {
+    return res.status(503).json({ success: false, error: 'Unable to update payment advice.' });
+  }
+});
+
+// Manual correction after checking the paper statement: mark an invoiced order paid or unpaid.
+router.patch('/admin/orders/:orderId/payment', verifyAdminToken, async (req, res) => {
+  const orderId = String(req.params.orderId || '');
+  const paymentStatus = (req.body as Record<string, unknown> | undefined)?.paymentStatus;
+  if (!ORDER_ID.test(orderId)) return res.status(400).json({ success: false, error: 'Invalid order id.' });
+  if (paymentStatus !== 'paid' && paymentStatus !== 'unpaid') {
+    return res.status(400).json({ success: false, error: 'paymentStatus must be "paid" or "unpaid".' });
+  }
+
+  const db = getFirestore();
+  const ref = db.collection('orders').doc(orderId);
+  const nowIso = new Date().toISOString();
+  try {
+    const outcome = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const order = snap.data();
+      if (!snap.exists || !order || order.deletedByAdmin) return { code: 404 as const };
+      if (!canRecordOrderPayment(order.status)) return { code: 409 as const };
+      const previous = order.paymentStatus === 'paid' ? 'paid' : 'unpaid';
+      if (paymentStatus === 'paid') {
+        tx.update(ref, { paymentStatus: 'paid', paidAt: nowIso, paymentVerifiedBy: 'admin', paymentAdviceId: FieldValue.delete() });
+      } else {
+        tx.update(ref, {
+          paymentStatus: 'unpaid',
+          paidAt: FieldValue.delete(),
+          paymentVerifiedBy: FieldValue.delete(),
+          paymentAdviceId: FieldValue.delete(),
+        });
+      }
+      tx.create(db.collection('audit_logs').doc(), {
+        action: 'order_payment_status_set',
+        orderId,
+        previousPaymentStatus: previous,
+        paymentStatus,
+        actor: adminActor(req),
+        createdAt: nowIso,
+      });
+      return { code: 200 as const };
+    });
+    if (outcome.code === 404) return res.status(404).json({ success: false, error: 'Order not found.' });
+    if (outcome.code === 409) {
+      return res.status(409).json({ success: false, error: 'Only invoiced orders can be marked paid or unpaid.' });
+    }
+    return res.json({
+      success: true,
+      orderId,
+      paymentStatus,
+      ...(paymentStatus === 'paid' ? { paidAt: nowIso, paymentVerifiedBy: 'admin' } : {}),
+    });
+  } catch {
+    return res.status(503).json({ success: false, error: 'Unable to update payment status.' });
   }
 });
 

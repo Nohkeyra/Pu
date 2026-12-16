@@ -2,40 +2,106 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import express from 'express';
 import type { Server } from 'node:http';
 
+type Row = Record<string, unknown>;
+
 const state = vi.hoisted(() => {
-  const records = new Map<string, Record<string, unknown>>();
-  const getFirestoreMock = vi.fn();
-  const verifyAdminTokenMock = vi.fn((_req: unknown, _res: unknown, next: () => void) => next());
-  const db = {
-    collection: vi.fn(() => ({
-      doc: vi.fn((id: string) => ({ id })),
-    })),
-    runTransaction: vi.fn(async (callback: (tx: {
-      get: (ref: { id: string }) => Promise<{ exists: boolean }>;
-      create: (ref: { id: string }, value: Record<string, unknown>) => void;
-    }) => Promise<unknown>) => callback({
-      get: async (ref) => ({ exists: records.has(ref.id) }),
-      create: (ref, value) => { records.set(ref.id, value); },
-    })),
+  const collections = new Map<string, Map<string, Row>>();
+  let autoId = 0;
+  const table = (name: string) => {
+    if (!collections.has(name)) collections.set(name, new Map());
+    return collections.get(name)!;
   };
-  getFirestoreMock.mockReturnValue(db);
-  return { records, getFirestoreMock, verifyAdminTokenMock, db };
+  const docRef = (name: string, id: string) => ({ kind: 'doc' as const, name, id });
+  type DocRef = ReturnType<typeof docRef>;
+  type QueryRef = { kind: 'query'; name: string; field: string; value: unknown };
+
+  const snapshotOf = (ref: DocRef) => {
+    const row = table(ref.name).get(ref.id);
+    return { exists: row !== undefined, id: ref.id, ref, data: () => (row ? { ...row } : undefined) };
+  };
+  const applyUpdate = (ref: DocRef, value: Row) => {
+    const current = { ...(table(ref.name).get(ref.id) || {}) };
+    for (const [key, next] of Object.entries(value)) {
+      if (next && typeof next === 'object' && (next as { __delete?: boolean }).__delete) delete current[key];
+      else current[key] = next;
+    }
+    table(ref.name).set(ref.id, current);
+  };
+
+  const db = {
+    collection: vi.fn((name: string) => ({
+      doc: (id?: string) => docRef(name, id ?? `auto-${++autoId}`),
+      where: (field: string, _op: string, value: unknown) => ({
+        limit: () => ({ kind: 'query', name, field, value } satisfies QueryRef),
+      }),
+      orderBy: () => ({
+        limit: () => ({
+          get: async () => ({
+            docs: [...table(name).entries()]
+              .sort(([, a], [, b]) => String(b.receivedAt).localeCompare(String(a.receivedAt)))
+              .map(([id]) => snapshotOf(docRef(name, id))),
+          }),
+        }),
+      }),
+    })),
+    runTransaction: vi.fn(async (callback: (tx: unknown) => Promise<unknown>) => {
+      const writes: Array<() => void> = [];
+      const result = await callback({
+        get: async (ref: DocRef | QueryRef) => {
+          if (ref.kind === 'doc') return snapshotOf(ref);
+          return {
+            docs: [...table(ref.name).entries()]
+              .filter(([, row]) => row[ref.field] === ref.value)
+              .map(([id]) => snapshotOf(docRef(ref.name, id))),
+          };
+        },
+        create: (ref: DocRef, value: Row) => writes.push(() => {
+          if (table(ref.name).has(ref.id)) throw new Error('already exists');
+          table(ref.name).set(ref.id, value);
+        }),
+        update: (ref: DocRef, value: Row) => writes.push(() => applyUpdate(ref, value)),
+      });
+      writes.forEach((write) => write());
+      return result;
+    }),
+  };
+  return {
+    collections,
+    table,
+    db,
+    getFirestoreMock: vi.fn(() => db),
+    sendNotificationMock: vi.fn(async () => 'sent'),
+    verifyAdminTokenMock: vi.fn((req: { adminPayload?: unknown }, _res: unknown, next: () => void) => {
+      req.adminPayload = { uid: 'admin-uid' };
+      next();
+    }),
+  };
 });
 
-vi.mock('../firebaseAdmin.js', () => ({ getFirestore: state.getFirestoreMock }));
+vi.mock('firebase-admin/firestore', () => ({
+  FieldValue: { serverTimestamp: () => 'server-time', delete: () => ({ __delete: true }) },
+}));
+vi.mock('../firebaseAdmin.js', () => ({
+  getFirestore: state.getFirestoreMock,
+  sendNotificationToTopic: state.sendNotificationMock,
+}));
 vi.mock('../adminAuth.js', () => ({ verifyAdminToken: state.verifyAdminTokenMock }));
 
 import paymentAdviceRoutes from './paymentAdviceRoutes.js';
 
-describe('payment advice monitoring routes', () => {
+const SECRET = 'test-only-webhook-secret';
+
+describe('payment advice routes', () => {
   let server: Server;
   let baseUrl = '';
   const originalSecret = process.env.PAYMENT_WEBHOOK_SECRET;
+  const originalDomains = process.env.PAYMENT_ADVICE_ALLOWED_DOMAINS;
 
   beforeEach(async () => {
-    state.records.clear();
-    state.getFirestoreMock.mockClear();
-    process.env.PAYMENT_WEBHOOK_SECRET = 'test-only-webhook-secret';
+    state.collections.clear();
+    state.sendNotificationMock.mockClear();
+    process.env.PAYMENT_WEBHOOK_SECRET = SECRET;
+    process.env.PAYMENT_ADVICE_ALLOWED_DOMAINS = 'payer.example.test';
     const app = express();
     app.use(express.json());
     app.use('/api', paymentAdviceRoutes);
@@ -49,61 +115,144 @@ describe('payment advice monitoring routes', () => {
   afterEach(async () => {
     if (originalSecret === undefined) delete process.env.PAYMENT_WEBHOOK_SECRET;
     else process.env.PAYMENT_WEBHOOK_SECRET = originalSecret;
+    if (originalDomains === undefined) delete process.env.PAYMENT_ADVICE_ALLOWED_DOMAINS;
+    else process.env.PAYMENT_ADVICE_ALLOWED_DOMAINS = originalDomains;
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
   const payload = {
-    subject: 'Payment advice received',
-    text: 'Bank email body with sensitive details',
-    from: 'bank@example.test',
+    subject: 'Payment Advice',
+    text: 'Payment for invoice RW260012 has been made.',
+    from: 'Accounts Payable <ap@payer.example.test>',
     messageId: 'gmail-message-123',
     receivedAt: '2026-12-14T03:00:00.000Z',
   };
+  const billedOrder = { status: 'billed', invoiceNo: 'RW260012', totalAmount: 1200, billedAt: '2026-12-01T00:00:00.000Z' };
+
+  const postAdvice = (body: Record<string, unknown> = payload, secret = SECRET) => fetch(`${baseUrl}/api/payments/inbound-advice`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-payment-webhook-secret': secret },
+    body: JSON.stringify(body),
+  });
+  const advice = () => [...state.table('payment_advice_inbox').values()][0];
 
   it('rejects requests without the configured webhook secret', async () => {
-    const response = await fetch(`${baseUrl}/api/payments/inbound-advice`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
+    const response = await postAdvice(payload, 'wrong-secret');
     expect(response.status).toBe(401);
-  });
-
-  it('stores notification metadata only and never writes to orders', async () => {
-    const response = await fetch(`${baseUrl}/api/payments/inbound-advice`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-payment-webhook-secret': 'test-only-webhook-secret' },
-      body: JSON.stringify(payload),
-    });
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ success: true, recorded: true, duplicate: false });
-    expect(state.records.size).toBe(1);
-    const saved = [...state.records.values()][0];
-    expect(saved).toMatchObject({ subject: payload.subject, from: payload.from, status: 'received', source: 'gmail' });
-    expect(saved).not.toHaveProperty('text');
-    expect(state.db.collection).toHaveBeenCalledWith('payment_advice_inbox');
-    expect(state.db.collection).not.toHaveBeenCalledWith('orders');
-  });
-
-  it('is idempotent for a repeated Gmail message ID', async () => {
-    const request = () => fetch(`${baseUrl}/api/payments/inbound-advice`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-payment-webhook-secret': 'test-only-webhook-secret' },
-      body: JSON.stringify(payload),
-    });
-    await request();
-    const duplicate = await request();
-    expect(duplicate.status).toBe(200);
-    expect(await duplicate.json()).toMatchObject({ success: true, recorded: false, duplicate: true });
-    expect(state.records.size).toBe(1);
+    expect(state.table('payment_advice_inbox').size).toBe(0);
   });
 
   it('rejects incomplete email metadata', async () => {
-    const response = await fetch(`${baseUrl}/api/payments/inbound-advice`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-payment-webhook-secret': 'test-only-webhook-secret' },
-      body: JSON.stringify({ ...payload, messageId: '' }),
-    });
+    const response = await postAdvice({ ...payload, from: '' });
     expect(response.status).toBe(400);
+  });
+
+  it('marks the order paid when an allowed sender names its issued invoice', async () => {
+    state.table('orders').set('order-1', { ...billedOrder });
+    const response = await postAdvice();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ recorded: true, status: 'matched', matchedInvoices: ['RW260012'], matchedOrderIds: ['order-1'] });
+    expect(state.table('orders').get('order-1')).toMatchObject({
+      paymentStatus: 'paid', paidAt: payload.receivedAt, paymentVerifiedBy: 'payment_advice',
+    });
+    expect(advice()).toMatchObject({ status: 'matched', from: payload.from });
+    expect(advice()).not.toHaveProperty('text');
+    expect([...state.table('audit_logs').values()]).toEqual([
+      expect.objectContaining({ action: 'payment_advice_marked_paid', orderId: 'order-1', invoiceNo: 'RW260012' }),
+    ]);
+    expect(state.sendNotificationMock).toHaveBeenCalledWith(
+      'new_orders', expect.stringContaining('RW260012'), payload.subject, expect.objectContaining({ type: 'payment_advice' }),
+    );
+  });
+
+  it('marks every order on a consolidated invoice page', async () => {
+    const onPage = { ...billedOrder, invoiceNo: '', invoiceBatchNo: 'BATCH-1', consolidatedInvoiceNo: 'RW260020' };
+    state.table('orders').set('order-a', { ...onPage });
+    state.table('orders').set('order-b', { ...onPage });
+    const response = await postAdvice({ ...payload, text: 'Remittance for RW260020' });
+    expect(await response.json()).toMatchObject({ status: 'matched', matchedOrderIds: ['order-a', 'order-b'] });
+  });
+
+  it('changes no order when the sender is not on the allow-list', async () => {
+    state.table('orders').set('order-1', { ...billedOrder });
+    const response = await postAdvice({ ...payload, from: 'someone@spoof.example.test' });
+    expect(await response.json()).toMatchObject({ status: 'needs_review', reviewReason: 'sender_not_allowed', matchedOrderIds: [] });
+    expect(state.table('orders').get('order-1')).not.toHaveProperty('paymentStatus');
+    expect(state.sendNotificationMock).toHaveBeenCalledWith('new_orders', 'Payment Advice perlu semakan', payload.subject, expect.any(Object));
+  });
+
+  it('trusts no sender when the allow-list is not configured', async () => {
+    delete process.env.PAYMENT_ADVICE_ALLOWED_DOMAINS;
+    state.table('orders').set('order-1', { ...billedOrder });
+    const response = await postAdvice();
+    expect(await response.json()).toMatchObject({ status: 'needs_review', reviewReason: 'sender_not_allowed' });
+    expect(state.table('orders').get('order-1')).not.toHaveProperty('paymentStatus');
+  });
+
+  it('asks for review when no RW number or no issued invoice matches', async () => {
+    const noNumber = await postAdvice({ ...payload, messageId: 'm-1', text: 'Payment made.' });
+    expect(await noNumber.json()).toMatchObject({ status: 'needs_review', reviewReason: 'no_invoice_number' });
+
+    state.table('orders').set('pending-order', { ...billedOrder, status: 'pending' });
+    const noOrder = await postAdvice({ ...payload, messageId: 'm-2' });
+    expect(await noOrder.json()).toMatchObject({ status: 'needs_review', reviewReason: 'no_matching_order' });
+    expect(state.table('orders').get('pending-order')).not.toHaveProperty('paymentStatus');
+  });
+
+  it('is idempotent for a repeated Gmail message ID and pushes once', async () => {
+    state.table('orders').set('order-1', { ...billedOrder });
+    await postAdvice();
+    const duplicate = await postAdvice();
+    expect(await duplicate.json()).toMatchObject({ success: true, recorded: false, duplicate: true });
+    expect(state.table('payment_advice_inbox').size).toBe(1);
+    expect(state.table('audit_logs').size).toBe(1);
+    expect(state.sendNotificationMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists advice with the unreviewed count and lets an admin mark one reviewed', async () => {
+    await postAdvice({ ...payload, from: 'someone@spoof.example.test' });
+    const id = [...state.table('payment_advice_inbox').keys()][0];
+
+    const list = await fetch(`${baseUrl}/api/payments/advice`);
+    expect(await list.json()).toMatchObject({ unreviewedCount: 1, messages: [expect.objectContaining({ id, status: 'needs_review' })] });
+
+    const review = await fetch(`${baseUrl}/api/payments/advice/${id}/review`, { method: 'POST' });
+    expect(await review.json()).toMatchObject({ success: true, changed: true });
+    expect(advice()).toMatchObject({ status: 'reviewed', reviewedBy: 'admin-uid' });
+
+    const after = await fetch(`${baseUrl}/api/payments/advice`);
+    expect(await after.json()).toMatchObject({ unreviewedCount: 0 });
+  });
+
+  it('rejects a malformed advice id', async () => {
+    const response = await fetch(`${baseUrl}/api/payments/advice/not-an-id/review`, { method: 'POST' });
+    expect(response.status).toBe(400);
+  });
+
+  it('lets an admin correct an invoiced order to unpaid and back to paid', async () => {
+    state.table('orders').set('order-1', { ...billedOrder, paymentStatus: 'paid', paidAt: 'x', paymentVerifiedBy: 'payment_advice', paymentAdviceId: 'a' });
+    const patch = (paymentStatus: string) => fetch(`${baseUrl}/api/admin/orders/order-1/payment`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentStatus }),
+    });
+
+    expect((await patch('unpaid')).status).toBe(200);
+    expect(state.table('orders').get('order-1')).toMatchObject({ paymentStatus: 'unpaid' });
+    expect(state.table('orders').get('order-1')).not.toHaveProperty('paidAt');
+    expect(state.table('orders').get('order-1')).not.toHaveProperty('paymentAdviceId');
+
+    expect(await (await patch('paid')).json()).toMatchObject({ paymentStatus: 'paid', paymentVerifiedBy: 'admin' });
+    expect(state.table('audit_logs').size).toBe(2);
+  });
+
+  it('refuses manual payment changes on orders that are not invoiced', async () => {
+    state.table('orders').set('order-1', { ...billedOrder, status: 'pending' });
+    const response = await fetch(`${baseUrl}/api/admin/orders/order-1/payment`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentStatus: 'paid' }),
+    });
+    expect(response.status).toBe(409);
+    const invalid = await fetch(`${baseUrl}/api/admin/orders/order-1/payment`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentStatus: 'refunded' }),
+    });
+    expect(invalid.status).toBe(400);
   });
 });

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { AdminConflictNotification, Order } from '@/types';
 import { getApiUrl } from '@/lib/api';
+import type { OrderPaymentStatus, PaymentVerifiedBy } from '@/lib/paymentAdvice';
 import { showConfirm } from '@/lib/nativeService';
 import type { ToastVariant } from '@/components/ui/Toast';
 import { collection, query, onSnapshot, where } from 'firebase/firestore';
@@ -248,6 +249,41 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
     }
   };
 
+  const handleUpdatePaymentStatus = async (orderId: string, paymentStatus: OrderPaymentStatus): Promise<boolean> => {
+    try {
+      const response = await fetch(getApiUrl(`/api/admin/orders/${encodeURIComponent(orderId)}/payment`), {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ paymentStatus }),
+      });
+      const saved = await response.json().catch(() => ({})) as { error?: string; paidAt?: string; paymentVerifiedBy?: PaymentVerifiedBy };
+      if (!response.ok) throw new Error(saved.error || '');
+      setOrders(current => current.map(order => order.id === orderId
+        ? {
+            ...order,
+            paymentStatus,
+            paidAt: paymentStatus === 'paid' ? saved.paidAt : undefined,
+            paymentVerifiedBy: paymentStatus === 'paid' ? saved.paymentVerifiedBy : undefined,
+            paymentAdviceId: undefined,
+          }
+        : order));
+      if (fallbackActive.current) await fetchOrders(true);
+      toastRef.current({
+        title: tRef.current('success'),
+        description: tRef.current(paymentStatus === 'paid' ? 'payment_marked_paid' : 'payment_marked_unpaid'),
+        variant: 'success',
+      });
+      return true;
+    } catch (error) {
+      toastRef.current({
+        title: tRef.current('error'),
+        description: error instanceof Error && error.message ? error.message : tRef.current('payment_update_failed'),
+        variant: 'error',
+      });
+      return false;
+    }
+  };
+
   const handleDeleteOrder = async (orderId: string) => {
     const isConfirmed = await showConfirm({
       title: tRef.current('confirm_action') || 'Confirm Action',
@@ -341,6 +377,7 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
     fetchConflicts,
     dismissConflict,
     handleUpdateOrderStatus,
+    handleUpdatePaymentStatus,
     handleDeleteOrder,
     handleBatchDelete,
     authHeaders

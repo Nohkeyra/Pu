@@ -170,6 +170,11 @@ export interface Order {
   guests?: number;
   dishes?: string[];
   company?: string;
+  /** Set only by the server: Payment Advice match or an admin correction (src/lib/paymentAdvice.ts). */
+  paymentStatus?: 'unpaid' | 'paid';
+  paidAt?: string;
+  paymentVerifiedBy?: 'admin' | 'payment_advice';
+  paymentAdviceId?: string;
 }
 
 export interface CombinedInvoicePayload {

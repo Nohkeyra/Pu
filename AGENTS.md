@@ -186,6 +186,22 @@ All colour values live in `tokens/colors.css`. Change the token, not a page.
 - On PDFs, the `SUBJECT` field renders only the verified 4-digit code or `'-'` for non-PETRONAS entities.
 - **PETRONAS Email Collector** (`submissionMode: 'petronas_collector'` in `SendInvoiceModal.tsx` & `server/services/invoiceEmailPreviews.ts`) is strictly opt-in alongside unchanged standard customer and consolidated email flows. It must enforce: explicit eligibility confirmation (not SMART by GEP / SUS PO), verified 4-digit `companyCode`, single individual `RWyyxxxx` invoice (never consolidated batches), exact email subject `${companyCode} ${invoiceNo}` (e.g. `0003 RW260001`), ordered `.pdf` (`%PDF-`) attachments `[mainPdf, ...supportingPdfs]` with ZIP/non-PDF formats rejected, and combined size `<= 20 MB`.
 
+### 4. Payment Advice auto-match (owner decision 2026-12-16)
+
+- Corporate payers email Payment Advice / Remittance Advice; a Gmail filter labels them and a
+  Google Apps Script (owner's Gmail, outside this repo) posts each one to
+  `POST /api/payments/inbound-advice` with `x-payment-webhook-secret` (`PAYMENT_WEBHOOK_SECRET`).
+  The bank itself sends no notification; this is the payer's notice, not a bank statement.
+- An order is marked `paymentStatus: 'paid'` (`paymentVerifiedBy: 'payment_advice'`) only when the
+  sender's domain is in `PAYMENT_ADVICE_ALLOWED_DOMAINS` **and** the email names the RW number
+  actually issued for that order (`issuedInvoiceNumber()`; consolidated page number for orders on a
+  consolidated invoice) **and** the order is billed/in transit/delivered/completed. Empty allow-list
+  trusts no sender. Everything else is recorded as "needs review" and changes no order.
+  `src/lib/paymentAdvice.ts` holds the rules; `server/routes/paymentAdviceRoutes.ts` enforces them.
+- Each automatic or manual change writes `audit_logs`; a push goes to the `new_orders` topic.
+  The admin corrects an order with Mark paid / Mark unpaid (`PATCH /api/admin/orders/:orderId/payment`)
+  and marks unmatched emails reviewed in the Payment Advice monitor. This is not a receipt.
+
 ---
 
 ## Working Loop
