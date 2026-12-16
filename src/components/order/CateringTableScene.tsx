@@ -149,6 +149,10 @@ function Table({ width, depth, runnerWidth }: { width: number; depth: number; ru
     </mesh>
     <ContactShadows position={[0, .038, 0]} scale={[width, depth]} opacity={.62}
       blur={1.8} far={2.2} resolution={256} smooth={false} />
+    {/* Ground the whole tray on the buffet table behind the canvas: a soft shadow under
+        the slab, in the scene so it follows the camera when the customer orbits. */}
+    <ContactShadows position={[0, -.259, 0]} scale={[width * 1.5, depth * 1.9]} opacity={.5}
+      blur={2.6} far={.6} resolution={256} smooth={false} />
   </>;
 }
 
