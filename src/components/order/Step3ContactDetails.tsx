@@ -3,13 +3,13 @@ import { motion, useReducedMotion } from 'motion/react';
 import {
   Truck,
   Store,
-  ArrowLeft,
   ArrowRight,
   Sparkles,
   Building2,
   Check,
   ChevronDown,
 } from 'lucide-react';
+import { WizardBackButton } from './WizardBackButton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { FormError } from '@/components/ui/FormError';
@@ -656,21 +656,11 @@ export function Step3ContactDetails({
 
       {/* Buttons Navigation */}
       <ResponsiveButtonGroup stackOnMobile={false} className="customer-sticky-action pt-2">
-        <Button
-          onClick={() => {
-            void triggerLightImpact();
-            setCurrentStep(2);
-          }}
-          variant="outline"
-          className="flex-1 border-stone/20 h-12 rounded-2xl font-bold text-sm text-stone cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4 mr-1.5" />
-          {t('back')}
-        </Button>
+        <WizardBackButton label={t('back')} onClick={() => { void triggerLightImpact(); setCurrentStep(2); }} />
         <Button
           onClick={validateAndNext}
           data-tour="step3-next"
-          className="customer-next-button flex-1 bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] h-12 rounded-2xl font-bold text-sm shadow-crisp"
+          className="customer-next-button flex-1 bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] min-h-12 rounded-2xl font-bold text-sm shadow-crisp"
         >
           {tText('Next: Review', 'Seterusnya: Semak')}
           <ArrowRight className="w-4 h-4 ml-1.5" />

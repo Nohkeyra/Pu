@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, Coffee, UtensilsCrossed } from 'lucide-react';
+import { Coffee, UtensilsCrossed } from 'lucide-react';
+import { WizardBackButton } from './WizardBackButton';
 import { Button } from '@/components/ui/button';
 import { ResponsiveButtonGroup } from '@/components/ui/ResponsiveButtonGroup';
 import { getAssetUrl, formatDateDisplay } from '@/lib/utils';
@@ -274,20 +275,12 @@ export function Step4ReviewSubmit({
       </div>
 
       <ResponsiveButtonGroup stackOnMobile={false} className="customer-review-actions pt-2">
-        <Button 
-          variant="outline" 
-          onClick={() => { void triggerLightImpact(); setCurrentStep(3); }}
-          className="flex-1 h-12 rounded-xl font-bold border-stone/20 text-stone hover:bg-stone/5 dark:hover:bg-foreground/5"
-          disabled={isSubmitting}
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          {t('back')}
-        </Button>
+        <WizardBackButton label={t('back')} onClick={() => { void triggerLightImpact(); setCurrentStep(3); }} disabled={isSubmitting} />
         <Button 
           onClick={handleOrderSubmission} 
           disabled={isSubmitting}
           data-tour="step4-submit"
-          className="customer-next-button flex-[2] bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] h-12 rounded-xl font-bold text-sm shadow-md"
+          className="customer-next-button flex-[2] bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] min-h-12 rounded-2xl font-bold text-sm shadow-md"
         >
           {isSubmitting ? (
             <span className="flex items-center gap-2">

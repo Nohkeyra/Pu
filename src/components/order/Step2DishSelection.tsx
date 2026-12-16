@@ -6,11 +6,11 @@ import {
   Coffee,
   Utensils,
   CakeSlice,
-  ArrowLeft, 
   ArrowRight,
   Search,
   X
 } from 'lucide-react';
+import { WizardBackButton } from './WizardBackButton';
 import { Button } from '@/components/ui/button';
 import { Skeleton, DishCardSkeleton } from '@/components/ui/Skeleton';
 import { FormError } from '@/components/ui/FormError';
@@ -315,18 +315,11 @@ export function Step2DishSelection({
       {fieldError && <FormError message={fieldError} />}
 
       <ResponsiveButtonGroup stackOnMobile={false} className="customer-sticky-action pt-2">
-        <Button
-          onClick={() => { void triggerLightImpact(); setCurrentStep(1); }}
-          variant="outline"
-          className="flex-1 border-secondary min-h-[48px] rounded-2xl font-bold text-sm text-foreground dark:text-muted-foreground cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4 mr-1.5" />
-          {t('back')}
-        </Button>
+        <WizardBackButton label={t('back')} onClick={() => { void triggerLightImpact(); setCurrentStep(1); }} />
         <Button
           onClick={validateAndNext}
           data-tour="step2-next"
-          className="customer-next-button flex-1 bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] min-h-[48px] rounded-2xl font-bold text-sm shadow-md"
+          className="customer-next-button flex-1 bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] min-h-12 rounded-2xl font-bold text-sm shadow-md"
         >
           {tText('Next: Details', 'Seterusnya: Butiran')}
           <ArrowRight className="w-4 h-4 ml-1.5" />

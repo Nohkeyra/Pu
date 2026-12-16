@@ -259,7 +259,7 @@ export function OrderDetailModal({
                         console.error('Clipboard failed', err);
                       }
                     }}
-                    className="p-1 rounded-md hover:bg-secondary/60 dark:hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+                    className="relative before:absolute before:-inset-3 before:content-[''] p-1 rounded-md hover:bg-secondary/60 dark:hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
                     title="Copy ID"
                   >
                     <Copy className="w-3.5 h-3.5" />

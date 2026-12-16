@@ -299,7 +299,7 @@
   display: grid;
   place-items: center;
   padding: .2rem .52rem;
-  min-height: 2rem;
+  min-height: 2.75rem;
   border-radius: .35rem;
   color: var(--ui-muted);
   font-size: .75rem;
@@ -379,7 +379,7 @@
 .admin-search-input input { width: 100%; min-height: 2.63rem; color: var(--ui-ink); font-size: .9rem; }
 .admin-search-input:focus-within { outline: 2px solid var(--ui-action); outline-offset: 2px; }
 .admin-search-input input:focus-visible { outline: none; }
-.admin-layout button { min-height: 2.3rem; min-width: 2.35rem; }
+.admin-layout button { min-height: 2.75rem; min-width: 2.75rem; }
 .admin-order-filters:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
@@ -407,7 +407,7 @@
   color: var(--ui-muted);
   font-size: .8rem;
 }
-.admin-filter-chip { min-height: 2rem; overflow-wrap: anywhere; }
+.admin-filter-chip { min-height: 2.75rem; overflow-wrap: anywhere; }
 .admin-order-tools { padding: .5rem .6rem; margin-bottom: .65rem; }
 .admin-detail-invoice { padding: .8rem; }
 .admin-detail-invoice dl { margin-block: .55rem; }
@@ -468,7 +468,7 @@
   .admin-panel-heading { padding: .35rem .58rem; }
   .admin-panel-heading h2 { font-size: 1rem; }
   .admin-panel-heading p { font-size: .75rem; }
-  .admin-panel-heading .admin-text-button { min-height: 2.25rem; padding-block: .12rem; }
+  .admin-panel-heading .admin-text-button { min-height: 2.75rem; padding-block: .12rem; }
   .admin-action-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-action-list li:nth-child(odd) { border-inline-end: 1px solid var(--ui-border); }
   .admin-action-list li:last-child:nth-child(odd) { grid-column: 1 / -1; border-inline-end: 0; }
@@ -482,7 +482,7 @@
   .admin-meal-grid { margin: 0 .45rem .3rem; padding: .25rem; }
   .admin-meal-grid dd { font-size: 1rem; margin-top: .12rem; }
   .admin-meal-grid dt { font-size: .75rem; }
-  .admin-range button { min-height: 1.8rem; padding-inline: .4rem; }
+  .admin-range button { min-height: 2.75rem; padding-inline: .4rem; }
   .admin-more-card { grid-template-columns: auto minmax(0, 1fr); }
   .admin-more-card button { grid-column: 2; justify-self: start; }
   .admin-order-detail-overlay { align-items: center; padding: .75rem; }
@@ -510,7 +510,7 @@
   .admin-mobile-brand { gap: .25rem; }
   .admin-metric { grid-template-columns: minmax(0, 1fr); }
   .admin-metric .admin-tone-icon { display: none; }
-  .admin-today .admin-deliveries .admin-panel-heading .admin-text-button { min-height: 1.7rem; }
+  .admin-today .admin-deliveries .admin-panel-heading .admin-text-button { min-height: 2.75rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

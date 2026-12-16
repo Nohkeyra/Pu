@@ -444,7 +444,7 @@ export default function AdminMenuTab({
               onClick={handleRepairImages}
               disabled={isRepairingImages}
               title={tText('Audit and repair missing menu image references', 'Periksa dan baiki imej menu')}
-              className="p-1.5 sm:px-2.5 sm:py-1.5 h-auto bg-card dark:bg-secondary hover:bg-secondary text-foreground dark:text-muted-foreground rounded-lg text-xs font-semibold border border-secondary/60 dark:border-secondary disabled:opacity-50 flex items-center gap-1.5"
+              className="min-h-11 min-w-11 p-1.5 sm:px-2.5 sm:py-1.5 h-auto bg-card dark:bg-secondary hover:bg-secondary text-foreground dark:text-muted-foreground rounded-lg text-xs font-semibold border border-secondary/60 dark:border-secondary disabled:opacity-50 flex items-center gap-1.5"
             >
               {isRepairingImages ? (
                 <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-500" />
@@ -498,7 +498,7 @@ export default function AdminMenuTab({
           <div className="flex bg-card dark:bg-secondary/90 p-0.5 rounded-lg border border-secondary/70 dark:border-secondary shrink-0 self-start sm:self-auto">
             <button
               onClick={() => setVisibilityFilter('all')}
-              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
+              className={`min-h-11 px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
                 visibilityFilter === 'all'
                   ? 'bg-card shadow-xs text-deep-forest dark:text-foreground'
                   : 'text-muted-foreground hover:text-deep-forest dark:hover:text-foreground'
@@ -508,7 +508,7 @@ export default function AdminMenuTab({
             </button>
             <button
               onClick={() => setVisibilityFilter('visible')}
-              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1 cursor-pointer ${
+              className={`min-h-11 px-2.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1 cursor-pointer ${
                 visibilityFilter === 'visible'
                   ? 'bg-card shadow-xs text-emerald-600 dark:text-emerald-400'
                   : 'text-muted-foreground hover:text-deep-forest dark:hover:text-foreground'
@@ -519,7 +519,7 @@ export default function AdminMenuTab({
             </button>
             <button
               onClick={() => setVisibilityFilter('hidden')}
-              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1 cursor-pointer ${
+              className={`min-h-11 px-2.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1 cursor-pointer ${
                 visibilityFilter === 'hidden'
                   ? 'bg-card shadow-xs text-foreground dark:text-muted-foreground'
                   : 'text-muted-foreground hover:text-deep-forest dark:hover:text-foreground'
@@ -535,7 +535,7 @@ export default function AdminMenuTab({
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full scrollbar-none">
           <button
             onClick={() => setSelectedCategory('all')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
+            className={`min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
               selectedCategory === 'all' 
                 ? 'bg-deep-forest text-card dark:text-background border-deep-forest dark:bg-amber-500 dark:border-amber-500 shadow-xs' 
                 : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-border'
@@ -552,7 +552,7 @@ export default function AdminMenuTab({
           {/* 1 - Breakfast */}
           <button
             onClick={() => setSelectedCategory('breakfast')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
+            className={`min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
               selectedCategory === 'breakfast' 
                 ? 'bg-amber-500 text-stone-950 border-amber-500 shadow-xs' 
                 : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-amber-500/40'
@@ -571,7 +571,7 @@ export default function AdminMenuTab({
           {/* 2 - Lunch */}
           <button
             onClick={() => setSelectedCategory('lunch')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
+            className={`min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
               selectedCategory === 'lunch' 
                 ? 'bg-orange-500 text-white border-orange-500 shadow-xs' 
                 : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-orange-500/40'
@@ -590,7 +590,7 @@ export default function AdminMenuTab({
           {/* 3 - Hi-Tea */}
           <button
             onClick={() => setSelectedCategory('hi tea')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
+            className={`min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
               selectedCategory === 'hi tea' 
                 ? 'bg-pink-600 text-white border-pink-600 shadow-xs' 
                 : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-pink-500/40'
@@ -609,7 +609,7 @@ export default function AdminMenuTab({
           {/* 4 - Drinks */}
           <button
             onClick={() => setSelectedCategory('drinks')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
+            className={`min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
               selectedCategory === 'drinks' 
                 ? 'bg-blue-600 text-white border-blue-600 shadow-xs' 
                 : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-blue-500/40'
