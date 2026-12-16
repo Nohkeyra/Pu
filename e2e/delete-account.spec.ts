@@ -1461,7 +1461,7 @@ test('customer booking filters separate active and history without changing invo
   await expect(page.locator('.profile-order-card')).toHaveCount(2);
 });
 
-test('customer booking cards show a single primary action in a compact row', async ({ page }, info) => {
+test('customer booking cards: gold only for live tracking, details outlined, one compact row', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true, customerOrders: [
     { id: 'approved-fixture', userId: 'cust_e2e_1', status: 'approved', date: '2026-12-15', guests: 30 },
@@ -1476,14 +1476,27 @@ test('customer booking cards show a single primary action in a compact row', asy
   await page.mouse.move(0, 0);
   const cards = page.locator('.profile-order-card');
   await expect(cards).toHaveCount(4);
-  for (const [status, primary, secondary] of [
-    ['Diluluskan', 'Lihat butiran', 'Jejak Penghantaran'],
-    ['Dalam perjalanan', 'Jejak Penghantaran', 'Lihat butiran'],
-    ['Selesai', 'Lihat butiran', 'Jejak Penghantaran'],
+  // Audit P2: one gold button on the list, and only for the action that is live now.
+  const gold = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-sunshine-cta').trim());
+  const golden = await cards.locator('button').evaluateAll((buttons) => buttons
+    .map((button) => getComputedStyle(button).backgroundColor)
+    .filter((colour) => colour !== 'rgba(0, 0, 0, 0)'));
+  expect(gold).not.toBe('');
+  for (const [status, detailsOutlined] of [
+    ['Diluluskan', true],
+    ['Dalam perjalanan', false],
+    ['Selesai', true],
   ] as const) {
     const card = cards.filter({ hasText: status });
-    await expect(card.getByRole('button', { name: primary, exact: true })).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(card.getByRole('button', { name: secondary, exact: true })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    const details = card.getByRole('button', { name: 'Lihat butiran', exact: true });
+    const track = card.getByRole('button', { name: 'Jejak Penghantaran', exact: true });
+    if (detailsOutlined) {
+      await expect(details).not.toHaveCSS('border-top-width', '0px');
+      await expect(track).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    } else {
+      await expect(details).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(track).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
     const actions = card.locator('.profile-order-footer button');
     await expect(actions).toHaveCount(3);
     const rows = await actions.evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().top)));
@@ -1491,7 +1504,11 @@ test('customer booking cards show a single primary action in a compact row', asy
   }
   const pending = cards.filter({ hasText: 'Dalam semakan' });
   await expect(pending.getByRole('button', { name: 'Jejak Penghantaran', exact: true })).toHaveCount(0);
-  await expect(pending.getByRole('button', { name: 'Lihat butiran', exact: true })).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(pending.getByRole('button', { name: 'Lihat butiran', exact: true })).not.toHaveCSS('border-top-width', '0px');
+  const trackFill = await cards.filter({ hasText: 'Dalam perjalanan' }).getByRole('button', { name: 'Jejak Penghantaran', exact: true })
+    .evaluate((button) => getComputedStyle(button).backgroundColor);
+  // Outlined buttons sit on the card colour; only the live Track button carries the gold fill.
+  expect(golden.filter((colour) => colour === trackFill)).toHaveLength(1);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await cards.filter({ hasText: 'Dalam perjalanan' }).screenshot({ path: info.outputPath('profile-card-320.png'), animations: 'disabled' });
 });

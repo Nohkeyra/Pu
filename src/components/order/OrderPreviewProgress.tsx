@@ -200,7 +200,12 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
                   <span className="sr-only">{translate('order_preview_open_prefix', language)}</span>
                   <span className="lc-preview-mini-copy">
                     <strong>{bm ? 'Langkah' : 'Step'} {step}/4 <span>· {stepName || servingStyle}</span></strong>
-                    <span key={`${guests}-${selections.length}`} className="lc-preview-live-count">{guests} pax · {selections.length} {bm ? 'pilihan' : selections.length === 1 ? 'selection' : 'selections'}{stepName ? ` · ${servingStyle}` : ''}{isDemo ? ' · DEMO' : ''}</span>
+                    <span key={`${guests}-${selections.length}`} className="lc-preview-live-count">
+                      {/* Audit O2: each part stays whole, so a narrow card breaks only between parts. */}
+                      {[`${guests} pax`, `${selections.length} ${bm ? 'pilihan' : selections.length === 1 ? 'selection' : 'selections'}`, stepName ? servingStyle : '', isDemo ? 'DEMO' : '']
+                        .filter(Boolean)
+                        .flatMap((part, index) => [index ? ' ' : '', <span key={part} className="whitespace-nowrap">{index ? '· ' : ''}{part}</span>])}
+                    </span>
                   </span>
                   <ChevronUp aria-hidden="true" />
                 </button>

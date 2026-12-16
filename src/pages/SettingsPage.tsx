@@ -102,11 +102,11 @@ function SettingsSection({
   return (
     <section id={id} className="settings-section space-y-2">
       {title && (
-        <h2 className="batik-header text-xs font-bold uppercase tracking-[0.12em] text-stone-500 dark:text-stone-400">
+        <h2 className="batik-header text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
           {title}
         </h2>
       )}
-      <div className="settings-section-card bg-white dark:bg-card border border-stone-200/80 dark:border-white/10 rounded-2xl shadow-xs overflow-hidden">
+      <div className="settings-section-card bg-card border border-secondary/80 dark:border-foreground/10 rounded-2xl shadow-xs overflow-hidden">
         {children}
       </div>
     </section>
@@ -831,16 +831,16 @@ export default function SettingsPage() {
           <SettingsSection id="settings-account" title={language === 'bm' ? 'Akaun & Keselamatan' : 'Account & Security'}>
             {isAdmin || currentUser?.uid === 'admin' || isUserAdmin(currentUser?.email) ? (
               <>
-                <div className="p-4 sm:p-5 flex items-center justify-between gap-3 border-b border-stone-200/70 dark:border-white/5 bg-stone-50/50 dark:bg-white/[0.02]">
+                <div className="p-4 sm:p-5 flex items-center justify-between gap-3 border-b border-secondary/70 dark:border-foreground/5 bg-stone-50/50 dark:bg-white/[0.02]">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center font-bold font-display text-base shrink-0">
                       W
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-deep-forest dark:text-white truncate">
+                      <p className="text-sm font-bold text-deep-forest dark:text-foreground truncate">
                         {language === 'bm' ? 'Pentadbir Wawasan' : 'Wawasan Administrator'}
                       </p>
-                      <p className="text-xs text-stone-500 dark:text-stone-400 truncate font-mono">
+                      <p className="text-xs text-muted-foreground truncate font-mono">
                         {currentUser?.email || RESTORAN_CONTACT.email}
                       </p>
                     </div>
@@ -865,10 +865,10 @@ export default function SettingsPage() {
                         await triggerLightImpact();
                         setAdminProfileModalOpen(true);
                       }}
-                      className="h-8 px-3 text-xs font-bold text-stone-700 dark:text-stone-300 hover:text-deep-forest dark:hover:text-white flex items-center gap-1 rounded-xl"
+                      className="h-8 px-3 text-xs font-bold text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 rounded-xl"
                     >
                       <span>{language === 'bm' ? 'Lihat' : 'View'}</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
+                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
                     </Button>
                   }
                 />
@@ -880,7 +880,7 @@ export default function SettingsPage() {
                   title={language === 'bm' ? 'Keselamatan Biometrik Admin' : 'Admin Biometric Security'}
                   action={
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-stone-500 font-medium">
+                      <span className="text-xs text-muted-foreground font-medium">
                         {hasAdminBiometrics ? (language === 'bm' ? 'Aktif' : 'Enabled') : (language === 'bm' ? 'Sediakan' : 'Set Up')}
                       </span>
                       <Switch
@@ -937,16 +937,16 @@ export default function SettingsPage() {
               </>
             ) : currentUser ? (
               <>
-                <div className="p-4 sm:p-5 flex items-center justify-between gap-3 border-b border-stone-200/70 dark:border-white/5 bg-stone-50/50 dark:bg-white/[0.02]">
+                <div className="p-4 sm:p-5 flex items-center justify-between gap-3 border-b border-secondary/70 dark:border-foreground/5 bg-stone-50/50 dark:bg-white/[0.02]">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center font-bold font-display text-base shrink-0">
                       {currentUser.email?.charAt(0).toUpperCase() || 'U'}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-deep-forest dark:text-white truncate">
+                      <p className="text-sm font-bold text-deep-forest dark:text-foreground truncate">
                         {currentUser.displayName || (language === 'bm' ? 'Pengguna' : 'User')}
                       </p>
-                      <p className="text-xs text-stone-500 dark:text-stone-400 truncate font-mono">
+                      <p className="text-xs text-muted-foreground truncate font-mono">
                         {currentUser.email}
                       </p>
                     </div>
@@ -980,7 +980,7 @@ export default function SettingsPage() {
                       ? (language === 'bm' ? 'Google boleh digunakan untuk log masuk ke akaun Wawasan yang sama.' : 'Google can sign in to the same Wawasan account.')
                       : (language === 'bm' ? 'Hubungkan Google tanpa menukar UID atau rekod akaun anda.' : 'Connect Google without changing your UID or account records.')}
                     action={googleLinked ? (
-                      <span className="inline-flex min-h-11 max-w-full items-center gap-2 text-xs font-semibold text-deep-forest dark:text-white" role="status">
+                      <span className="inline-flex min-h-11 max-w-full items-center gap-2 text-xs font-semibold text-deep-forest dark:text-foreground" role="status">
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34A853]" aria-hidden="true" />
                         <span className="text-left">{language === 'bm' ? 'Akaun Google Telah Dihubungkan' : 'Google Account Connected'}</span>
                       </span>
@@ -1148,10 +1148,10 @@ export default function SettingsPage() {
                       const newSize = Number(e.target.value);
                       setCustomFontSizePx(newSize);
                     }}
-                    className="w-full h-1.5 bg-stone-200 dark:bg-stone-700 rounded-lg appearance-none cursor-pointer accent-emerald-600 dark:accent-emerald-400"
+                    className="w-full h-1.5 bg-secondary rounded-lg appearance-none cursor-pointer accent-emerald-600 dark:accent-emerald-400"
                     aria-label={language === 'bm' ? 'Saiz Tulisan' : 'Text Size'}
                   />
-                  <span className="font-mono text-xs text-stone-600 dark:text-stone-300 shrink-0 w-8 text-right font-medium">
+                  <span className="font-mono text-xs text-muted-foreground shrink-0 w-8 text-right font-medium">
                     {customFontSizePx}px
                   </span>
                 </div>
@@ -1226,7 +1226,7 @@ export default function SettingsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-8 text-xs font-bold text-stone-700 dark:text-stone-300"
+                  className="h-8 text-xs font-bold text-foreground"
                   onClick={() => setFaqModalOpen(true)}
                 >
                   {language === 'bm' ? 'Buka' : 'Open'}
@@ -1243,7 +1243,7 @@ export default function SettingsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-8 text-xs font-bold text-stone-700 dark:text-stone-300"
+                  className="h-8 text-xs font-bold text-foreground"
                   onClick={() => {
                      window.open(`https://wa.me/${RESTORAN_CONTACT.whatsappRaw}`, '_blank', 'noopener,noreferrer');
                   }}
@@ -1358,7 +1358,7 @@ export default function SettingsPage() {
               title={language === 'bm' ? 'Anggaran Storan Aplikasi' : 'Estimated App Storage'}
               action={
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono text-stone-500 dark:text-stone-400">
+                  <span className="text-xs font-mono text-muted-foreground">
                     {cacheSizeStr}
                   </span>
                   <Button
@@ -1367,7 +1367,7 @@ export default function SettingsPage() {
                     size="sm"
                     onClick={handleClearCache}
                     disabled={clearingCache}
-                    className="h-8 px-2.5 text-xs font-semibold rounded-xl border-stone-200 dark:border-white/10 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center gap-1"
+                    className="h-8 px-2.5 text-xs font-semibold rounded-xl border-secondary dark:border-foreground/10 hover:bg-card dark:hover:bg-secondary text-foreground flex items-center gap-1"
                   >
                     <Trash2 className={`w-3 h-3 ${clearingCache ? 'animate-spin' : ''}`} />
                     <span>{language === 'bm' ? 'Kosongkan' : 'Clear'}</span>
@@ -1384,7 +1384,7 @@ export default function SettingsPage() {
               isLast={true}
               action={
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-stone-500 dark:text-stone-400">
+                  <span className="text-xs text-muted-foreground">
                     {offlinePendingCount > 0
                       ? `${offlinePendingCount} ${language === 'bm' ? 'menunggu' : 'pending'}`
                       : (language === 'bm' ? 'Terkini' : 'Synced')}
@@ -1395,7 +1395,7 @@ export default function SettingsPage() {
                     size="sm"
                     onClick={handleManualSync}
                     disabled={syncingOffline}
-                    className="h-8 px-2.5 text-xs font-semibold rounded-xl border-stone-200 dark:border-white/10 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center gap-1"
+                    className="h-8 px-2.5 text-xs font-semibold rounded-xl border-secondary dark:border-foreground/10 hover:bg-card dark:hover:bg-secondary text-foreground flex items-center gap-1"
                   >
                     <RefreshCw className={`w-3 h-3 ${syncingOffline ? 'animate-spin' : ''}`} />
                     <span>{language === 'bm' ? 'Segerak' : 'Sync'}</span>
@@ -1424,10 +1424,10 @@ export default function SettingsPage() {
                     await triggerLightImpact();
                     setPrivacyModalOpen(true);
                   }}
-                  className="h-8 px-3 text-xs font-bold text-stone-700 dark:text-stone-300 hover:text-deep-forest dark:hover:text-white flex items-center gap-1 rounded-xl"
+                  className="h-8 px-3 text-xs font-bold text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 rounded-xl"
                 >
                   <span>{language === 'bm' ? 'Lihat' : 'View'}</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
+                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
                 </Button>
               }
             />
@@ -1446,18 +1446,18 @@ export default function SettingsPage() {
                     await triggerLightImpact();
                     setTermsModalOpen(true);
                   }}
-                  className="h-8 px-3 text-xs font-bold text-stone-700 dark:text-stone-300 hover:text-deep-forest dark:hover:text-white flex items-center gap-1 rounded-xl"
+                  className="h-8 px-3 text-xs font-bold text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 rounded-xl"
                 >
                   <span>{language === 'bm' ? 'Lihat' : 'View'}</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
+                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
                 </Button>
               }
             />
 
             <SettingsRow
               icon={Code2}
-              iconBg="bg-slate-500/10"
-              iconColor="text-slate-600 dark:text-slate-400"
+              iconBg="bg-muted-foreground/10"
+              iconColor="text-muted-foreground"
               title={language === 'bm' ? 'Lesen Sumber Terbuka' : 'Open-Source Licenses'}
               isLast={true}
               action={
@@ -1469,10 +1469,10 @@ export default function SettingsPage() {
                     await triggerLightImpact();
                     setLicensesModalOpen(true);
                   }}
-                  className="h-8 px-3 text-xs font-bold text-stone-700 dark:text-stone-300 hover:text-deep-forest dark:hover:text-white flex items-center gap-1 rounded-xl"
+                  className="h-8 px-3 text-xs font-bold text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 rounded-xl"
                 >
                   <span>{language === 'bm' ? 'Lihat' : 'View'}</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
+                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
                 </Button>
               }
             />
@@ -1530,8 +1530,8 @@ export default function SettingsPage() {
 
                 <SettingsRow
                   icon={Terminal}
-                  iconBg="bg-zinc-500/10"
-                  iconColor="text-zinc-600 dark:text-zinc-400"
+                  iconBg="bg-muted-foreground/10"
+                  iconColor="text-muted-foreground"
                   title={language === 'bm' ? 'Konsol Diagnostik' : 'Diagnostics Console'}
                   isLast={true}
                   action={
@@ -1543,10 +1543,10 @@ export default function SettingsPage() {
                         await triggerLightImpact();
                         setDiagnosticOpen(true);
                       }}
-                      className="h-8 px-3 text-xs font-bold text-stone-700 dark:text-stone-300 hover:text-deep-forest dark:hover:text-white flex items-center gap-1 rounded-xl"
+                      className="h-8 px-3 text-xs font-bold text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 rounded-xl"
                     >
                       <span>{language === 'bm' ? 'Buka' : 'Open'}</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
+                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
                     </Button>
                   }
                 />
@@ -1563,10 +1563,10 @@ export default function SettingsPage() {
                     <Shield className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-bold text-deep-forest dark:text-white">
+                    <h2 className="text-sm font-bold text-deep-forest dark:text-foreground">
                       {language === 'bm' ? 'Kawalan Pentadbir' : 'Admin Controls'}
                     </h2>
-                    <span className="text-xs text-stone-500 dark:text-stone-400">
+                    <span className="text-xs text-muted-foreground">
                       {language === 'bm' ? 'Penyesuaian UI & Diagnostik' : 'UI Customization & Diagnostics'}
                     </span>
                   </div>
@@ -1601,7 +1601,7 @@ export default function SettingsPage() {
                 <div className="space-y-4 pt-2 border-t border-amber-500/20">
                   {/* Theme Accent Color */}
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-xs font-semibold text-deep-forest dark:text-stone-200 flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-deep-forest dark:text-foreground flex items-center gap-1.5">
                       <Paintbrush className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                       {language === 'bm' ? 'Warna Aksen' : 'Accent Color'}
                     </span>
@@ -1702,15 +1702,15 @@ export default function SettingsPage() {
 
           {/* SECTION 9: APP INFO & VERSION */}
           <div className="settings-app-info pt-2 pb-6 flex flex-col items-center justify-center text-center space-y-3">
-            <div className="settings-app-info-brand w-12 h-12 rounded-2xl bg-white dark:bg-card border border-stone-200/80 dark:border-white/10 shadow-2xs flex items-center justify-center p-2.5">
+            <div className="settings-app-info-brand w-12 h-12 rounded-2xl bg-card border border-secondary/80 dark:border-foreground/10 shadow-2xs flex items-center justify-center p-2.5">
               <BrandLogo variant="mark" alt="Wawasan Logo" className="w-full h-full" />
             </div>
 
             <div>
-              <p className="settings-app-info-name text-sm font-bold text-deep-forest dark:text-white">
+              <p className="settings-app-info-name text-sm font-bold text-deep-forest dark:text-foreground">
                 Restoran Wawasan Pak Usop
               </p>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 font-mono">
+              <p className="text-xs text-muted-foreground mt-0.5 font-mono">
                 v{activeVersion}
               </p>
             </div>
@@ -1721,7 +1721,7 @@ export default function SettingsPage() {
               size="sm"
               onClick={handleCheckForUpdates}
               disabled={checkingUpdates}
-              className="h-8 rounded-xl px-3.5 text-xs font-semibold text-stone-700 dark:text-stone-300 border-stone-200 dark:border-white/10 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 shadow-2xs"
+              className="h-8 rounded-xl px-3.5 text-xs font-semibold text-foreground border-secondary dark:border-foreground/10 hover:bg-card dark:hover:bg-secondary flex items-center gap-1.5 shadow-2xs"
             >
               <RefreshCw className={`w-3 h-3 ${checkingUpdates ? 'animate-spin' : ''}`} />
               {checkingUpdates
@@ -1747,9 +1747,9 @@ export default function SettingsPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed py-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-foreground leading-relaxed py-2">
               <div className="space-y-1.5">
-                <h4 className="font-bold text-deep-forest dark:text-white text-sm">
+                <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
                   {language === 'bm' ? '1. Maklumat Yang Dikumpul' : '1. Information We Collect'}
                 </h4>
                 <p>
@@ -1760,7 +1760,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="font-bold text-deep-forest dark:text-white text-sm">
+                <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
                   {language === 'bm' ? '2. Tujuan Penggunaan Data' : '2. How We Use Your Data'}
                 </h4>
                 <p>
@@ -1771,7 +1771,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="font-bold text-deep-forest dark:text-white text-sm">
+                <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
                   {language === 'bm' ? '3. Keselamatan & Perlindungan' : '3. Security & Non-Disclosure'}
                 </h4>
                 <p>
@@ -1782,7 +1782,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="font-bold text-deep-forest dark:text-white text-sm">
+                <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
                   {language === 'bm' ? '4. Hak Pemadaman & Akses' : '4. Your Rights & Data Erasure'}
                 </h4>
                 <p>
@@ -1793,7 +1793,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="font-bold text-deep-forest dark:text-white text-sm">
+                <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
                   {language === 'bm' ? '5. Analitik Penggunaan & Laporan Ralat' : '5. Usage Analytics & Error Reports'}
                 </h4>
                 <p>
@@ -1831,10 +1831,10 @@ export default function SettingsPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed py-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-foreground leading-relaxed py-2">
               {WAWASAN_TERMS.map((term, index) => (
                 <div key={term.en} className="space-y-1.5">
-                  <h4 className="font-bold text-deep-forest dark:text-white text-sm">
+                  <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
                     {index + 1}. {language === 'bm' ? term.bm : term.en}
                   </h4>
                   <p>{language === 'bm' ? term.bodyBm : term.bodyEn}</p>
@@ -1859,7 +1859,7 @@ export default function SettingsPage() {
           <DialogContent className="max-h-[85vh] flex flex-col overflow-hidden sm:max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Code2 className="w-5 h-5 text-slate-600 dark:text-slate-400" />
+                <Code2 className="w-5 h-5 text-muted-foreground" />
                 {language === 'bm' ? 'Lesen Sumber Terbuka' : 'Open-Source Licenses'}
               </DialogTitle>
               <DialogDescription>
@@ -1869,7 +1869,7 @@ export default function SettingsPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-3 text-xs text-stone-700 dark:text-stone-300 py-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-3 text-xs text-foreground py-2">
               {[
                 { name: 'React 18 & React DOM', license: 'MIT License', desc: 'The library for web and native user interfaces' },
                 { name: 'Capacitor Core & Plugins', license: 'MIT License', desc: 'Cross-platform native mobile runtime' },
@@ -1880,14 +1880,14 @@ export default function SettingsPage() {
                 { name: 'Motion', license: 'MIT License', desc: 'Production-ready motion and animation library for React' },
                 { name: 'Vite', license: 'MIT License', desc: 'Next-generation frontend build tooling' },
               ].map((item, idx) => (
-                <div key={idx} className="p-3 rounded-xl bg-stone-100 dark:bg-stone-800/80 border border-stone-200/60 dark:border-white/5 space-y-0.5">
+                <div key={idx} className="p-3 rounded-xl bg-card dark:bg-secondary/80 border border-secondary/60 dark:border-foreground/5 space-y-0.5">
                   <div className="flex items-center justify-between">
-                    <p className="font-bold text-deep-forest dark:text-white text-xs">{item.name}</p>
-                    <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300">
+                    <p className="font-bold text-deep-forest dark:text-foreground text-xs">{item.name}</p>
+                    <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-secondary text-foreground">
                       {item.license}
                     </span>
                   </div>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">{item.desc}</p>
+                  <p className="text-xs text-muted-foreground">{item.desc}</p>
                 </div>
               ))}
             </div>
@@ -1918,11 +1918,11 @@ export default function SettingsPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed py-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-foreground leading-relaxed py-2">
               {WAWASAN_FAQ.map((faq, i) => (
-                <div key={i} className="space-y-1.5 p-3 rounded-xl bg-stone-100 dark:bg-stone-800/50 border border-stone-200/50 dark:border-white/5">
-                  <h4 className="font-bold text-deep-forest dark:text-white">{language === 'bm' ? faq.bm : faq.en}</h4>
-                  <p className="text-stone-600 dark:text-stone-400">{language === 'bm' ? faq.bodyBm : faq.bodyEn}</p>
+                <div key={i} className="space-y-1.5 p-3 rounded-xl bg-card dark:bg-secondary/50 border border-secondary/50 dark:border-foreground/5">
+                  <h4 className="font-bold text-deep-forest dark:text-foreground">{language === 'bm' ? faq.bm : faq.en}</h4>
+                  <p className="text-muted-foreground">{language === 'bm' ? faq.bodyBm : faq.bodyEn}</p>
                 </div>
               ))}
             </div>
@@ -2019,7 +2019,7 @@ export default function SettingsPage() {
         <Dialog open={adminProfileModalOpen} onOpenChange={setAdminProfileModalOpen}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-deep-forest dark:text-white">
+              <DialogTitle className="flex items-center gap-2 text-deep-forest dark:text-foreground">
                 <UserCircle className="w-5 h-5 text-amber-500" />
                 {language === 'bm' ? 'Maklumat Profil Pentadbir' : 'Admin Profile Info'}
               </DialogTitle>
@@ -2036,10 +2036,10 @@ export default function SettingsPage() {
                   W
                 </div>
                 <div className="min-w-0">
-                  <p className="font-bold text-deep-forest dark:text-white text-sm">
+                  <p className="font-bold text-deep-forest dark:text-foreground text-sm">
                     {language === 'bm' ? 'Pentadbir Wawasan' : 'Wawasan Administrator'}
                   </p>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 font-mono truncate">
+                  <p className="text-xs text-muted-foreground font-mono truncate">
                     {currentUser?.email || RESTORAN_CONTACT.email}
                   </p>
                 </div>
@@ -2047,20 +2047,20 @@ export default function SettingsPage() {
 
               <div className="space-y-2 rounded-xl bg-muted/40 p-3 border border-stone/10">
                 <div className="flex justify-between py-1 border-b border-stone/10">
-                  <span className="text-stone-500">{language === 'bm' ? 'Peranan Sistem' : 'System Role'}:</span>
-                  <span className="font-bold text-deep-forest dark:text-white">{language === 'bm' ? 'Pentadbir Utama' : 'Super Administrator'}</span>
+                  <span className="text-muted-foreground">{language === 'bm' ? 'Peranan Sistem' : 'System Role'}:</span>
+                  <span className="font-bold text-deep-forest dark:text-foreground">{language === 'bm' ? 'Pentadbir Utama' : 'Super Administrator'}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-stone/10">
-                  <span className="text-stone-500">{language === 'bm' ? 'Status Akaun' : 'Account Status'}:</span>
+                  <span className="text-muted-foreground">{language === 'bm' ? 'Status Akaun' : 'Account Status'}:</span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">{language === 'bm' ? 'Aktif (Disahkan)' : 'Active (Verified)'}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-stone/10">
-                  <span className="text-stone-500">{language === 'bm' ? 'Log Masuk Pantas' : 'Biometric Auth'}:</span>
-                  <span className="font-bold text-deep-forest dark:text-white">{hasAdminBiometrics ? (language === 'bm' ? 'Didayakan' : 'Enabled') : (language === 'bm' ? 'Tidak Didayakan' : 'Disabled')}</span>
+                  <span className="text-muted-foreground">{language === 'bm' ? 'Log Masuk Pantas' : 'Biometric Auth'}:</span>
+                  <span className="font-bold text-deep-forest dark:text-foreground">{hasAdminBiometrics ? (language === 'bm' ? 'Didayakan' : 'Enabled') : (language === 'bm' ? 'Tidak Didayakan' : 'Disabled')}</span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-stone-500">{language === 'bm' ? 'Kebenaran' : 'Permissions'}:</span>
-                  <span className="font-bold text-deep-forest dark:text-white">{language === 'bm' ? 'Penuh (Catering, Menu, Invois)' : 'Full (Orders, Menu, Invoices)'}</span>
+                  <span className="text-muted-foreground">{language === 'bm' ? 'Kebenaran' : 'Permissions'}:</span>
+                  <span className="font-bold text-deep-forest dark:text-foreground">{language === 'bm' ? 'Penuh (Catering, Menu, Invois)' : 'Full (Orders, Menu, Invoices)'}</span>
                 </div>
               </div>
             </div>

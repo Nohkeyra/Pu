@@ -751,6 +751,7 @@ export default function CalendarPage() {
   ];
 
   const selectedDaySessions = selectedDay ? getDailySessions(selectedDay) : null;
+  const selectedHoliday = selectedDay ? getMalaysiaHolidayInfo(format(selectedDay, 'yyyy-MM-dd')) : null;
   const selectedDayTotalPax = selectedDaySessions 
     ? (selectedDaySessions.breakfast.pax + selectedDaySessions.lunch.pax + selectedDaySessions.hi_tea.pax)
     : 0;
@@ -798,7 +799,7 @@ export default function CalendarPage() {
                   variant="secondary"
                   size="icon"
                   onClick={handlePrevMonth}
-                  className="rounded-xl shrink-0 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-200 dark:hover:bg-stone-700 border border-stone-200/60 dark:border-stone-700/60"
+                  className="rounded-xl shrink-0 bg-card dark:bg-secondary text-foreground hover:bg-secondary border border-secondary/60"
                   aria-label={tl('Previous Month', 'Bulan Sebelumnya')}
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -820,7 +821,7 @@ export default function CalendarPage() {
                   variant="secondary"
                   size="icon"
                   onClick={handleNextMonth}
-                  className="rounded-xl shrink-0 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 hover:bg-stone-200 dark:hover:bg-stone-700 border border-stone-200/60 dark:border-stone-700/60"
+                  className="rounded-xl shrink-0 bg-card dark:bg-secondary text-foreground hover:bg-secondary border border-secondary/60"
                   aria-label={tl('Next Month', 'Bulan Seterusnya')}
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -915,7 +916,7 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Days Matrix */}
-                <div className="grid grid-cols-7 divide-x divide-y divide-stone-200/80 dark:divide-stone-800" aria-label={tl('Select a date', 'Pilih tarikh')}>
+                <div className="grid grid-cols-7 divide-x divide-y divide-secondary/80 dark:divide-secondary" aria-label={tl('Select a date', 'Pilih tarikh')}>
 
                   {/* 1. Leading Prev Month Days (Batik Overlay + Stripe Shading) */}
                   {prevMonthDays.map((pDay) => (
@@ -926,7 +927,7 @@ export default function CalendarPage() {
                       aria-label={`${format(pDay, 'EEEE, d MMMM yyyy', { locale: dateLocale })}, ${tl('previous month', 'bulan sebelumnya')}`}
                       className="customer-calendar-outside min-h-[64px] sm:min-h-[100px] p-1 sm:p-2.5 relative select-none overflow-hidden cal-striped-outside pattern-batik flex flex-col justify-start bg-amber-950/5 dark:bg-amber-100/5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-crisp-carrot focus-visible:outline-offset-[-2px]"
                     >
-                      <span className="text-xs sm:text-xs font-semibold text-stone-400 dark:text-stone-500 tabular-nums relative z-10">
+                      <span className="text-xs sm:text-xs font-semibold text-muted-foreground tabular-nums relative z-10">
                         {format(pDay, 'd')}
                       </span>
                     </button>
@@ -966,7 +967,7 @@ export default function CalendarPage() {
                           ...(dayNotes.length ? [tl('Has note', 'Ada nota')] : []),
                         ].join(', ')}
                         className={cn(
-                          "customer-calendar-day min-h-[64px] sm:min-h-[100px] p-1 sm:p-2.5 flex flex-col justify-between transition-all text-left relative cursor-pointer group select-none bg-white hover:bg-stone-50/80 dark:bg-card dark:hover:bg-stone-800/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crisp-carrot focus-visible:outline-offset-[-2px]",
+                          "customer-calendar-day min-h-[64px] sm:min-h-[100px] p-1 sm:p-2.5 flex flex-col justify-between transition-all text-left relative cursor-pointer group select-none bg-card hover:bg-card/80 dark:hover:bg-secondary/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-crisp-carrot focus-visible:outline-offset-[-2px]",
                           isDaySelected
                             ? "ring-2 ring-inset ring-crisp-carrot bg-orange-50/70 dark:bg-orange-950/30 z-10"
                             : holiday
@@ -1000,7 +1001,7 @@ export default function CalendarPage() {
                                 ? "text-amber-600 dark:text-amber-400 font-bold"
                                 : isWeekendDay
                                 ? "text-rose-500 dark:text-rose-400"
-                                : "text-stone-700 dark:text-stone-200 group-hover:text-crisp-carrot"
+                                : "text-foreground group-hover:text-crisp-carrot"
                             )}>
                               {format(day, 'd')}
                             </span>
@@ -1014,14 +1015,14 @@ export default function CalendarPage() {
                               </span>
                             )}
                             {dayNotes.length > 0 && (
-                              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500 ring-1 ring-white dark:ring-stone-900" title={tl('Has note', 'Ada nota')} />
+                              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500 ring-1 ring-card dark:ring-background" title={tl('Has note', 'Ada nota')} />
                             )}
                           </div>
                         </div>
 
                         {/* Holiday Micro-label */}
                         {holiday && (
-                          <div className="customer-calendar-holiday-label text-xs font-extrabold text-amber-600 dark:text-amber-400 truncate max-w-full my-0.5" title={holiday.nameBm}>
+                          <div className="customer-calendar-holiday-label hidden sm:block text-xs font-extrabold text-amber-600 dark:text-amber-400 truncate max-w-full my-0.5" title={holiday.nameBm}>
                             {holiday.nameBm}
                           </div>
                         )}
@@ -1033,7 +1034,7 @@ export default function CalendarPage() {
                               {/* Meal Badges */}
                               <div className="flex items-center gap-1 flex-wrap">
                                 {sessions.breakfast.count > 0 && (
-                                  <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--color-warning)] text-stone-950 dark:text-white shadow-2xs leading-none">
+                                  <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--color-warning)] text-foreground shadow-2xs leading-none">
                                     B
                                   </span>
                                 )}
@@ -1050,9 +1051,9 @@ export default function CalendarPage() {
                               </div>
 
                               {/* Pax summary line */}
-                              <div className="text-xs font-bold tracking-tight text-stone-500 dark:text-stone-400 truncate flex items-center gap-1">
-                                <span className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 font-extrabold tabular-nums text-xs leading-none">
-                                  {totalPax > 0 ? `${totalPax}p` : `${dayOrders.length} ord`}
+                              <div className="text-xs font-bold tracking-tight text-muted-foreground truncate flex items-center gap-1">
+                                <span className="px-1.5 py-0.5 rounded bg-card dark:bg-secondary text-foreground font-extrabold tabular-nums text-xs leading-none">
+                                  {totalPax > 0 ? `${totalPax}p` : <>{dayOrders.length}<span className="hidden sm:inline"> ord</span></>}
                                 </span>
                                 {dayOrders.length > 0 && (
                                   <span className="hidden sm:inline opacity-75 font-medium text-xs">
@@ -1078,14 +1079,14 @@ export default function CalendarPage() {
                       aria-label={`${format(nDay, 'EEEE, d MMMM yyyy', { locale: dateLocale })}, ${tl('next month', 'bulan seterusnya')}`}
                       className="customer-calendar-outside min-h-[64px] sm:min-h-[100px] p-1 sm:p-2.5 relative select-none overflow-hidden cal-striped-outside pattern-batik flex flex-col justify-start bg-amber-950/5 dark:bg-amber-100/5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-crisp-carrot focus-visible:outline-offset-[-2px]"
                     >
-                      <span className="text-xs sm:text-xs font-semibold text-stone-400 dark:text-stone-500 tabular-nums relative z-10">
+                      <span className="text-xs sm:text-xs font-semibold text-muted-foreground tabular-nums relative z-10">
                         {format(nDay, 'd')}
                       </span>
                     </button>
                   ))}
 
                 </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-stone-200/80 px-3 py-3 text-xs text-stone-600 dark:border-stone-800 dark:text-stone-300 sm:px-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-secondary/80 dark:border-secondary px-3 py-3 text-xs text-muted-foreground sm:px-4">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-3 w-3 rounded-full bg-crisp-carrot" aria-hidden="true" />
                     {tl('Today', 'Hari ini')}
@@ -1115,14 +1116,14 @@ export default function CalendarPage() {
             >
               
               {/* Day Header */}
-              <div className="customer-calendar-agenda-heading batik-header p-4 sm:p-5 border-b border-stone-100 dark:border-stone-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-stone-50/50 dark:bg-stone-900/40">
+              <div className="customer-calendar-agenda-heading batik-header p-4 sm:p-5 border-b border-card dark:border-secondary/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card/50 dark:bg-background/40">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-stone-800 flex items-center justify-center text-stone-700 dark:text-stone-300 shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-card dark:bg-secondary flex items-center justify-center text-foreground shrink-0">
                     <CalendarIcon className="w-4 h-4 text-crisp-carrot" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 ref={agendaHeading} tabIndex={-1} className="customer-calendar-agenda-title font-display font-bold text-base sm:text-lg text-stone-900 dark:text-stone-100 leading-tight">
+                      <h3 ref={agendaHeading} tabIndex={-1} className="customer-calendar-agenda-title font-display font-bold text-base sm:text-lg text-foreground leading-tight">
                         {format(selectedDay, 'EEEE, dd MMMM yyyy', { locale: dateLocale })}
                       </h3>
                       {isToday(selectedDay) && (
@@ -1131,6 +1132,12 @@ export default function CalendarPage() {
                         </span>
                       )}
                     </div>
+                    {/* Audit C1: the full holiday name; narrow day cells show only the ✦ marker. */}
+                    {selectedHoliday && (
+                      <p className="customer-calendar-agenda-holiday mt-1 text-xs font-bold text-amber-600 dark:text-amber-400">
+                        {language === 'bm' ? selectedHoliday.nameBm : selectedHoliday.nameEn}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -1165,7 +1172,7 @@ export default function CalendarPage() {
                   {/* Left: Orders (7 cols) */}
                   <div className={cn("space-y-3", isAdmin ? "lg:col-span-7" : "lg:col-span-12")}>
                     <div className="flex items-center justify-between pb-1">
-                      <span className="text-xs font-extrabold text-stone-700 dark:text-stone-300 uppercase tracking-wider">
+                      <span className="text-xs font-extrabold text-foreground uppercase tracking-wider">
                         {isAdmin ? tl('Bookings for this date', 'Tempahan pada tarikh ini') : tl('Your bookings for this date', 'Tempahan anda pada tarikh ini')} ({calendarDataLoading || calendarDataError ? '—' : selectedDayOrders.length})
                       </span>
                     </div>
@@ -1208,7 +1215,7 @@ export default function CalendarPage() {
                   {isAdmin && (
                   <div className="customer-calendar-internal-notes lg:col-span-5 space-y-3">
                     <div className="flex items-center justify-between pb-1">
-                      <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+                      <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                         {tl('Operational Notes', 'Nota Operasi')}
                       </span>
                     </div>
@@ -1217,8 +1224,8 @@ export default function CalendarPage() {
                         {/* Notes list */}
                         <div className="space-y-2 max-h-[180px] overflow-y-auto pr-1">
                           {getNotesForDay(selectedDay).length === 0 ? (
-                            <div className="p-4 text-center rounded-xl bg-stone-50/60 dark:bg-stone-900/30 border border-dashed border-stone-200 dark:border-stone-800">
-                              <p className="text-xs text-stone-400">
+                            <div className="p-4 text-center rounded-xl bg-card/60 dark:bg-background/30 border border-dashed border-secondary">
+                              <p className="text-xs text-muted-foreground">
                                 {tl('No notes for this date.', 'Tiada nota untuk tarikh ini.')}
                               </p>
                             </div>
@@ -1226,10 +1233,10 @@ export default function CalendarPage() {
                             getNotesForDay(selectedDay).map((n) => (
                               <div 
                                 key={n.id}
-                                className="p-3 rounded-xl bg-stone-50 dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 text-xs space-y-1"
+                                className="p-3 rounded-xl bg-card dark:bg-background/60 border border-secondary/80 dark:border-secondary text-xs space-y-1"
                               >
                                 <div className="flex items-center justify-between">
-                                  <span className="text-xs text-stone-500 dark:text-stone-400 font-semibold flex items-center gap-1">
+                                  <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1">
                                     {n.userId === 'admin' ? (
                                       <span className="text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
                                         <Shield className="w-3 h-3" /> Admin
@@ -1248,14 +1255,14 @@ export default function CalendarPage() {
                                       variant="ghost"
                                       size="icon"
                                       onClick={() => handleDeleteNote(n.id)}
-                                      className="text-stone-400 hover:text-rose-500 p-0.5 h-6 w-6 rounded transition-colors"
+                                      className="text-muted-foreground hover:text-rose-500 p-0.5 h-6 w-6 rounded transition-colors"
                                       aria-label={tl('Delete note', 'Padam nota')}
                                     >
                                       <Trash2 className="w-3 h-3" />
                                     </Button>
                                   )}
                                 </div>
-                                <p className="text-stone-800 dark:text-stone-200 font-medium whitespace-pre-wrap">
+                                <p className="text-foreground font-medium whitespace-pre-wrap">
                                   {n.note}
                                 </p>
                               </div>
@@ -1264,7 +1271,7 @@ export default function CalendarPage() {
                         </div>
 
                         {/* Note composer */}
-                        <div className="space-y-2 pt-2 border-t border-stone-100 dark:border-stone-800">
+                        <div className="space-y-2 pt-2 border-t border-card dark:border-secondary">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {notePresets.slice(0, 3).map((preset, pIdx) => (
                               <Chip
@@ -1284,7 +1291,7 @@ export default function CalendarPage() {
                             placeholder={tl('Add prep alert, special request...', 'Tambah arahan penyediaan, permintaan khusus...')}
                             maxLength={500}
                             rows={2}
-                            className="w-full text-xs p-2.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-crisp-carrot transition-all resize-none"
+                            className="w-full text-xs p-2.5 rounded-xl border border-secondary bg-card dark:bg-background text-foreground placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-crisp-carrot transition-all resize-none"
                           />
 
                           <div className="flex items-center justify-end">
@@ -1314,7 +1321,7 @@ export default function CalendarPage() {
           {/* 4. MODAL: ORDER DETAILS */}
           <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
             <DialogContent
-              className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-2xl border-stone-200 bg-white p-0 dark:border-stone-800 dark:bg-stone-900 sm:max-w-md sm:p-0"
+              className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-2xl border-secondary bg-card dark:bg-background p-0 sm:max-w-md sm:p-0"
               showCloseButton={false}
               aria-describedby={undefined}
               onCloseAutoFocus={(event) => {
@@ -1355,9 +1362,9 @@ export default function CalendarPage() {
 
                 {/* Modal Body */}
                 <div className="p-4 overflow-y-auto space-y-3.5 text-xs flex-grow">
-                  <div className="pb-2.5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between">
+                  <div className="pb-2.5 border-b border-card dark:border-secondary flex items-center justify-between">
                     <div>
-                      <h4 className="text-sm font-bold text-stone-900 dark:text-white">
+                      <h4 className="text-sm font-bold text-foreground">
                         {isAdmin ? selectedOrder.to || selectedOrder.name : tl('Catering Session', 'Sesi Katering')}
                       </h4>
                       <p className="text-xs text-crisp-carrot font-semibold mt-0.5">
@@ -1368,47 +1375,47 @@ export default function CalendarPage() {
                   </div>
 
                   {/* Details */}
-                  <div className="space-y-2.5 text-stone-600 dark:text-stone-300">
+                  <div className="space-y-2.5 text-muted-foreground">
                     <div className="flex items-start gap-2.5">
-                      <Clock className="w-3.5 h-3.5 text-stone-400 shrink-0 mt-0.5" />
+                      <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                       <div>
-                        <span className="font-semibold text-stone-900 dark:text-white">
+                        <span className="font-semibold text-foreground">
                           {getCustomerSelectedEventTime(selectedOrder)}
                         </span>
-                        <span className="text-stone-400 block text-xs">
+                        <span className="text-muted-foreground block text-xs">
                           {getCustomerSelectedEventDay(selectedOrder)}
                         </span>
                       </div>
                     </div>
 
                     <div className="flex items-start gap-2.5">
-                      <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0 mt-0.5" />
+                      <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                       <div>
-                        <span className="font-semibold text-stone-900 dark:text-white">
+                        <span className="font-semibold text-foreground">
                           {selectedOrder.location || tl('Delivery Location', 'Lokasi Penghantaran')}
                         </span>
                         {selectedOrder.to && (
-                          <span className="text-stone-400 block text-xs">{selectedOrder.to}</span>
+                          <span className="text-muted-foreground block text-xs">{selectedOrder.to}</span>
                         )}
                       </div>
                     </div>
 
                     {(selectedOrder.menu || selectedOrder.dishes) && (
                       <div className="flex items-start gap-2.5">
-                        <UtensilsCrossed className="w-3.5 h-3.5 text-stone-400 shrink-0 mt-0.5" />
+                        <UtensilsCrossed className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                         <div className="flex-grow">
-                          <span className="font-semibold text-stone-900 dark:text-white block mb-1">
+                          <span className="font-semibold text-foreground block mb-1">
                             {tl('Menu & Dishes', 'Menu & Hidangan')}
                           </span>
                           {selectedOrder.menu && (
-                            <p className="bg-stone-50 dark:bg-stone-800 p-2 rounded-lg text-xs font-semibold text-stone-800 dark:text-stone-200">
+                            <p className="bg-card dark:bg-secondary p-2 rounded-lg text-xs font-semibold text-foreground">
                               {selectedOrder.menu}
                             </p>
                           )}
                           {selectedOrder.dishes && selectedOrder.dishes.length > 0 && (
                             <div className="space-y-1 mt-1 pl-1">
                               {selectedOrder.dishes.map((dish, i) => (
-                                <div key={i} className="flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-400">
+                                <div key={i} className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                   <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
                                   <span>{dish}</span>
                                 </div>
@@ -1421,12 +1428,12 @@ export default function CalendarPage() {
 
                     {selectedOrder.notes && (
                       <div className="flex items-start gap-2.5 pt-1">
-                        <FileText className="w-3.5 h-3.5 text-stone-400 shrink-0 mt-0.5" />
+                        <FileText className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                         <div className="flex-grow">
-                          <span className="font-semibold text-stone-900 dark:text-white block">
+                          <span className="font-semibold text-foreground block">
                             {tl('Notes', 'Nota')}
                           </span>
-                          <p className="bg-stone-50 dark:bg-stone-800 p-2 rounded-lg text-xs text-stone-600 dark:text-stone-300 italic mt-0.5">
+                          <p className="bg-card dark:bg-secondary p-2 rounded-lg text-xs text-muted-foreground italic mt-0.5">
                             "{selectedOrder.notes}"
                           </p>
                         </div>
@@ -1436,7 +1443,7 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Footer */}
-                <div className="p-3.5 border-t border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/40 flex items-center justify-end gap-2">
+                <div className="p-3.5 border-t border-card dark:border-secondary bg-card/50 dark:bg-background/40 flex items-center justify-end gap-2">
                   <Button
                     variant="outline"
                     size="sm"
@@ -1468,18 +1475,18 @@ export default function CalendarPage() {
 
           {/* Quick Actions Dialog for Calendar Event */}
           <Dialog open={!!quickActionEvent} onOpenChange={(open) => !open && setQuickActionEvent(null)}>
-            <DialogContent className="sm:max-w-md bg-stone-50 dark:bg-stone-950 p-0 border-0 overflow-hidden">
-              <div className="p-4 sm:p-6 bg-white dark:bg-card border-b border-stone-100 dark:border-stone-800">
+            <DialogContent className="sm:max-w-md bg-card dark:bg-background p-0 border-0 overflow-hidden">
+              <div className="p-4 sm:p-6 bg-card border-b border-card dark:border-secondary">
                 <DialogHeader>
                   <div className="flex items-center justify-between gap-2">
-                    <DialogTitle className="text-lg font-bold text-deep-forest dark:text-stone-100">
+                    <DialogTitle className="text-lg font-bold text-deep-forest dark:text-foreground">
                       {tl('Quick Actions', 'Tindakan Pantas')}: #{quickActionEvent?.invoiceNo || quickActionEvent?.id?.slice(0, 8).toUpperCase()}
                     </DialogTitle>
                     {quickActionEvent && (
                       <OrderStatusBadge status={quickActionEvent.status} language={language} />
                     )}
                   </div>
-                  <DialogDescription className="text-stone-500 font-medium">
+                  <DialogDescription className="text-muted-foreground font-medium">
                     {isAdmin ? (quickActionEvent?.to || quickActionEvent?.name) : tl('Corporate Catering Event', 'Acara Katering Korporat')} • {quickActionEvent?.guests || quickActionEvent?.quantity || 0} {tl('Pax', 'Orang')}
                   </DialogDescription>
                 </DialogHeader>
@@ -1488,7 +1495,7 @@ export default function CalendarPage() {
               <div className="p-3 sm:p-4 grid gap-2">
                 <Button
                   variant="outline"
-                  className="w-full justify-start py-5 text-deep-forest dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                  className="w-full justify-start py-5 text-deep-forest dark:text-foreground hover:bg-card dark:hover:bg-secondary cursor-pointer"
                   onClick={async () => {
                     if (quickActionEvent) {
                       await triggerLightImpact();
@@ -1503,7 +1510,7 @@ export default function CalendarPage() {
 
                 <Button
                   variant="outline"
-                  className="w-full justify-start py-5 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                  className="w-full justify-start py-5 text-foreground hover:bg-card dark:hover:bg-secondary cursor-pointer"
                   onClick={() => {
                     if (quickActionEvent) {
                       handleCopyEventSummary(quickActionEvent);
@@ -1544,7 +1551,7 @@ export default function CalendarPage() {
 
                 {isAdmin && quickActionEvent && (
                   <>
-                    <div className="h-px bg-stone-200 dark:bg-stone-800 my-1" />
+                    <div className="h-px bg-secondary my-1" />
 
                     {quickActionEvent.status === 'pending' && quickActionEvent.id && (
                       <Button
@@ -1580,14 +1587,14 @@ export default function CalendarPage() {
 
                     <Button
                       variant="outline"
-                      className="w-full justify-start py-5 text-deep-forest dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                      className="w-full justify-start py-5 text-deep-forest dark:text-foreground hover:bg-card dark:hover:bg-secondary cursor-pointer"
                       onClick={() => {
                         const orderId = quickActionEvent.id;
                         setQuickActionEvent(null);
                         navigate('/admin', { state: { highlightOrderId: orderId } });
                       }}
                     >
-                      <ExternalLink className="w-4 h-4 mr-3 text-stone-500" />
+                      <ExternalLink className="w-4 h-4 mr-3 text-muted-foreground" />
                       {tl('Open in Admin Dashboard', 'Buka di Papan Pemuka Admin')}
                     </Button>
                   </>
@@ -1596,14 +1603,14 @@ export default function CalendarPage() {
                 {!isAdmin && currentUser && (
                   <Button
                     variant="outline"
-                    className="w-full justify-start py-5 text-deep-forest dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                    className="w-full justify-start py-5 text-deep-forest dark:text-foreground hover:bg-card dark:hover:bg-secondary cursor-pointer"
                     onClick={() => {
                       const path = memberBookingPath(quickActionEvent?.id);
                       setQuickActionEvent(null);
                       navigate(path);
                     }}
                   >
-                    <UserIcon className="w-4 h-4 mr-3 text-stone-500" />
+                    <UserIcon className="w-4 h-4 mr-3 text-muted-foreground" />
                     {tl('View in My Profile', 'Lihat di Profil Saya')}
                   </Button>
                 )}

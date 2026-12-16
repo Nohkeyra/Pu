@@ -489,7 +489,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
           className="app-auth-panel relative w-full max-w-lg bg-card border border-border rounded-3xl shadow-2xl z-10 flex-shrink-0 my-auto max-sm:my-0 max-sm:mt-auto max-sm:rounded-b-none max-sm:rounded-t-[2rem] overflow-hidden max-h-[90vh] max-sm:max-h-[92vh] flex flex-col"
         >
           {/* Mobile Bottom Sheet Pull Pill */}
-          <div className="w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto my-2.5 sm:hidden shrink-0" aria-hidden="true" />
+          <div className="w-12 h-1.5 bg-secondary rounded-full mx-auto my-2.5 sm:hidden shrink-0" aria-hidden="true" />
 
           {/* Batik stays in the heading corner; form fields retain a calm surface. */}
           <div className="app-auth-batik pattern-batik" aria-hidden="true" />
@@ -740,9 +740,9 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                         type="checkbox"
                         checked={rememberBiometrics}
                         onChange={(e) => setRememberBiometrics(e.target.checked)}
-                        className="h-4 w-4 rounded border-stone-300 dark:border-white/10 text-[var(--ui-action-text)] focus:ring-primary/40 focus:ring-1 cursor-pointer"
+                        className="h-4 w-4 rounded border-secondary dark:border-foreground/10 text-[var(--ui-action-text)] focus:ring-primary/40 focus:ring-1 cursor-pointer"
                       />
-                      <label htmlFor="remember-biometrics" className="text-xs font-semibold text-stone-600 dark:text-stone-400 cursor-pointer flex items-center gap-1.5">
+                      <label htmlFor="remember-biometrics" className="text-xs font-semibold text-muted-foreground cursor-pointer flex items-center gap-1.5">
                         <Fingerprint className="w-3.5 h-3.5 text-[var(--ui-action-text)] animate-pulse shrink-0" />
                         <span>{t('Use Fingerprint / Face ID next time', 'Guna Cap Jari / Face ID lain kali')}</span>
                       </label>
