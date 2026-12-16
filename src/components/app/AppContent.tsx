@@ -170,7 +170,7 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
     if (this.state.hasError) {
       return (
         <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
-          <div className="bg-white dark:bg-card border border-amber-500/20 shadow-lg rounded-2xl p-6 max-w-md w-full space-y-4">
+          <div className="bg-card border border-amber-500/20 shadow-lg rounded-2xl p-6 max-w-md w-full space-y-4">
             <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
               <RefreshCw className="w-6 h-6" />
             </div>
@@ -191,7 +191,7 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-border hover:bg-black/5 dark:hover:bg-white/5 text-foreground font-medium text-sm transition-colors cursor-pointer min-h-[48px]"
+                className="flex-1 px-4 py-2.5 rounded-xl border border-border hover:bg-foreground/5 text-foreground font-medium text-sm transition-colors cursor-pointer min-h-[48px]"
               >
                 Muat Semula
               </button>
@@ -319,7 +319,7 @@ export default function AppContent() {
             }}
         transition={reduceMotion ? { duration: 0 } : undefined}
       >
-        <div className="bg-white/95 dark:bg-stone-900/95 backdrop-blur-md shadow-lg border border-amber-500/20 px-4 py-2 rounded-full flex items-center space-x-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+        <div className="bg-card/95 dark:bg-background/95 backdrop-blur-md shadow-lg border border-amber-500/20 px-4 py-2 rounded-full flex items-center space-x-2 text-xs font-medium text-amber-700 dark:text-amber-400">
           <RefreshCw className={cn("w-4 h-4 text-amber-600 dark:text-amber-400", isRefreshing && "animate-spin")} />
           <span>{isRefreshing ? t('pull_refresh_refreshing') : pullDistance > 80 ? t('pull_refresh_release') : t('pull_refresh_pulling')}</span>
         </div>

@@ -40,10 +40,10 @@ export function CalendarEventCard({
   return (
     <div
       {...longPressProps}
-      className="p-4 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900/60 hover:border-crisp-carrot/50 transition-all space-y-2.5 shadow-2xs select-none cursor-pointer"
+      className="p-4 rounded-xl border border-secondary/80 dark:border-secondary bg-card dark:bg-background/60 hover:border-crisp-carrot/50 transition-all space-y-2.5 shadow-2xs select-none cursor-pointer"
     >
       <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-stone-500 dark:text-stone-400">
+        <span className="text-xs font-bold text-muted-foreground">
           #{order.invoiceNo || order.id?.slice(0, 8).toUpperCase()}
         </span>
         <OrderStatusBadge status={order.status} language={language} />
@@ -51,40 +51,40 @@ export function CalendarEventCard({
 
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h5 className="font-bold text-sm text-stone-900 dark:text-stone-100">
+          <h5 className="font-bold text-sm text-foreground">
             {isAdmin ? (order.to || order.name) : tl('Corporate Catering Session', 'Sesi Katering Korporat')}
           </h5>
           {order.company && order.company !== order.to && (
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{order.company}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{order.company}</p>
           )}
         </div>
 
-        <span className="text-xs font-bold text-stone-900 dark:text-stone-100 tabular-nums shrink-0 px-2.5 py-1 bg-stone-100 dark:bg-stone-800 rounded-lg">
+        <span className="text-xs font-bold text-foreground tabular-nums shrink-0 px-2.5 py-1 bg-card dark:bg-secondary rounded-lg">
           {totalPax} {tl('Pax', 'Orang')}
         </span>
       </div>
 
-      <div className="flex items-center gap-4 text-xs text-stone-600 dark:text-stone-400">
+      <div className="flex items-center gap-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+          <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
           <span>{eventTime}</span>
         </div>
         {order.location && (
           <div className="flex items-center gap-1.5 truncate">
-            <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+            <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             <span className="truncate">{order.location}</span>
           </div>
         )}
       </div>
 
       <div
-        className="pt-2 border-t border-stone-100 dark:border-stone-800 flex flex-wrap justify-between items-center gap-2"
+        className="pt-2 border-t border-card dark:border-secondary flex flex-wrap justify-between items-center gap-2"
         onPointerDown={(e) => e.stopPropagation()}
         onPointerUp={(e) => e.stopPropagation()}
         onPointerCancel={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
+        <span className="text-xs text-muted-foreground font-medium">
           {tl('Hold for quick actions', 'Tekan lama untuk menu pantas')}
         </span>
         <div className="flex items-center gap-2">
@@ -96,7 +96,7 @@ export function CalendarEventCard({
               await triggerLightImpact();
               onLongPress(order);
             }}
-            className="min-h-11 px-2 text-xs font-semibold text-stone-700 dark:text-stone-200"
+            className="min-h-11 px-2 text-xs font-semibold text-foreground"
             aria-label={tl('Open quick actions', 'Buka tindakan pantas')}
           >
             <MoreHorizontal className="w-4 h-4" aria-hidden="true" />

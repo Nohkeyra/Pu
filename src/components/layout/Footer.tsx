@@ -23,7 +23,7 @@ function FacebookGlyph({ className }: { className?: string }) {
 
 function BrandMark() {
   return (
-    <div className="w-12 h-12 shrink-0 flex items-center justify-center rounded-2xl bg-amber-500/10 dark:bg-white/5 border border-amber-500/20 dark:border-white/10 p-2 shadow-md shadow-black/30">
+    <div className="w-12 h-12 shrink-0 flex items-center justify-center rounded-2xl bg-amber-500/10 dark:bg-foreground/5 border border-amber-500/20 dark:border-foreground/10 p-2 shadow-md shadow-black/30">
       <BrandLogo variant="mark" alt="Restoran Wawasan Logo" className="w-full h-full" />
     </div>
   );
@@ -41,7 +41,7 @@ export default function Footer() {
   ];
 
   return (
-    <footer id="app-footer" className="bg-[var(--ui-canvas)] dark:bg-[var(--ui-canvas)] text-white/90 pt-16 pb-[calc(100px+env(safe-area-inset-bottom,16px))] relative overflow-hidden transition-colors duration-500 border-t border-amber-500/20">
+    <footer id="app-footer" className="bg-[var(--ui-canvas)] text-white/90 pt-16 pb-[calc(100px+env(safe-area-inset-bottom,16px))] relative overflow-hidden transition-colors duration-500 border-t border-amber-500/20">
       <div className="landing-footer-batik" aria-hidden="true" style={{ opacity: 0.2 }}>
         <img src={HERITAGE_BATIK_PATTERN_URL} alt="" draggable={false} />
       </div>
@@ -62,7 +62,7 @@ export default function Footer() {
                 </span>
               </div>
             </Link>
-            <p className="font-body text-white/80 dark:text-[var(--ui-legacy-white)]/85 text-sm max-w-sm leading-relaxed font-normal drop-shadow-sm">
+            <p className="font-body text-card/80 dark:text-foreground/85 text-sm max-w-sm leading-relaxed font-normal drop-shadow-sm">
               {bm ? 'Warisan rasa dari Singapura sejak 1986, kini menyajikan hidangan Nusantara di tengah-tengah Putrajaya.' : 'A culinary legacy from Singapore since 1986, now serving authentic Nusantara comfort food in the heart of Putrajaya.'}
             </p>
             <div className="flex gap-4 pt-2">
@@ -85,7 +85,7 @@ export default function Footer() {
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="inline-flex min-h-[44px] items-center text-white/80 dark:text-[var(--ui-legacy-white)]/80 hover:text-[var(--ui-yellow)] transition-colors text-base font-normal"
+                    className="inline-flex min-h-[44px] items-center text-card/80 dark:text-foreground/80 hover:text-[var(--ui-yellow)] transition-colors text-base font-normal"
                   >
                     {link.label}
                   </a>
@@ -96,7 +96,7 @@ export default function Footer() {
 
         </div>
 
-        <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-normal text-white/60 dark:text-[var(--ui-legacy-white)]/60">
+        <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-normal text-card/60 dark:text-foreground/60">
           <p>© {new Date().getFullYear()} Restoran Wawasan Pak Usop. {bm ? 'Hak cipta terpelihara.' : 'All rights reserved.'}</p>
           <div className="flex items-center gap-6">
             <button

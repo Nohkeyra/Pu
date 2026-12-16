@@ -126,7 +126,7 @@ export default function InAppUpdateModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 12 }}
           transition={{ type: 'spring', damping: 25, stiffness: 320 }}
-          className="relative w-full max-w-md overflow-hidden rounded-3xl bg-white dark:bg-card border border-border shadow-2xl p-6 sm:p-7 text-left space-y-5"
+          className="relative w-full max-w-md overflow-hidden rounded-3xl bg-card border border-border shadow-2xl p-6 sm:p-7 text-left space-y-5"
         >
           {/* Subtle Batik background overlay */}
           <div className="pointer-events-none absolute inset-0 opacity-[0.03] dark:opacity-[0.06] pattern-batik" />
@@ -141,7 +141,7 @@ export default function InAppUpdateModal({
                 await triggerLightImpact();
                 onDismiss();
               }}
-              className="absolute top-4 right-4 h-9 w-9 rounded-full text-stone hover:text-deep-forest dark:hover:text-white hover:bg-stone/10 transition-colors"
+              className="absolute top-4 right-4 h-9 w-9 rounded-full text-stone hover:text-deep-forest dark:hover:text-foreground hover:bg-stone/10 transition-colors"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
@@ -163,7 +163,7 @@ export default function InAppUpdateModal({
                   ? (isBM ? 'Kemaskini Penting Diperlukan' : 'Critical Update Required') 
                   : (isBM ? 'Kemaskini Terus Aplikasi' : 'Live In-App Update')}
               </span>
-              <h2 id="app-update-title" className="text-xl font-display font-bold text-deep-forest dark:text-white mt-0.5">
+              <h2 id="app-update-title" className="text-xl font-display font-bold text-deep-forest dark:text-foreground mt-0.5">
                 {isBM ? 'Versi Baru Tersedia!' : 'New Version Available!'}
               </h2>
             </div>
@@ -194,7 +194,7 @@ export default function InAppUpdateModal({
 
           {/* Release Notes */}
           <div className="space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-deep-forest dark:text-white flex items-center gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-deep-forest dark:text-foreground flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-[var(--ui-action-text)]" />
               {isBM ? 'Perubahan & Penambahbaikan:' : 'What\'s New in this Release:'}
             </span>
@@ -211,7 +211,7 @@ export default function InAppUpdateModal({
           {/* Native OTA has no byte-progress callback here. Show the actual
               operation, never a fabricated percentage or installation claim. */}
           {phase !== 'idle' && (
-            <p role={phase === 'error' ? 'alert' : 'status'} aria-live="polite" className="text-sm text-deep-forest dark:text-white">
+            <p role={phase === 'error' ? 'alert' : 'status'} aria-live="polite" className="text-sm text-deep-forest dark:text-foreground">
               {phase === 'ota' ? (isBM ? 'Memuat turun dan menerapkan kemas kini…' : 'Downloading and applying update…')
                 : phase === 'opening' ? (isBM ? 'Membuka pautan muat turun…' : 'Opening download link…')
                 : phase === 'opened' ? (isBM ? 'Pautan APK telah dibuka. Selesaikan muat turun dan pemasangan melalui peranti anda.' : 'APK link opened. Complete the download and installation on your device.')
@@ -254,7 +254,7 @@ export default function InAppUpdateModal({
                   await triggerLightImpact();
                   onDismiss();
                 }}
-                className="w-full text-xs font-semibold text-stone hover:text-deep-forest dark:hover:text-white min-h-[40px] rounded-xl"
+                className="w-full text-xs font-semibold text-stone hover:text-deep-forest dark:hover:text-foreground min-h-[40px] rounded-xl"
               >
                 {isBM ? 'Ingatkan Saya Nanti' : 'Remind Me Later'}
               </Button>
