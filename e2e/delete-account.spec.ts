@@ -1498,10 +1498,11 @@ test('customer booking cards show a single primary action in a compact row', asy
 
 for (const [language, theme, width, height, native] of [
   ['bm', 'dark', 320, 640, true],
+  ['bm', 'light', 320, 640, true],
   ['en', 'light', 390, 780, true],
   ['en', 'light', 1280, 844, false],
 ] as const) {
-  test(`customer hub ${language} ${width}px: ready state fits and account opens directly`, async ({ page }, info) => {
+  test(`customer hub ${language} ${theme} ${width}px: ready state fits and account opens directly`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     await page.clock.setFixedTime(new Date('2026-11-28T08:00:00Z'));
     await setupCommonRoutes(page, {
