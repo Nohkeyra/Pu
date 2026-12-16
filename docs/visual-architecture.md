@@ -6,7 +6,7 @@
 |---|---|---|
 | Semantic/brand token values | `tokens/colors.css` only (`:root`/`.dark` and accent roles) | Do not redefine token values inside a page for app-wide effects. |
 | Radius/shadow scales | `tokens/radius.css`, `tokens/shadows.css`, and active overrides in `src/index.css` | Keep intentional page-specific component values scoped to the component. |
-| Tailwind utility *exposure* | `src/index.css` `@theme` and `src/styles/wawasan-four-colour-theme.css` compatibility mappings | Reference independent semantic properties; never declare palette values here. |
+| Tailwind utility *exposure* | `src/index.css` `@theme` (semantic utilities such as `text-foreground`, `text-muted-foreground`, `bg-card`, `bg-secondary`, `border-border`) | Reference independent semantic properties; never declare palette values here. Raw palette classes such as `text-stone-500` or `bg-white` render Tailwind's own colours, not tokens: an `@theme` block only works inside the Tailwind entry, so files imported from `main.tsx` must not declare one (the dead palette block once in `wawasan-four-colour-theme.css` was removed, owner decision 2026-12-16). Use the semantic utilities instead; `scripts/order-color-tokens.test.cjs` holds the Order area to that. |
 | Customer ambient botanical (full-page) | `src/wawasan-page-backgrounds.css` | Do not recreate `.customer-page::before` elsewhere. |
 | Order page floral positions | `src/components/customer-pages.css` | Edit the existing desktop/mobile rules; do not add V8/V9 overrides. |
 | Calendar/Profile/Settings ambient florals | `src/wawasan-page-backgrounds.css` | Kept behind foreground content. |
@@ -69,7 +69,7 @@ in the page/component owners, rather than in successive global overrides.
   10px above the viewport edge. The menu sheet is portalled outside `.customer-page`,
   so its styles read global `--ui-*` tokens, never page-scoped `--customer-*` ones.
 - `styles/living-canvas-order.css`: state-driven order illustration, including its
-  native variant. `wawasan-four-colour-theme.css` only adapts palette and shared states.
+  native variant. `wawasan-four-colour-theme.css` holds shared focus, field and reduced-motion states only.
 
 The order wizard now uses each step's existing progression action. The repeated
 progression control inside the supporting quote panel is removed. Validation,

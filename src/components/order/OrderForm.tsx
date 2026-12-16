@@ -1285,7 +1285,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
               <span className="text-stone font-medium">
                 {tText('Event Type:', 'Jenis Majlis:')}
               </span>
-              <span className="font-bold text-deep-forest dark:text-white">
+              <span className="font-bold text-deep-forest dark:text-foreground">
                 {effectiveState.eventType === 'pejabat'
                   ? tText('Office Feast', 'Jamuan Pejabat')
                   : effectiveState.eventType === 'lain'
@@ -1298,7 +1298,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
               <span className="text-stone font-medium">
                 {tText('Guest Count:', 'Kuantiti Pax:')}
               </span>
-              <span className="font-bold text-deep-forest dark:text-white">
+              <span className="font-bold text-deep-forest dark:text-foreground">
                 {effectiveState.guests} {tText('pax', 'orang')}
               </span>
             </div>
@@ -1307,7 +1307,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
               <span className="text-stone font-medium">
                 {tText('Serving Time:', 'Hidangan Untuk:')}
               </span>
-              <span className="font-bold text-deep-forest dark:text-white text-right">
+              <span className="font-bold text-deep-forest dark:text-foreground text-right">
                 {getMealTypesLabel() || tText('Not Selected', 'Belum Dipilih')}
               </span>
             </div>
@@ -1317,7 +1317,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                 <span className="text-stone font-medium">
                   {tText('Date & Time:', 'Tarikh & Masa:')}
                 </span>
-                <span className="font-bold text-deep-forest dark:text-white">
+                <span className="font-bold text-deep-forest dark:text-foreground">
                   {effectiveState.date} @ {effectiveState.time}
                 </span>
               </div>

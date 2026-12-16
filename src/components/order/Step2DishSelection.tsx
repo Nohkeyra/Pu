@@ -109,7 +109,7 @@ export function Step2DishSelection({
 
     return (
       <div className="space-y-4">
-        <div className="flex justify-between items-center flex-wrap gap-2 border-b border-stone-200/80 dark:border-stone-800 pb-2.5">
+        <div className="flex justify-between items-center flex-wrap gap-2 border-b border-secondary/80 dark:border-secondary pb-2.5">
           <Label className={`text-xs font-black ${colorClass} uppercase tracking-wider block shrink-0`}>
             <span className="inline-flex items-center gap-1.5">{icon}<span className="text-[var(--ui-ink)]">{title}</span></span>
           </Label>
@@ -177,23 +177,23 @@ export function Step2DishSelection({
 
       {!menuLoading && (
         <div className="space-y-2">
-          <label htmlFor="dish-search" className="text-sm font-semibold text-stone-700 dark:text-stone-200">{tText('Find a dish or drink', 'Cari hidangan atau minuman')}</label>
+          <label htmlFor="dish-search" className="text-sm font-semibold text-foreground dark:text-muted-foreground">{tText('Find a dish or drink', 'Cari hidangan atau minuman')}</label>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500 dark:text-stone-400" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input id="dish-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={tText('Search the menu...', 'Cari dalam menu...')} className="customer-menu-search min-h-11 w-full py-2 pl-12 pr-12 text-sm" />
-            {search && <button type="button" onClick={() => setSearch('')} aria-label={tText('Clear search', 'Padam carian')} className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-600 dark:text-stone-300 dark:hover:bg-stone-800"><X className="h-4 w-4" aria-hidden="true" /></button>}
+            {search && <button type="button" onClick={() => setSearch('')} aria-label={tText('Clear search', 'Padam carian')} className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-muted-foreground hover:bg-card dark:hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-600"><X className="h-4 w-4" aria-hidden="true" /></button>}
           </div>
-          {search.trim() && <p role="status" className="text-xs text-stone-600 dark:text-stone-300">{matchingAvailable ? tText('Showing matching items. Your selections are kept.', 'Memaparkan padanan. Pilihan anda dikekalkan.') : tText('No matching items in this category. Try another search or category.', 'Tiada padanan dalam kategori ini. Cuba carian atau kategori lain.')}</p>}
+          {search.trim() && <p role="status" className="text-xs text-muted-foreground">{matchingAvailable ? tText('Showing matching items. Your selections are kept.', 'Memaparkan padanan. Pilihan anda dikekalkan.') : tText('No matching items in this category. Try another search or category.', 'Tiada padanan dalam kategori ini. Cuba carian atau kategori lain.')}</p>}
           <div role="group" aria-label={tText('Menu categories', 'Kategori menu')} className="flex gap-2 overflow-x-auto py-1 [scrollbar-width:thin]">
             {categoryOptions.map(option => <button key={option.id} type="button" aria-pressed={category === option.id} onClick={() => setCategory(option.id)} className="customer-menu-filter min-h-12 shrink-0 px-3 text-sm font-semibold">{option.label}</button>)}
           </div>
-          {!search.trim() && !matchingAvailable && <p role="status" className="text-xs text-stone-600 dark:text-stone-300">{tText('No items available in this category.', 'Tiada hidangan tersedia dalam kategori ini.')}</p>}
+          {!search.trim() && !matchingAvailable && <p role="status" className="text-xs text-muted-foreground">{tText('No items available in this category.', 'Tiada hidangan tersedia dalam kategori ini.')}</p>}
         </div>
       )}
 
       {menuLoading ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between pb-1 border-b border-stone-200/60 dark:border-stone-800">
+          <div className="flex items-center justify-between pb-1 border-b border-secondary/60 dark:border-secondary">
             <Skeleton className="h-4 w-36 rounded-md" />
             <Skeleton className="h-4 w-16 rounded-full" />
           </div>
@@ -285,7 +285,7 @@ export function Step2DishSelection({
       )}
 
       <div className="pt-2 border-t border-stone/10">
-        <div className="bg-stone-50/80 dark:bg-stone-800/40 border border-stone-200/80 dark:border-white/10 rounded-2xl p-4 md:p-5 space-y-3.5 shadow-sm">
+        <div className="bg-card/80 dark:bg-secondary/40 border border-secondary/80 dark:border-foreground/10 rounded-2xl p-4 md:p-5 space-y-3.5 shadow-sm">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-amber-500/10 dark:bg-amber-400/10 flex items-center justify-center shrink-0">
               <Sparkles className="w-4 h-4 text-crisp-carrot" />
@@ -294,7 +294,7 @@ export function Step2DishSelection({
               {tText('Other / Custom Menu Request (Optional)', 'Permintaan Menu Lain / Khas (Pilihan)')}
             </Label>
           </div>
-          <p className="text-xs text-stone dark:text-stone-300 leading-relaxed font-normal">
+          <p className="text-xs text-stone dark:text-muted-foreground leading-relaxed font-normal">
             {tText(
               'Want custom dishes, signature drinks, or special culinary arrangements? Specify them here.',
               'Sila nyatakan jika ada lauk, minuman, atau permintaan katering khas.'
@@ -307,7 +307,7 @@ export function Step2DishSelection({
             )}
             value={orderState.customMenu}
             onChange={(e) => setOrderState((prev: any) => ({ ...prev, customMenu: e.target.value }))}
-            className="w-full min-h-[140px] border-stone-200 dark:border-stone-700 rounded-xl p-3.5 bg-card dark:bg-stone-900/60 text-sm text-deep-forest dark:text-white placeholder:text-stone-400/80 focus:border-crisp-carrot focus:ring-2 focus:ring-crisp-carrot/25 transition-all shadow-inner leading-relaxed"
+            className="w-full min-h-[140px] border-secondary rounded-xl p-3.5 bg-card dark:bg-background/60 text-sm text-deep-forest dark:text-foreground placeholder:text-stone-400/80 focus:border-crisp-carrot focus:ring-2 focus:ring-crisp-carrot/25 transition-all shadow-inner leading-relaxed"
           />
         </div>
       </div>
@@ -318,7 +318,7 @@ export function Step2DishSelection({
         <Button
           onClick={() => { void triggerLightImpact(); setCurrentStep(1); }}
           variant="outline"
-          className="flex-1 border-stone-300 dark:border-stone-700 min-h-[48px] rounded-2xl font-bold text-sm text-stone-700 dark:text-stone-200 cursor-pointer"
+          className="flex-1 border-secondary min-h-[48px] rounded-2xl font-bold text-sm text-foreground dark:text-muted-foreground cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 mr-1.5" />
           {t('back')}

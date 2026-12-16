@@ -354,7 +354,7 @@ export function LocationAutocompletePicker({
       <div className="flex justify-between items-center">
         <Label
           htmlFor="contact-location"
-          className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
+          className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
         >
           {tText('Event Venue Address & Map Pin', 'Lokasi / Alamat Majlis & Pin Peta *')}
         </Label>
@@ -401,7 +401,7 @@ export function LocationAutocompletePicker({
                 }
               }}
               className={cn(
-                'px-3 py-1.5 bg-cream/30 dark:bg-card border border-stone/10 hover:border-[var(--color-sunshine-cta)] microcopy-12 font-medium rounded-xl text-deep-forest dark:text-stone-200 transition-all cursor-pointer text-xs',
+                'px-3 py-1.5 bg-cream/30 dark:bg-card border border-stone/10 hover:border-[var(--color-sunshine-cta)] microcopy-12 font-medium rounded-xl text-deep-forest dark:text-muted-foreground transition-all cursor-pointer text-xs',
                 query === loc.address &&
                   'border-[var(--color-sunshine-cta)] bg-[var(--color-sunshine-cta)]/10 ring-1 ring-[var(--color-sunshine-cta)] font-bold'
               )}
@@ -414,7 +414,7 @@ export function LocationAutocompletePicker({
 
       {/* Address Textarea with Autocomplete Input Controls */}
       <div className="relative space-y-2">
-        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-2.5 text-xs text-stone-700 dark:text-stone-300 flex items-start gap-2">
+        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-2.5 text-xs text-foreground dark:text-muted-foreground flex items-start gap-2">
           <span className="text-amber-700 dark:text-amber-400 font-bold shrink-0 inline-flex items-center gap-1"><Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />{tText('Tip:', 'Petua:')}</span>
           <span>
             {tText(
@@ -441,7 +441,7 @@ export function LocationAutocompletePicker({
             aria-invalid={Boolean(fieldError)}
             aria-describedby={fieldError ? 'location-error' : undefined}
             rows={2}
-            className="w-full rounded-2xl border border-stone-200/80 dark:border-white/10 bg-white dark:bg-card py-2.5 ps-3.5 pe-24 text-xs sm:text-sm text-deep-forest dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-action)]/30 focus:border-[var(--ui-action)] transition-all resize-y min-h-[64px]"
+            className="w-full rounded-2xl border border-secondary/80 dark:border-foreground/10 bg-card py-2.5 ps-3.5 pe-24 text-xs sm:text-sm text-deep-forest dark:text-muted-foreground placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-action)]/30 focus:border-[var(--ui-action)] transition-all resize-y min-h-[64px]"
           />
 
           {/* Clear and Search sit inside the field, top-trailing; each keeps a 44px target. */}
@@ -450,7 +450,7 @@ export function LocationAutocompletePicker({
               <button
                 type="button"
                 onClick={() => editAddress('')}
-                className="inline-flex size-11 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800"
+                className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-card dark:hover:bg-secondary"
                 aria-label={tText('Clear address', 'Kosongkan alamat')}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -463,7 +463,7 @@ export function LocationAutocompletePicker({
               aria-label={tText('Search address', 'Cari alamat')}
               className="group inline-flex size-11 items-center justify-center rounded-full disabled:cursor-not-allowed"
             >
-              <span className="inline-flex size-9 items-center justify-center rounded-full bg-[var(--ui-action)] text-[var(--ui-on-action)] group-disabled:bg-stone-200 group-disabled:text-stone-500 dark:group-disabled:bg-white/10 dark:group-disabled:text-stone-400">
+              <span className="inline-flex size-9 items-center justify-center rounded-full bg-[var(--ui-action)] text-[var(--ui-on-action)] group-disabled:bg-secondary dark:group-disabled:bg-foreground/10 group-disabled:text-muted-foreground">
                 {searchStatus === 'loading'
                   ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   : <Search className="h-4 w-4" aria-hidden="true" />}
@@ -473,7 +473,7 @@ export function LocationAutocompletePicker({
         </div>
 
         {searchStatus !== 'idle' && (
-          <p role="status" className="text-xs text-stone-600 dark:text-stone-300">
+          <p role="status" className="text-xs text-muted-foreground">
             {searchStatus === 'loading'
               ? tText('Searching…', 'Sedang mencari…')
               : searchStatus === 'empty'
@@ -487,9 +487,9 @@ export function LocationAutocompletePicker({
           <div
             role="listbox"
             aria-label={tText('Address suggestions', 'Cadangan alamat')}
-            className="absolute z-50 left-0 right-0 mt-1.5 max-h-64 overflow-y-auto overscroll-contain rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xl overflow-hidden p-1.5 space-y-1 divide-y divide-stone-100 dark:divide-stone-800 animate-in fade-in-50 duration-150"
+            className="absolute z-50 left-0 right-0 mt-1.5 max-h-64 overflow-y-auto overscroll-contain rounded-2xl bg-card dark:bg-background border border-secondary shadow-xl overflow-hidden p-1.5 space-y-1 divide-y divide-card dark:divide-secondary animate-in fade-in-50 duration-150"
           >
-            <div className="px-3 py-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            <div className="px-3 py-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground">
               <span className="flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-[var(--ui-action-text)]" />
                 {tText('Location Suggestions (tap to pin)', 'Cadangan Lokasi (pilih untuk pin)')}
@@ -510,18 +510,18 @@ export function LocationAutocompletePicker({
                 className={cn(
                   'w-full text-left p-2.5 rounded-xl transition-all flex items-start gap-2.5 cursor-pointer text-xs',
                   idx === activeIndex
-                    ? 'bg-amber-500/10 text-deep-forest dark:text-white border-l-2 border-[var(--ui-action)]'
-                    : 'text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-white/[0.04]'
+                    ? 'bg-amber-500/10 text-deep-forest dark:text-foreground border-l-2 border-[var(--ui-action)]'
+                    : 'text-foreground dark:text-muted-foreground hover:bg-stone-50 dark:hover:bg-white/[0.04]'
                 )}
               >
                 <div className="p-1.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
                   <MapPin className="w-3.5 h-3.5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-xs leading-snug truncate text-deep-forest dark:text-stone-100">
+                  <p className="font-semibold text-xs leading-snug truncate text-deep-forest dark:text-muted-foreground">
                     {item.title}
                   </p>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 leading-tight mt-0.5 line-clamp-1">
+                  <p className="text-xs text-muted-foreground leading-tight mt-0.5 line-clamp-1">
                     {item.subtitle || item.displayName}
                   </p>
                 </div>
@@ -532,12 +532,12 @@ export function LocationAutocompletePicker({
       </div>
 
       {/* Interactive Leaflet Pin Map Preview */}
-      <div className="rounded-2xl border border-stone-200/80 dark:border-white/10 overflow-hidden bg-stone-50 dark:bg-card shadow-xs">
-        <div className="px-3 py-2 bg-stone-100/70 dark:bg-stone-800/50 border-b border-stone-200/70 dark:border-white/5 flex items-center justify-between text-xs">
+      <div className="rounded-2xl border border-secondary/80 dark:border-foreground/10 overflow-hidden bg-card shadow-xs">
+        <div className="px-3 py-2 bg-card/70 dark:bg-secondary/50 border-b border-secondary/70 dark:border-foreground/5 flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
             <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--ui-action-text)]" aria-hidden="true" />
-            <span className="font-bold text-xs text-deep-forest dark:text-stone-200 truncate">
+            <span className="font-bold text-xs text-deep-forest dark:text-muted-foreground truncate">
               {coordinates
                 ? tText('Location Pinned', 'Lokasi Dipinkan')
                 : tText('Tap map to set pin', 'Sentuh peta untuk letak pin')}
@@ -548,7 +548,7 @@ export function LocationAutocompletePicker({
             <button
               type="button"
               onClick={handleRecenter}
-              className="p-[5px] rounded-lg text-stone-500 hover:text-deep-forest dark:hover:text-white hover:bg-white dark:hover:bg-stone-700 transition-colors"
+              className="p-[5px] rounded-lg text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
               title={tText('Recenter pin', 'Pusatkan pin')}
               aria-label={tText('Recenter pin', 'Pusatkan pin')}
             >
@@ -566,7 +566,7 @@ export function LocationAutocompletePicker({
                   mapInstanceRef.current?.invalidateSize({ animate: false });
                 }, 240);
               }}
-              className="p-[5px] rounded-lg text-stone-500 hover:text-deep-forest dark:hover:text-white hover:bg-white dark:hover:bg-stone-700 transition-colors"
+              className="p-[5px] rounded-lg text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
               title={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
               aria-label={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
               aria-expanded={isMapExpanded}
@@ -598,8 +598,8 @@ export function LocationAutocompletePicker({
           />
         </div>
 
-        <div className="px-3 py-2 bg-white dark:bg-card border-t border-stone-200/70 dark:border-white/5 flex items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-1.5 text-stone-600 dark:text-stone-300 min-w-0">
+        <div className="px-3 py-2 bg-card border-t border-secondary/70 dark:border-foreground/5 flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-1.5 text-muted-foreground min-w-0">
             {isReverseGeocoding ? (
               <>
                 <Loader2 className="w-3 h-3 text-[var(--ui-action-text)] animate-spin shrink-0" />
@@ -615,13 +615,13 @@ export function LocationAutocompletePicker({
             ) : (
               <>
                 <AlertCircle className="w-3 h-3 text-amber-500 shrink-0" />
-                <span className="min-w-0 text-stone-500">
+                <span className="min-w-0 text-muted-foreground">
                   {tText('Drag or tap pin for exact drop-off spot', 'Tarik atau sentuh pin untuk lokasi tepat')}
                 </span>
               </>
             )}
           </div>
-          <span className="text-xs font-semibold text-stone-500 dark:text-stone-400 shrink-0">
+          <span className="text-xs font-semibold text-muted-foreground shrink-0">
             OpenStreetMap
           </span>
         </div>

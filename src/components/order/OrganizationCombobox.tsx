@@ -117,15 +117,15 @@ export function OrganizationCombobox({
         onPointerDown={(event) => event.preventDefault()}
         onPointerMove={() => setActive(index)}
         onClick={() => choose(option.value)}
-        className="flex items-center gap-2 py-2.5 px-2.5 my-0.5 rounded-lg cursor-pointer text-left text-deep-forest dark:text-[var(--ui-legacy-white)] data-[active]:bg-amber-500/10 dark:data-[active]:bg-amber-500/15"
+        className="flex items-center gap-2 py-2.5 px-2.5 my-0.5 rounded-lg cursor-pointer text-left text-deep-forest dark:text-foreground data-[active]:bg-amber-500/10 dark:data-[active]:bg-amber-500/15"
       >
         {option.code ? (
           <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300 shrink-0">{option.code}</span>
         ) : null}
         <span className="flex flex-col min-w-0 flex-1">
-          <span className="font-semibold text-xs sm:text-sm text-stone-900 dark:text-stone-100 leading-snug truncate">{option.title}</span>
+          <span className="font-semibold text-xs sm:text-sm text-foreground dark:text-muted-foreground leading-snug truncate">{option.title}</span>
           {option.detail ? (
-            <span className="text-xs text-stone-500 dark:text-stone-400 truncate mt-0.5 leading-tight">{option.detail}</span>
+            <span className="text-xs text-muted-foreground truncate mt-0.5 leading-tight">{option.detail}</span>
           ) : null}
         </span>
         {isSelected ? <Check className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" /> : null}
@@ -154,7 +154,7 @@ export function OrganizationCombobox({
         aria-invalid={invalid}
         aria-describedby={describedBy}
         onClick={() => (open ? close(true) : openList())}
-        className="flex w-full h-11 items-center justify-between gap-2 rounded-xl border border-stone-200 dark:border-stone-700/80 bg-white dark:bg-stone-950/60 px-3 text-left text-sm font-medium text-deep-forest dark:text-[var(--ui-legacy-white)] shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/25 focus-visible:border-amber-500 aria-[invalid=true]:border-red-500"
+        className="flex w-full h-11 items-center justify-between gap-2 rounded-xl border border-secondary dark:border-secondary/80 bg-card dark:bg-background/60 px-3 text-left text-sm font-medium text-deep-forest dark:text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/25 focus-visible:border-amber-500 aria-[invalid=true]:border-red-500"
       >
         <span className={cn('truncate', !triggerLabel && 'text-muted-foreground')}>
           {triggerLabel || `-- ${tText('Select Organization', 'Pilih Jabatan')} --`}
@@ -163,7 +163,7 @@ export function OrganizationCombobox({
       </button>
 
       {open ? (
-        <div className="mt-1.5 rounded-xl border border-stone-200 dark:border-stone-700/80 bg-white dark:bg-stone-900 shadow-2xl p-1.5">
+        <div className="mt-1.5 rounded-xl border border-secondary dark:border-secondary/80 bg-card dark:bg-background shadow-2xl p-1.5">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <input
@@ -181,7 +181,7 @@ export function OrganizationCombobox({
               value={query}
               onChange={(event) => { setQuery(event.target.value); setActive(0); if (list.current) list.current.scrollTop = 0; }}
               onKeyDown={onSearchKey}
-              className="w-full h-11 rounded-lg border border-stone-200 dark:border-stone-700/80 bg-stone-50 dark:bg-stone-950/60 pl-9 pr-10 text-base sm:text-sm text-deep-forest dark:text-[var(--ui-legacy-white)] placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 [&::-webkit-search-cancel-button]:hidden"
+              className="w-full h-11 rounded-lg border border-secondary dark:border-secondary/80 bg-card dark:bg-background/60 pl-9 pr-10 text-base sm:text-sm text-deep-forest dark:text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 [&::-webkit-search-cancel-button]:hidden"
             />
             {query ? (
               <button
@@ -203,7 +203,7 @@ export function OrganizationCombobox({
             ) : null}
             {panels.map((option) => renderOption(option, results.indexOf(option)))}
             {petronas.length > 0 ? (
-              <li role="presentation" className="px-2.5 py-1.5 mt-1 border-t border-stone-100 dark:border-stone-800/70 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <li role="presentation" className="px-2.5 py-1.5 mt-1 border-t border-card dark:border-secondary/70 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {tText('PETRONAS Group Entities', 'Entiti Kumpulan PETRONAS')}
               </li>
             ) : null}
@@ -221,7 +221,7 @@ export function OrganizationCombobox({
               onPointerDown={(event) => event.preventDefault()}
               onPointerMove={() => setActive(otherIndex)}
               onClick={() => choose(OTHER_ORGANIZATION)}
-              className="flex items-center gap-2 mt-1 border-t border-stone-100 dark:border-stone-800/70 py-2.5 px-2.5 rounded-lg cursor-pointer text-sm font-bold text-amber-600 dark:text-amber-400 data-[active]:bg-amber-500/10 dark:data-[active]:bg-amber-500/15"
+              className="flex items-center gap-2 mt-1 border-t border-card dark:border-secondary/70 py-2.5 px-2.5 rounded-lg cursor-pointer text-sm font-bold text-amber-600 dark:text-amber-400 data-[active]:bg-amber-500/10 dark:data-[active]:bg-amber-500/15"
             >
               <PlusCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{tText('Other Organization (Type Manually)', 'Syarikat Lain (Taip Manual)')}</span>

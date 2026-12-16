@@ -268,10 +268,10 @@ export function CustomerInvoicePreviewModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl h-[90vh] max-h-[860px] bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 rounded-2xl sm:rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-700 overflow-hidden flex flex-col"
+        className="w-full max-w-4xl h-[90vh] max-h-[860px] bg-card dark:bg-background text-foreground rounded-2xl sm:rounded-3xl shadow-2xl border border-secondary overflow-hidden flex flex-col"
       >
         {/* Header Bar */}
-        <div className="px-4 sm:px-6 py-3.5 border-b border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900/95 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 border-b border-secondary bg-card dark:bg-background/95 flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0 flex flex-wrap items-center gap-2.5">
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${
@@ -288,7 +288,7 @@ export function CustomerInvoicePreviewModal({
               <span>{badgeTitle}</span>
             </span>
 
-            <div className="flex items-center gap-1 text-xs sm:text-sm font-mono font-bold text-stone-700 dark:text-stone-200">
+            <div className="flex items-center gap-1 text-xs sm:text-sm font-mono font-bold text-foreground">
               <span className="truncate">{displayInvoiceNo}</span>
               {invoiceNo && <Button
                 variant="ghost"
@@ -296,7 +296,7 @@ export function CustomerInvoicePreviewModal({
                 type="button"
                 onClick={handleCopyInvoiceNo}
                 aria-label={language === 'bm' ? 'Salin nombor rujukan' : 'Copy reference number'}
-                className="h-7 w-7 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
               >
                 {copiedInvoiceNo ? (
                   <Check className="w-3.5 h-3.5 text-emerald-500" />
@@ -313,16 +313,16 @@ export function CustomerInvoicePreviewModal({
             type="button"
             onClick={() => onClose?.()}
             aria-label={language === 'bm' ? 'Tutup paparan' : 'Close preview'}
-            className="min-h-[44px] min-w-[44px] rounded-xl text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white"
+            className="min-h-[44px] min-w-[44px] rounded-xl text-muted-foreground hover:text-foreground"
           >
             <X className="w-5 h-5" />
           </Button>
         </div>
 
         {/* True PDF Preview Viewport */}
-        <div className="flex-1 min-h-0 bg-stone-100 dark:bg-stone-950 relative">
+        <div className="flex-1 min-h-0 bg-card dark:bg-background relative">
           {status === 'loading' || status === 'idle' ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-stone-600 dark:text-stone-300">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground dark:text-foreground">
               <WawasanLoader size={56} />
               <span>
                 {language === 'bm' ? 'Memuatkan dokumen PDF…' : 'Loading official PDF document…'}
@@ -330,7 +330,7 @@ export function CustomerInvoicePreviewModal({
             </div>
           ) : status === 'error' || !pdfBlob ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center gap-4">
-              <p className="text-sm text-stone-600 dark:text-stone-300 max-w-md">
+              <p className="text-sm text-muted-foreground dark:text-foreground max-w-md">
                 {language === 'bm'
                   ? 'Dokumen PDF tidak dapat dimuatkan atau dibuka buat masa ini.'
                   : 'Unable to load or open the PDF document right now.'}
@@ -348,7 +348,7 @@ export function CustomerInvoicePreviewModal({
           ) : (
             <Suspense
               fallback={
-                <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-stone-600 dark:text-stone-300">
+                <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground dark:text-foreground">
                   <WawasanLoader size={56} />
                   <span>{language === 'bm' ? 'Memaparkan PDF…' : 'Rendering PDF…'}</span>
                 </div>
@@ -365,7 +365,7 @@ export function CustomerInvoicePreviewModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="px-4 sm:px-6 py-3.5 border-t border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 border-t border-secondary bg-card dark:bg-background flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-2">
             {!Capacitor.isNativePlatform() && (
               <Button

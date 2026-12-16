@@ -143,8 +143,8 @@ export function Step3ContactDetails({
 
         {/* Conditionally Render Company/Department selection for Office event */}
         {orderState.eventType === 'pejabat' && (
-          <div className="space-y-4 p-4 sm:p-5 rounded-2xl border border-amber-500/20 bg-stone-50/70 dark:bg-stone-900/60 shadow-xs backdrop-blur-xs">
-            <div className="flex items-center gap-2 pb-2 border-b border-stone-200/70 dark:border-stone-800/70">
+          <div className="space-y-4 p-4 sm:p-5 rounded-2xl border border-amber-500/20 bg-card/70 dark:bg-background/60 shadow-xs backdrop-blur-xs">
+            <div className="flex items-center gap-2 pb-2 border-b border-secondary/70">
               <div className="w-6 h-6 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
                 <Building2 className="w-3.5 h-3.5" />
               </div>
@@ -172,7 +172,7 @@ export function Step3ContactDetails({
             </div>
             {/* Ministry / Main Organization */}
             <div className="space-y-1.5">
-              <Label htmlFor="order-company-select" className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider flex items-center justify-between">
+              <Label htmlFor="order-company-select" className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider flex items-center justify-between">
                 <span>
                   {tText(
                     'Company / Ministry / Main Agency *',
@@ -239,7 +239,7 @@ export function Step3ContactDetails({
                           fieldErrors.customCompany ? 'custom-company-error' : undefined
                         }
                         required
-                        className="mt-2 h-11 rounded-xl font-sans bg-white dark:bg-stone-950/60 border-stone-200 dark:border-stone-700/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
+                        className="mt-2 h-11 rounded-xl font-sans bg-card dark:bg-background/60 border-secondary dark:border-secondary/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
                       />
                       {fieldErrors.customCompany && (
                         <FormError id="custom-company-error" message={fieldErrors.customCompany} />
@@ -285,10 +285,10 @@ export function Step3ContactDetails({
 
             {/* Optional invoice details stay folded unless already filled. */}
             <details
-              className="group rounded-xl border border-stone-200 dark:border-stone-700/80"
+              className="group rounded-xl border border-secondary dark:border-secondary/80"
               open={Boolean(orderState.department || orderState.attn) || undefined}
             >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-deep-forest dark:text-[var(--ui-legacy-white)] [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-deep-forest dark:text-foreground [&::-webkit-details-marker]:hidden">
                 {t('order_more_details')}
                 <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
               </summary>
@@ -297,7 +297,7 @@ export function Step3ContactDetails({
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="order-department"
-                    className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
+                    className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
                   >
                     {tText(
                       'Division / Department / Branch (Optional)',
@@ -312,7 +312,7 @@ export function Step3ContactDetails({
                       'e.g. Information Technology & Communications (Optional)',
                       'Contoh: Bahagian Teknologi Maklumat & Komunikasi (Pilihan)'
                     )}
-                    className="h-11 rounded-xl font-sans bg-white dark:bg-stone-950/60 border-stone-200 dark:border-stone-700/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
+                    className="h-11 rounded-xl font-sans bg-card dark:bg-background/60 border-secondary dark:border-secondary/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
                   />
                 </div>
 
@@ -320,7 +320,7 @@ export function Step3ContactDetails({
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="order-attn"
-                    className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
+                    className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
                   >
                     {tText('Attn / U.P (Optional)', 'Attn / U.P (Pilihan)')}
                   </Label>
@@ -332,7 +332,7 @@ export function Step3ContactDetails({
                       'e.g. Encik Ahmad / Puan Rosnah (Optional)',
                       'Contoh: Encik Ahmad / Puan Rosnah (Pilihan)'
                     )}
-                    className="h-11 rounded-xl font-sans bg-white dark:bg-stone-950/60 border-stone-200 dark:border-stone-700/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
+                    className="h-11 rounded-xl font-sans bg-card dark:bg-background/60 border-secondary dark:border-secondary/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
                   />
                 </div>
               </div>
@@ -344,7 +344,7 @@ export function Step3ContactDetails({
         <div className="space-y-1.5">
           <Label
             htmlFor="contact-name"
-            className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
+            className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
           >
             {tText('Full Name', 'Nama Penuh *')}
           </Label>
@@ -368,7 +368,7 @@ export function Step3ContactDetails({
         <div className="space-y-1.5">
           <Label
             htmlFor="contact-phone"
-            className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
+            className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
           >
             {tText('Contact Phone', 'Nombor Telefon *')}
           </Label>
@@ -396,7 +396,7 @@ export function Step3ContactDetails({
           <div className="space-y-1.5">
             <Label
               htmlFor="contact-email"
-              className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
+              className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
             >
               {tText('Email Address', 'Alamat E-mel *')}
             </Label>
@@ -430,7 +430,7 @@ export function Step3ContactDetails({
                   <div className="flex items-center justify-between">
                     <Label
                       htmlFor="event-date"
-                      className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
+                      className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
                     >
                       {tText('Event Date', 'Tarikh Majlis *')}
                     </Label>
@@ -450,14 +450,14 @@ export function Step3ContactDetails({
                     }}
                     aria-invalid={Boolean(fieldErrors.date)}
                     aria-describedby={fieldErrors.date ? 'date-error' : undefined}
-                    className="w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-white dark:bg-stone-800 rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
+                    className="w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-foreground dark:bg-secondary rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
                   />
                   {fieldErrors.date && <FormError id="date-error" message={fieldErrors.date} />}
                 </div>
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="event-time"
-                    className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider"
+                    className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
                   >
                     {tText('Serving Time', 'Masa Majlis *')}
                   </Label>
@@ -473,7 +473,7 @@ export function Step3ContactDetails({
                     }}
                     aria-invalid={Boolean(fieldErrors.time)}
                     aria-describedby={fieldErrors.time ? 'time-error' : undefined}
-                    className="w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-white dark:bg-stone-800 rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
+                    className="w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-foreground dark:bg-secondary rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
                   />
                   {fieldErrors.time && <FormError id="time-error" message={fieldErrors.time} />}
                 </div>
@@ -492,7 +492,7 @@ export function Step3ContactDetails({
                       {tText('Public Holiday Detected:', 'Cuti Umum Diimbas:')} {holidayInfo.nameBm}{' '}
                       ({holidayInfo.nameEn})
                     </Badge>
-                    <p className="text-stone-600 dark:text-stone-300 text-xs leading-relaxed">
+                    <p className="text-muted-foreground text-xs leading-relaxed">
                       {holidayInfo.noticeBm ||
                         tText(
                           'High demand day. Your slot is prioritized once confirmed with kitchen admin.',
@@ -558,7 +558,7 @@ export function Step3ContactDetails({
 
         {/* Delivery vs Pickup Method Cards */}
         <div className="space-y-1.5 pt-1">
-          <Label className="text-xs font-bold text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider block">
+          <Label className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider block">
             {tText('Delivery Method', 'Kaedah Penghantaran *')}
           </Label>
 
@@ -587,7 +587,7 @@ export function Step3ContactDetails({
                 <Truck aria-hidden="true" className={deliveryIconClass} />
               </div>
               <div className="w-full">
-                <span className="text-xs sm:text-sm font-bold block leading-tight text-deep-forest dark:text-white">
+                <span className="text-xs sm:text-sm font-bold block leading-tight text-deep-forest dark:text-foreground">
                   {tText('Delivery', 'Hantar ke Lokasi')}
                 </span>
                 <span className="text-xs text-[var(--ui-muted)] leading-tight font-normal block mt-0.5">
@@ -612,7 +612,7 @@ export function Step3ContactDetails({
                 <Store aria-hidden="true" className={deliveryIconClass} />
               </div>
               <div className="w-full">
-                <span className="text-xs sm:text-sm font-bold block leading-tight text-deep-forest dark:text-white">
+                <span className="text-xs sm:text-sm font-bold block leading-tight text-deep-forest dark:text-foreground">
                   {tText('Self Pickup', 'Ambil di Restoran')}
                 </span>
                 <span className="text-xs text-[var(--ui-muted)] leading-tight font-normal block mt-0.5">
