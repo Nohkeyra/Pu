@@ -87,8 +87,9 @@ Its bar is `auto | 1fr | auto` and the brand is start-aligned in the middle trac
 the start controls (owner, 2026-12-16). Centring it in that room left it 22–27px off the screen
 centre on phones, because the start (☰ or logo mark) and the actions are unequal; true centring
 with equal side slots would leave it 104px at 320px and force two lines. The wordmark stays on one line at every width: the brand button
-is a size container and the font size is `(100cqw - 8px) / 11.4` (Uncial is about 11.1em
-wide), clamped to 12–18px (17px in the APK). Below 400px the small logo mark is hidden when a
+is a size container and the font size is `(100cqw - 8px) / 11.8` (Uncial is about 11.1em
+wide locally and up to ~11.6em on the CI runner, so 11.8 keeps ≥8px spare room; was 11.4 until
+2026-12-16, which left 6px at 340px in CI), clamped to 12–18px (17px in the APK). Below 400px the small logo mark is hidden when a
 menu button or ← already fills the start; below 360px the "Pak Usop" caption is hidden (D1).
 The app shell's `overflow-x: hidden` would stop the section row from sticking, so on the
 landing its ancestors use `overflow-x: clip` instead. Admin header controls are icon-only
