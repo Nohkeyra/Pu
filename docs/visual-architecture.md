@@ -83,9 +83,10 @@ The shared customer header is the only header on the web, the landing included (
 decision K1, 2026-12-15): `LandingPage` renders `CustomerPageHeader` and, under it, the
 sticky in-page `LandingSectionNav` (`src/pages/landing-page.css`). The header's colour
 variables are declared on `.customer-page-header` itself, so it works outside `.customer-page`.
-Its bar is `auto | 1fr | auto`: the brand is centred in the room between the start controls
-and the actions, not on the viewport, because equal side slots left the wordmark 104px at
-320px and forced two lines. The wordmark stays on one line at every width: the brand button
+Its bar is `auto | 1fr | auto` and the brand is start-aligned in the middle track, right after
+the start controls (owner, 2026-12-16). Centring it in that room left it 22–27px off the screen
+centre on phones, because the start (☰ or logo mark) and the actions are unequal; true centring
+with equal side slots would leave it 104px at 320px and force two lines. The wordmark stays on one line at every width: the brand button
 is a size container and the font size is `(100cqw - 8px) / 11.4` (Uncial is about 11.1em
 wide), clamped to 12–18px (17px in the APK). Below 400px the small logo mark is hidden when a
 menu button or ← already fills the start; below 360px the "Pak Usop" caption is hidden (D1).
