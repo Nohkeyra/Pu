@@ -318,10 +318,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
               )}
             </div>
             <div className="flex flex-col">
-              <span className="text-xs font-black uppercase tracking-widest font-display">
+              <span className="text-xs font-bold uppercase tracking-widest font-display">
                 {transitionState.targetTheme === 'dark' ? 'Mode Malam' : 'Mode Siang'}
               </span>
-              <span className="text-[10px] opacity-80 font-medium tracking-tight">
+              <span className="text-xs opacity-80 font-medium tracking-tight">
                 {transitionState.targetTheme === 'dark' ? 'Restoran Wawasan • Gelap' : 'Restoran Wawasan • Terang'}
               </span>
             </div>

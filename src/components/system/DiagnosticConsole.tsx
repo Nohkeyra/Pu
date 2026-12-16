@@ -219,7 +219,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
               <h2 id="diagnostic-console-title" className="text-sm sm:text-base font-bold tracking-tight flex flex-wrap items-center gap-1.5">
                 Restoran Wawasan <span className="text-xs bg-[color-mix(in_srgb,var(--ui-on-frame)_12%,transparent)] text-[var(--ui-on-frame)] border border-[color-mix(in_srgb,var(--ui-on-frame)_24%,transparent)] px-2 py-0.5 rounded-full font-mono uppercase tracking-widest">Secret Console</span>
               </h2>
-              <p className="text-[11px] text-[color-mix(in_srgb,var(--ui-on-frame)_78%,transparent)]">Device diagnostics</p>
+              <p className="text-xs text-[color-mix(in_srgb,var(--ui-on-frame)_78%,transparent)]">Device diagnostics</p>
             </div>
           </div>
           <button 
@@ -363,7 +363,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
                     );
                   })}
                 </div>
-                <span className="relative z-10 self-end px-3 pb-1 text-[10px] font-mono uppercase tracking-[0.16em] leading-4 text-[var(--ui-muted)]">
+                <span className="relative z-10 self-end px-3 pb-1 text-xs font-mono uppercase tracking-[0.16em] leading-4 text-[var(--ui-muted)]">
                   Orientation illustration
                 </span>
               </div>
@@ -378,7 +378,7 @@ export const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ isOpen, on
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 <button 
                   onClick={() => triggerDiagnosticHaptic('light')}
-                  className="flex items-center gap-1.5 justify-center rounded-md bg-[var(--ui-raised)] hover:bg-[color-mix(in_srgb,var(--ui-raised)_70%,var(--ui-border))] border border-[var(--ui-border)] text-[11px] font-semibold py-2 transition-all text-[var(--ui-ink)] min-h-[44px] touch-target"
+                  className="flex items-center gap-1.5 justify-center rounded-md bg-[var(--ui-raised)] hover:bg-[color-mix(in_srgb,var(--ui-raised)_70%,var(--ui-border))] border border-[var(--ui-border)] text-xs font-semibold py-2 transition-all text-[var(--ui-ink)] min-h-[44px] touch-target"
                 >
                   <Play className="h-3.5 w-3.5 text-[var(--ui-action-text)]" /> Light Tap
                 </button>

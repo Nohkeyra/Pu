@@ -63,7 +63,7 @@ export function Step5OrderSuccess({
     // Trigger native notification
     scheduleLocalNotification({
       id: Math.floor(Math.random() * 100000),
-      title: tText('Catering Request Received! 🍲', 'Tempahan Katering Diterima! 🍲'),
+      title: tText('Catering request received', 'Tempahan katering diterima'),
       body: tText(
         `Thank you ${orderState.name}! Reference No: ${referenceNumber}. We will verify your menu shortly.`,
         `Terima kasih ${orderState.name}! No Rujukan: ${referenceNumber}. Kami akan mengesahkan menu anda segera.`
@@ -106,7 +106,7 @@ export function Step5OrderSuccess({
               </span>
             </motion.span>
           </div>
-          <h2 id="booking-sent-heading" className="font-display text-3xl font-black leading-tight tracking-tight text-[var(--ui-green)] dark:text-foreground sm:text-4xl">
+          <h2 id="booking-sent-heading" className="font-display text-3xl font-bold leading-tight tracking-tight text-[var(--ui-green)] dark:text-foreground sm:text-4xl">
             {tText('Booking request', 'Tempahan')} <span className="text-[var(--ui-orange)] dark:text-[var(--ui-orange)]">{tText('sent!', 'dihantar!')}</span>
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-foreground">
@@ -185,7 +185,7 @@ export function Step5OrderSuccess({
             <span className="text-xs font-bold text-deep-forest uppercase tracking-wider">
               {tText('Estimated Total:', 'Anggaran Jumlah Kasar:')}
             </span>
-            <span className="text-sm font-black text-orange-600 dark:text-orange-400 select-all">
+            <span className="text-sm font-bold text-orange-600 dark:text-orange-400 select-all">
               RM {((orderState.guests || 1) * 12 * (orderState.mealTypes.length || 1)).toLocaleString('en-US', { minimumFractionDigits: 2 })} - RM {((orderState.guests || 1) * 22 * (orderState.mealTypes.length || 1)).toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </span>
           </div>
@@ -262,7 +262,7 @@ export function Step5OrderSuccess({
               message
             });
           }}
-          className="w-full bg-[var(--ui-ink)] hover:brightness-110 text-[var(--ui-canvas)] h-13 rounded-2xl font-black text-sm shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-[0.96]"
+          className="w-full bg-[var(--ui-ink)] hover:brightness-110 text-[var(--ui-canvas)] h-13 rounded-2xl font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-[0.96]"
         >
           <MessageCircle className="w-5 h-5 text-current" />
           <span>{tText('Forward Order to WhatsApp (017-3157731)', 'Hantar Tempahan ke WhatsApp (017-3157731)')}</span>
@@ -270,7 +270,7 @@ export function Step5OrderSuccess({
 
         <Button
           onClick={() => setShowPdfPreviewModal(true)}
-          className="w-full bg-foreground hover:bg-foreground dark:bg-amber-600 dark:hover:bg-amber-500 text-card dark:text-background h-12 rounded-2xl font-black text-sm shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          className="w-full bg-foreground hover:bg-foreground dark:bg-amber-600 dark:hover:bg-amber-500 text-card dark:text-background h-12 rounded-2xl font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
           <Eye className="w-5 h-5 text-card dark:text-background" />
           <span>{tText('Preview & Download PDF Invoice', 'Pratonton & Muat Turun Invois PDF')}</span>

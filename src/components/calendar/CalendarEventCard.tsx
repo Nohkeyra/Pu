@@ -59,7 +59,7 @@ export function CalendarEventCard({
           )}
         </div>
 
-        <span className="text-xs font-black text-stone-900 dark:text-stone-100 tabular-nums shrink-0 px-2.5 py-1 bg-stone-100 dark:bg-stone-800 rounded-lg">
+        <span className="text-xs font-bold text-stone-900 dark:text-stone-100 tabular-nums shrink-0 px-2.5 py-1 bg-stone-100 dark:bg-stone-800 rounded-lg">
           {totalPax} {tl('Pax', 'Orang')}
         </span>
       </div>

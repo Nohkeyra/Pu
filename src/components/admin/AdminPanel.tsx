@@ -500,7 +500,7 @@ export default function AdminPanel({
           <RefreshCw
             className={`w-4 h-4 text-[var(--ui-action-text)] ${isRefreshing ? 'animate-spin' : ''}`}
           />
-          <span className="microcopy-12-upper font-black text-deep-forest dark:text-[var(--ui-ink)]">
+          <span className="microcopy-12-upper font-bold text-deep-forest dark:text-[var(--ui-ink)]">
             {isRefreshing
               ? t('admin_refreshing')
               : pullDistance > 80

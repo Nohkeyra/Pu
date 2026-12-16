@@ -141,7 +141,7 @@ export function DeviceNotificationRows() {
     try {
       if (!Capacitor.isNativePlatform()) {
         if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification(isBm ? '🔔 Ujian Notifikasi Wawasan' : '🔔 Wawasan Notification Test', {
+          new Notification(isBm ? 'Ujian Notifikasi Wawasan' : 'Wawasan Notification Test', {
             body: isBm ? 'Kebenaran notifikasi berfungsi dengan cemerlang!' : 'Notification permissions working perfectly!',
             icon: '/assets/brand/wawasan_logo.svg'
           });
@@ -169,7 +169,7 @@ export function DeviceNotificationRows() {
         await LocalNotifications.schedule({
           notifications: [
             {
-              title: isBm ? '🔔 Ujian Peranti Wawasan Pak Usop' : '🔔 Wawasan Pak Usop Device Test',
+              title: isBm ? 'Ujian Peranti Wawasan Pak Usop' : 'Wawasan Pak Usop Device Test',
               body: isBm ? 'Saluran notifikasi OS peranti anda berfungsi dengan sempurna!' : 'Your device OS notification channel is fully operational!',
               id: Math.floor(Math.random() * 100000),
               schedule: { at: new Date(Date.now() + 500) },

@@ -558,7 +558,7 @@ export default function AdminMenuTab({
                 : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-amber-500/40'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xs font-black">1</span>
+            <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xs font-bold">1</span>
             <Coffee className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             <span>{tText('Breakfast', 'Sarapan')}</span>
             <span className={`text-xs px-1.5 py-0.2 rounded-full ${
@@ -577,7 +577,7 @@ export default function AdminMenuTab({
                 : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-orange-500/40'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-orange-500/20 text-orange-800 dark:text-orange-300 flex items-center justify-center text-xs font-black">2</span>
+            <span className="w-4 h-4 rounded-full bg-orange-500/20 text-orange-800 dark:text-orange-300 flex items-center justify-center text-xs font-bold">2</span>
             <Sun className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
             <span>{tText('Lunch', 'Tengahari')}</span>
             <span className={`text-xs px-1.5 py-0.2 rounded-full ${
@@ -596,7 +596,7 @@ export default function AdminMenuTab({
                 : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-pink-500/40'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-pink-500/20 text-pink-800 dark:text-pink-300 flex items-center justify-center text-xs font-black">3</span>
+            <span className="w-4 h-4 rounded-full bg-pink-500/20 text-pink-800 dark:text-pink-300 flex items-center justify-center text-xs font-bold">3</span>
             <Cake className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400" />
             <span>{tText('Hi-Tea', 'Hi-Tea')}</span>
             <span className={`text-xs px-1.5 py-0.2 rounded-full ${
@@ -615,7 +615,7 @@ export default function AdminMenuTab({
                 : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-blue-500/40'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-blue-500/20 text-blue-800 dark:text-blue-300 flex items-center justify-center text-xs font-black">4</span>
+            <span className="w-4 h-4 rounded-full bg-blue-500/20 text-blue-800 dark:text-blue-300 flex items-center justify-center text-xs font-bold">4</span>
             <CupSoda className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             <span>{tText('Drinks', 'Minuman')}</span>
             <span className={`text-xs px-1.5 py-0.2 rounded-full ${

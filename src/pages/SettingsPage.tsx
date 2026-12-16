@@ -360,7 +360,7 @@ export default function SettingsPage() {
 
   const [testEmailAddress, setTestEmailAddress] = useState('');
   const [isSendingTestEmail, setIsSendingTestEmail] = useState(false);
-  const [testPushTitle, setTestPushTitle] = useState('🔔 Ujian Notifikasi FCM / FCM Test Push');
+  const [testPushTitle, setTestPushTitle] = useState('Ujian Notifikasi FCM / FCM Test Push');
   const [testPushBody, setTestPushBody] = useState('Notifikasi tolak berfungsi dengan cemerlang pada peranti anda!');
   const [isSendingTestPush, setIsSendingTestPush] = useState(false);
 

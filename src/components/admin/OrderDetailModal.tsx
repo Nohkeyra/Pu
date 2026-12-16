@@ -535,7 +535,7 @@ export function OrderDetailModal({
                       <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
                         {t('grand_total')}:
                       </span>
-                      <span className="text-xl sm:text-2xl font-black text-orange-600 dark:text-orange-400 tabular-nums">
+                      <span className="text-xl sm:text-2xl font-bold text-orange-600 dark:text-orange-400 tabular-nums">
                         RM {computedGrandTotal.toFixed(2)}
                       </span>
                     </div>

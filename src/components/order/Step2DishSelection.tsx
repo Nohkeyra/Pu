@@ -110,7 +110,7 @@ export function Step2DishSelection({
     return (
       <div className="space-y-4">
         <div className="flex justify-between items-center flex-wrap gap-2 border-b border-secondary/80 dark:border-secondary pb-2.5">
-          <Label className={`text-xs font-black ${colorClass} uppercase tracking-wider block shrink-0`}>
+          <Label className={`text-xs font-bold ${colorClass} uppercase tracking-wider block shrink-0`}>
             <span className="inline-flex items-center gap-1.5">{icon}<span className="text-[var(--ui-ink)]">{title}</span></span>
           </Label>
           {selectedCount > 0 && (
@@ -214,7 +214,7 @@ export function Step2DishSelection({
           {(showHotDrinks || showColdDrinks) && (
             <div className="space-y-4">
               <div className="flex justify-between items-center flex-wrap gap-2 border-b border-stone/10 pb-2">
-                <Label className="text-xs font-black text-blue-500 uppercase tracking-wider block shrink-0">
+                <Label className="text-xs font-bold text-blue-500 uppercase tracking-wider block shrink-0">
                   <span className="inline-flex items-center gap-1.5"><CupSoda className="w-4 h-4" aria-hidden="true" /><span className="text-[var(--ui-ink)]">{tText('Drinks Selection', 'Pilihan Minuman')}</span></span>
                 </Label>
                 {orderState.dishes.filter(d => d.category === 'drinks').length > 0 && (
@@ -226,7 +226,7 @@ export function Step2DishSelection({
 
               {showHotDrinks && (
                 <div className="space-y-3">
-                  <span className="text-xs font-black text-[var(--ui-ink)] uppercase tracking-widest block">
+                  <span className="text-xs font-bold text-[var(--ui-ink)] uppercase tracking-widest block">
                     <span className="inline-flex items-center gap-1.5"><Coffee className="w-4 h-4" aria-hidden="true" />{tText('Hot/Warm Drinks', 'Minuman Panas/Suam')}</span>
                   </span>
                   <div className="grid grid-cols-2 gap-2.5 pb-2">
@@ -254,7 +254,7 @@ export function Step2DishSelection({
 
               {showColdDrinks && (
                 <div className="space-y-3 pt-2">
-                  <span className="text-xs font-black text-[var(--ui-ink)] uppercase tracking-widest block">
+                  <span className="text-xs font-bold text-[var(--ui-ink)] uppercase tracking-widest block">
                     <span className="inline-flex items-center gap-1.5"><CupSoda className="w-4 h-4" aria-hidden="true" />{tText('Refreshing Box/Cordial/Mineral Drinks', 'Minuman Kotak/Kordial/Mineral Segar')}</span>
                   </span>
                   <div className="grid grid-cols-2 gap-2.5 pb-2">

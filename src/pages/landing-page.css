@@ -263,7 +263,7 @@ body :has(.landing-page) { overflow-x: clip; }
   border-radius: 9px;
 }
 .landing-hero-drink span {
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   display: block;
   text-align: center;
@@ -491,7 +491,7 @@ body :has(.landing-page) { overflow-x: clip; }
   border-radius: 999px;
   background: var(--ui-yellow);
   color: var(--ui-on-yellow);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -533,7 +533,7 @@ body :has(.landing-page) { overflow-x: clip; }
 .landing-menu-footer small {
   display: block;
   margin-bottom: 4px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--landing-muted);

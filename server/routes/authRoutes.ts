@@ -236,7 +236,7 @@ router.post('/admin/send-test-push', verifyAdminToken, async (req, res) => {
     }
     const app = getAdminApp();
     const messaging = getMessaging(app);
-    const pushTitle = title || '🔔 Ujian Notifikasi FCM / FCM Test Push';
+    const pushTitle = title || 'Ujian Notifikasi FCM / FCM Test Push';
     const pushBody = body || 'Notifikasi tolak berfungsi dengan cemerlang pada peranti anda!';
     
     if (target === 'token' && token) {
