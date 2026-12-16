@@ -1705,3 +1705,39 @@ for (const theme of ['light', 'dark'] as const) {
     for (const { text, ratio } of results) expect(ratio, text).toBeGreaterThanOrEqual(4.5);
   });
 }
+
+// Admin controls on a phone are 44px touch targets (K3, audit A5/G5). Inline
+// links inside table text and the skip link are exempt; switches and the icon-size
+// Copy ID button keep their look and extend the hit area with a 12px ::before.
+test('admin controls at 390px are 44px touch targets', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setupCommonRoutes(page, { adminVerified: true });
+  await seedAppStorage(page, { language: 'en', theme: 'dark', isAdmin: true });
+  const base = { contact: '', email: '', dateTime: '', location: '', meals: ['lunch'], quantity: 30 };
+  await page.route('**/api/admin/orders', route => route.fulfill({ json: { success: true, orders: [
+    { ...base, id: 'pending-a', name: 'Target fixture', to: 'Target fixture', date: '2026-12-20', time: '12:00', status: 'pending' },
+  ] } }));
+  await page.goto('/#/admin');
+  const nav = page.getByRole('navigation', { name: 'Admin navigation' });
+  await expect(nav).toBeVisible({ timeout: 20_000 });
+  const small = () => page.evaluate(() => {
+    const found: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('main button, main select, main [role=switch], main [role=tab]')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || el.closest('td, .admin-table-cell')) continue;
+      const before = getComputedStyle(el, '::before');
+      const extra = before.content !== 'none' && before.position === 'absolute' ? -2 * parseFloat(before.top || '0') : 0;
+      if (r.width + extra < 44 || r.height + extra < 44) found.push(`${Math.round(r.width)}x${Math.round(r.height)} ${(el.getAttribute('aria-label') || el.textContent || el.id).trim().slice(0, 30)}`);
+    }
+    return found;
+  });
+  for (const view of ['Today', 'Schedule', 'Orders']) {
+    await nav.getByRole('button', { name: view, exact: true }).click();
+    await page.waitForTimeout(500);
+    expect(await small(), view).toEqual([]);
+  }
+  await nav.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'Open menu manager' }).click();
+  await expect(page.getByRole('heading', { name: 'Menu manager', exact: true })).toBeVisible();
+  expect(await small(), 'Menu manager').toEqual([]);
+});

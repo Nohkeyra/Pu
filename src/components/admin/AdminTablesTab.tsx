@@ -498,7 +498,7 @@ export function AdminTablesTab({
               <button
                 onClick={() => setDensity('compact')}
                 title="Compact View"
-                className={`px-2 py-1 text-xs font-semibold rounded-lg transition-all ${
+                className={`min-h-11 min-w-11 px-2 py-1 text-xs font-semibold rounded-lg transition-all ${
                   density === 'compact'
                     ? 'bg-[var(--color-sunshine-cta)] text-charcoal shadow-xs'
                     : 'text-deep-forest/60 dark:text-stone/60'
@@ -509,7 +509,7 @@ export function AdminTablesTab({
               <button
                 onClick={() => setDensity('normal')}
                 title="Normal View"
-                className={`px-2 py-1 text-xs font-semibold rounded-lg transition-all ${
+                className={`min-h-11 min-w-11 px-2 py-1 text-xs font-semibold rounded-lg transition-all ${
                   density === 'normal'
                     ? 'bg-[var(--color-sunshine-cta)] text-charcoal shadow-xs'
                     : 'text-deep-forest/60 dark:text-stone/60'
@@ -520,7 +520,7 @@ export function AdminTablesTab({
               <button
                 onClick={() => setDensity('spacious')}
                 title="Spacious View"
-                className={`px-2 py-1 text-xs font-semibold rounded-lg transition-all ${
+                className={`min-h-11 min-w-11 px-2 py-1 text-xs font-semibold rounded-lg transition-all ${
                   density === 'spacious'
                     ? 'bg-[var(--color-sunshine-cta)] text-charcoal shadow-xs'
                     : 'text-deep-forest/60 dark:text-stone/60'
@@ -533,7 +533,7 @@ export function AdminTablesTab({
             {/* Compact CSV download: exports the filtered orders in one file */}
             <button
               onClick={handleDownloadAllCsv}
-              className="h-8 px-2.5 bg-cream/60 dark:bg-background/40 hover:bg-stone/10 border border-stone/15 dark:border-foreground/10 rounded-xl text-deep-forest dark:text-foreground transition-all text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-[0.96]"
+              className="h-11 px-2.5 bg-cream/60 dark:bg-background/40 hover:bg-stone/10 border border-stone/15 dark:border-foreground/10 rounded-xl text-deep-forest dark:text-foreground transition-all text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-[0.96]"
               title={
                 isBm
                   ? 'Muat turun hasil tapisan dalam satu fail CSV'
@@ -1371,7 +1371,7 @@ export function AdminTablesTab({
                                   openActionRowId === order.id ? null : order.id || null
                                 )
                               }
-                              className={`p-2 rounded-full transition-all duration-300 ${
+                              className={`inline-grid min-h-11 min-w-11 place-items-center p-2 rounded-full transition-all duration-300 ${
                                 openActionRowId === order.id
                                   ? 'bg-stone/10 text-deep-forest dark:text-foreground'
                                   : 'text-[var(--ui-action-text)] hover:bg-[var(--color-sunshine-cta)]/10'
@@ -1423,7 +1423,7 @@ export function AdminTablesTab({
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="bg-card border border-stone/15 dark:border-foreground/10 rounded-lg px-2 py-1 font-semibold text-deep-forest dark:text-foreground focus:outline-none"
+                className="min-h-11 bg-card border border-stone/15 dark:border-foreground/10 rounded-lg px-2 py-1 font-semibold text-deep-forest dark:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)]"
               >
                 <option value={10}>10</option>
                 <option value={15}>15</option>

@@ -26,7 +26,7 @@ const Switch = React.forwardRef<
       ref={ref}
       data-slot="switch"
       className={cn(
-        "peer inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent shadow-xs transition-[background-color,filter,transform] duration-200 ease-out active:scale-[0.96] motion-reduce:active:scale-100 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)] focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 disabled:transform-none data-[state=checked]:bg-[var(--color-sunshine-cta)] data-[state=unchecked]:bg-stone-300 dark:data-[state=unchecked]:bg-stone-700 hover:brightness-105",
+        "peer relative inline-flex shrink-0 cursor-pointer before:absolute before:-inset-3 before:rounded-full before:content-['']  items-center rounded-full border-2 border-transparent shadow-xs transition-[background-color,filter,transform] duration-200 ease-out active:scale-[0.96] motion-reduce:active:scale-100 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)] focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 disabled:transform-none data-[state=checked]:bg-[var(--color-sunshine-cta)] data-[state=unchecked]:bg-stone-300 dark:data-[state=unchecked]:bg-stone-700 hover:brightness-105",
         sizeClasses[size],
         className
       )}
