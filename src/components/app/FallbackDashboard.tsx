@@ -75,7 +75,7 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
           <div className="w-16 h-16 bg-[var(--color-sunshine-cta)]/15 dark:bg-amber-500/10 rounded-2xl flex items-center justify-center mx-auto border border-[var(--color-sunshine-cta)]/30">
             <AlertTriangle className="w-8 h-8 text-[var(--ui-action-text)]" />
           </div>
-          <h1 className="text-2xl font-black text-deep-forest dark:text-stone-50 tracking-tight uppercase">
+          <h1 className="text-2xl font-bold text-deep-forest dark:text-stone-50 tracking-tight uppercase">
             Wawasan <span className="text-[var(--ui-action-text)]">Safe Mode</span>
           </h1>
           <p className="microcopy-14-upper text-stone">

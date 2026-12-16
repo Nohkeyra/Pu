@@ -96,7 +96,7 @@ const DiagCard = ({
             <Icon className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             {title}
           </h3>
-          <p className="text-[11px] leading-snug text-muted-foreground mt-0.5">{description}</p>
+          <p className="text-xs leading-snug text-muted-foreground mt-0.5">{description}</p>
         </div>
       </div>
       <Button 
@@ -112,7 +112,7 @@ const DiagCard = ({
     
     {(state.message || state.projectId || state.authStatus) && (
       <div className={cn(
-        "mt-2.5 p-2.5 rounded-lg text-[11px] leading-relaxed font-mono break-all",
+        "mt-2.5 p-2.5 rounded-lg text-xs leading-relaxed font-mono break-all",
         state.status === 'fail' ? "bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300" :
         state.status === 'pass' ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" :
         "bg-card dark:bg-foreground/5 text-muted-foreground"
@@ -263,7 +263,7 @@ export function AdminDiagnosticsTab({
   diagImage,
   testEmailAddress,
   isSendingTestEmail,
-  testPushTitle = '🔔 Ujian Notifikasi FCM / FCM Test Push',
+  testPushTitle = 'Ujian Notifikasi FCM / FCM Test Push',
   testPushBody = 'Notifikasi tolak berfungsi dengan cemerlang pada peranti anda!',
   isSendingTestPush = false,
   erudaEnabled,
@@ -285,7 +285,7 @@ export function AdminDiagnosticsTab({
     <div className="space-y-3.5 max-w-5xl mx-auto pb-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-gradient-to-r from-foreground dark:from-background to-foreground dark:to-background p-4 sm:p-5 rounded-2xl shadow-md border border-stone-800">
         <div>
-          <h2 className="text-xl font-black text-white flex items-center gap-2">
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Terminal className="w-5 h-5 text-emerald-400" />
             System Health
           </h2>
@@ -358,7 +358,7 @@ export function AdminDiagnosticsTab({
             </div>
             <div>
               <h3 className="text-sm font-bold text-foreground">SMTP Email</h3>
-              <p className="text-[11px] text-muted-foreground">Outbound delivery test</p>
+              <p className="text-xs text-muted-foreground">Outbound delivery test</p>
             </div>
           </div>
           
@@ -404,7 +404,7 @@ export function AdminDiagnosticsTab({
             </div>
             <div>
               <h3 className="text-sm font-bold text-foreground">FCM Push Test</h3>
-              <p className="text-[11px] text-muted-foreground">Test message to the new_orders topic</p>
+              <p className="text-xs text-muted-foreground">Test message to the new_orders topic</p>
             </div>
           </div>
           
@@ -447,7 +447,7 @@ export function AdminDiagnosticsTab({
             </div>
             <div>
               <h3 className="text-sm font-bold text-foreground">Developer Tools</h3>
-              <p className="text-[11px] text-muted-foreground">WebView debugging utilities</p>
+              <p className="text-xs text-muted-foreground">WebView debugging utilities</p>
             </div>
           </div>
           
@@ -457,7 +457,7 @@ export function AdminDiagnosticsTab({
                 <Label className="text-sm font-bold text-foreground cursor-pointer">
                   Eruda Console
                 </Label>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Show the in-app debugging console.
                 </p>
               </div>

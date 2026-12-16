@@ -78,7 +78,7 @@ export function Step4ReviewSubmit({
         {/* Event & Serve Summary */}
         <div className="bg-muted border border-stone/10 p-4 rounded-2xl space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="microcopy-12-upper font-black text-deep-forest dark:text-foreground uppercase tracking-wider">
+            <h3 className="microcopy-12-upper font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
               {tText('Event Summary', 'Maklumat Majlis')}
             </h3>
             <button type="button" disabled={isSubmitting} onClick={() => setCurrentStep(1)}
@@ -124,7 +124,7 @@ export function Step4ReviewSubmit({
         {/* Customer Billing Summary */}
         <div className="bg-muted border border-stone/10 p-4 rounded-2xl space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="microcopy-12-upper font-black text-deep-forest dark:text-foreground uppercase tracking-wider">
+            <h3 className="microcopy-12-upper font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
               {tText('Customer & Billing Info', 'Maklumat Pembayar')}
             </h3>
             <button type="button" disabled={isSubmitting} onClick={() => setCurrentStep(3)}
@@ -213,7 +213,7 @@ export function Step4ReviewSubmit({
           <div className="absolute inset-0 pattern-dots opacity-20 pointer-events-none" />
 
           <div className="relative z-10 flex items-center justify-between gap-3">
-            <h3 className="microcopy-12-upper font-black text-amber-200 uppercase tracking-wider">
+            <h3 className="microcopy-12-upper font-bold text-amber-200 uppercase tracking-wider">
               {tText('Selected Dishes Menu', 'Senarai Hidangan')}
             </h3>
             <button type="button" disabled={isSubmitting} onClick={() => setCurrentStep(2)}

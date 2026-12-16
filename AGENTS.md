@@ -125,6 +125,8 @@ it through the tokens and shared patterns below.
   on 2026-12-16 because it reads as black on cream.
 - **Type:** Uncial Antiqua (`--font-artistic`, weight 400) only for the wordmark,
   section titles and dish names (≥20px). Plus Jakarta Sans for everything else.
+  Outfit is removed (owner, 2026-12-16): `--font-display` is Plus Jakarta Sans. Readable text is at
+  least 12px; only brand lockups and decorative marks go smaller (`scripts/typography.test.cjs`).
 - **Section header pattern:** eyebrow (12px, bold, uppercase, 0.1em tracking, gold)
   → Uncial title (36–48px) → muted body (15–16px). Reuse `.landing-eyebrow`,
   `.landing-section-title`, `.landing-section-lede`; do not invent per-section styles.

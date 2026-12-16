@@ -75,11 +75,9 @@
   --color-muted-foreground: var(--ui-muted);
 
   --font-sans: "Plus Jakarta Sans", "system-ui", "-apple-system", "sans-serif";
-  --font-display: "Outfit", "Plus Jakarta Sans", "system-ui", "sans-serif";
+  --font-display: "Plus Jakarta Sans", "system-ui", "-apple-system", "sans-serif";
   --font-body: "Plus Jakarta Sans", "system-ui", "-apple-system", "sans-serif";
   --font-artistic: "Uncial Antiqua", "serif";
-  --font-hype: "Outfit", "Plus Jakarta Sans", "sans-serif";
-  --font-bebas: "Outfit", "sans-serif";
   --font-accent: "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace";
   --font-urban: "Plus Jakarta Sans", "system-ui", "sans-serif";
 
@@ -211,7 +209,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Outfit', 'Syne', 'Plus Jakarta Sans', sans-serif;
+    font-family: var(--font-display);
     font-weight: 800;
     letter-spacing: -0.035em;
     text-wrap: balance;
@@ -252,7 +250,7 @@
     @apply font-artistic text-4xl sm:text-5xl md:text-6xl text-charcoal dark:text-[var(--ui-legacy-white)] tracking-tight leading-tight mb-4;
   }
   .section-subtitle-artistic {
-    @apply font-display text-sm uppercase tracking-[0.25em] text-crisp-carrot dark:text-sunshine font-black mb-2;
+    @apply font-display text-sm uppercase tracking-[0.1em] text-crisp-carrot dark:text-sunshine font-bold mb-2;
   }
 
   /* Typography Accents */
@@ -260,12 +258,12 @@
     font-family: 'Uncial Antiqua', serif;
   }
   .editorial-heading {
-    font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
-    @apply tracking-tight font-black uppercase;
+    font-family: var(--font-display);
+    @apply tracking-tight font-bold uppercase;
   }
   .heritage-stamp {
-    font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
-    @apply text-xs uppercase tracking-[0.25em] text-crisp-carrot dark:text-sunshine font-black;
+    font-family: var(--font-display);
+    @apply text-xs uppercase tracking-[0.1em] text-crisp-carrot dark:text-sunshine font-bold;
   }
   .typography-accent-pill {
     @apply inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-crisp-carrot/10 text-crisp-carrot dark:text-sunshine border border-crisp-carrot/20 shadow-sm;
@@ -624,7 +622,7 @@
    * P1 — Bottom-nav label brightness (was opacity-70 = poor scan)
    * ---------------------------------------------------------------- */
   .nav-label {
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.15;
     font-weight: 600;
     letter-spacing: 0.01em;
@@ -632,7 +630,7 @@
   }
   .nav-label-active   { opacity: 1.00; }
   .nav-label-inactive { opacity: 0.85; }
-  @media (max-width: 380px) { .nav-label { font-size: 10.5px; letter-spacing: 0; } }
+  @media (max-width: 380px) { .nav-label { letter-spacing: 0; } }
 
   /* ----------------------------------------------------------------
    * P1 — Order wizard visual section grouping & current-step ring

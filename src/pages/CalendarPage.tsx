@@ -902,9 +902,9 @@ export default function CalendarPage() {
                       aria-label={day.full}
                       data-weekend={day.weekend}
                       className={cn(
-                        "customer-calendar-weekday relative z-10 py-2.5 sm:py-3 text-center text-xs sm:text-xs font-black tracking-widest uppercase select-none drop-shadow-xs",
+                        "customer-calendar-weekday relative z-10 py-2.5 sm:py-3 text-center text-xs sm:text-xs font-bold tracking-widest uppercase select-none drop-shadow-xs",
                         day.weekend
-                          ? "text-rose-300 dark:text-rose-400 font-black"
+                          ? "text-rose-300 dark:text-rose-400 font-bold"
                           : "text-amber-100 dark:text-amber-200/90"
                       )}
                     >
@@ -988,7 +988,7 @@ export default function CalendarPage() {
                         {/* Top Row: Day Number & Indicators */}
                         <div className="flex items-center justify-between w-full">
                           {isCurrentDay ? (
-                            <span className="customer-calendar-today-number w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-crisp-carrot text-white text-xs sm:text-xs font-black flex items-center justify-center shadow-xs">
+                            <span className="customer-calendar-today-number w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-crisp-carrot text-white text-xs sm:text-xs font-bold flex items-center justify-center shadow-xs">
                               {format(day, 'd')}
                             </span>
                           ) : (
@@ -997,7 +997,7 @@ export default function CalendarPage() {
                               isDaySelected
                                 ? "text-crisp-carrot scale-105"
                                 : holiday
-                                ? "text-amber-600 dark:text-amber-400 font-black"
+                                ? "text-amber-600 dark:text-amber-400 font-bold"
                                 : isWeekendDay
                                 ? "text-rose-500 dark:text-rose-400"
                                 : "text-stone-700 dark:text-stone-200 group-hover:text-crisp-carrot"

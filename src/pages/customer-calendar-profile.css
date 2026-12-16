@@ -93,7 +93,7 @@
 .customer-profile-member {min-width:0}
 .customer-profile-member .profile-dashboard {background:var(--customer-canvas)}
 @media(min-width:640px) {.customer-calendar-toolbar{padding:18px 20px}.customer-profile-access{padding:24px}}
-@media(max-width:350px) {.customer-calendar-toolbar{padding:12px}.customer-calendar-month{gap:8px}.customer-calendar-month-title{font-size:1.25rem}.customer-calendar-weekday{font-size:.6875rem}.customer-profile-access{padding:20px}.customer-profile-access-title{font-size:1.5rem}}
+@media(max-width:350px) {.customer-calendar-toolbar{padding:12px}.customer-calendar-month{gap:8px}.customer-calendar-month-title{font-size:1.25rem}.customer-calendar-weekday{font-size:.75rem}.customer-profile-access{padding:20px}.customer-profile-access-title{font-size:1.5rem}}
 
 .customer-calendar-error {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px;border:1px solid var(--customer-line);border-left:3px solid var(--customer-accent);border-radius:16px;background:var(--customer-soft)}
 .customer-calendar-error>div {flex:1 1 13rem;min-width:0}
