@@ -8,8 +8,6 @@ const root = path.resolve(__dirname, '..');
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'utf8');
 
 const actionSurfaces = [
-  'src/components/layout/MobileMenu.tsx',
-  'src/components/layout/Header.tsx',
   'src/components/layout/Footer.tsx',
   'src/components/admin/AdminPdfShareModal.tsx',
   'src/components/profile/UserProfileDashboard.tsx',

@@ -19,7 +19,7 @@
 /* Brand typography: short editorial headings and eyebrows only (owner request
    2026-12-15). Form labels, legends, buttons, tabs, navigation and data stay in
    Plus Jakarta Sans for legibility; the wordmark keeps its own .font-artistic. */
-.customer-page .customer-brand-caption,
+.customer-page-header .customer-brand-caption,
 .heritage-stamp,
 .typography-accent-pill {
   font-family: var(--rw-font-brand);

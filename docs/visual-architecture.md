@@ -79,10 +79,19 @@ submission handlers and stored data are unchanged.
 native presentation marker at compact, phone and landscape viewports. This
 browser emulation does not verify a physical Android WebView or native plugins.
 
-The shared customer header centers the brand text between equal-width side slots.
-The start slot holds the logo (and, on the web, the menu button, or ← on a nested
-screen). The original wordmark font is retained. The landing header keeps the
-wordmark on one line at every width: Uncial steps down to 13–16px instead of wrapping.
+The shared customer header is the only header on the web, the landing included (owner
+decision K1, 2026-12-15): `LandingPage` renders `CustomerPageHeader` and, under it, the
+sticky in-page `LandingSectionNav` (`src/pages/landing-page.css`). The header's colour
+variables are declared on `.customer-page-header` itself, so it works outside `.customer-page`.
+Its bar is `auto | 1fr | auto`: the brand is centred in the room between the start controls
+and the actions, not on the viewport, because equal side slots left the wordmark 104px at
+320px and forced two lines. The wordmark stays on one line at every width: the brand button
+is a size container and the font size is `(100cqw - 8px) / 11.4` (Uncial is about 11.1em
+wide), clamped to 12–18px (17px in the APK). Below 400px the small logo mark is hidden when a
+menu button or ← already fills the start; below 360px the "Pak Usop" caption is hidden (D1).
+The app shell's `overflow-x: hidden` would stop the section row from sticking, so on the
+landing its ancestors use `overflow-x: clip` instead. Admin header controls are icon-only
+44px targets (`admin-panel.css`, K7).
 
 `components/brand/KraftLunchboxArtwork.tsx` owns the carton illustration shared
 by the landing hero, order scene, login and customer dashboard. Each rendered

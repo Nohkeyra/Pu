@@ -82,10 +82,7 @@
   margin-top: 48px; min-height: 44px; color: var(--landing-muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase;
 }
 .heritage-hero-scroll-line { width: 1px; height: 32px; background: linear-gradient(var(--landing-muted), transparent); }
-.landing-page #app-header:not(.topbar-shell) { background: transparent; border-bottom-color: transparent; box-shadow: none; padding-block: calc(12px + var(--sat, 0px)) 12px; }
-.landing-page #app-header:not(.topbar-shell) :is(.font-artistic, .font-accent) { color: var(--landing-ink); text-shadow: none; }
-.landing-page #app-header:not(.topbar-shell) :is(.icon-button-soft, .landing-header-actions button, .flex.xl\:hidden > button, #desktop-navigation) { background: var(--landing-surface); color: var(--landing-ink); border-color: var(--landing-line); text-shadow: none; }
-.landing-page #app-header:not(.topbar-shell) #desktop-navigation a { color: var(--landing-ink); text-shadow: none; }
+
 /* Tablet: keep the compact header navigation, but give the hero its own
    intermediate rhythm instead of jumping directly from desktop to phone rules. */
 @media (min-width: 768px) and (max-width: 1279px) {
@@ -128,4 +125,20 @@
   .landing-page .landing-quick-links { grid-template-columns: 1fr; margin-top: 40px; gap: 12px; }
   .landing-quick-link { min-height: 0; padding: 20px; }
   .landing-page .heritage-hero-scroll-hint { display: none; }
+}
+
+/* Web: the shared app header is fixed and the section links follow it in the flow
+   (owner decision K1), so the hero no longer reserves room for a floating header. */
+.landing-page:has(> .landing-section-nav) {
+  --landing-chrome: calc(var(--customer-header-height, calc(64px + var(--sat, 0px))) + var(--landing-section-nav-height));
+}
+.landing-page .landing-section-nav ~ main .landing-hero.heritage-hero {
+  min-height: calc(min(100svh, 1000px) - var(--landing-chrome));
+  padding-top: 64px;
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .landing-page .landing-section-nav ~ main .landing-hero.heritage-hero { padding-top: 56px; }
+}
+@media (max-width: 767px) {
+  .landing-page .landing-section-nav ~ main .landing-hero.heritage-hero { min-height: 0; padding-top: 40px; }
 }

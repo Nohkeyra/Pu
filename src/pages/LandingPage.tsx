@@ -1,7 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
-import Header from '@/components/layout/Header';
+import { useNavigate } from 'react-router-dom';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth } from '@/firebaseConfig';
+import { useLanguage } from '@/context/LanguageContext';
+import { CustomerPageHeader } from '@/components/layout/CustomerPageHeader';
+import { LandingSectionNav } from '@/components/layout/LandingSectionNav';
 import Footer from '@/components/layout/Footer';
 import HeroSection from '@/sections/HeroSection';
 import StorySection from '@/sections/StorySection';
@@ -14,6 +19,10 @@ import './heritage-hero.css';
 
 export default function LandingPage() {
   const isNative = Capacitor.isNativePlatform();
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const [user, setUser] = useState<User | null>(() => auth.currentUser);
+  useEffect(() => onAuthStateChanged(auth, setUser), []);
   useEffect(() => {
     const previous = document.documentElement.style.scrollBehavior;
     document.documentElement.style.scrollBehavior = window.matchMedia(
@@ -29,9 +38,22 @@ export default function LandingPage() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="landing-page">
-        {/* Web only: the APK keeps the bottom tab bar as its only primary
-            navigation, so the landing top navigation and footer never render there. */}
-        {!isNative && <Header variant="default" />}
+        {/* Web only: the APK keeps the bottom tab bar as its only primary navigation, so the
+            app header, the section links and the footer never render there. One header serves
+            every web page (owner decision K1); the hero keeps the page's visible h1. */}
+        {!isNative && (
+          <>
+            <CustomerPageHeader
+              actions={[
+                { label: t('customer_start_booking'), onSelect: () => navigate('/order') },
+                user
+                  ? { label: t('customer_account_details'), onSelect: () => navigate('/profile?tab=profile') }
+                  : { label: t('customer_guest_sign_in'), onSelect: () => navigate('/login') },
+              ]}
+            />
+            <LandingSectionNav />
+          </>
+        )}
         <main id="main-content" tabIndex={-1}>
           <HeroSection />
           <MenuSection />

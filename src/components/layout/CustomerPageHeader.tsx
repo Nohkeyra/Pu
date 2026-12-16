@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, Moon, MoreHorizontal, Sun } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { auth } from '@/firebaseConfig';
 import { Capacitor } from '@capacitor/core';
 import { getCustomerHomePath } from '@/lib/appEntryRoutes';
@@ -17,8 +17,9 @@ import { CustomerNavMenu, CustomerTopNavLinks } from './CustomerTopNav';
 import '../customer-pages.css';
 
 interface CustomerPageHeaderProps {
-  title: string;
-  subtitle: string;
+  /** The page's sr-only h1. Omit it only where the page already has its own visible h1 (the landing hero). */
+  title?: string;
+  subtitle?: string;
   /** Nested screens only (Material/HIG): a top-level destination passes nothing and shows no ←.
    *  When set, ← replaces the web menu button and returns to the parent screen. */
   back?: { onBack: () => void; destination?: 'home' | 'history' };
@@ -32,6 +33,7 @@ export function CustomerPageHeader({ title, subtitle, back, actions }: CustomerP
   const { language, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const [actionsOpen, setActionsOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
 
@@ -39,7 +41,7 @@ export function CustomerPageHeader({ title, subtitle, back, actions }: CustomerP
   // Keep content clear when larger text or a device inset makes the header taller.
   useEffect(() => {
     const header = headerRef.current;
-    const page = header?.closest<HTMLElement>('.customer-page');
+    const page = header?.closest<HTMLElement>('.customer-page, .landing-page');
     if (!header || !page) return;
     const root = document.documentElement;
     const measure = () => {
@@ -89,7 +91,12 @@ export function CustomerPageHeader({ title, subtitle, back, actions }: CustomerP
           </div>
           <button
             type="button"
-            onClick={() => navigate(getCustomerHomePath(Capacitor.isNativePlatform(), Boolean(auth.currentUser)), { replace: true })}
+            onClick={() => {
+              const home = getCustomerHomePath(Capacitor.isNativePlatform(), Boolean(auth.currentUser));
+              // Already home (the landing): the brand returns to the top instead of doing nothing.
+              if (location.pathname === home) window.scrollTo({ top: 0 });
+              else navigate(home, { replace: true });
+            }}
             className="customer-brand"
             aria-label={t('customer_brand_home')}
           >
@@ -130,7 +137,7 @@ export function CustomerPageHeader({ title, subtitle, back, actions }: CustomerP
           </div>
         </div>
         {/* Keep a semantic page title without a redundant visible header block. */}
-        <div className="sr-only"><h1>{title}</h1><p>{subtitle}</p></div>
+        {title && <div className="sr-only"><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>}
       </header>
     </>
   );

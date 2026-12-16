@@ -1205,6 +1205,39 @@ test('returning Android administrator keeps the existing admin landing screen', 
   await expect(page.getByRole('button', { name: 'Get Started' })).toHaveCount(0);
 });
 
+for (const theme of ['dark', 'light'] as const) {
+  // Owner decisions K7, K3 and D1: admin header icons show the icon only (no box, border or
+  // shadow), keep a 44px target at every width, and the wordmark stays on one line.
+  test(`${theme}: admin header icons are icon-only 44px targets beside a one-line wordmark`, async ({ page }) => {
+    for (const width of [320, 412]) {
+      await page.setViewportSize({ width, height: 760 });
+      await setupCommonRoutes(page, { simulateCustomer: true, startSignedOut: true, adminVerified: true });
+      await seedAppStorage(page, { language: 'bm', isAdmin: true, theme });
+      await seedNativeLaunch(page, { completed: true });
+      await page.goto('/#/');
+      await expect(page).toHaveURL(/#\/admin$/);
+      const tools = page.locator('.admin-topbar .admin-header-tools .admin-control:visible');
+      await expect(tools.first()).toBeVisible();
+      const styles = await tools.evaluateAll(nodes => nodes.map(node => {
+        const cs = getComputedStyle(node);
+        const rect = node.getBoundingClientRect();
+        return { bg: cs.backgroundColor, border: cs.borderTopColor, shadow: cs.boxShadow, w: rect.width, h: rect.height };
+      }));
+      for (const style of styles) {
+        expect(style.bg).toBe('rgba(0, 0, 0, 0)');
+        expect(style.border).toBe('rgba(0, 0, 0, 0)');
+        expect(style.shadow).toBe('none');
+        expect(style.w).toBeGreaterThanOrEqual(44);
+        expect(style.h).toBeGreaterThanOrEqual(44);
+      }
+      const wordmark = page.locator('.admin-mobile-brand .font-artistic');
+      const lines = await wordmark.evaluate(node => Math.round(node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight)));
+      expect(lines).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  });
+}
+
 test('Android administrator can open Settings and return without signing out', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await setupCommonRoutes(page, { simulateCustomer: true, startSignedOut: true, adminVerified: true });

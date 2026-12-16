@@ -66,30 +66,36 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(search).toBeFocused();
   });
 
-  test(`${theme}: tablet menu is visible, traps Tab, closes with Escape and reaches sections`, async ({
+  test(`${theme}: tablet menu is the shared app menu, traps Tab, closes with Escape; section links reach sections`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 900, height: 1000 });
     await openLanding(page, theme);
+    // One header on every web page (owner decision K1): the landing opens the same menu as the app.
+    await expect(page.locator('.customer-page-header[data-platform="web"]')).toHaveCount(1);
     const open = page.getByRole('button', { name: 'Buka menu', exact: true });
     await open.click();
-    const menu = page.getByRole('dialog', { name: 'Menu utama' });
+    const menu = page.getByRole('dialog', { name: 'Menu' });
     await expect(menu).toBeVisible();
-    const close = menu.getByRole('button', { name: 'Tutup menu' });
-    await expect(close).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(menu.getByRole('link').last()).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(close).toBeFocused();
+    await expect(menu.getByRole('link', { name: 'Utama', exact: true })).toHaveAttribute('aria-current', 'page');
+    for (let step = 0; step < 9; step += 1) {
+      await page.keyboard.press('Tab');
+      expect(await menu.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    }
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
     await expect(open).toBeFocused();
-    await open.click();
-    await menu.getByRole('link', { name: 'Menu', exact: true }).click();
-    await expect(menu).toHaveCount(0);
-    await expect(page.locator('#menu')).toBeInViewport();
-    await expect(page.locator('#menu')).toBeFocused();
+    // The landing's own sections sit in an in-page row under the header, sticky while scrolling.
+    const sections = page.getByRole('navigation', { name: 'Di halaman ini' });
+    await sections.getByRole('link', { name: 'Ulasan', exact: true }).click();
+    await expect(page.locator('#reviews')).toBeInViewport();
     await expect(page).toHaveURL(/#\/$/);
+    await expect.poll(async () => {
+      const [nav, header, reviews] = await Promise.all([
+        sections.boundingBox(), page.locator('.customer-page-header').boundingBox(), page.locator('#reviews').boundingBox(),
+      ]);
+      return Math.round(nav!.y - header!.height) === 0 && reviews!.y >= nav!.y + nav!.height;
+    }).toBe(true);
   });
 
   test(`${theme}: primary order action works as a guest and keeps brand typography`, async ({
@@ -120,46 +126,59 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-// Regression (owner, 2026-12-15): the header wordmark wrapped to two lines at 390–412 px,
-// then clipped at 360 px in CI only (no spare room, buttons resizing mid-measure).
+// Regression (owner, 2026-12-15): the header wordmark wrapped to two lines at 320–412 px,
+// then clipped at 360 px in CI only (no spare room). The landing and the app pages share one
+// header now (K1), so both are measured; the "Pak Usop" caption gives way below 360 px (D1).
 for (const theme of ['light', 'dark'] as const) {
   test(`${theme}: header wordmark stays on one line, unclipped, with one theme control`, async ({ page }) => {
     await openLanding(page, theme);
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const wordmark = page.locator('#app-header a span.font-artistic', { hasText: 'Restoran Wawasan' });
-    const theme_ = page.locator('#app-header .landing-header-theme');
-    for (const width of [320, 340, 359, 360, 375, 390, 412, 768]) {
-      await page.setViewportSize({ width, height: 900 });
-      const metrics = await wordmark.evaluate((element) => {
-        const link = element.closest('a')!;
-        const bar = link.parentElement!;
-        const actions = bar.lastElementChild!;
-        return {
-          lines: Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)),
-          clipped: element.scrollWidth > element.clientWidth + 1,
-          // Room left between the brand link and the buttons: a fit with no spare room
-          // passed here and clipped in CI, where font metrics differ slightly.
-          spare: Math.floor(actions.getBoundingClientRect().left - link.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).columnGap)),
-          // The self-hosted face is really in use, not a system fallback.
-          uncialLoaded: document.fonts.check(`${getComputedStyle(element).fontSize} "Uncial Antiqua"`),
-          // Nothing in the header is still animating its size after the resize.
-          sizeTransitions: document.getAnimations().filter((animation) =>
-            (animation as CSSTransition).transitionProperty?.match(/width|height|padding|font-size/) &&
-            (animation.effect as KeyframeEffect | null)?.target instanceof Element &&
-            document.getElementById('app-header')!.contains((animation.effect as KeyframeEffect).target as Element)).length,
-        };
-      });
-      expect(metrics, `${width}px`).toMatchObject({ lines: 1, clipped: false, uncialLoaded: true, sizeTransitions: 0 });
-      expect(metrics.spare, `${width}px spare room`).toBeGreaterThanOrEqual(8);
-      await expect(theme_).toBeVisible();
+    for (const route of ['/', '/order']) {
+      if (route !== '/') await page.goto(`/#${route}`);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const wordmark = page.locator('.customer-page-header .customer-brand-name');
+      const theme_ = page.locator('.customer-page-header .customer-theme-toggle');
+      for (const width of [320, 340, 359, 360, 375, 390, 412, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const metrics = await wordmark.evaluate((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const caption = element.parentElement!.querySelector('.customer-brand-caption')!;
+          return {
+            lines: Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)),
+            clipped: element.scrollWidth > element.clientWidth + 1,
+            // Room the bar leaves beside the text: a fit with no spare room clipped in CI,
+            // where font metrics differ slightly.
+            spare: Math.floor(element.parentElement!.getBoundingClientRect().width - range.getBoundingClientRect().width),
+            fontSize: parseFloat(getComputedStyle(element).fontSize),
+            caption: getComputedStyle(caption).display !== 'none',
+            // The self-hosted face is really in use, not a system fallback.
+            uncialLoaded: document.fonts.check(`${getComputedStyle(element).fontSize} "Uncial Antiqua"`),
+            overflowX: document.documentElement.scrollWidth > window.innerWidth,
+            // From 1024px the links sit beside the brand: they must not overlap it.
+            navGap: (() => {
+              const nav = document.getElementById('customer-top-navigation');
+              if (!nav || getComputedStyle(nav).display === 'none') return null;
+              return Math.floor(nav.getBoundingClientRect().left - element.getBoundingClientRect().right);
+            })(),
+          };
+        });
+        const where = `${route} ${width}px`;
+        expect(metrics, where).toMatchObject({ lines: 1, clipped: false, uncialLoaded: true, overflowX: false, caption: width >= 360 });
+        if (metrics.navGap === null) expect(metrics.spare, `${where} spare room`).toBeGreaterThanOrEqual(8);
+        else expect(metrics.navGap, `${where} room before the links`).toBeGreaterThanOrEqual(8);
+        expect(metrics.fontSize, `${where} font size`).toBeGreaterThanOrEqual(12);
+        await expect(theme_).toBeVisible();
+      }
     }
-    // The small-screen menu reaches Order and Sign in, and carries no second theme control.
+    // The small-screen menu reaches Order and carries no second theme control; Sign in sits in the page actions.
+    await page.goto('/#/');
     await page.setViewportSize({ width: 390, height: 900 });
+    await page.getByRole('button', { name: 'Tindakan halaman', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Tindakan halaman' }).getByRole('button', { name: 'Log masuk / Daftar' })).toBeVisible();
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
-    const menu = page.getByRole('dialog', { name: 'Menu utama' });
-    await expect(menu.getByRole('link', { name: 'Tempah', exact: true })).toBeVisible();
-    await expect(menu.getByRole('button', { name: /Log Masuk Ahli/ })).toBeVisible();
-    await expect(menu.getByRole('button', { name: /^(Cerah|Gelap)$/ })).toHaveCount(0);
+    const menu = page.getByRole('dialog', { name: 'Menu' });
+    await expect(menu.getByRole('button', { name: /tema/i })).toHaveCount(0);
     await menu.getByRole('link', { name: 'Tempah', exact: true }).click();
     await expect(page).toHaveURL(/#\/order$/);
   });
@@ -177,7 +196,12 @@ for (const width of [320, 390, 1280, 1440]) {
     await page.keyboard.press('Enter');
     await expect(page.locator('#main-content')).toBeFocused();
 
-    const visibleHeaderControls = page.locator('#app-header :is(a, button):visible');
+    const visibleHeaderControls = page.locator('.customer-page-header :is(a, button):visible');
+    // The section links scroll sideways inside their own row; the row itself fits the page.
+    const sectionRow = await page.locator('.landing-section-nav').boundingBox();
+    expect(sectionRow!.x).toBeGreaterThanOrEqual(0);
+    expect(sectionRow!.x + sectionRow!.width).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     for (const control of await visibleHeaderControls.all()) {
       const bounds = await control.boundingBox();
       expect(bounds?.x).toBeGreaterThanOrEqual(0);
