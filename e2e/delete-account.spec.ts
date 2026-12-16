@@ -569,7 +569,11 @@ for (const theme of ['light', 'dark'] as const) {
       expect(await contrast(welcome.fg, welcome.bg)).toBeGreaterThanOrEqual(7);
       expect(await contrast(greeting.fg, greeting.bg)).toBeGreaterThanOrEqual(4.5);
     } else {
-      expect(welcome.bg).toBe('rgba(0, 0, 0, 0)');
+      // Dark frames the welcome in the feature orange, like the Calendar month.
+      expect(welcome.bg).not.toBe('rgba(0, 0, 0, 0)');
+      expect(welcome.bg).not.toBe(FRAME);
+      expect(await contrast(welcome.fg, welcome.bg)).toBeGreaterThanOrEqual(4.5);
+      expect(await contrast(greeting.fg, greeting.bg)).toBeGreaterThanOrEqual(4.5);
     }
 
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('app:open-privacy-policy')));
@@ -641,26 +645,24 @@ for (const theme of ['light', 'dark'] as const) {
 
     await page.goto('/#/profile');
     await expect(page.locator('.profile-welcome h2')).toBeVisible({ timeout: 20_000 });
-    const profileLayer = page.locator('.profile-welcome > .jawi-calligraphy');
-    if (theme === 'light') {
-      const profile = await layer('.profile-welcome', 'h2');
+    // Profile's welcome is a brand frame in both themes.
+    for (const text of ['h2', 'p']) {
+      const profile = await layer('.profile-welcome', text);
       expect(profile.display).toBe('block');
-      expect(profile.worst).toBeGreaterThanOrEqual(4.5);
-    } else {
-      await expect(profileLayer).toBeHidden();
+      expect(profile.opacity).toBeCloseTo(theme === 'light' ? 0.15 : 0.3, 2);
+      if (theme === 'dark') expect(Math.max(...profile.ink)).toBeLessThan(80);
+      expect(profile.worst, text).toBeGreaterThanOrEqual(4.5);
     }
 
-    // Home's welcome is framed like Profile's: light only.
+    // Home's welcome is framed like Profile's, in both themes.
     await page.goto('/#/app');
     await expect(page.locator('.customer-dashboard-welcome h2')).toBeVisible({ timeout: 20_000 });
-    if (theme === 'light') {
-      for (const text of ['h2', '.customer-dashboard-identity']) {
-        const home = await layer('.customer-dashboard-welcome', text);
-        expect(home.display).toBe('block');
-        expect(home.worst, text).toBeGreaterThanOrEqual(4.5);
-      }
-    } else {
-      await expect(page.locator('.customer-dashboard-welcome > .jawi-calligraphy')).toBeHidden();
+    for (const text of ['h2', '.customer-dashboard-identity']) {
+      const home = await layer('.customer-dashboard-welcome', text);
+      expect(home.display).toBe('block');
+      expect(home.opacity).toBeCloseTo(theme === 'light' ? 0.15 : 0.3, 2);
+      if (theme === 'dark') expect(Math.max(...home.ink)).toBeLessThan(80);
+      expect(home.worst, text).toBeGreaterThanOrEqual(4.5);
     }
 
     // The customer's month header is the Calendar's brand frame in both themes.
@@ -764,6 +766,8 @@ for (const [language, theme, width] of [
     await expect(page.getByText('Pelanggan Ujian', { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(bm ? 'Sahkan e-mel sebelum menghantar tempahan.' : 'Verify your email before submitting an order.')).toBeVisible();
     await expect(page.getByText(bm ? 'Belum ada tempahan.' : 'No bookings yet.', { exact: true })).toBeVisible();
+    // The empty booking card is text and one action: no carton artwork (owner, 2026-12-16).
+    await expect(page.locator('.customer-dashboard-empty svg:not(.lucide)')).toHaveCount(0);
     // Web: the top navigation shows its links from 1024px; narrower screens open them from the menu button.
     await expect(page.locator('#bottom-navigation')).toHaveCount(0);
     if (width < 1024) {
@@ -1494,10 +1498,11 @@ test('customer booking cards show a single primary action in a compact row', asy
 
 for (const [language, theme, width, height, native] of [
   ['bm', 'dark', 320, 640, true],
+  ['bm', 'light', 320, 640, true],
   ['en', 'light', 390, 780, true],
   ['en', 'light', 1280, 844, false],
 ] as const) {
-  test(`customer hub ${language} ${width}px: ready state fits and account opens directly`, async ({ page }, info) => {
+  test(`customer hub ${language} ${theme} ${width}px: ready state fits and account opens directly`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     await page.clock.setFixedTime(new Date('2026-11-28T08:00:00Z'));
     await setupCommonRoutes(page, {
