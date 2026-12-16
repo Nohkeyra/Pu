@@ -72,8 +72,8 @@
 .customer-brand-logo {width:40px;height:40px;object-fit:contain;flex:none}
 .customer-brand-copy {display:block;min-width:0;width:100%}
 /* The wordmark is the logo (owner K2/D1): one line always. Its size follows the width the bar leaves
-   (about 11.1em wide in Uncial Antiqua, measured), keeping 8px spare, between 12px and 18px. */
-.customer-brand-name {display:block;white-space:nowrap;font-size:clamp(12px,calc((100cqw - 8px) / 11.4),18px);line-height:1.2;letter-spacing:0;max-width:100%}
+   (about 11.1em wide in Uncial Antiqua locally, up to ~11.6em on CI; /11.8 keeps 8px spare there), between 12px and 18px. */
+.customer-brand-name {display:block;white-space:nowrap;font-size:clamp(12px,calc((100cqw - 8px) / 11.8),18px);line-height:1.2;letter-spacing:0;max-width:100%}
 .customer-brand-caption {display:block;margin-top:3px;font-size:0.625rem;font-weight:700;line-height:1.4;text-transform:uppercase;letter-spacing:2px;color:var(--customer-accent)}
 :is(.customer-page,.customer-page-header) .customer-header-icon {min-width:44px;width:44px;height:44px;min-height:44px;border-radius:14px;flex:none;background:transparent;color:var(--customer-ink);border:1px solid transparent;padding:0}
 :is(.customer-page,.customer-page-header) .customer-header-icon svg {width:20px;height:20px}
@@ -479,7 +479,7 @@ html:has(.customer-page) { scroll-padding-block-end: calc(var(--bottom-nav-occup
 html.wawasan-native .customer-page { --customer-header-height: calc(56px + var(--sat, 0px)); }
 html.wawasan-native .customer-page .customer-brand-bar { min-height: 56px; }
 html.wawasan-native .customer-page .customer-brand-logo { width: 34px; height: 34px; }
-html.wawasan-native .customer-page .customer-brand-name { font-size: clamp(12px, calc((100cqw - 8px) / 11.4), 17px); }
+html.wawasan-native .customer-page .customer-brand-name { font-size: clamp(12px, calc((100cqw - 8px) / 11.8), 17px); }
 html.wawasan-native .customer-page .customer-brand-caption { margin-top: 2px; }
 html.wawasan-native .customer-page .customer-header-frame,
 html.wawasan-native .customer-page .customer-content { padding-left: max(15px, var(--sal, 0px)); padding-right: max(15px, var(--sar, 0px)); }
