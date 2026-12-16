@@ -37,3 +37,10 @@ test('profile components use semantic colour tokens for neutrals', () => {
 test('profile components use no colour step outside the Tailwind scale', () => {
   assert.deepEqual(scan(OFF_SCALE), []);
 });
+
+test('profile text never uses the border tone', () => {
+  // --ui-border is a decorative line colour (about 1.5:1 on white), never text.
+  const found = files.flatMap((file) => [...fs.readFileSync(file, 'utf8').matchAll(/(?<![\w-])(?:[a-z-]+:)*text-border(?![\w-])/g)]
+    .map((match) => `${path.relative(root, file)}: ${match[0]}`));
+  assert.deepEqual(found, []);
+});

@@ -196,7 +196,7 @@ export function ProfileLocationsTab({
                       {t('Set as Default', 'Jadikan Utama')}
                     </Button>
                   ) : (
-                    <span className="text-border dark:text-muted-foreground text-xs font-semibold">{loc.isDefault ? t('Primary Address', 'Alamat Utama') : ''}</span>
+                    <span className="text-muted-foreground text-xs font-semibold">{loc.isDefault ? t('Primary Address', 'Alamat Utama') : ''}</span>
                   )}
 
                   <div className="flex items-center gap-1">
