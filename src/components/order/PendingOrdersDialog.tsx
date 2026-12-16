@@ -157,11 +157,11 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
             return (
               <div
                 key={item.idempotencyKey}
-                className="border border-stone/15 dark:border-white/10 rounded-2xl p-4 bg-muted/50 space-y-2"
+                className="border border-stone/15 dark:border-foreground/10 rounded-2xl p-4 bg-muted/50 space-y-2"
               >
                 <div className="flex justify-between items-start gap-2">
                   <div className="min-w-0">
-                    <p className="font-bold text-sm text-deep-forest dark:text-white truncate">{company || tText('Private Event', 'Majlis Persendirian')}</p>
+                    <p className="font-bold text-sm text-deep-forest dark:text-foreground truncate">{company || tText('Private Event', 'Majlis Persendirian')}</p>
                     <p className="text-xs text-stone">
                       {eventDate} @ {eventTime} · {String(guests ?? '')} {tText('pax', 'orang')}
                     </p>

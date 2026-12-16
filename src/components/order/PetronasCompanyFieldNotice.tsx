@@ -71,7 +71,7 @@ export function PetronasCompanyFieldNotice({
               key={candidate.code}
               type="button"
               onClick={() => onSelectCanonical(candidate.name, candidate.code)}
-              className="text-left rounded-lg border border-amber-500/40 bg-white dark:bg-stone-900 px-2.5 py-1.5 text-xs font-semibold text-stone-900 dark:text-stone-100 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 transition-colors"
+              className="text-left rounded-lg border border-amber-500/40 bg-card dark:bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground dark:text-muted-foreground hover:bg-amber-100/80 dark:hover:bg-amber-900/40 transition-colors"
             >
               <span className="font-mono font-bold text-amber-700 dark:text-amber-300 mr-1.5">
                 {candidate.code}
@@ -85,7 +85,7 @@ export function PetronasCompanyFieldNotice({
   }
 
   return (
-    <p className="mt-1.5 text-xs text-stone-500 dark:text-stone-400">
+    <p className="mt-1.5 text-xs text-muted-foreground">
       {isBm
         ? 'Pelanggan bukan PETRONAS / tersuai (Kod Syarikat: -).'
         : 'Non-PETRONAS / custom client (Company Code: -).'}

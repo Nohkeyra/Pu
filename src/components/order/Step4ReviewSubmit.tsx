@@ -78,7 +78,7 @@ export function Step4ReviewSubmit({
         {/* Event & Serve Summary */}
         <div className="bg-muted border border-stone/10 p-4 rounded-2xl space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="microcopy-12-upper font-black text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider">
+            <h3 className="microcopy-12-upper font-black text-deep-forest dark:text-foreground uppercase tracking-wider">
               {tText('Event Summary', 'Maklumat Majlis')}
             </h3>
             <button type="button" disabled={isSubmitting} onClick={() => setCurrentStep(1)}
@@ -88,34 +88,34 @@ export function Step4ReviewSubmit({
             </button>
           </div>
           <div className="flex justify-between items-center text-xs">
-            <span className="text-stone-700 dark:text-stone-300 font-medium">{tText('Event Type', 'Jenis Majlis')}</span>
-            <span className="font-bold text-deep-forest dark:text-white">
+            <span className="text-foreground dark:text-muted-foreground font-medium">{tText('Event Type', 'Jenis Majlis')}</span>
+            <span className="font-bold text-deep-forest dark:text-foreground">
               {orderState.eventType === 'pejabat' ? tText('Corporate Feast', 'Jamuan Pejabat') : tText('Private Event', 'Lain-lain')}
             </span>
           </div>
           <div className="flex justify-between items-center text-xs">
-            <span className="text-stone-700 dark:text-stone-300 font-medium">{tText('Catering Block', 'Hidangan Untuk')}</span>
-            <span className="font-bold text-deep-forest dark:text-white">
+            <span className="text-foreground dark:text-muted-foreground font-medium">{tText('Catering Block', 'Hidangan Untuk')}</span>
+            <span className="font-bold text-deep-forest dark:text-foreground">
               {getMealTypesLabel()}
             </span>
           </div>
           <div className="flex justify-between items-center text-xs">
-            <span className="text-stone-700 dark:text-stone-300 font-medium">{tText('Serving Style', 'Gaya Hidangan')}</span>
-            <span className="font-bold text-deep-forest dark:text-white">
+            <span className="text-foreground dark:text-muted-foreground font-medium">{tText('Serving Style', 'Gaya Hidangan')}</span>
+            <span className="font-bold text-deep-forest dark:text-foreground">
               {orderState.preparationType === 'meal_box' ? tText('Pre-Pack Box', 'Set Box / Bungkus') : tText('Buffet Style', 'Hidangan Bufet')}
             </span>
           </div>
           <div className="flex justify-between items-center text-xs">
-            <span className="text-stone-700 dark:text-stone-300 font-medium">{tText('Quantity', 'Kuantiti')}</span>
-            <span className="font-bold text-deep-forest dark:text-white">{orderState.guests} {tText('pax', 'orang')}</span>
+            <span className="text-foreground dark:text-muted-foreground font-medium">{tText('Quantity', 'Kuantiti')}</span>
+            <span className="font-bold text-deep-forest dark:text-foreground">{orderState.guests} {tText('pax', 'orang')}</span>
           </div>
           <div className="flex justify-between items-center text-xs">
-            <span className="text-stone-700 dark:text-stone-300 font-medium">{tText('Date & Time', 'Tarikh & Masa')}</span>
-            <span className="font-bold text-deep-forest dark:text-white">{formatDateDisplay(orderState.date)} @ {orderState.time}</span>
+            <span className="text-foreground dark:text-muted-foreground font-medium">{tText('Date & Time', 'Tarikh & Masa')}</span>
+            <span className="font-bold text-deep-forest dark:text-foreground">{formatDateDisplay(orderState.date)} @ {orderState.time}</span>
           </div>
           <div className="flex justify-between items-center text-xs">
-            <span className="text-stone-700 dark:text-stone-300 font-medium">{tText('Method', 'Kaedah')}</span>
-            <span className="font-bold text-deep-forest dark:text-white">
+            <span className="text-foreground dark:text-muted-foreground font-medium">{tText('Method', 'Kaedah')}</span>
+            <span className="font-bold text-deep-forest dark:text-foreground">
               {orderState.delivery === 'delivery' ? tText('Delivery to Location', 'Hantar ke Lokasi') : tText('Collect at Restaurant', 'Ambil di Restoran')}
             </span>
           </div>
@@ -124,7 +124,7 @@ export function Step4ReviewSubmit({
         {/* Customer Billing Summary */}
         <div className="bg-muted border border-stone/10 p-4 rounded-2xl space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="microcopy-12-upper font-black text-deep-forest dark:text-[var(--ui-legacy-white)] uppercase tracking-wider">
+            <h3 className="microcopy-12-upper font-black text-deep-forest dark:text-foreground uppercase tracking-wider">
               {tText('Customer & Billing Info', 'Maklumat Pembayar')}
             </h3>
             <button type="button" disabled={isSubmitting} onClick={() => setCurrentStep(3)}
@@ -136,8 +136,8 @@ export function Step4ReviewSubmit({
           {orderState.eventType === 'pejabat' && (
             <>
               <div className="flex justify-between items-start text-xs gap-4">
-                <span className="text-stone-700 dark:text-stone-300 font-medium shrink-0">{tText('Organization', 'Syarikat/Kementerian')}</span>
-                <span className="font-bold text-deep-forest dark:text-white text-right">
+                <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{tText('Organization', 'Syarikat/Kementerian')}</span>
+                <span className="font-bold text-deep-forest dark:text-foreground text-right">
                   {orderState.companyName === 'other' ? orderState.customCompany : orderState.companyName}
                 </span>
               </div>
@@ -152,7 +152,7 @@ export function Step4ReviewSubmit({
                 });
                 return verifiedCode ? (
                   <div className="flex justify-between items-center text-xs gap-4">
-                    <span className="text-stone-700 dark:text-stone-300 font-medium shrink-0">
+                    <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">
                       {tText('PETRONAS Code', 'Kod PETRONAS')}
                     </span>
                     <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
@@ -163,38 +163,38 @@ export function Step4ReviewSubmit({
               })()}
               {orderState.department && (
                 <div className="flex justify-between items-start text-xs gap-4">
-                  <span className="text-stone-700 dark:text-stone-300 font-medium shrink-0">{tText('Division / Dept', 'Bahagian / Jabatan')}</span>
-                  <span className="font-bold text-deep-forest dark:text-white text-right">{orderState.department}</span>
+                  <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{tText('Division / Dept', 'Bahagian / Jabatan')}</span>
+                  <span className="font-bold text-deep-forest dark:text-foreground text-right">{orderState.department}</span>
                 </div>
               )}
               {orderState.attn && (
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-stone-700 dark:text-stone-300 font-medium">{tText('Attn / U.P', 'Attn / U.P')}</span>
-                  <span className="font-bold text-deep-forest dark:text-white">{orderState.attn}</span>
+                  <span className="text-foreground dark:text-muted-foreground font-medium">{tText('Attn / U.P', 'Attn / U.P')}</span>
+                  <span className="font-bold text-deep-forest dark:text-foreground">{orderState.attn}</span>
                 </div>
               )}
             </>
           )}
           <div className="flex justify-between items-center text-xs">
-            <span className="text-stone-700 dark:text-stone-300 font-medium">{tText('PIC Name', 'Nama')}</span>
-            <span className="font-bold text-deep-forest dark:text-white">{orderState.name}</span>
+            <span className="text-foreground dark:text-muted-foreground font-medium">{tText('PIC Name', 'Nama')}</span>
+            <span className="font-bold text-deep-forest dark:text-foreground">{orderState.name}</span>
           </div>
           <div className="flex justify-between items-center text-xs">
-            <span className="text-stone-700 dark:text-stone-300 font-medium">{tText('PIC Phone', 'Telefon')}</span>
-            <span className="font-bold text-deep-forest dark:text-white">{orderState.contact}</span>
+            <span className="text-foreground dark:text-muted-foreground font-medium">{tText('PIC Phone', 'Telefon')}</span>
+            <span className="font-bold text-deep-forest dark:text-foreground">{orderState.contact}</span>
           </div>
           <div className="flex justify-between items-center text-xs">
-            <span className="text-stone-700 dark:text-stone-300 font-medium">{tText('PIC Email', 'E-mel')}</span>
-            <span className="font-bold text-deep-forest dark:text-white break-all text-right">{orderState.email}</span>
+            <span className="text-foreground dark:text-muted-foreground font-medium">{tText('PIC Email', 'E-mel')}</span>
+            <span className="font-bold text-deep-forest dark:text-foreground break-all text-right">{orderState.email}</span>
           </div>
           <div className="flex justify-between items-start text-xs gap-4">
-            <span className="text-stone-700 dark:text-stone-300 font-medium shrink-0">{tText('Venue Location', 'Lokasi')}</span>
-            <span className="font-bold text-deep-forest dark:text-white text-right">{orderState.location}</span>
+            <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{tText('Venue Location', 'Lokasi')}</span>
+            <span className="font-bold text-deep-forest dark:text-foreground text-right">{orderState.location}</span>
           </div>
           {orderState.notes?.trim() && (
-            <div className="border-t border-stone/10 pt-3 text-xs dark:border-white/10">
-              <p className="font-medium text-stone-700 dark:text-stone-300">{tText('Additional Notes', 'Nota Tambahan')}</p>
-              <p className="mt-1 whitespace-pre-wrap break-words font-semibold text-deep-forest dark:text-white">{orderState.notes}</p>
+            <div className="border-t border-stone/10 pt-3 text-xs dark:border-foreground/10">
+              <p className="font-medium text-foreground dark:text-muted-foreground">{tText('Additional Notes', 'Nota Tambahan')}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words font-semibold text-deep-forest dark:text-foreground">{orderState.notes}</p>
             </div>
           )}
         </div>
@@ -260,12 +260,12 @@ export function Step4ReviewSubmit({
         </div>
 
         {/* Pricing Summary Removed per business rules */}
-        <div className="bg-white dark:bg-card border border-[var(--color-light-forest)] dark:border-stone-800 p-5 rounded-2xl shadow-sm space-y-4">
+        <div className="bg-card border border-[var(--color-light-forest)] dark:border-secondary p-5 rounded-2xl shadow-sm space-y-4">
           <div className="flex flex-col items-center justify-center text-center space-y-2 py-2">
-            <span className="text-sm font-bold text-deep-forest dark:text-white uppercase tracking-wider">
+            <span className="text-sm font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
               {tText('Price to be determined', 'Harga akan ditentukan')}
             </span>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
+            <p className="text-xs text-muted-foreground">
               {tText('The final price will be calculated and provided by our team after you submit your request.', 'Harga akhir akan dikira dan dimaklumkan oleh pasukan kami selepas tempahan dihantar.')}
             </p>
           </div>
@@ -277,7 +277,7 @@ export function Step4ReviewSubmit({
         <Button 
           variant="outline" 
           onClick={() => { void triggerLightImpact(); setCurrentStep(3); }}
-          className="flex-1 h-12 rounded-xl font-bold border-stone/20 text-stone hover:bg-stone/5 dark:hover:bg-white/5"
+          className="flex-1 h-12 rounded-xl font-bold border-stone/20 text-stone hover:bg-stone/5 dark:hover:bg-foreground/5"
           disabled={isSubmitting}
         >
           <ArrowLeft className="w-4 h-4 mr-2" />

@@ -106,10 +106,10 @@ export function Step5OrderSuccess({
               </span>
             </motion.span>
           </div>
-          <h2 id="booking-sent-heading" className="font-display text-3xl font-black leading-tight tracking-tight text-[var(--ui-green)] dark:text-[var(--ui-legacy-white)] sm:text-4xl">
+          <h2 id="booking-sent-heading" className="font-display text-3xl font-black leading-tight tracking-tight text-[var(--ui-green)] dark:text-foreground sm:text-4xl">
             {tText('Booking request', 'Tempahan')} <span className="text-[var(--ui-orange)] dark:text-[var(--ui-orange)]">{tText('sent!', 'dihantar!')}</span>
           </h2>
-          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-foreground">
             {tText('Thank you! We will review your booking and get in touch to confirm.', 'Terima kasih! Kami akan semak tempahan anda dan menghubungi anda untuk pengesahan.')}
           </p>
           <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-orange-100 px-4 py-2 text-xs font-bold tracking-wide text-orange-800 dark:bg-amber-500/15 dark:text-amber-300">
@@ -119,27 +119,27 @@ export function Step5OrderSuccess({
         </div>
       </section>
 
-      <section id="booking-summary" aria-labelledby="booking-summary-heading" className="scroll-mt-24 rounded-2xl border border-orange-200/70 bg-[var(--ui-surface)] p-4 text-left shadow-sm dark:border-white/10 dark:bg-[var(--ui-canvas)] sm:p-5">
-        <h3 id="booking-summary-heading" className="mb-1 text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">{tText('Booking details', 'Butiran tempahan')}</h3>
-        <div className="flex items-center gap-3 border-b border-orange-100 py-3 dark:border-white/10">
+      <section id="booking-summary" aria-labelledby="booking-summary-heading" className="scroll-mt-24 rounded-2xl border border-orange-200/70 bg-[var(--ui-surface)] p-4 text-left shadow-sm dark:border-foreground/10 dark:bg-[var(--ui-canvas)] sm:p-5">
+        <h3 id="booking-summary-heading" className="mb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground dark:text-foreground">{tText('Booking details', 'Butiran tempahan')}</h3>
+        <div className="flex items-center gap-3 border-b border-orange-100 py-3 dark:border-foreground/10">
           <ClipboardList className="h-5 w-5 shrink-0 text-orange-700 dark:text-amber-400" aria-hidden="true" />
-          <div className="min-w-0 flex-1 text-sm text-stone-700 dark:text-stone-300">{tText('Reference number', 'Nombor rujukan')}</div>
+          <div className="min-w-0 flex-1 text-sm text-foreground">{tText('Reference number', 'Nombor rujukan')}</div>
           <motion.strong
-            className="select-all break-all text-right text-sm text-[var(--ui-green)] dark:text-white"
+            className="select-all break-all text-right text-sm text-[var(--ui-green)] dark:text-foreground"
             initial={reduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={reduceMotion ? { duration: 0 } : { duration: 0.26, ease: 'easeOut', delay: 0.45 }}
           >{referenceNumber}</motion.strong>
         </div>
-        <div className="flex items-center gap-3 border-b border-orange-100 py-3 dark:border-white/10">
+        <div className="flex items-center gap-3 border-b border-orange-100 py-3 dark:border-foreground/10">
           <CalendarDays className="h-5 w-5 shrink-0 text-orange-700 dark:text-amber-400" aria-hidden="true" />
-          <div className="min-w-0 flex-1 text-sm text-stone-700 dark:text-stone-300">{tText('Event date', 'Tarikh majlis')}</div>
-          <strong className="text-right text-sm text-[var(--ui-green)] dark:text-white">{orderState.date}</strong>
+          <div className="min-w-0 flex-1 text-sm text-foreground">{tText('Event date', 'Tarikh majlis')}</div>
+          <strong className="text-right text-sm text-[var(--ui-green)] dark:text-foreground">{orderState.date}</strong>
         </div>
         <div className="flex items-center gap-3 pt-3">
           <UsersRound className="h-5 w-5 shrink-0 text-orange-700 dark:text-amber-400" aria-hidden="true" />
-          <div className="min-w-0 flex-1 text-sm text-stone-700 dark:text-stone-300">{tText('Guests', 'Bilangan tetamu')}</div>
-          <strong className="text-right text-sm text-[var(--ui-green)] dark:text-white">{orderState.guests} {tText('people', 'orang')}</strong>
+          <div className="min-w-0 flex-1 text-sm text-foreground">{tText('Guests', 'Bilangan tetamu')}</div>
+          <strong className="text-right text-sm text-[var(--ui-green)] dark:text-foreground">{orderState.guests} {tText('people', 'orang')}</strong>
         </div>
       </section>
 
@@ -190,7 +190,7 @@ export function Step5OrderSuccess({
             </span>
           </div>
           <div className="flex justify-between items-center pt-1.5 border-t border-dashed border-stone/10">
-            <span className="text-xs text-stone-500 font-medium">
+            <span className="text-xs text-muted-foreground font-medium">
               {tText('Official Invoice:', 'Invois Rasmi:')}
             </span>
             <span className="text-xs font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded uppercase tracking-wide">
@@ -270,9 +270,9 @@ export function Step5OrderSuccess({
 
         <Button
           onClick={() => setShowPdfPreviewModal(true)}
-          className="w-full bg-stone-900 hover:bg-stone-800 dark:bg-amber-600 dark:hover:bg-amber-500 text-white dark:text-stone-950 h-12 rounded-2xl font-black text-sm shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          className="w-full bg-foreground hover:bg-foreground dark:bg-amber-600 dark:hover:bg-amber-500 text-card dark:text-background h-12 rounded-2xl font-black text-sm shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
-          <Eye className="w-5 h-5 text-white dark:text-stone-950" />
+          <Eye className="w-5 h-5 text-card dark:text-background" />
           <span>{tText('Preview & Download PDF Invoice', 'Pratonton & Muat Turun Invois PDF')}</span>
         </Button>
 
@@ -297,7 +297,7 @@ export function Step5OrderSuccess({
 
         <Link
           to={getCustomerBookingPath(bookingId)}
-          className="w-full h-12 rounded-2xl border border-stone/15 dark:border-white/10 flex items-center justify-center gap-2 text-deep-forest dark:text-white font-bold text-sm hover:bg-muted/50 transition-colors"
+          className="w-full h-12 rounded-2xl border border-stone/15 dark:border-foreground/10 flex items-center justify-center gap-2 text-deep-forest dark:text-foreground font-bold text-sm hover:bg-muted/50 transition-colors"
         >
           <span>{bookingId ? tText('View this booking', 'Lihat tempahan ini') : tText('View bookings', 'Lihat tempahan')}</span>
           <ArrowRight className="w-4 h-4 text-stone" aria-hidden="true" />
