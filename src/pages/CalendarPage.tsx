@@ -751,6 +751,7 @@ export default function CalendarPage() {
   ];
 
   const selectedDaySessions = selectedDay ? getDailySessions(selectedDay) : null;
+  const selectedHoliday = selectedDay ? getMalaysiaHolidayInfo(format(selectedDay, 'yyyy-MM-dd')) : null;
   const selectedDayTotalPax = selectedDaySessions 
     ? (selectedDaySessions.breakfast.pax + selectedDaySessions.lunch.pax + selectedDaySessions.hi_tea.pax)
     : 0;
@@ -1021,7 +1022,7 @@ export default function CalendarPage() {
 
                         {/* Holiday Micro-label */}
                         {holiday && (
-                          <div className="customer-calendar-holiday-label text-xs font-extrabold text-amber-600 dark:text-amber-400 truncate max-w-full my-0.5" title={holiday.nameBm}>
+                          <div className="customer-calendar-holiday-label hidden sm:block text-xs font-extrabold text-amber-600 dark:text-amber-400 truncate max-w-full my-0.5" title={holiday.nameBm}>
                             {holiday.nameBm}
                           </div>
                         )}
@@ -1052,7 +1053,7 @@ export default function CalendarPage() {
                               {/* Pax summary line */}
                               <div className="text-xs font-bold tracking-tight text-muted-foreground truncate flex items-center gap-1">
                                 <span className="px-1.5 py-0.5 rounded bg-card dark:bg-secondary text-foreground font-extrabold tabular-nums text-xs leading-none">
-                                  {totalPax > 0 ? `${totalPax}p` : `${dayOrders.length} ord`}
+                                  {totalPax > 0 ? `${totalPax}p` : <>{dayOrders.length}<span className="hidden sm:inline"> ord</span></>}
                                 </span>
                                 {dayOrders.length > 0 && (
                                   <span className="hidden sm:inline opacity-75 font-medium text-xs">
@@ -1131,6 +1132,12 @@ export default function CalendarPage() {
                         </span>
                       )}
                     </div>
+                    {/* Audit C1: the full holiday name; narrow day cells show only the ✦ marker. */}
+                    {selectedHoliday && (
+                      <p className="customer-calendar-agenda-holiday mt-1 text-xs font-bold text-amber-600 dark:text-amber-400">
+                        {language === 'bm' ? selectedHoliday.nameBm : selectedHoliday.nameEn}
+                      </p>
+                    )}
                   </div>
                 </div>
 

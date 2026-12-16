@@ -194,7 +194,7 @@ function OrderItem({
           </label>
         )}
         <div className="profile-order-footer">
-          <Button type="button" size="sm" variant={trackIsPrimary ? 'ghost' : 'primary'} onClick={() => setPreviewOrder(order)}>
+          <Button type="button" size="sm" variant={trackIsPrimary ? 'ghost' : 'outline'} onClick={() => setPreviewOrder(order)}>
             {t('View details', 'Lihat butiran')}<ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
           </Button>
           {trackOrder && (

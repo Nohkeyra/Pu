@@ -38,7 +38,7 @@
 /* Weekends are red in both themes (dark uses rose-400 from the component); rose-600 keeps 4.5:1 on light cells. */
 :root:not(.dark) .customer-calendar-day[data-weekend] .customer-calendar-day-number { color: var(--color-rose-600); }
 :root:not(.dark) .customer-calendar-day:is([aria-pressed="true"], [data-holiday]) .customer-calendar-day-number,
-:root:not(.dark) .customer-calendar-holiday-label { color: var(--ui-action-text); }
+:root:not(.dark) :is(.customer-calendar-holiday-label, .customer-calendar-agenda-holiday) { color: var(--ui-action-text); }
 :root:not(.dark) .customer-calendar-today-number {
   background-color: var(--ui-action);
   color: var(--ui-on-action);
