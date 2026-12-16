@@ -56,7 +56,7 @@ const getStatusColor = (status: string) => {
     case 'pass': return 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
     case 'fail': return 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20';
     case 'running': return 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20';
-    default: return 'text-stone-500 dark:text-stone-400 bg-stone-100 dark:bg-white/5 border-stone-200 dark:border-white/10';
+    default: return 'text-muted-foreground bg-card dark:bg-foreground/5 border-secondary dark:border-foreground/10';
   }
 };
 
@@ -65,7 +65,7 @@ const getStatusIcon = (status: string) => {
     case 'pass': return <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />;
     case 'fail': return <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400" />;
     case 'running': return <Loader2 className="w-5 h-5 text-amber-600 dark:text-amber-400 animate-spin" />;
-    default: return <Activity className="w-5 h-5 text-stone-400" />;
+    default: return <Activity className="w-5 h-5 text-muted-foreground" />;
   }
 };
 
@@ -82,7 +82,7 @@ const DiagCard = ({
   state: DiagState,
   onRun: () => void
 }) => (
-  <div className="bg-white dark:bg-card border border-stone-200/60 dark:border-white/10 rounded-xl p-3 shadow-sm transition-shadow hover:shadow-md group">
+  <div className="bg-card border border-secondary/60 dark:border-foreground/10 rounded-xl p-3 shadow-sm transition-shadow hover:shadow-md group">
     <div className="flex items-center justify-between gap-2.5">
       <div className="flex min-w-0 items-center gap-2.5">
         <div className={cn(
@@ -92,11 +92,11 @@ const DiagCard = ({
           {getStatusIcon(state.status)}
         </div>
         <div>
-          <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-            <Icon className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+            <Icon className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             {title}
           </h3>
-          <p className="text-[11px] leading-snug text-stone-500 dark:text-stone-400 mt-0.5">{description}</p>
+          <p className="text-[11px] leading-snug text-muted-foreground mt-0.5">{description}</p>
         </div>
       </div>
       <Button 
@@ -115,7 +115,7 @@ const DiagCard = ({
         "mt-2.5 p-2.5 rounded-lg text-[11px] leading-relaxed font-mono break-all",
         state.status === 'fail' ? "bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300" :
         state.status === 'pass' ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" :
-        "bg-stone-50 dark:bg-white/5 text-stone-600 dark:text-stone-300"
+        "bg-card dark:bg-foreground/5 text-muted-foreground"
       )}>
         {state.projectId && <div>Project ID: {state.projectId}</div>}
         {state.authStatus && <div>Auth: {state.authStatus}</div>}
@@ -204,16 +204,16 @@ function QueueDiagnostics({ authHeaders, onUnauthorized }: {
     }
   };
   return (
-    <section className="bg-white dark:bg-card border border-current/10 rounded-xl p-3 space-y-2">
+    <section className="bg-card border border-current/10 rounded-xl p-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold">{t('ops_queue_title')}</h3>
         <Button variant="outline" onClick={() => void run(false)} disabled={busy}>{t('ops_queue_check')}</Button>
       </div>
-      <p className="text-xs text-stone-500 dark:text-stone-400">{t('ops_queue_note')}</p>
+      <p className="text-xs text-muted-foreground">{t('ops_queue_note')}</p>
       {busy && <p role="status">{t('loading')}</p>}
       {message && <p role="status">{message}</p>}
       {metrics && Object.entries(metrics).map(([group, states]) => (
-        <div key={group} className="space-y-1 rounded-lg bg-stone-50 dark:bg-white/5 p-2">
+        <div key={group} className="space-y-1 rounded-lg bg-card dark:bg-foreground/5 p-2">
           <h4 className="font-semibold">{t('ops_' + group)}</h4>
           {Object.entries(states).map(([status, metric]) => (
             <p key={status} className="text-xs">{t('ops_' + status)}: {metric.count}{metric.truncated ? '+' : ''}{metric.oldestObservedAgeMs !== null && (
@@ -283,13 +283,13 @@ export function AdminDiagnosticsTab({
 }: AdminDiagnosticsTabProps) {
   return (
     <div className="space-y-3.5 max-w-5xl mx-auto pb-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-gradient-to-r from-stone-900 to-stone-800 dark:from-stone-900 dark:to-stone-950 p-4 sm:p-5 rounded-2xl shadow-md border border-stone-800">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-gradient-to-r from-foreground dark:from-background to-foreground dark:to-background p-4 sm:p-5 rounded-2xl shadow-md border border-stone-800">
         <div>
           <h2 className="text-xl font-black text-white flex items-center gap-2">
             <Terminal className="w-5 h-5 text-emerald-400" />
             System Health
           </h2>
-          <p className="text-stone-400 text-xs font-medium mt-0.5">
+          <p className="text-muted-foreground text-xs font-medium mt-0.5">
             Check core services, delivery channels and device capabilities.
           </p>
         </div>
@@ -351,27 +351,27 @@ export function AdminDiagnosticsTab({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-3">
         {/* SMTP Test Card */}
-        <div className="bg-white dark:bg-card border border-stone-200/60 dark:border-white/10 rounded-xl p-4 shadow-sm">
+        <div className="bg-card border border-secondary/60 dark:border-foreground/10 rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-2.5 mb-3">
             <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
               <Mail className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">SMTP Email</h3>
-              <p className="text-[11px] text-stone-500">Outbound delivery test</p>
+              <h3 className="text-sm font-bold text-foreground">SMTP Email</h3>
+              <p className="text-[11px] text-muted-foreground">Outbound delivery test</p>
             </div>
           </div>
           
           <form onSubmit={runSendTestEmail} className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-stone-700 dark:text-stone-300">Test Email Address</Label>
+              <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">Test Email Address</Label>
               <Input
                 type="email"
                 required
                 placeholder="admin@example.com"
                 value={testEmailAddress}
                 onChange={(e) => setTestEmailAddress(e.target.value)}
-                className="bg-stone-50 dark:bg-background/50 border-stone-200 dark:border-white/10"
+                className="bg-card dark:bg-background/50 border-secondary dark:border-foreground/10"
               />
             </div>
             <Button 
@@ -397,36 +397,36 @@ export function AdminDiagnosticsTab({
         </div>
 
         {/* FCM Push Notification Test Card */}
-        <div className="bg-white dark:bg-card border border-stone-200/60 dark:border-white/10 rounded-xl p-4 shadow-sm">
+        <div className="bg-card border border-secondary/60 dark:border-foreground/10 rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-2.5 mb-3">
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
               <Bell className="w-5 h-5 text-amber-600 dark:text-amber-400" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">FCM Push Test</h3>
-              <p className="text-[11px] text-stone-500">Test message to the new_orders topic</p>
+              <h3 className="text-sm font-bold text-foreground">FCM Push Test</h3>
+              <p className="text-[11px] text-muted-foreground">Test message to the new_orders topic</p>
             </div>
           </div>
           
           <form onSubmit={runSendTestPush || ((e) => e.preventDefault())} className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-stone-700 dark:text-stone-300">Push Title</Label>
+              <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">Push Title</Label>
               <Input
                 type="text"
                 required
                 value={testPushTitle}
                 onChange={(e) => setTestPushTitle && setTestPushTitle(e.target.value)}
-                className="bg-stone-50 dark:bg-background/50 border-stone-200 dark:border-white/10"
+                className="bg-card dark:bg-background/50 border-secondary dark:border-foreground/10"
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-stone-700 dark:text-stone-300">Message</Label>
+              <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">Message</Label>
               <Input
                 type="text"
                 required
                 value={testPushBody}
                 onChange={(e) => setTestPushBody && setTestPushBody(e.target.value)}
-                className="bg-stone-50 dark:bg-background/50 border-stone-200 dark:border-white/10"
+                className="bg-card dark:bg-background/50 border-secondary dark:border-foreground/10"
               />
             </div>
             <Button 
@@ -440,24 +440,24 @@ export function AdminDiagnosticsTab({
           </form>
         </div>
 
-        <div className="bg-white dark:bg-card border border-stone-200/60 dark:border-white/10 rounded-xl p-4 shadow-sm lg:col-span-2">
+        <div className="bg-card border border-secondary/60 dark:border-foreground/10 rounded-xl p-4 shadow-sm lg:col-span-2">
           <div className="flex items-center gap-2.5 mb-3">
             <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
               <Settings className="w-5 h-5 text-purple-600 dark:text-purple-400" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">Developer Tools</h3>
-              <p className="text-[11px] text-stone-500">WebView debugging utilities</p>
+              <h3 className="text-sm font-bold text-foreground">Developer Tools</h3>
+              <p className="text-[11px] text-muted-foreground">WebView debugging utilities</p>
             </div>
           </div>
           
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-stone-200/60 dark:border-white/10 bg-stone-50 dark:bg-white/5">
+            <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-secondary/60 dark:border-foreground/10 bg-card dark:bg-foreground/5">
               <div className="min-w-0 space-y-0.5">
-                <Label className="text-sm font-bold text-stone-900 dark:text-stone-100 cursor-pointer">
+                <Label className="text-sm font-bold text-foreground cursor-pointer">
                   Eruda Console
                 </Label>
-                <p className="text-[11px] text-stone-500">
+                <p className="text-[11px] text-muted-foreground">
                   Show the in-app debugging console.
                 </p>
               </div>

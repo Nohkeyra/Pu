@@ -200,19 +200,19 @@ export function OrderDetailModal({
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-3xl max-h-[85dvh] bg-[var(--ui-surface)] dark:bg-[var(--ui-canvas)] border border-stone-200 dark:border-stone-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden relative text-stone-900 dark:text-stone-100"
+        className="w-full max-w-3xl max-h-[85dvh] bg-[var(--ui-surface)] dark:bg-[var(--ui-canvas)] border border-secondary rounded-3xl shadow-2xl flex flex-col overflow-hidden relative text-foreground"
         onClick={(e) => e.stopPropagation()}
         id="order-detail-dialog-container"
       >
         {/* Header */}
         <div
-          className="px-4 py-3 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between bg-white/60 dark:bg-stone-900/60 backdrop-blur-md shrink-0"
+          className="px-4 py-3 border-b border-secondary flex items-center justify-between bg-card/60 dark:bg-background/60 backdrop-blur-md shrink-0"
           id="order-detail-header"
         >
           <div className="flex-1 min-w-0 pr-4">
             <h2
               id="order-detail-title"
-              className="text-lg md:text-xl font-display font-bold text-deep-forest dark:text-white truncate"
+              className="text-lg md:text-xl font-display font-bold text-deep-forest dark:text-foreground truncate"
             >
               {t('order_details')}
             </h2>
@@ -231,7 +231,7 @@ export function OrderDetailModal({
             )}
             {selectedOrder && (
               <div className="flex items-center gap-2 mt-1">
-                <p className="text-xs md:text-sm text-stone-500 dark:text-stone-400 font-sans font-medium">
+                <p className="text-xs md:text-sm text-muted-foreground font-sans font-medium">
                   {selectedOrder.invoiceNo || selectedOrder.id
                     ? `Ref: ${selectedOrder.invoiceNo || selectedOrder.id}`
                     : ''}
@@ -259,7 +259,7 @@ export function OrderDetailModal({
                         console.error('Clipboard failed', err);
                       }
                     }}
-                    className="p-1 rounded-md hover:bg-stone-200/60 dark:hover:bg-stone-800 text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 transition-colors"
+                    className="p-1 rounded-md hover:bg-secondary/60 dark:hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
                     title="Copy ID"
                   >
                     <Copy className="w-3.5 h-3.5" />
@@ -272,11 +272,11 @@ export function OrderDetailModal({
             variant="ghost"
             size="icon"
             onClick={onClose}
-            className="rounded-full hover:bg-stone-200/60 dark:hover:bg-stone-800 transition-colors shrink-0"
+            className="rounded-full hover:bg-secondary/60 dark:hover:bg-secondary transition-colors shrink-0"
             aria-label="Close"
             id="order-detail-close-btn"
           >
-            <X className="w-5 h-5 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100" />
+            <X className="w-5 h-5 text-muted-foreground hover:text-foreground" />
           </Button>
         </div>
 
@@ -289,7 +289,7 @@ export function OrderDetailModal({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
               {/* Main section: All submission fields strictly aligned */}
               <div className="min-w-0 space-y-3">
-                <div className="bg-white dark:bg-[var(--ui-canvas)] p-3 sm:p-4 rounded-xl border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-3">
+                <div className="bg-card dark:bg-[var(--ui-canvas)] p-3 sm:p-4 rounded-xl border border-secondary/80 shadow-sm space-y-3">
                   {[
                     {
                       label: t('admin_event_date'),
@@ -378,12 +378,12 @@ export function OrderDetailModal({
                     .map((field, idx) => (
                       <div
                         key={idx}
-                        className="pb-3 border-b border-stone-100 dark:border-stone-800/80 last:border-0 last:pb-0"
+                        className="pb-3 border-b border-card dark:border-secondary/80 last:border-0 last:pb-0"
                       >
                         <span className="text-xs font-bold text-orange-600 dark:text-orange-400 uppercase tracking-widest block mb-1.5">
                           {field!.label}
                         </span>
-                        <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 leading-snug break-words max-w-[70ch] whitespace-pre-line">
+                        <p className="text-sm font-semibold text-foreground leading-snug break-words max-w-[70ch] whitespace-pre-line">
                           {field!.value}
                         </p>
                       </div>
@@ -394,8 +394,8 @@ export function OrderDetailModal({
               {/* Sidebar section: Status & Pricing */}
               <div className="min-w-0 space-y-3">
                 {/* Status Banner */}
-                <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[var(--ui-canvas)] border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-3">
-                  <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-widest block">
+                <div className="p-3 sm:p-4 rounded-xl bg-card dark:bg-[var(--ui-canvas)] border border-secondary/80 shadow-sm space-y-3">
+                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest block">
                     Status
                   </span>
                   <div className="flex items-center justify-between">
@@ -406,8 +406,8 @@ export function OrderDetailModal({
                     ['approved', 'billed', 'in_transit', 'delivered'].includes(
                       selectedOrder.status?.toLowerCase() || ''
                     ) && (
-                      <div className="pt-3 border-t border-stone-100 dark:border-stone-800/80 space-y-2">
-                        <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-widest block">
+                      <div className="pt-3 border-t border-card dark:border-secondary/80 space-y-2">
+                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest block">
                           {language === 'bm' ? 'Kemaskini Penghantaran :' : 'Update Delivery :'}
                         </span>
                         <div className="grid grid-cols-2 gap-2">
@@ -475,8 +475,8 @@ export function OrderDetailModal({
                 )}
 
                 {/* Pricing and Grand Total */}
-                <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[var(--ui-canvas)] border border-stone-200/80 dark:border-stone-800/80 shadow-sm space-y-3">
-                  <h4 className="font-bold text-stone-900 dark:text-white border-b border-stone-100 dark:border-stone-800/80 pb-3 uppercase tracking-wider text-xs">
+                <div className="p-3 sm:p-4 rounded-xl bg-card dark:bg-[var(--ui-canvas)] border border-secondary/80 shadow-sm space-y-3">
+                  <h4 className="font-bold text-foreground border-b border-card dark:border-secondary/80 pb-3 uppercase tracking-wider text-xs">
                     {t('price_pax')}
                   </h4>
                   <div className="space-y-4">
@@ -489,11 +489,11 @@ export function OrderDetailModal({
                     ) : (
                       safeMeals.map((meal, idx) => (
                         <div key={`${meal}-${idx}`} className="flex flex-col gap-1.5">
-                          <Label className="text-xs text-stone-600 dark:text-stone-400 font-bold uppercase tracking-wide">
+                          <Label className="text-xs text-muted-foreground font-bold uppercase tracking-wide dark:text-muted-foreground">
                             {pricingMealLabels[meal] ? t(pricingMealLabels[meal]) : meal}
                           </Label>
                           <div className="relative">
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-stone-400">
+                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">
                               RM
                             </span>
                             <Input
@@ -508,7 +508,7 @@ export function OrderDetailModal({
                                   [meal]: e.target.value,
                                 }))
                               }
-                              className="pl-11 h-11 bg-stone-50 dark:bg-stone-900/60 border-stone-200 dark:border-stone-800 text-stone-900 dark:text-white text-base font-bold rounded-xl focus:ring-orange-500/20 tabular-nums"
+                              className="pl-11 h-11 bg-card dark:bg-background/60 border-secondary text-foreground text-base font-bold rounded-xl focus:ring-orange-500/20 tabular-nums"
                               placeholder="0.00"
                             />
                           </div>
@@ -524,7 +524,7 @@ export function OrderDetailModal({
                       <Label htmlFor="service-charge-rate">{language === 'bm' ? 'Caj perkhidmatan bufet (%)' : 'Buffet service charge (%)'}</Label>
                       <Input id="service-charge-rate" type="number" min="0" max="100" step="0.01" value={serviceRate} onChange={e => setServiceRate?.(e.target.value)} />
                     </>}
-                    <p className="text-xs text-stone-500">{language === 'bm' ? 'Maklumkan pelanggan sebelum mengenakan caj.' : 'Inform the customer before applying charges.'}</p>
+                    <p className="text-xs text-muted-foreground">{language === 'bm' ? 'Maklumkan pelanggan sebelum mengenakan caj.' : 'Inform the customer before applying charges.'}</p>
                   </div>
                   {/* Total Preview */}
                   <div className="p-4 bg-orange-500/5 dark:bg-orange-500/10 rounded-xl border border-orange-500/20">
@@ -532,14 +532,14 @@ export function OrderDetailModal({
                     {charges.deliveryCharge > 0 && <div className="flex justify-between text-xs"><span>{language === 'bm' ? 'Penghantaran' : 'Delivery'}</span><span>RM {charges.deliveryCharge.toFixed(2)}</span></div>}
                     {charges.serviceChargeAmount > 0 && <div className="flex justify-between text-xs"><span>Service Charge ({charges.serviceChargeRate}%)</span><span>RM {charges.serviceChargeAmount.toFixed(2)}</span></div>}
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-widest">
+                      <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
                         {t('grand_total')}:
                       </span>
                       <span className="text-xl sm:text-2xl font-black text-orange-600 dark:text-orange-400 tabular-nums">
                         RM {computedGrandTotal.toFixed(2)}
                       </span>
                     </div>
-                    <p className="text-xs text-stone-500 dark:text-stone-400 italic leading-relaxed font-medium">
+                    <p className="text-xs text-muted-foreground italic leading-relaxed font-medium">
                       {numberToWords(computedGrandTotal, selectedOrder.lang)}
                     </p>
                   </div>
@@ -558,7 +558,7 @@ export function OrderDetailModal({
               </div>
             </div>
           ) : (
-            <div className="h-full flex flex-col items-center justify-center space-y-4 text-stone-400">
+            <div className="h-full flex flex-col items-center justify-center space-y-4 text-muted-foreground">
               <WawasanLoader size={64} />
               <p className="font-semibold text-xs tracking-widest text-amber-800 dark:text-amber-400 uppercase animate-pulse">
                 Loading order details...
@@ -569,7 +569,7 @@ export function OrderDetailModal({
 
         {/* Footer Actions */}
         <div
-          className="px-4 py-3 border-t border-stone-200 dark:border-stone-800 bg-white/60 dark:bg-stone-900/60 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 shrink-0"
+          className="px-4 py-3 border-t border-secondary bg-card/60 dark:bg-background/60 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 shrink-0"
           id="order-detail-footer"
         >
           {selectedOrder && (
@@ -654,7 +654,7 @@ export function OrderDetailModal({
                     id="btn-cancel-order"
                     onClick={() => selectedOrder?.id && handleCancelOrderAdmin(selectedOrder.id)}
                     variant="outline"
-                    className="border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl px-4 h-11 font-bold transition-all active:scale-[0.96] text-sm"
+                    className="border-secondary text-foreground dark:text-muted-foreground hover:bg-card dark:hover:bg-secondary rounded-xl px-4 h-11 font-bold transition-all active:scale-[0.96] text-sm"
                   >
                     <XCircle className="w-4 h-4 mr-2" />
                     {t('cancel_order') || 'Cancel Order'}
@@ -681,7 +681,7 @@ export function OrderDetailModal({
             id="btn-close-detail"
             variant="ghost"
             onClick={onClose}
-            className="text-stone-600 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800 rounded-xl px-5 h-11 font-bold text-sm ml-auto"
+            className="text-muted-foreground hover:bg-secondary/60 dark:hover:bg-secondary rounded-xl px-5 h-11 font-bold text-sm ml-auto dark:text-muted-foreground"
           >
             {t('close')}
           </Button>

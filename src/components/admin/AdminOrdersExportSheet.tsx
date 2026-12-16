@@ -137,13 +137,13 @@ export function AdminOrdersExportSheet({
         }}
         className="absolute inset-0 bg-charcoal/60 backdrop-blur-sm"
       />
-      <div ref={sheetRef} tabIndex={-1} className="relative w-full md:max-w-md bg-white dark:bg-card border border-stone/15 dark:border-white/10 rounded-t-3xl md:rounded-2xl p-5 pb-[calc(1.25rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] shadow-2xl space-y-1">
-        <div className="flex items-center justify-between pb-3 border-b border-stone/10 dark:border-white/10">
+      <div ref={sheetRef} tabIndex={-1} className="relative w-full md:max-w-md bg-card border border-stone/15 dark:border-foreground/10 rounded-t-3xl md:rounded-2xl p-5 pb-[calc(1.25rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] shadow-2xl space-y-1">
+        <div className="flex items-center justify-between pb-3 border-b border-stone/10 dark:border-foreground/10">
           <div>
-            <h3 id="export-sheet-title" className="font-display font-bold text-lg text-deep-forest dark:text-white">
+            <h3 id="export-sheet-title" className="font-display font-bold text-lg text-deep-forest dark:text-foreground">
               {heading}
             </h3>
-            <p className="microcopy-12 text-stone-500 dark:text-stone-400">
+            <p className="microcopy-12 text-muted-foreground">
               {subheading}
             </p>
           </div>
@@ -154,7 +154,7 @@ export function AdminOrdersExportSheet({
               triggerLightImpact();
               onClose();
             }}
-            className="h-9 w-9 flex items-center justify-center rounded-full hover:bg-stone/10 dark:hover:bg-white/10 text-stone-500 dark:text-stone-400"
+            className="h-9 w-9 flex items-center justify-center rounded-full hover:bg-stone/10 dark:hover:bg-foreground/10 text-muted-foreground"
             aria-label={isBm ? 'Tutup' : 'Close'}
           >
             <X className="w-5 h-5" />
@@ -166,7 +166,7 @@ export function AdminOrdersExportSheet({
             variant="outline"
             onClick={runCsv}
             disabled={busyFormat !== null}
-            className="w-full h-auto flex items-center gap-3 p-3.5 rounded-xl border border-stone/15 dark:border-white/10 hover:bg-[var(--color-sunshine-cta)]/10 disabled:opacity-50 transition-colors text-left justify-start"
+            className="w-full h-auto flex items-center gap-3 p-3.5 rounded-xl border border-stone/15 dark:border-foreground/10 hover:bg-[var(--color-sunshine-cta)]/10 disabled:opacity-50 transition-colors text-left justify-start"
           >
             <div className="w-10 h-10 shrink-0 rounded-lg bg-blue-500/10 flex items-center justify-center">
               {busyFormat === 'csv' ? (
@@ -176,10 +176,10 @@ export function AdminOrdersExportSheet({
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-deep-forest dark:text-white">
+              <p className="text-sm font-bold text-deep-forest dark:text-foreground">
                 {isBm ? 'CSV — Senarai Pesanan' : 'CSV — Order List'}
               </p>
-              <p className="microcopy-12 text-stone-500 dark:text-stone-400 font-normal">
+              <p className="microcopy-12 text-muted-foreground font-normal">
                 {isBm ? 'Satu baris per pesanan; dibuka dalam Excel atau Google Sheets' : 'One row per order; opens in Excel or Google Sheets'}
               </p>
             </div>
@@ -189,17 +189,17 @@ export function AdminOrdersExportSheet({
             variant="outline"
             onClick={runPdf}
             disabled={busyFormat !== null || !prepareConsolidateModal}
-            className="w-full h-auto flex items-center gap-3 p-3.5 rounded-xl border border-stone/15 dark:border-white/10 hover:bg-[var(--color-sunshine-cta)]/10 disabled:opacity-50 transition-colors text-left justify-start"
+            className="w-full h-auto flex items-center gap-3 p-3.5 rounded-xl border border-stone/15 dark:border-foreground/10 hover:bg-[var(--color-sunshine-cta)]/10 disabled:opacity-50 transition-colors text-left justify-start"
             title={!prepareConsolidateModal ? (isBm ? 'Tidak tersedia' : 'Not available') : undefined}
           >
             <div className="w-10 h-10 shrink-0 rounded-lg bg-rose-500/10 flex items-center justify-center">
               <FileText className="w-5 h-5 text-rose-600" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-deep-forest dark:text-white">
+              <p className="text-sm font-bold text-deep-forest dark:text-foreground">
                 {isBm ? 'PDF — Invois Konsolidasi' : 'PDF — Consolidated Invoice'}
               </p>
-              <p className="microcopy-12 text-stone-500 dark:text-stone-400 font-normal">
+              <p className="microcopy-12 text-muted-foreground font-normal">
                 {isBm ? 'Satu klien sahaja setiap invois; akan diminta sahkan nombor invois' : 'Single client only per invoice; you\'ll confirm the invoice number next'}
               </p>
             </div>

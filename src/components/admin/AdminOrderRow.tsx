@@ -82,16 +82,16 @@ export function AdminOrderRow({
       <div {...ariaAttributes} style={style} className="px-1.5 sm:px-2 py-1">
         <div
           {...longPressProps}
-          className={`relative flex h-full flex-col justify-between gap-1 overflow-hidden rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 pl-3.5 transition-colors hover:border-amber-400/60 dark:border-white/10 dark:bg-card ${isSelected ? 'ring-2 ring-sunshine-cta' : ''} ${order.status === 'cancel_requested' ? 'ring-2 ring-amber-400/60' : ''}`}
+          className={`relative flex h-full flex-col justify-between gap-1 overflow-hidden rounded-xl border border-secondary dark:border-foreground/10 bg-card px-2.5 py-1.5 pl-3.5 transition-colors hover:border-amber-400/60 ${isSelected ? 'ring-2 ring-sunshine-cta' : ''} ${order.status === 'cancel_requested' ? 'ring-2 ring-amber-400/60' : ''}`}
         >
           <div className={`absolute inset-y-0 left-0 w-0.5 ${stripColor}`} />
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0 flex-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" role="button" tabIndex={0} aria-label={`${language === 'bm' ? 'Lihat butiran' : 'View details'} ${clientName}`} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOrderDetail(order); } }} onClick={(e) => { if (e.detail === 0) openOrderDetail(order); }}>
-              <h3 className="truncate text-sm font-semibold leading-snug text-deep-forest dark:text-stone-50">
+              <h3 className="truncate text-sm font-semibold leading-snug text-deep-forest dark:text-foreground">
                 {clientName}
               </h3>
               <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="min-w-0 break-words text-xs font-medium text-stone-600 dark:text-stone-300">
+                <span className="min-w-0 break-words text-xs font-medium text-muted-foreground">
                   {formattedHeaderDate}
                 </span>
                 {getStatusBadge(order.status)}
@@ -136,7 +136,7 @@ export function AdminOrderRow({
                   className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-amber-500/10"
                 >
                   <Star
-                    className={`h-4 w-4 ${isStarred ? 'fill-amber-500 text-amber-500' : 'text-stone-400'}`}
+                    className={`h-4 w-4 ${isStarred ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground'}`}
                     aria-hidden="true"
                   />
                 </button>
@@ -147,7 +147,7 @@ export function AdminOrderRow({
             className="flex min-w-0 items-center justify-between gap-2"
           >
             <div className="flex min-w-0 items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-stone-600 dark:text-stone-300">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
                 {pax || '–'} {language === 'bm' ? 'orang' : 'pax'}
               </span>
               <span className="truncate text-xs font-semibold text-deep-forest dark:text-emerald-400">
@@ -159,7 +159,7 @@ export function AdminOrderRow({
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="h-11 w-11 text-stone-600 dark:text-stone-300"
+                  className="h-11 w-11 text-muted-foreground dark:text-muted-foreground"
                   aria-label={language === 'bm' ? 'Tindakan lain' : 'More actions'}
                   title={language === 'bm' ? 'Tindakan lain' : 'More actions'}
                 >

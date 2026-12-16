@@ -128,7 +128,7 @@ function PdfCanvasPage({
     >
       <canvas ref={canvasRef} className="block" aria-hidden="true" />
       {status !== 'ready' && (
-        <div className="absolute inset-0 flex items-center justify-center bg-white/90 text-center text-xs text-stone-500">
+        <div className="absolute inset-0 flex items-center justify-center bg-white/90 text-center text-xs text-muted-foreground">
           {status === 'error'
             ? (language === 'bm' ? 'Gagal memaparkan halaman PDF.' : 'Unable to display PDF page.')
             : <WawasanLoader size={40} />}
@@ -243,7 +243,7 @@ export default function AdminPdfCanvasPreview({ pdfUrl, pdfBlob, language, fetch
   return (
     <div className="flex h-full min-h-0 flex-col" id="pdf-true-preview">
       {status === 'ready' && firstPage && (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-stone-200 bg-white px-3 py-2 text-xs text-stone-700 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-secondary bg-card dark:bg-background px-3 py-2 text-xs text-foreground">
           <div className="min-w-0 truncate" aria-label="PDF document dimensions">
             {pageCount} {language === 'bm' ? 'halaman' : 'pages'}
             {' · '}{pdfPageSizeLabel(firstPage.width, firstPage.height)}
@@ -251,7 +251,7 @@ export default function AdminPdfCanvasPreview({ pdfUrl, pdfBlob, language, fetch
           <div className="flex shrink-0 items-center gap-1" aria-label={language === 'bm' ? 'Kawalan zum PDF' : 'PDF zoom controls'}>
             <button type="button" onClick={() => setZoom((z) => Math.max(MIN_ZOOM, Number((z - 0.25).toFixed(2))))}
               disabled={zoom <= MIN_ZOOM}
-              className="rounded-lg p-2 hover:bg-stone-100 disabled:opacity-30 dark:hover:bg-stone-800"
+              className="rounded-lg p-2 hover:bg-card dark:hover:bg-secondary disabled:opacity-30"
               aria-label={language === 'bm' ? 'Zum keluar' : 'Zoom out'}>
               <Minus className="h-4 w-4" />
             </button>
@@ -260,12 +260,12 @@ export default function AdminPdfCanvasPreview({ pdfUrl, pdfBlob, language, fetch
             </span>
             <button type="button" onClick={() => setZoom((z) => Math.min(MAX_ZOOM, Number((z + 0.25).toFixed(2))))}
               disabled={zoom >= MAX_ZOOM}
-              className="rounded-lg p-2 hover:bg-stone-100 disabled:opacity-30 dark:hover:bg-stone-800"
+              className="rounded-lg p-2 hover:bg-card dark:hover:bg-secondary disabled:opacity-30"
               aria-label={language === 'bm' ? 'Zum masuk' : 'Zoom in'}>
               <Plus className="h-4 w-4" />
             </button>
             <button type="button" onClick={resetZoom}
-              className="ml-1 flex items-center gap-1 rounded-lg px-2 py-2 font-semibold hover:bg-stone-100 dark:hover:bg-stone-800"
+              className="ml-1 flex items-center gap-1 rounded-lg px-2 py-2 font-semibold hover:bg-card dark:hover:bg-secondary"
               aria-label={language === 'bm' ? 'Muatkan seluruh halaman' : 'Fit entire page'}>
               <Scan className="h-4 w-4" />
               <span>{language === 'bm' ? 'Muat' : 'Fit'}</span>
@@ -275,17 +275,17 @@ export default function AdminPdfCanvasPreview({ pdfUrl, pdfBlob, language, fetch
       )}
       <div
         ref={scrollRoot}
-        className="min-h-0 flex-1 overflow-auto overscroll-contain bg-stone-200/80 dark:bg-stone-950"
+        className="min-h-0 flex-1 overflow-auto overscroll-contain bg-secondary/80 dark:bg-background"
         aria-label={language === 'bm' ? 'Pratonton PDF asal' : 'Original PDF preview'}
       >
         {status === 'loading' && (
-          <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-stone-600 dark:text-stone-300" role="status">
+          <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground" role="status">
             <WawasanLoader size={56} />
             {language === 'bm' ? 'Memuatkan dokumen sebenar…' : 'Loading original document…'}
           </div>
         )}
         {status === 'error' && (
-          <div role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm text-stone-600 dark:text-stone-300">
+          <div role="alert" className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
             {language === 'bm'
               ? 'Pratonton PDF tidak dapat dibuka. Anda masih boleh muat turun atau berkongsi fail asal.'
               : 'PDF preview could not open. You can still download or share the original file.'}

@@ -158,10 +158,10 @@ export function AdminOrdersTab({
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 border-amber-500/20"
               >
                 <div>
-                  <p className="font-semibold text-sm text-stone-900 dark:text-stone-100">
+                  <p className="font-semibold text-sm text-foreground">
                     {order.name} ({order.quantity} pax)
                   </p>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                  <p className="text-xs text-muted-foreground">
                     {formatDateTimeDisplay(order.dateTime || order.eventDate || order.date)}
                   </p>
                 </div>
@@ -216,8 +216,8 @@ export function AdminOrdersTab({
         </div>
         {/* Row 3: Selection tools — only when Select Mode is on */}
         {isSelectMode && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--color-light-forest)] dark:border-stone-800">
-            <div className="flex items-center gap-2.5 px-3.5 bg-[var(--color-cream-dark)] dark:bg-background/50 border border-[var(--color-light-forest)] dark:border-stone-800 rounded-xl h-10 min-h-[40px]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--color-light-forest)] dark:border-secondary">
+            <div className="flex items-center gap-2.5 px-3.5 bg-[var(--color-cream-dark)] dark:bg-background/50 border border-[var(--color-light-forest)] dark:border-secondary rounded-xl h-10 min-h-[40px]">
               <Switch
                 id="email-filter-toggle"
                 checked={filterBySameEmail}
@@ -225,7 +225,7 @@ export function AdminOrdersTab({
               />
               <label
                 htmlFor="email-filter-toggle"
-                className="text-xs sm:text-sm font-semibold text-[var(--ui-green)]/80 dark:text-stone-200 cursor-pointer select-none whitespace-nowrap"
+                className="text-xs sm:text-sm font-semibold text-[var(--ui-green)]/80 dark:text-foreground cursor-pointer select-none whitespace-nowrap"
               >
                 {language === 'bm' ? 'Emel Sama' : 'Same Email'}
               </label>
@@ -277,7 +277,7 @@ export function AdminOrdersTab({
                     }
                     setSelectedOrderIds(new Set(toSelect.map((o) => o.id!)));
                   }}
-                  className="h-10 min-h-[40px] border-[var(--color-light-forest)] dark:border-stone-800 font-semibold rounded-xl text-xs sm:text-sm text-[var(--ui-green)] dark:text-stone-200 hover:bg-[var(--ui-yellow)]/10 dark:hover:bg-stone-800"
+                  className="h-10 min-h-[40px] border-[var(--color-light-forest)] dark:border-secondary font-semibold rounded-xl text-xs sm:text-sm text-[var(--ui-green)] dark:text-foreground hover:bg-[var(--ui-yellow)]/10 dark:hover:bg-secondary"
                 >
                   {searchedOrders.every((o) => o.id && selectedOrderIds.has(o.id)) ? (
                     <>
@@ -298,7 +298,7 @@ export function AdminOrdersTab({
       </div>
 
       {/* Jotform-style Submissions List */}
-      <div className="rounded-xl border border-[var(--color-light-forest)] dark:border-stone-800 bg-white dark:bg-card overflow-hidden shadow-xs">
+      <div className="rounded-xl border border-[var(--color-light-forest)] dark:border-secondary bg-card overflow-hidden shadow-xs">
         {searchedOrders.length === 0 ? (
           <EmptyState
             className="m-4"
@@ -349,14 +349,14 @@ export function AdminOrdersTab({
       />
 
       <Dialog open={!!longPressedOrder} onOpenChange={(open) => !open && setLongPressedOrder(null)}>
-        <DialogContent className="sm:max-w-md bg-stone-50 dark:bg-stone-950 p-0 border-0 overflow-hidden">
-          <div className="p-4 sm:p-6 bg-white dark:bg-card border-b border-stone-100 dark:border-stone-800">
+        <DialogContent className="sm:max-w-md bg-card dark:bg-background p-0 border-0 overflow-hidden">
+          <div className="p-4 sm:p-6 bg-card border-b border-card dark:border-secondary">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold text-deep-forest dark:text-stone-100">
+              <DialogTitle className="text-lg font-bold text-deep-forest dark:text-foreground">
                 {language === 'bm' ? 'Tindakan Pantas' : 'Quick Actions'}: #
                 {longPressedOrder?.orderId || longPressedOrder?.id?.slice(-4).toUpperCase()}
               </DialogTitle>
-              <DialogDescription className="text-stone-500">
+              <DialogDescription className="text-muted-foreground">
                 {longPressedOrder?.name || longPressedOrder?.to || 'Customer'}
               </DialogDescription>
             </DialogHeader>
@@ -422,7 +422,7 @@ export function AdminOrdersTab({
               {language === 'bm' ? 'Hantar Invois WhatsApp' : 'Send WhatsApp Invoice'}
             </Button>
 
-            <div className="h-px bg-stone-200 dark:bg-stone-800 my-1" />
+            <div className="h-px bg-secondary my-1" />
 
             <Button
               variant="outline"

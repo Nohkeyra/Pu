@@ -409,17 +409,17 @@ export default function AdminMenuTab({
   return (
     <div className="space-y-4">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5 bg-white dark:bg-card p-4 sm:p-5 rounded-xl border border-stone-200/70 dark:border-white/10 shadow-xs">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5 bg-card p-4 sm:p-5 rounded-xl border border-secondary/70 dark:border-foreground/10 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
             <span className="w-6 h-6 rounded-lg bg-[var(--color-sunshine-cta)]/15 flex items-center justify-center text-deep-forest dark:text-amber-400">
               <Utensils className="w-3.5 h-3.5" />
             </span>
-            <h2 className="text-sm sm:text-base font-bold text-deep-forest dark:text-stone-100">
+            <h2 className="text-sm sm:text-base font-bold text-deep-forest dark:text-foreground">
               {tText('Menu Manager', 'Pengurus Menu')}
             </h2>
           </div>
-          <p className="text-xs sm:text-xs text-stone-500 dark:text-stone-400 font-normal mt-1">
+          <p className="text-xs sm:text-xs text-muted-foreground font-normal mt-1">
             {tText('Manage menu items across the 4 meal categories. Toggle customer visibility and prices.', 'Urus sajian menu mengikut 4 kategori hidangan. Tetapkan status paparan dan harga.')}
           </p>
         </div>
@@ -431,7 +431,7 @@ export default function AdminMenuTab({
               <Eye className="w-3 h-3" />
               <span>{visibleCount} {tText('Shown', 'Dipapar')}</span>
             </span>
-            <span className="bg-stone-500/10 text-stone-600 dark:text-stone-400 border border-stone-200/60 dark:border-stone-700 px-2.5 py-1 rounded-lg flex items-center gap-1">
+            <span className="bg-muted-foreground/10 text-muted-foreground border border-secondary/60 dark:border-secondary px-2.5 py-1 rounded-lg flex items-center gap-1">
               <EyeOff className="w-3 h-3" />
               <span>{hiddenCount} {tText('Hidden', 'Disorot')}</span>
             </span>
@@ -444,7 +444,7 @@ export default function AdminMenuTab({
               onClick={handleRepairImages}
               disabled={isRepairingImages}
               title={tText('Audit and repair missing menu image references', 'Periksa dan baiki imej menu')}
-              className="p-1.5 sm:px-2.5 sm:py-1.5 h-auto bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-lg text-xs font-semibold border border-stone-200/60 dark:border-stone-700 disabled:opacity-50 flex items-center gap-1.5"
+              className="p-1.5 sm:px-2.5 sm:py-1.5 h-auto bg-card dark:bg-secondary hover:bg-secondary text-foreground dark:text-muted-foreground rounded-lg text-xs font-semibold border border-secondary/60 dark:border-secondary disabled:opacity-50 flex items-center gap-1.5"
             >
               {isRepairingImages ? (
                 <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-500" />
@@ -472,14 +472,14 @@ export default function AdminMenuTab({
         <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
           {/* Search */}
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-stone-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <input
               type="text"
               aria-label={tText('Search menu item name', 'Cari nama hidangan')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={tText('Search menu item name...', 'Cari nama hidangan...')}
-              className="w-full pl-8 pr-8 h-8 sm:h-9 bg-white dark:bg-card border border-stone-200/80 dark:border-stone-800 rounded-lg text-xs text-deep-forest dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+              className="w-full pl-8 pr-8 h-8 sm:h-9 bg-card border border-secondary/80 dark:border-secondary rounded-lg text-xs text-deep-forest dark:text-foreground placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
             />
             {searchTerm && (
               <Button 
@@ -487,7 +487,7 @@ export default function AdminMenuTab({
                 size="icon"
                 onClick={() => setSearchTerm('')} 
                 aria-label={tText('Clear search', 'Padam carian')}
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-stone-400 hover:text-stone-600"
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground hover:text-muted-foreground"
               >
                 <X className="w-3.5 h-3.5" />
               </Button>
@@ -495,13 +495,13 @@ export default function AdminMenuTab({
           </div>
 
           {/* Visibility Filter Tabs */}
-          <div className="flex bg-stone-100 dark:bg-stone-800/90 p-0.5 rounded-lg border border-stone-200/70 dark:border-stone-800 shrink-0 self-start sm:self-auto">
+          <div className="flex bg-card dark:bg-secondary/90 p-0.5 rounded-lg border border-secondary/70 dark:border-secondary shrink-0 self-start sm:self-auto">
             <button
               onClick={() => setVisibilityFilter('all')}
               className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
                 visibilityFilter === 'all'
-                  ? 'bg-white dark:bg-card shadow-xs text-deep-forest dark:text-stone-100'
-                  : 'text-stone-500 dark:text-stone-400 hover:text-deep-forest dark:hover:text-stone-200'
+                  ? 'bg-card shadow-xs text-deep-forest dark:text-foreground'
+                  : 'text-muted-foreground hover:text-deep-forest dark:hover:text-foreground'
               }`}
             >
               {tText('All', 'Semua')}
@@ -510,8 +510,8 @@ export default function AdminMenuTab({
               onClick={() => setVisibilityFilter('visible')}
               className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1 cursor-pointer ${
                 visibilityFilter === 'visible'
-                  ? 'bg-white dark:bg-card shadow-xs text-emerald-600 dark:text-emerald-400'
-                  : 'text-stone-500 dark:text-stone-400 hover:text-deep-forest dark:hover:text-stone-200'
+                  ? 'bg-card shadow-xs text-emerald-600 dark:text-emerald-400'
+                  : 'text-muted-foreground hover:text-deep-forest dark:hover:text-foreground'
               }`}
             >
               <Eye className="w-3 h-3" />
@@ -521,8 +521,8 @@ export default function AdminMenuTab({
               onClick={() => setVisibilityFilter('hidden')}
               className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1 cursor-pointer ${
                 visibilityFilter === 'hidden'
-                  ? 'bg-white dark:bg-card shadow-xs text-stone-700 dark:text-stone-300'
-                  : 'text-stone-500 dark:text-stone-400 hover:text-deep-forest dark:hover:text-stone-200'
+                  ? 'bg-card shadow-xs text-foreground dark:text-muted-foreground'
+                  : 'text-muted-foreground hover:text-deep-forest dark:hover:text-foreground'
               }`}
             >
               <EyeOff className="w-3 h-3" />
@@ -537,13 +537,13 @@ export default function AdminMenuTab({
             onClick={() => setSelectedCategory('all')}
             className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
               selectedCategory === 'all' 
-                ? 'bg-deep-forest text-white border-deep-forest dark:bg-amber-500 dark:text-stone-950 dark:border-amber-500 shadow-xs' 
-                : 'bg-white dark:bg-card text-stone-600 dark:text-stone-300 border-stone-200/70 dark:border-stone-800 hover:border-stone-300'
+                ? 'bg-deep-forest text-card dark:text-background border-deep-forest dark:bg-amber-500 dark:border-amber-500 shadow-xs' 
+                : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-border'
             }`}
           >
             <span>{tText('All Categories', 'Semua Kategori')}</span>
             <span className={`text-xs px-1.5 py-0.2 rounded-full ${
-              selectedCategory === 'all' ? 'bg-white/20 text-white dark:text-stone-950 dark:bg-black/20' : 'bg-stone-100 dark:bg-stone-800 text-stone-500'
+              selectedCategory === 'all' ? 'bg-card/20 dark:bg-background/20 text-card dark:text-background' : 'bg-card dark:bg-secondary text-muted-foreground'
             }`}>
               {totalCount}
             </span>
@@ -555,14 +555,14 @@ export default function AdminMenuTab({
             className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
               selectedCategory === 'breakfast' 
                 ? 'bg-amber-500 text-stone-950 border-amber-500 shadow-xs' 
-                : 'bg-white dark:bg-card text-stone-600 dark:text-stone-300 border-stone-200/70 dark:border-stone-800 hover:border-amber-500/40'
+                : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-amber-500/40'
             }`}
           >
             <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xs font-black">1</span>
             <Coffee className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             <span>{tText('Breakfast', 'Sarapan')}</span>
             <span className={`text-xs px-1.5 py-0.2 rounded-full ${
-              selectedCategory === 'breakfast' ? 'bg-stone-950/20 text-stone-950' : 'bg-stone-100 dark:bg-stone-800 text-stone-500'
+              selectedCategory === 'breakfast' ? 'bg-stone-950/20 text-stone-950' : 'bg-card dark:bg-secondary text-muted-foreground'
             }`}>
               {categoryCounts.breakfast}
             </span>
@@ -574,14 +574,14 @@ export default function AdminMenuTab({
             className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
               selectedCategory === 'lunch' 
                 ? 'bg-orange-500 text-white border-orange-500 shadow-xs' 
-                : 'bg-white dark:bg-card text-stone-600 dark:text-stone-300 border-stone-200/70 dark:border-stone-800 hover:border-orange-500/40'
+                : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-orange-500/40'
             }`}
           >
             <span className="w-4 h-4 rounded-full bg-orange-500/20 text-orange-800 dark:text-orange-300 flex items-center justify-center text-xs font-black">2</span>
             <Sun className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
             <span>{tText('Lunch', 'Tengahari')}</span>
             <span className={`text-xs px-1.5 py-0.2 rounded-full ${
-              selectedCategory === 'lunch' ? 'bg-white/20 text-white' : 'bg-stone-100 dark:bg-stone-800 text-stone-500'
+              selectedCategory === 'lunch' ? 'bg-white/20 text-white' : 'bg-card dark:bg-secondary text-muted-foreground'
             }`}>
               {categoryCounts.lunch}
             </span>
@@ -593,14 +593,14 @@ export default function AdminMenuTab({
             className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
               selectedCategory === 'hi tea' 
                 ? 'bg-pink-600 text-white border-pink-600 shadow-xs' 
-                : 'bg-white dark:bg-card text-stone-600 dark:text-stone-300 border-stone-200/70 dark:border-stone-800 hover:border-pink-500/40'
+                : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-pink-500/40'
             }`}
           >
             <span className="w-4 h-4 rounded-full bg-pink-500/20 text-pink-800 dark:text-pink-300 flex items-center justify-center text-xs font-black">3</span>
             <Cake className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400" />
             <span>{tText('Hi-Tea', 'Hi-Tea')}</span>
             <span className={`text-xs px-1.5 py-0.2 rounded-full ${
-              selectedCategory === 'hi tea' ? 'bg-white/20 text-white' : 'bg-stone-100 dark:bg-stone-800 text-stone-500'
+              selectedCategory === 'hi tea' ? 'bg-white/20 text-white' : 'bg-card dark:bg-secondary text-muted-foreground'
             }`}>
               {categoryCounts.hiTea}
             </span>
@@ -612,14 +612,14 @@ export default function AdminMenuTab({
             className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
               selectedCategory === 'drinks' 
                 ? 'bg-blue-600 text-white border-blue-600 shadow-xs' 
-                : 'bg-white dark:bg-card text-stone-600 dark:text-stone-300 border-stone-200/70 dark:border-stone-800 hover:border-blue-500/40'
+                : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-blue-500/40'
             }`}
           >
             <span className="w-4 h-4 rounded-full bg-blue-500/20 text-blue-800 dark:text-blue-300 flex items-center justify-center text-xs font-black">4</span>
             <CupSoda className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             <span>{tText('Drinks', 'Minuman')}</span>
             <span className={`text-xs px-1.5 py-0.2 rounded-full ${
-              selectedCategory === 'drinks' ? 'bg-white/20 text-white' : 'bg-stone-100 dark:bg-stone-800 text-stone-500'
+              selectedCategory === 'drinks' ? 'bg-white/20 text-white' : 'bg-card dark:bg-secondary text-muted-foreground'
             }`}>
               {categoryCounts.drinks}
             </span>
@@ -629,19 +629,19 @@ export default function AdminMenuTab({
 
       {/* Menu Cards: Streamlined 2-Parallel Row / Column Grid */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 gap-3 bg-white dark:bg-card rounded-xl border border-stone-200/60 dark:border-white/10 shadow-xs">
+        <div className="flex flex-col items-center justify-center py-20 gap-3 bg-card rounded-xl border border-secondary/60 dark:border-foreground/10 shadow-xs">
           <RefreshCw className="w-5 h-5 text-amber-500 animate-spin" />
-          <p className="text-xs text-stone-500 dark:text-stone-400 font-medium">
+          <p className="text-xs text-muted-foreground font-medium">
             {tText('Syncing menu items with database...', 'Menyelaraskan hidangan menu bersama pangkalan data...')}
           </p>
         </div>
       ) : filteredMenuItems.length === 0 ? (
-        <div className="bg-white dark:bg-card border border-dashed border-stone-300 dark:border-stone-800 rounded-xl p-12 text-center shadow-xs">
-          <Info className="w-6 h-6 text-stone-400 mx-auto mb-2" />
-          <h3 className="text-xs font-bold text-deep-forest dark:text-stone-100">
+        <div className="bg-card border border-dashed border-secondary rounded-xl p-12 text-center shadow-xs">
+          <Info className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
+          <h3 className="text-xs font-bold text-deep-forest dark:text-foreground">
             {tText('No Menu Items Found', 'Tiada Hidangan Menu Ditemui')}
           </h3>
-          <p className="text-xs text-stone-500 dark:text-stone-400 font-normal max-w-sm mx-auto mt-1">
+          <p className="text-xs text-muted-foreground font-normal max-w-sm mx-auto mt-1">
             {tText('Try clearing your search query or selecting a different category.', 'Cuba padamkan carian atau pilih kategori lain.')}
           </p>
         </div>
@@ -678,9 +678,9 @@ export default function AdminMenuTab({
       {/* Form Dialog/Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-[2000]" role="presentation">
-          <div role="dialog" aria-modal="true" aria-labelledby="admin-menu-dialog-title" className="bg-white dark:bg-card border border-stone-200 dark:border-stone-800 max-w-md w-full rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-5 py-3.5 border-b border-stone-200 dark:border-stone-800 flex justify-between items-center bg-stone-50 dark:bg-stone-900/50">
-              <h3 id="admin-menu-dialog-title" className="text-xs font-bold uppercase tracking-wider text-deep-forest dark:text-white flex items-center gap-1.5">
+          <div role="dialog" aria-modal="true" aria-labelledby="admin-menu-dialog-title" className="bg-card border border-secondary max-w-md w-full rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="px-5 py-3.5 border-b border-secondary flex justify-between items-center bg-card dark:bg-background/50">
+              <h3 id="admin-menu-dialog-title" className="text-xs font-bold uppercase tracking-wider text-deep-forest dark:text-foreground flex items-center gap-1.5">
                 <Utensils className="w-3.5 h-3.5 text-amber-500" />
                 {editingItem ? tText('Update Menu Item', 'Kemas kini Sajian Menu') : tText('Add New Menu Item', 'Tambah Sajian Menu Baru')}
               </h3>
@@ -688,7 +688,7 @@ export default function AdminMenuTab({
                 type="button"
                 aria-label={tText('Close menu editor', 'Tutup editor menu')}
                 onClick={() => setIsModalOpen(false)}
-                className="text-stone-400 hover:text-deep-forest dark:hover:text-white transition-colors cursor-pointer p-1 rounded-md"
+                className="text-muted-foreground hover:text-deep-forest dark:hover:text-foreground transition-colors cursor-pointer p-1 rounded-md"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -696,12 +696,12 @@ export default function AdminMenuTab({
 
             <form onSubmit={handleSaveItem} className="p-4 sm:p-5 space-y-3.5 max-h-[80vh] overflow-y-auto font-sans">
               {/* Show / Hide Toggle Control */}
-              <div className="bg-stone-50 dark:bg-stone-900/40 p-3 rounded-lg border border-stone-200/80 dark:border-stone-800 flex items-center justify-between">
+              <div className="bg-card dark:bg-background/40 p-3 rounded-lg border border-secondary/80 dark:border-secondary flex items-center justify-between">
                 <div>
-                  <label className="text-xs font-bold text-deep-forest dark:text-white block">
+                  <label className="text-xs font-bold text-deep-forest dark:text-foreground block">
                     {tText('Show in Order Form', 'Papar dalam Borang Tempahan')}
                   </label>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 font-normal mt-0.5">
+                  <p className="text-xs text-muted-foreground font-normal mt-0.5">
                     {tText('When enabled, customers can select this item in orders.', 'Pelanggan boleh memilih hidangan ini apabila diaktifkan.')}
                   </p>
                 </div>
@@ -714,7 +714,7 @@ export default function AdminMenuTab({
 
               {/* 4 Categories Selector */}
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block mb-1">
+                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-1">
                   {tText('Meal Category (1-4)', 'Kategori Hidangan (1-4)')}
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -730,8 +730,8 @@ export default function AdminMenuTab({
                       onClick={() => setFormState(prev => ({ ...prev, category: cat.key as any }))}
                       className={`flex items-center gap-2 p-2 rounded-lg border text-xs font-bold transition-all cursor-pointer text-left ${
                         formState.category === cat.key
-                          ? 'bg-amber-500/10 border-amber-500 text-deep-forest dark:text-stone-100 ring-1 ring-amber-500'
-                          : 'bg-white dark:bg-card border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50'
+                          ? 'bg-amber-500/10 border-amber-500 text-deep-forest dark:text-foreground ring-1 ring-amber-500'
+                          : 'bg-card border-secondary text-muted-foreground hover:bg-secondary'
                       }`}
                     >
                       {cat.icon}
@@ -744,7 +744,7 @@ export default function AdminMenuTab({
               {/* Name (English & BM) in 2 columns */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block mb-1">
+                  <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-1">
                     {tText('Name (English)', 'Nama (Inggeris)')}
                   </label>
                   <input
@@ -753,12 +753,12 @@ export default function AdminMenuTab({
                     value={formState.nameEn}
                     onChange={(e) => setFormState(prev => ({ ...prev, nameEn: e.target.value }))}
                     placeholder="e.g. Asam Pedas"
-                    className="w-full px-3 h-9 border border-stone-200 dark:border-stone-800 rounded-lg text-xs bg-white dark:bg-card text-deep-forest dark:text-white focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+                    className="w-full px-3 h-9 border border-secondary rounded-lg text-xs bg-card text-deep-forest dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block mb-1">
+                  <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-1">
                     {tText('Name (Bahasa Melayu)', 'Nama (Melayu)')}
                   </label>
                   <input
@@ -767,18 +767,18 @@ export default function AdminMenuTab({
                     value={formState.nameBm}
                     onChange={(e) => setFormState(prev => ({ ...prev, nameBm: e.target.value }))}
                     placeholder="Contoh: Asam Pedas"
-                    className="w-full px-3 h-9 border border-stone-200 dark:border-stone-800 rounded-lg text-xs bg-white dark:bg-card text-deep-forest dark:text-white focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+                    className="w-full px-3 h-9 border border-secondary rounded-lg text-xs bg-card text-deep-forest dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
                   />
                 </div>
               </div>
 
               {/* Price */}
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block mb-1">
+                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-1">
                   {tText('Price (RM)', 'Harga Seunit (RM)')}
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400">RM</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">RM</span>
                   <input
                     type="number"
                     step="0.1"
@@ -787,17 +787,17 @@ export default function AdminMenuTab({
                     value={formState.price || ''}
                     onChange={(e) => setFormState(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
                     placeholder="12.00"
-                    className="w-full pl-10 pr-3 h-9 border border-stone-200 dark:border-stone-800 rounded-lg text-xs bg-white dark:bg-card text-deep-forest dark:text-white focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)] font-mono font-bold"
+                    className="w-full pl-10 pr-3 h-9 border border-secondary rounded-lg text-xs bg-card text-deep-forest dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)] font-mono font-bold"
                   />
                 </div>
               </div>
 
               {/* Footer Buttons */}
-              <ResponsiveButtonGroup stackOnMobile={false} className="justify-end pt-3 border-t border-stone-200 dark:border-stone-800">
+              <ResponsiveButtonGroup stackOnMobile={false} className="justify-end pt-3 border-t border-secondary">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-3.5 h-9 border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-400 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                  className="px-3.5 h-9 border border-secondary hover:bg-card dark:hover:bg-secondary text-muted-foreground font-semibold text-xs rounded-lg transition-colors cursor-pointer"
                 >
                   {tText('Cancel', 'Batal')}
                 </button>
@@ -821,13 +821,13 @@ export default function AdminMenuTab({
 
       {/* Quick Action Dialog */}
       <Dialog open={!!longPressedItem} onOpenChange={(open) => !open && setLongPressedItem(null)}>
-        <DialogContent className="sm:max-w-md bg-stone-50 dark:bg-stone-950 p-0 border-0 overflow-hidden">
-          <div className="p-4 sm:p-6 bg-white dark:bg-card border-b border-stone-100 dark:border-stone-800">
+        <DialogContent className="sm:max-w-md bg-card dark:bg-background p-0 border-0 overflow-hidden">
+          <div className="p-4 sm:p-6 bg-card border-b border-card dark:border-secondary">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold text-deep-forest dark:text-stone-100">
+              <DialogTitle className="text-lg font-bold text-deep-forest dark:text-foreground">
                 {language === 'bm' ? 'Tindakan Pantas' : 'Quick Actions'}: {language === 'bm' ? (longPressedItem?.nameBm || longPressedItem?.nameEn) : (longPressedItem?.nameEn || longPressedItem?.nameBm)}
               </DialogTitle>
-              <DialogDescription className="text-stone-500 font-mono">
+              <DialogDescription className="text-muted-foreground font-mono">
                 RM {longPressedItem?.price.toFixed(2)}
               </DialogDescription>
             </DialogHeader>
@@ -836,7 +836,7 @@ export default function AdminMenuTab({
           <div className="p-2 sm:p-4 grid gap-2">
             <Button 
               variant="outline" 
-              className="w-full justify-start py-6 text-deep-forest dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800"
+              className="w-full justify-start py-6 text-deep-forest dark:text-foreground hover:bg-card dark:hover:bg-secondary"
               onClick={() => {
                 if (longPressedItem) {
                   handleToggleAvailable(longPressedItem);
@@ -846,7 +846,7 @@ export default function AdminMenuTab({
             >
               {longPressedItem?.available !== false ? (
                 <>
-                  <EyeOff className="w-5 h-5 mr-3 text-stone-500" />
+                  <EyeOff className="w-5 h-5 mr-3 text-muted-foreground" />
                   {tText('Hide from Menu (Out of Stock)', 'Sorot dari Menu (Kehabisan Stok)')}
                 </>
               ) : (
@@ -871,7 +871,7 @@ export default function AdminMenuTab({
               {tText('Quick Edit Item', 'Kemas kini Pantas')}
             </Button>
 
-            <div className="h-px bg-stone-200 dark:bg-stone-800 my-1" />
+            <div className="h-px bg-secondary my-1" />
 
             <Button 
               variant="outline" 

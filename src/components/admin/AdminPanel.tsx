@@ -496,7 +496,7 @@ export default function AdminPanel({
         }}
         transition={reduceMotion ? { duration: 0 } : undefined}
       >
-        <div className="bg-white dark:bg-card shadow-premium rounded-full px-3.5 py-2 border border-[var(--color-sunshine-cta)]/20 flex items-center gap-2">
+        <div className="bg-card shadow-premium rounded-full px-3.5 py-2 border border-[var(--color-sunshine-cta)]/20 flex items-center gap-2">
           <RefreshCw
             className={`w-4 h-4 text-[var(--ui-action-text)] ${isRefreshing ? 'animate-spin' : ''}`}
           />
@@ -640,14 +640,14 @@ export default function AdminPanel({
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                    <div className="min-w-0 text-xs sm:text-sm text-stone-800 dark:text-stone-100">
+                    <div className="min-w-0 text-xs sm:text-sm text-foreground">
                       <p className="font-bold">
                         {language === 'bm' ? 'Konflik Penyegerakan Harga Luar Talian' : 'Offline Pricing Sync Conflict'}
                         {' — '}
                         {conflict.customerName || conflict.orderId}
                         {conflict.invoiceNo ? ` (${conflict.invoiceNo})` : ''}
                       </p>
-                      <p className="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {conflict.reason ||
                           (language === 'bm'
                             ? 'Rekod pelayan mempunyai kemas kini yang lebih baharu; perubahan luar talian ditolak.'
@@ -672,7 +672,7 @@ export default function AdminPanel({
                         void dismissConflict(conflict.id);
                       }}
                       aria-label={language === 'bm' ? 'Tutup amaran konflik' : 'Dismiss conflict alert'}
-                      className="p-1.5 rounded-lg border border-stone-300 dark:border-white/15 text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-white/10 cursor-pointer"
+                      className="p-1.5 rounded-lg border border-secondary dark:border-foreground/15 text-muted-foreground hover:bg-secondary/60 dark:hover:bg-foreground/10 cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
