@@ -141,3 +141,37 @@ for (const theme of ['light', 'dark']) {
     await expect(page).toHaveURL(/#\/calendar$/);
   });
 }
+
+// Audit X1: on a phone in landscape the APK chrome (header + tab bar) stays slim and the order
+// progress card scrolls with the form instead of staying pinned.
+test('APK landscape keeps the header and tab bar slim, with 44px tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (!['127.0.0.1', 'localhost'].includes(url.hostname)) return route.abort();
+    if (url.pathname.startsWith('/api/')) return route.fulfill({ json: { success: true, orders: [], sessions: {}, items: [], menuItems: [], settings: {} } });
+    return route.continue();
+  });
+  await installAndroidShell(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('wawasan_language', 'bm');
+    sessionStorage.setItem('wawasan_guest_allowed', 'true');
+    sessionStorage.setItem('wawasan_session_started', 'true');
+  });
+  await page.goto('/#/order');
+  await expect(page.locator('[aria-label="Restoran Wawasan opening screen"]')).toBeHidden({ timeout: 15000 });
+  const nav = page.locator('#bottom-navigation');
+  await expect(nav).toBeVisible();
+  const header = await page.locator('.customer-page-header').boundingBox();
+  const bar = await nav.boundingBox();
+  expect(header!.height).toBeLessThanOrEqual(50);
+  expect(bar!.height).toBeLessThanOrEqual(50);
+  for (const tab of await nav.getByRole('button').all()) {
+    const box = (await tab.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    const label = tab.locator('.nav-label');
+    await expect(label).toBeVisible();
+    expect(await label.evaluate(el => el.getClientRects().length)).toBe(1);
+  }
+  await expect(page.locator('.customer-order-progress')).toHaveCSS('position', 'relative');
+});

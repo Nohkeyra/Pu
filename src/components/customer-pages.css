@@ -1090,3 +1090,12 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   padding-inline: var(--space-3); border-radius: var(--space-2); font-size: 0.8125rem; font-weight: 600; color: var(--ui-muted); cursor: pointer;
 }
 .customer-nav-segment.is-active { background: var(--ui-surface); color: var(--ui-ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--ui-shadow-ink) 18%, transparent); }
+
+/* APK landscape on a phone (audit X1): a slimmer header, and the order progress card scrolls with
+   the form instead of staying pinned under it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.wawasan-native .customer-page { --customer-header-height: calc(48px + var(--sat, 0px)); }
+  html.wawasan-native .customer-page .customer-brand-bar { min-height: 48px; }
+  html.wawasan-native .customer-page .customer-content { padding-bottom: calc(64px + var(--sab, 0px)); }
+  .customer-order-progress { position: relative; top: auto; }
+}

@@ -33,3 +33,12 @@ html.wawasan-native .wawasan-navigation-dock .wawasan-bottom-nav nav { min-heigh
   line-height: 1.1;
   font-size: clamp(11px, .75rem, 14px);
 }
+
+/* APK landscape on a phone (audit X1): the tab bar was ~74px of a 390px-high screen. In short
+   landscape each tab sets its icon beside its label in a 48px bar; targets stay 44px. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.wawasan-native .wawasan-navigation-dock .wawasan-bottom-nav nav { min-height: 48px; height: 48px; }
+  html.wawasan-native .wawasan-bottom-nav nav button { flex-direction: row; gap: 6px; min-height: 44px; padding-block: 0; }
+  html.wawasan-native .wawasan-bottom-nav nav button > div { width: 40px; height: 32px; }
+  html.wawasan-native .wawasan-bottom-nav .nav-label { width: auto; white-space: nowrap; }
+}
