@@ -40,3 +40,12 @@ test('theme exposure uses semantic colors rather than a second fixed HSL palette
   assert.match(palette, /--ui-danger: var\(--ui-action-base\);/);
   assert.doesNotMatch(palette, /--ui-danger: var\(--ui-action\);/);
 });
+
+test('no @theme block outside the Tailwind entry', () => {
+  // A file imported from main.tsx is not processed by Tailwind, so an @theme
+  // block there is emitted literally and ignored by browsers (it silently left
+  // raw palette classes on Tailwind's default colours until 2026-12-16).
+  for (const name of ['src/styles/wawasan-four-colour-theme.css', 'tokens/colors.css']) {
+    assert.doesNotMatch(read(name), /@theme\b/, name + ' must not declare @theme');
+  }
+});

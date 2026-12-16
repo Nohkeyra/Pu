@@ -3,8 +3,7 @@
 // surfaces, text and borders with the semantic utilities (foreground,
 // muted-foreground, card, secondary, background, border), which read
 // tokens/colors.css. Raw Tailwind neutrals (stone, slate, gray, zinc, neutral,
-// white, black) render Tailwind's own palette, because the compatibility block
-// in src/styles/wawasan-four-colour-theme.css is not processed by Tailwind.
+// white, black) render Tailwind's own palette: nothing maps them to tokens.
 // The classes left are single classes that mean a different role per theme
 // (for example text-white on a fixed dark panel); each needs a design decision.
 // Lower the ceiling when one is converted; never raise it.
