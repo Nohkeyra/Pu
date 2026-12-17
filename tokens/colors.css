@@ -229,14 +229,24 @@
   --color-success-soft: color-mix(in srgb, var(--ui-green) 30%, var(--ui-canvas));
   --color-warning-soft: color-mix(in srgb, var(--ui-yellow) 16%, var(--ui-canvas));
   --color-danger-soft: color-mix(in srgb, var(--ui-orange) 26%, var(--ui-canvas));
+  /* Rider map, dark orange (owner request 2026-12-17): OpenStreetMap tiles are
+     tone-mapped into these colours by an SVG filter; see src/lib/riderMapTone.ts. */
+  --ui-map-ground: var(--ui-canvas);
+  --ui-map-block: color-mix(in srgb, var(--ui-orange) 10%, var(--ui-surface));
+  --ui-map-street: color-mix(in srgb, var(--ui-orange) 30%, var(--ui-surface));
+  --ui-map-major: var(--ui-orange);
+  --ui-map-label: var(--ui-paper);
 }
 
-/* Legacy white alias, still used by components and CSS. */
+/* Legacy white alias, still used by components and CSS; rider map route line
+   (light theme keeps standard map tiles, dark tone-maps them). */
 :root {
   --ui-legacy-white: var(--ui-surface);
+  --ui-map-route: var(--ui-action);
 }
 .dark {
   --ui-legacy-white: var(--ui-ink);
+  --ui-map-route: var(--ui-yellow);
 }
 
 /* Controlled accent customizer: only colours derived from active four-colour mode. */
