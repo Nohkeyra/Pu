@@ -1,4 +1,4 @@
-import { minimumServingQuantity } from '@/lib/bookingPolicy';
+import { MIN_BUFFET_PAX, MIN_RESTRICTED_DAY_PAX, isRestrictedBookingDay, minimumServingQuantity } from '@/lib/bookingPolicy';
 import React, { useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { 
@@ -27,6 +27,7 @@ interface OrderState {
   preparationType: 'buffet' | 'meal_box';
   guests: number;
   mealGuests?: FormMealGuests;
+  date?: string;
 }
 
 interface Step1EventMealProps {
@@ -67,7 +68,9 @@ export function Step1EventMeal({
       next.mealTypes = tText('Please select at least one meal.', 'Sila pilih sekurang-kurangnya satu hidangan.');
     }
     if (!orderState.guests || orderState.guests < minimumServingQuantity(orderState.preparationType)) {
-      next.guests = orderState.preparationType === 'buffet' ? tText('Minimum buffet order is 20 pax.', 'Minimum tempahan bufet ialah 20 pax.') : tText('Minimum order is 1 guest.', 'Minimum tempahan ialah 1 orang.');
+      next.guests = orderState.preparationType === 'buffet'
+        ? tText(`Minimum buffet order is ${MIN_BUFFET_PAX} pax.`, `Minimum tempahan bufet ialah ${MIN_BUFFET_PAX} pax.`)
+        : tText('Please enter at least 1 pax.', 'Sila masukkan sekurang-kurangnya 1 pax.');
     }
     setFieldErrors(next);
     if (Object.keys(next).length > 0) {
@@ -101,7 +104,7 @@ export function Step1EventMeal({
       {/* Event Type option cards */}
       <div className="space-y-1.5">
         <Label className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider block">
-          {tText('Event Type', 'Jenis Majlis *')}
+          {tText('Event Type *', 'Jenis Majlis *')}
         </Label>
         <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={tText('Event type', 'Jenis Majlis')} aria-required="true" aria-invalid={Boolean(fieldErrors.eventType)} aria-describedby={fieldErrors.eventType ? 'event-type-error' : undefined} onKeyDown={handleRadioGroupKeyDown} data-tour="step1-event-type">
           <Button
@@ -173,7 +176,7 @@ export function Step1EventMeal({
       <div className="space-y-1.5 pt-1">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <Label className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider block shrink-0">
-            {tText('Meals / Sajian', 'Pilihan Sajian *')}
+            {tText('Meals *', 'Sajian *')}
           </Label>
           <span className="text-xs text-stone font-normal">
             {tText('Choose one or more', 'Boleh pilih lebih daripada satu')}
@@ -233,7 +236,12 @@ export function Step1EventMeal({
               {tText('Quantity', 'Kuantiti')}
             </Label>
             <span className="microcopy-12 text-stone font-normal block leading-none mt-1">
-              {orderState.preparationType === 'buffet' ? tText('Minimum buffet: 20 pax.', 'Minimum bufet: 20 pax.') : tText('Minimum order: 1 pax.', 'Minimum tempahan: 1 pax.')}
+              {/* Rules come from bookingPolicy so the hint matches what the server enforces. */}
+              {isRestrictedBookingDay(orderState.date)
+                ? tText(`Weekend or public holiday: minimum ${MIN_RESTRICTED_DAY_PAX} pax.`, `Hujung minggu atau cuti umum: minimum ${MIN_RESTRICTED_DAY_PAX} pax.`)
+                : orderState.preparationType === 'buffet'
+                  ? tText(`Buffet: minimum ${MIN_BUFFET_PAX} pax. Weekends and public holidays: ${MIN_RESTRICTED_DAY_PAX} pax.`, `Bufet: minimum ${MIN_BUFFET_PAX} pax. Hujung minggu dan cuti umum: ${MIN_RESTRICTED_DAY_PAX} pax.`)
+                  : tText(`Weekdays: from 1 pax. Weekends and public holidays: ${MIN_RESTRICTED_DAY_PAX} pax.`, `Hari bekerja: dari 1 pax. Hujung minggu dan cuti umum: ${MIN_RESTRICTED_DAY_PAX} pax.`)}
             </span>
           </div>
 
@@ -337,7 +345,7 @@ export function Step1EventMeal({
       {/* Serving Style / Preparation Type */}
       <div className="customer-serving space-y-1.5">
         <Label className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider block">
-          {tText('Serving Style / Preparation', 'Gaya Hidangan / Penyediaan *')}
+          {tText('Serving Style *', 'Gaya Hidangan *')}
         </Label>
         <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={tText('Serving style', 'Gaya Hidangan')} onKeyDown={handleRadioGroupKeyDown}>
           <button

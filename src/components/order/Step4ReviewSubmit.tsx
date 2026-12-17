@@ -64,15 +64,15 @@ export function Step4ReviewSubmit({
       transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
       className="space-y-5 text-left"
     >
-      <div className="customer-step-banner batik-header p-5 rounded-2xl border relative overflow-hidden shadow-md">
-        <div className="relative z-10">
-          <h2 className="text-base sm:text-lg font-bold tracking-wide font-display">
-            {tText('Review & Confirm Inquiry', 'Semak & Sahkan')}
-          </h2>
-          <p className="text-xs font-light mt-1">
-            {tText('Double check all information below before submitting.', 'Sila semak butiran tempahan anda sebelum menghantar.')}
-          </p>
-        </div>
+      {/* A plain heading like steps 1 and 2: the progress card above already frames the step,
+          so another card here only pushed the first field down (UI review 2026-12-18, item 2). */}
+      <div className="customer-step-heading batik-header">
+        <h2>
+          {tText('Review & Confirm Inquiry', 'Semak & Sahkan')}
+        </h2>
+        <p>
+          {tText('Double check all information below before submitting.', 'Sila semak butiran tempahan anda sebelum menghantar.')}
+        </p>
       </div>
 
       <div className="space-y-4" data-tour="step4-review">

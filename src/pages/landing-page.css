@@ -544,30 +544,26 @@ body :has(.landing-page) { overflow-x: clip; }
   color: var(--landing-ink);
 }
 .landing-menu-card.is-featured .landing-menu-footer strong { font-size: 20px; }
-/* Small cards: gold text action. Featured card: outlined pill on the canvas. */
+/* Every menu card uses the same outlined pill action (was: gold text on small cards, pill on the featured card). */
 .landing-menu-footer button {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-height: 48px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--landing-accent-text);
+  padding: 0 18px;
+  border: 1px solid var(--landing-line);
+  border-radius: 999px;
+  background: var(--landing-canvas);
+  color: var(--landing-ink);
   font-size: 14px;
   font-weight: 700;
 }
 .landing-menu-card.is-featured .landing-menu-footer button {
   gap: 8px;
   padding: 0 24px;
-  border: 1px solid var(--landing-line);
-  border-radius: 999px;
-  background: var(--landing-canvas);
-  color: var(--landing-ink);
 }
 @media (hover: hover) {
-  .landing-menu-footer button:hover { color: var(--landing-ink); }
-  .landing-menu-card.is-featured .landing-menu-footer button:hover { border-color: var(--landing-accent-text); }
+  .landing-menu-footer button:hover { border-color: var(--landing-accent-text); }
 }
 .landing-menu-footer button:focus-visible { outline: 3px solid var(--landing-accent-text); outline-offset: 3px; }
 @media (max-width: 1023px) {

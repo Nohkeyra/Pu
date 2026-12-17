@@ -173,3 +173,24 @@ version/update row remains available. Daily internal notes remain in the admin
 calendar. Account notification preferences remain in Profile, while device
 biometric enrollment is owned by Settings. No stored preference is migrated or
 removed by this presentation change.
+
+### UI review fixes (2026-12-18)
+
+Each change is old → new → reason.
+
+- Booking mascot: floated 130px above the bottom over the dish grid → on phones it stands on
+  the pinned Back/Next bar and is only visible while a step change runs → it covered the "+"
+  of dish cards. Desktop placement is unchanged.
+- Booking steps 3 and 4: a banner card plus a billing card inside the form card → a plain step
+  heading (as steps 1–2) and a titled billing group; the Living Paper summary uses its compact
+  form on steps 2–4 and a short scene on desktop → the first field sat far below the fold and
+  the desktop red card was tall and empty.
+- Landing hero: "Explore Menu" was the filled primary and "Order Catering" outlined → "Order
+  Catering" is the filled primary and comes first → ordering is the main job of the page.
+- Step 1 selections: meal chips filled yellow, serving style used an edge glow, event type an
+  inset ring → all selected choices use the same accent inset ring and accent title → one
+  selection language per step.
+- Landing menu cards: gold text "Order" on small cards, outlined pill on the featured card →
+  the same outlined pill on every card (featured keeps wider padding) → one action shape.
+- Step naming: the summary card used "01 / DISCOVER, 02 / CHOOSE, 03 / PACK" (3 pips) beside
+  "Step x / 4" → it shows "STEP x / 4 · <step name>" with 4 pips → one naming system.
