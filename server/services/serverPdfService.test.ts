@@ -169,7 +169,7 @@ it('prints the account number, full address and standard notes in both invoice f
   }
 
   // Individual footer is embedded from approved artwork.
-  expect(single).toContain('PERIHAL');
+  expect(single).toContain('MAKLUMAT');
   expect(batch).toContain('Jalan P2a');
   expect(single).toContain('RW260012');
   expect(batch).toContain('biodegradable');
@@ -320,7 +320,7 @@ describe('approved individual invoice', () => {
     expect(decoded.pageCount).toBe(2);
     const first = decoded.pageTexts[0].join(' ');
     const second = decoded.pageTexts[1].join(' ');
-    for (const value of ['RW264321','PERIHAL','HARGA / PAX (RM)','JUMLAH (RM)','192.25','16010000-405710'])
+    for (const value of ['RW264321','MAKLUMAT','PAX','HARGA / PAX (RM)','JUMLAH (RM)','192.25','16010000-405710'])
       expect(first).toContain(value);
     for (const value of ['PIC EXAMPLE UNIQUE','DEPARTMENT UNIQUE','ATTN UNIQUE','pic-fixture@example.invalid','NOTES UNIQUE','0123456789']) {
       expect(first).not.toContain(value);
@@ -376,7 +376,7 @@ describe('menu per meal and one financial page',()=>{
   };
   // Search the table only: the meal-type card above it also names the meals.
   const at = (values: string[], value: string) => {
-    const index = values.indexOf(value, values.indexOf('PERIHAL'));
+    const index = values.indexOf(value, values.indexOf('MAKLUMAT'));
     expect(index, value).toBeGreaterThanOrEqual(0);
     return index;
   };
@@ -413,16 +413,36 @@ describe('menu per meal and one financial page',()=>{
     expect(first.join(' ')).not.toContain('Tengahari: Nasi Putih');
     expect(at(first,'- Nasi Putih')).toBeGreaterThan(at(first,'Makan Tengahari'));
   },15000);
-  it('prices each meal at its own pax and shows them (Format A): 5 / 10 / 8 -> RM 304.00',async()=>{
+  // Values in reading order, each found after the previous one.
+  const inOrder = (values: string[], expected: string[]) => {
+    let from = values.indexOf('MAKLUMAT');
+    for (const value of expected) {
+      const index = values.indexOf(value, from+1);
+      expect(index, value).toBeGreaterThan(from);
+      from = index;
+    }
+  };
+  it('prices each meal at its own pax in the PAX column: 5 / 10 / 8 -> RM 304.00',async()=>{
     const order={...multiMeal,quantity:10,paxByMeal:{breakfast:5,lunch:10,hi_tea:8},
       prices:{breakfast:8,lunch:20,hi_tea:8},totalAmount:304};
     const decoded=await inspectPdf(await generateServerInvoicePdf(order,true));
     const first=decoded.pageTexts[0];
     expect(first).toContain('5 / 10 / 8');
-    const rows=['Sarapan (5 pax)','40.00','Makan Tengahari (10 pax)','200.00','Hi-Tea (8 pax)','64.00','RM 304.00']
-      .map(value=>at(first,value));
-    expect(rows).toEqual([...rows].sort((a,b)=>a-b));
+    inOrder(first,['PAX','Sarapan','5','8.00','40.00','Makan Tengahari','10','20.00','200.00','Hi-Tea','8','8.00','64.00','RM 304.00']);
+    expect(first.join(' ')).not.toMatch(/\(\d+ pax\)/);
+    expect(first).not.toContain('Jumlah');
     expect(first.join(' ')).toContain('TIGA RATUS EMPAT SAHAJA.');
+    expect(decoded.pageCount).toBe(2);
+  },15000);
+  it('lists charges beside the total, not as table rows (Isu 6)',async()=>{
+    const single={...multiMeal,quantity:18,meals:['lunch'],prices:{lunch:20},menuByMeal:undefined,menu:'Nasi Arab',deliveryCharge:30,totalAmount:390};
+    const one=(await inspectPdf(await generateServerInvoicePdf(single,true))).pageTexts[0];
+    inOrder(one,['Makan Tengahari','18','20.00','360.00','Jumlah','RM 360.00','Caj Penghantaran','RM 30.00','JUMLAH KESELURUHAN','RM 390.00']);
+    expect(one.join(' ')).toContain('TIGA RATUS SEMBILAN PULUH SAHAJA.');
+    const pax={...multiMeal,quantity:10,paxByMeal:{breakfast:5,lunch:10,hi_tea:8},prices:{breakfast:8,lunch:20,hi_tea:8},deliveryCharge:30,totalAmount:334};
+    const decoded=await inspectPdf(await generateServerInvoicePdf(pax,true));
+    inOrder(decoded.pageTexts[0],['40.00','200.00','64.00','Jumlah','RM 304.00','Caj Penghantaran','RM 30.00','JUMLAH KESELURUHAN','RM 334.00']);
+    expect(decoded.pageTexts[0]).toContain('5 / 10 / 8');
     expect(decoded.pageCount).toBe(2);
   },15000);
   it('reads only own string entries of menuByMeal',()=>{

@@ -810,6 +810,8 @@ async function renderRefinedIndividualInvoice(
     docNumber: string; docDate: string; eventDateText: string; recipient: string;
     address: string; subject: string; quantity: number; location: string;
     rows: TableRowItem[]; total: number; paxCard?: string;
+    /** Delivery and service charges, listed beside the total instead of as table rows (Isu 6). */
+    charges?: { label: string; amount: number }[];
   }
 ): Promise<Buffer> {
   const bytes = loadAssetBuffer('Wawasan_Master_Individu_Refined_Final.pdf');
@@ -903,8 +905,12 @@ async function renderRefinedIndividualInvoice(
   const firstTableTop = 119+recH+7+eventH+6+locH+12;
   const bank = getBankDetails();
   const bankValues = [bank.bankAccountName,bank.bankName,bank.bankAccountNumber];
-  const bankLines = bankValues.map((value,i)=>lines(value,bold,9,[165,160,143][i]));
-  const bankH = 61+Math.max(...bankLines.map(v=>v.length))*12;
+  // Bank details (Isu 6, owner 2026-12-18): plain text on the left, no box; the
+  // signature stands beside them at full size. Labels at x 37, values at x 105.
+  const BANK_VX = 105, BANK_VALUE_W = 219;
+  const bankLines = bankValues.map(value=>lines(value,bold,9,BANK_VALUE_W));
+  // Heading (16), labels from 32 at 14pt per line, then the italic note 8pt above the block end.
+  const bankH = 28+bankLines.reduce((sum,v)=>sum+v.length*14,0)+20;
   const amountLabel = 'RINGGIT MALAYSIA :';
   const words = (en?enWords(info.total):bmWords(info.total)).toUpperCase()+t(' SAHAJA.',' ONLY.');
   const wordsX = 37+bold.widthOfTextAtSize(amountLabel,9)+5;
@@ -912,11 +918,16 @@ async function renderRefinedIndividualInvoice(
   // width, guaranteeing that no currency words are clipped or dropped.
   const wordLines = lines(words,bold,9,559-wordsX);
   const noteLines = lines(INVOICE_BUSINESS.pricingNote[lang],italic,8.5,522);
-  // Exactly what the closing block draws below the last row: total bar and gap
-  // to the amount in words (43), words, note and its gap (8), bank box, gap (8)
-  // and the signature artwork (103). Its ink ends 7pt above the box bottom.
+  // Exactly what the closing block draws below the last row: the "Jumlah" line
+  // and one line per charge (20 each, only when there are charges), total bar and
+  // gap to the amount in words (43), words, note and its gap (8), then the bank
+  // text and the full-size signature side by side (the taller of the two). The
+  // signature ink ends 7pt above its 103pt box.
   const SIGNATURE_H = 103;
-  const summaryH = 43+wordLines.length*12+noteLines.length*11+8+bankH+8+SIGNATURE_H;
+  const charges = info.charges ?? [];
+  const chargeH = charges.length ? (charges.length+1)*20 : 0;
+  const closingH = Math.max(bankH,SIGNATURE_H);
+  const summaryH = chargeH+43+wordLines.length*12+noteLines.length*11+8+closingH;
   // The closing block may end where the footer artwork begins (y 768, its ink
   // starts at 774), leaving at least 13pt between signature and footer text.
   const SUMMARY_BOTTOM = 768;
@@ -925,8 +936,9 @@ async function renderRefinedIndividualInvoice(
     throw new Error('Billing details exceed available first-page invoice space.');
   const drawTableHeader = (p:PDFPage,y:number) => {
     rect(p,36,y,523,24,brown);
-    line(p,344,y,y+24);line(p,452,y,y+24);
-    centered(p,t('PERIHAL','DESCRIPTION'),190,y+15);
+    line(p,290,y,y+24);line(p,344,y,y+24);line(p,452,y,y+24);
+    centered(p,t('MAKLUMAT','DETAILS'),163,y+15);
+    centered(p,'PAX',317,y+15);
     centered(p,t('HARGA / PAX (RM)','PRICE / PAX (RM)'),398,y+15);
     centered(p,t('JUMLAH (RM)','AMOUNT (RM)'),505.5,y+15);
   };
@@ -939,25 +951,31 @@ async function renderRefinedIndividualInvoice(
   y += eventH+6;
   card(firstPage,36,y,350,locH,t('LOKASI ACARA','EVENT LOCATION'),location);
   card(firstPage,400,y,159,locH,t('JENIS HIDANGAN','MEAL TYPE'),mealNames);
-  let p = firstPage, cursor = firstTableTop+24;
+  let p = firstPage, cursor = firstTableTop+24, tableTop = firstTableTop;
+  // Alternate meal rows: the original cream and a slightly darker tone.
+  const creamDim = rgb(.952941,.937255,.905882);
+  // The table outline: brown, as thin as the inner rules (0.55).
+  const outline = () => p.drawRectangle({x:36,y:H-cursor,width:523,height:cursor-tableTop,borderColor:brown,borderWidth:.55});
   drawTableHeader(p,firstTableTop);
   const CONTINUATION_TOP = 173;
   // Rows may use the whole page down to the footer. Space for the total, words,
   // bank box and signature is reserved only where they are actually drawn.
   const PAGE_ROW_LIMIT = 755;
   const newFinancialPage = () => {
+    outline();
     p = basePage();
     text(p,t('SAMBUNGAN INVOIS','INVOICE CONTINUATION'),36,136,bold,10,gold);
+    tableTop = 149;
     drawTableHeader(p,149);cursor=CONTINUATION_TOP;
   };
   // Dishes print one per line ("- Nasi Minyak"); a long dish wraps under its own text.
-  const DESC_X = 44, ITEM_INDENT = 9;
+  const DESC_X = 44, ITEM_INDENT = 9, DESC_W = 240;
   const rowLines = info.rows.map(row => [
-    ...lines(row.descriptionTitle,bold,9,292).map(value=>({value, font:bold, x:DESC_X})),
+    ...lines(row.descriptionTitle,bold,9,DESC_W).map(value=>({value, font:bold, x:DESC_X})),
     ...(row.menuItems
-      ? row.menuItems.flatMap(item => lines(item,regular,9,292-ITEM_INDENT).map((value,i) =>
+      ? row.menuItems.flatMap(item => lines(item,regular,9,DESC_W-ITEM_INDENT).map((value,i) =>
           ({value: i === 0 ? '- '+value : value, font:regular, x: i === 0 ? DESC_X : DESC_X+ITEM_INDENT})))
-      : row.descriptionLines.flatMap(value=>lines(value,regular,9,292)).map(value=>({value,font:regular,x:DESC_X}))),
+      : row.descriptionLines.flatMap(value=>lines(value,regular,9,DESC_W)).map(value=>({value,font:regular,x:DESC_X}))),
   ]);
   const rowHeight = (lineCount:number) => Math.max(23,10+lineCount*12);
   const remainingHeight = (rowIndex:number, offset:number) =>
@@ -988,10 +1006,11 @@ async function renderRefinedIndividualInvoice(
         if (freshPage) throw new Error('Invoice row cannot be placed on a continuation page.');
         newFinancialPage(); continue;
       }
-      rect(p,36,cursor,523,h,cream,rule);
-      line(p,344,cursor,cursor+h);line(p,452,cursor,cursor+h);
+      rect(p,36,cursor,523,h,rowIndex%2?creamDim:cream,rule);
+      line(p,290,cursor,cursor+h);line(p,344,cursor,cursor+h);line(p,452,cursor,cursor+h);
       chunk.forEach(({value,font,x},i)=>text(p,value,x,cursor+14+i*12,font,9));
       if (offset===0) {
+        right(p,row.paxText,317+bold.widthOfTextAtSize(sanitizePdfText(row.paxText),9)/2,cursor+14,bold,9);
         right(p,row.rateText,444,cursor+14,bold,9);
         right(p,row.amountText,551,cursor+14,bold,9);
       }
@@ -1003,9 +1022,33 @@ async function renderRefinedIndividualInvoice(
   // Rows end where the closing summary still fits.
   if (cursor > rowBottomLimit) throw new Error('Invoice summary cannot be placed after the final row.');
   // The total follows the final actual row; no padded blank rows.
-  rect(p,36,cursor,523,29,brown);
-  line(p,452,cursor,cursor+29);
-  text(p,t('JUMLAH KESELURUHAN','GRAND TOTAL'),48,cursor+18,bold,9.5,C_WHITE);
+  if (!charges.length) {
+    outline();
+    rect(p,36,cursor,523,29,brown);
+    line(p,452,cursor,cursor+29);
+    text(p,t('JUMLAH KESELURUHAN','GRAND TOTAL'),48,cursor+18,bold,9.5,C_WHITE);
+  } else {
+    // With charges: "Jumlah" (the food), each charge and a shortened grand total
+    // bar sit under the right of the table (x 344-559). Table and charge box are
+    // one outline; the rule between the last row and "Jumlah" stays thin.
+    const tableBottom = cursor;
+    const food = info.total-charges.reduce((sum,c)=>sum+c.amount,0);
+    const summaryLines: [string,number][] = [[t('Jumlah','Total'),food], ...charges.map(c=>[c.label,c.amount] as [string,number])];
+    for (const [label,amount] of summaryLines) {
+      rect(p,344,cursor,215,20,cream,rule); line(p,452,cursor,cursor+20);
+      text(p,label,352,cursor+13,bold,8.8);
+      right(p,'RM '+amount.toFixed(2),551,cursor+13,bold,9);
+      cursor+=20;
+    }
+    p.drawSvgPath(`M 36 ${tableTop-H} L 559 ${tableTop-H} L 559 ${cursor-H} L 344 ${cursor-H} L 344 ${tableBottom-H} L 36 ${tableBottom-H} Z`,
+      {x:0,y:0,borderColor:brown,borderWidth:.55});
+    rect(p,344,cursor,215,29,brown);
+    line(p,452,cursor,cursor+29);
+    const label = t('JUMLAH KESELURUHAN','GRAND TOTAL');
+    let size = 9.5;
+    while (size > 6 && bold.widthOfTextAtSize(label,size) > 92) size -= .2;
+    text(p,label,352,cursor+18,bold,size,C_WHITE);
+  }
   right(p,'RM '+info.total.toFixed(2),550,cursor+18,bold,10,C_WHITE);
   cursor+=43;
   text(p,amountLabel,37,cursor,bold,9);
@@ -1013,16 +1056,18 @@ async function renderRefinedIndividualInvoice(
   cursor+=wordLines.length*12;
   noteLines.forEach((value,i)=>text(p,value,37,cursor+i*11,italic,8.5));
   cursor+=noteLines.length*11+8;
-  drawRoundedRectPath(p,36,H-cursor-bankH,523,bankH,7,cream,border,.7);
-  text(p,t('MAKLUMAT AKAUN BANK','BANK ACCOUNT DETAILS'),50,cursor+16,bold,9.2,gold);
-  const bankX=[51,229,403], bankLabels=[t('Nama Akaun','Account Name'),'Bank',t('No. Akaun','Account No.')];
+  text(p,t('MAKLUMAT AKAUN BANK','BANK ACCOUNT DETAILS'),37,cursor+16,bold,9.2,gold);
+  const bankLabels=[t('Nama Akaun','Account Name'),'Bank',t('No. Akaun','Account No.')];
+  let bankY = cursor+32;
   bankLabels.forEach((label,i)=>{
-    text(p,label,bankX[i],cursor+33,regular,8.5);
-    bankLines[i].forEach((value,j)=>text(p,value,bankX[i],cursor+49+j*12,bold,9));
+    text(p,label,37,bankY,regular,8.5);
+    bankLines[i].forEach((value,j)=>text(p,value,BANK_VX,bankY+j*14,bold,9));
+    bankY += bankLines[i].length*14;
   });
-  text(p,t('* Sila nyatakan No. Invois sebagai rujukan pembayaran.','* Please quote the invoice number as payment reference.'),51,cursor+bankH-8,italic,8.5);
-  cursor+=bankH+8;
+  text(p,t('* Sila nyatakan No. Invois sebagai rujukan pembayaran.','* Please quote the invoice number as payment reference.'),37,cursor+bankH-8,italic,7.8);
+  // The original signature, full size, once, beside the bank details.
   p.drawPage(signature,{x:400,y:H-cursor-SIGNATURE_H});
+  cursor+=closingH;
 
   // PIC details follow the financial pages: page 2 for a one-page invoice,
   // after the signature page when the table continues.
@@ -1162,8 +1207,8 @@ export async function generateServerInvoicePdf(
   // With a stored per-meal menu, every row prints only its own dishes; the
   // whole-order menu on the first row is the fallback for orders without one.
   const hasMenuByMeal = meals.some(meal => mealMenuFor(order.menuByMeal, meal));
-  // Pax per meal (Format A, owner 2026-12-17): when meals differ, each row is
-  // priced at its own pax and its title names it; the card shows "5 / 10 / 8".
+  // Pax per meal (owner 2026-12-17, Isu 6 2026-12-18): each row is priced at its
+  // own pax, shown in the PAX column; the card shows "5 / 10 / 8" when meals differ.
   const paxSummary = mealPaxSummary(order);
   let computedSubtotal = 0;
   const rows: TableRowItem[] = meals.map((meal, idx) => {
@@ -1197,10 +1242,9 @@ export async function generateServerInvoicePdf(
     return {
       dateText: idx === 0 ? eventDateText : '',
       descriptionTitle:
-        (mealMenuText
+        mealMenuText
           ? shortMeal
-          : `${shortMeal}${order.preparationType === 'buffet' ? ' (Bufet)' : ''}`) +
-        (paxSummary ? ` (${mealQty} pax)` : ''),
+          : `${shortMeal}${order.preparationType === 'buffet' ? ' (Bufet)' : ''}`,
       descriptionLines: descLines,
       ...(menuItems.length > 1 ? { menuItems } : {}),
       mealText: shortMeal,
@@ -1258,9 +1302,13 @@ export async function generateServerInvoicePdf(
   }
 
   if (refined) {
+    // Charges sit beside the total, not in the table (Isu 6); quotations keep their rows.
+    const chargeRows = rows.filter(row => row.mealText === '-');
     return renderRefinedIndividualInvoice(order, lang, {
       docNumber, docDate, eventDateText, recipient: recipientPrimary, address: rawBilling,
-      subject: subjectCode, quantity, paxCard: paxSummary, location: locationVal, rows, total: grandTotal,
+      subject: subjectCode, quantity, paxCard: paxSummary, location: locationVal,
+      rows: rows.filter(row => row.mealText !== '-'), total: grandTotal,
+      charges: chargeRows.map(row => ({ label: row.descriptionTitle, amount: Number(row.amountText) })),
     });
   }
 
