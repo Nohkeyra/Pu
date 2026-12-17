@@ -7,6 +7,7 @@ import { getFirestore, generateSequentialIndividualInvoiceNo, type OrderData } f
 import { isValidStatusTransition } from './orderValidator.js';
 import { invoiceQueue } from './invoiceQueue.js';
 import { prepareIndividualEvidence } from './individualInvoiceEvidence.js';
+import { InvoiceTotalMismatchError } from './serverPdfService.js';
 import { writeIssuedDocument } from './invoiceDocuments.js';
 import { enqueueCalendarRevision } from './bookingOutbox.js';
 
@@ -201,9 +202,16 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
     // Evidence is the issued individual invoice. An order held for a consolidated
     // invoice gets its evidence when that invoice is saved.
     const switchedToIndividual = oldData.billingMode === 'consolidated' && mode === 'individual';
-    const evidence = data.status === 'billed' && mode === 'individual' && !oldData.invoiceBatchNo
-      && (oldData.status !== 'billed' || data.prices || switchedToIndividual)
-      ? await prepareIndividualEvidence({ ...oldData, ...updates, id: orderRef.id }, options.actor) : null;
+    let evidence: Awaited<ReturnType<typeof prepareIndividualEvidence>> = null;
+    if (data.status === 'billed' && mode === 'individual' && !oldData.invoiceBatchNo
+      && (oldData.status !== 'billed' || data.prices || switchedToIndividual)) {
+      try {
+        evidence = await prepareIndividualEvidence({ ...oldData, ...updates, id: orderRef.id }, options.actor);
+      } catch (error) {
+        if (error instanceof InvoiceTotalMismatchError) return { error: error.message, httpStatus: error.status } as const;
+        throw error;
+      }
+    }
     if (evidence) Object.assign(updates, { invoiceDocumentId: evidence.document.id, invoiceDocumentFingerprint: evidence.fingerprint });
     const autoQueue = options.autoQueueInvoice && data.status === 'billed' && mode === 'individual'
       && (oldData.status !== 'billed' || switchedToIndividual) && !oldData.invoiceDocumentId && !oldData.invoiceBatchNo;

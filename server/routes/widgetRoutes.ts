@@ -9,6 +9,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { createDistributedRateLimiter } from '../distributedRateLimit.js';
 import { invoiceQueue } from '../services/invoiceQueue.js';
 import { prepareIndividualEvidence } from '../services/individualInvoiceEvidence.js';
+import { InvoiceTotalMismatchError } from '../services/serverPdfService.js';
 import { writeIssuedDocument } from '../services/invoiceDocuments.js';
 import { telemetry } from '../telemetry.js';
 import { getOrderEventDate } from '../../src/lib/orderTimestamp.js';
@@ -608,6 +609,9 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
     const code = (err as any)?.code;
     if (code === 'ORDER_NOT_FOUND') {
       return res.status(404).json({ success: false, error: 'Order not found.' });
+    }
+    if (err instanceof InvoiceTotalMismatchError) {
+      return res.status(err.status).json({ success: false, error: err.message });
     }
     if (code === 'PRICING_CONFLICT' || code === 'ORDER_NOT_ELIGIBLE' || code === 'ORDER_CHANGED') {
       if (clientTimestampMs !== null) {

@@ -1,5 +1,6 @@
 import { isRestrictedBookingDay, minimumServingQuantity, MIN_RESTRICTED_DAY_PAX } from '../../src/lib/bookingPolicy.js';
 import { getBookingNoticeError, toISODateString, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
+import { largestMealPax, normalizePaxByMeal } from '../../src/lib/orderCharges.js';
 
 export interface ValidationError {
   field: string;
@@ -67,6 +68,22 @@ export function validateOrderPayload(body: any, now = Date.now()): { valid: bool
     errors.push({ field: 'quantity', message: 'Quantity / pax must be a positive whole number' });
   } else if (qty > 10000) {
     errors.push({ field: 'quantity', message: 'Quantity / pax exceeds maximum allowable value (10000)' });
+  }
+
+  // Pax per meal: every ordered meal, whole numbers, and quantity is the largest
+  // of them, so the booking rules below apply to the largest meal (owner, 2026-12-17).
+  const meals = getSubmittedMeals(body);
+  if (body.paxByMeal !== undefined && meals) {
+    const paxByMeal = normalizePaxByMeal(body.paxByMeal, meals);
+    if (paxByMeal === null) {
+      errors.push({ field: 'paxByMeal', message: body.lang === 'bm'
+        ? 'Pax setiap hidangan mesti nombor bulat 1 hingga 10000 untuk setiap hidangan yang dipilih.'
+        : 'Pax per meal must be a whole number from 1 to 10000 for every selected meal.' });
+    } else if (paxByMeal && largestMealPax(paxByMeal) !== qty) {
+      errors.push({ field: 'paxByMeal', message: body.lang === 'bm'
+        ? 'Bilangan pax pesanan mesti sama dengan pax terbesar antara hidangan.'
+        : 'The order quantity must equal the largest pax of its meals.' });
+    }
   }
 
   if (Number.isSafeInteger(qty) && qty > 0 && qty <= 10000) {

@@ -1,16 +1,19 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
-import { PDFArray, PDFDocument, PDFHexString, PDFRawStream, PDFString, decodePDFRawStream } from 'pdf-lib';
+import { Duplex, PDFArray, PDFDocument, PDFHexString, PDFRawStream, PDFString, PrintScaling, decodePDFRawStream } from 'pdf-lib';
 import { planInvoicePages } from '../../src/services/invoiceBatchPdf';
 import { INVOICE_BUSINESS } from '../../src/constants/invoiceBusiness';
 import {
   getBankDetails,
   generatePersistedConsolidatedInvoicePdf,
   generateServerInvoicePdf,
+  InvoiceTotalMismatchError,
+  mealMenuFor,
   SSM_REGISTRATION_TEXT,
   splitMenuItems,
   withCurrentSsmRegistration,
 } from './serverPdfService';
+import { prepareIndividualEvidence } from './individualInvoiceEvidence';
 
 describe('serverPdfService - Integrity & Validation', () => {
   const sampleOrder1 = {
@@ -52,6 +55,11 @@ describe('serverPdfService - Integrity & Validation', () => {
     const pdf=await generatePersistedConsolidatedInvoicePdf({...options,orders,pages,invoiceNo:pages[0].invoiceNo});
     expect(pdf.subarray(0,5).toString()).toBe('%PDF-');
     expect((await inspectPdf(pdf)).pageCount).toBe(pages.length);
+    // A4 landscape pages carry print hints: actual size, tray by PDF size, one-sided.
+    const prefs=(await PDFDocument.load(pdf)).catalog.getViewerPreferences();
+    expect(prefs?.getPrintScaling()).toBe(PrintScaling.None);
+    expect(prefs?.getPickTrayByPDFSize()).toBe(true);
+    expect(prefs?.getDuplex()).toBe(Duplex.Simplex);
   });
 });
 
@@ -163,7 +171,7 @@ it('prints the account number, full address and standard notes in both invoice f
   }
 
   // Individual footer is embedded from approved artwork.
-  expect(single).toContain('PERIHAL');
+  expect(single).toContain('MAKLUMAT');
   expect(batch).toContain('Jalan P2a');
   expect(single).toContain('RW260012');
   expect(batch).toContain('biodegradable');
@@ -314,7 +322,7 @@ describe('approved individual invoice', () => {
     expect(decoded.pageCount).toBe(2);
     const first = decoded.pageTexts[0].join(' ');
     const second = decoded.pageTexts[1].join(' ');
-    for (const value of ['RW264321','PERIHAL','HARGA / PAX (RM)','JUMLAH (RM)','192.25','16010000-405710'])
+    for (const value of ['RW264321','MAKLUMAT','PAX','HARGA / PAX (RM)','JUMLAH (RM)','192.25','16010000-405710'])
       expect(first).toContain(value);
     for (const value of ['PIC EXAMPLE UNIQUE','DEPARTMENT UNIQUE','ATTN UNIQUE','pic-fixture@example.invalid','NOTES UNIQUE','0123456789']) {
       expect(first).not.toContain(value);
@@ -353,6 +361,122 @@ describe('approved individual invoice', () => {
       fs.writeFileSync('invoice-visual-artifacts/individual-refined-long-en.pdf',bytes);
     }
   },15000);
+});
+
+describe('menu per meal and one financial page',()=>{
+  const multiMeal = {
+    invoiceNo:'RW260103', status:'billed', billedAt:'2026-11-10T04:00:00Z', lang:'bm',
+    to:'KLCC Projecks Services', billingAddress:'Level 33, Tower 2, Petronas Twin Towers, KLCC, 50088 Kuala Lumpur',
+    eventDate:'2026-11-12', location:'Bilik Mesyuarat Aras 33, Menara 2', quantity:25,
+    name:'PIC MULTI UNIQUE', contact:'0123456789',
+    meals:['breakfast','lunch','hi_tea'], prices:{breakfast:7,lunch:20,hi_tea:6}, totalAmount:825,
+    menuByMeal:{
+      breakfast:'Nasi Lemak Biasa, Kuih Muih Pilihan, Teh O Panas',
+      lunch:'Nasi Putih, Ayam Masak Merah, Ikan Masak Asam Pedas, Sayur Campur, Air Sirap',
+      hi_tea:'Mee Goreng, Kuih Karipap, Kuih Seri Muka, Buah tembikai',
+    },
+  };
+  // Search the table only: the meal-type card above it also names the meals.
+  const at = (values: string[], value: string) => {
+    const index = values.indexOf(value, values.indexOf('MAKLUMAT'));
+    expect(index, value).toBeGreaterThanOrEqual(0);
+    return index;
+  };
+  it('prints each meal\'s own dishes under its own row',async()=>{
+    const first=(await inspectPdf(await generateServerInvoicePdf(multiMeal,true))).pageTexts[0];
+    const order=['Sarapan','- Nasi Lemak Biasa','- Teh O Panas','Makan Tengahari','- Nasi Putih','- Air Sirap',
+      'Hi-Tea','- Mee Goreng','- Buah tembikai'].map(value=>at(first,value));
+    expect(order).toEqual([...order].sort((a,b)=>a-b));
+    for (const amount of ['175.00','500.00','150.00','RM 825.00']) expect(first).toContain(amount);
+  },15000);
+  it('fits a nearly full three-meal invoice on one financial page, PIC on page two, signature once',async()=>{
+    const decoded=await inspectPdf(await generateServerInvoicePdf(multiMeal,true));
+    expect(decoded.pageCount).toBe(2);
+    const first=decoded.pageTexts[0].join(' ');
+    expect(first).toContain('Buah tembikai');
+    expect(first).toContain('JUMLAH KESELURUHAN');
+    expect(first).not.toContain('SAMBUNGAN INVOIS');
+    expect(decoded.pageTexts[1].join(' ')).toContain('PIC MULTI UNIQUE');
+    const embeds=decoded.streams.map(stream=>(stream.match(/\/[^\s]+\s+Do\b/g)||[]).length);
+    expect(embeds).toEqual([3,2]);
+  },15000);
+  it('keeps the whole menu on the first meal when no per-meal menu is stored',async()=>{
+    const legacy: Record<string, unknown>={...multiMeal,menu:'Nasi Lemak, Mee Goreng'};
+    delete legacy.menuByMeal;
+    const first=(await inspectPdf(await generateServerInvoicePdf(legacy,true))).pageTexts[0];
+    expect(at(first,'- Mee Goreng')).toBeLessThan(at(first,'Makan Tengahari'));
+    expect(first.filter(value=>value==='- Mee Goreng')).toHaveLength(1);
+  },15000);
+  it('does not repeat the whole menu on a first meal that has no dishes of its own',async()=>{
+    const order={...multiMeal,meals:['breakfast','lunch'],prices:{breakfast:7,lunch:20},totalAmount:675,
+      menu:'Tengahari: Nasi Putih, Ayam',menuByMeal:{lunch:'Nasi Putih, Ayam'}};
+    const first=(await inspectPdf(await generateServerInvoicePdf(order,true))).pageTexts[0];
+    expect(first.filter(value=>value==='- Nasi Putih')).toHaveLength(1);
+    expect(first.join(' ')).not.toContain('Tengahari: Nasi Putih');
+    expect(at(first,'- Nasi Putih')).toBeGreaterThan(at(first,'Makan Tengahari'));
+  },15000);
+  // Values in reading order, each found after the previous one.
+  const inOrder = (values: string[], expected: string[]) => {
+    let from = values.indexOf('MAKLUMAT');
+    for (const value of expected) {
+      const index = values.indexOf(value, from+1);
+      expect(index, value).toBeGreaterThan(from);
+      from = index;
+    }
+  };
+  it('prices each meal at its own pax in the PAX column: 5 / 10 / 8 -> RM 304.00',async()=>{
+    const order={...multiMeal,quantity:10,paxByMeal:{breakfast:5,lunch:10,hi_tea:8},
+      prices:{breakfast:8,lunch:20,hi_tea:8},totalAmount:304};
+    const decoded=await inspectPdf(await generateServerInvoicePdf(order,true));
+    const first=decoded.pageTexts[0];
+    expect(first).toContain('5 / 10 / 8');
+    inOrder(first,['PAX','Sarapan','5','8.00','40.00','Makan Tengahari','10','20.00','200.00','Hi-Tea','8','8.00','64.00','RM 304.00']);
+    expect(first.join(' ')).not.toMatch(/\(\d+ pax\)/);
+    expect(first).not.toContain('Jumlah');
+    expect(first.join(' ')).toContain('TIGA RATUS EMPAT SAHAJA.');
+    expect(decoded.pageCount).toBe(2);
+  },15000);
+  it('lists charges beside the total, not as table rows (Isu 6)',async()=>{
+    const single={...multiMeal,quantity:18,meals:['lunch'],prices:{lunch:20},menuByMeal:undefined,menu:'Nasi Arab',deliveryCharge:30,totalAmount:390};
+    const one=(await inspectPdf(await generateServerInvoicePdf(single,true))).pageTexts[0];
+    inOrder(one,['Makan Tengahari','18','20.00','360.00','Jumlah','RM 360.00','Caj Penghantaran','RM 30.00','JUMLAH KESELURUHAN','RM 390.00']);
+    expect(one.join(' ')).toContain('TIGA RATUS SEMBILAN PULUH SAHAJA.');
+    const pax={...multiMeal,quantity:10,paxByMeal:{breakfast:5,lunch:10,hi_tea:8},prices:{breakfast:8,lunch:20,hi_tea:8},deliveryCharge:30,totalAmount:334};
+    const decoded=await inspectPdf(await generateServerInvoicePdf(pax,true));
+    inOrder(decoded.pageTexts[0],['40.00','200.00','64.00','Jumlah','RM 304.00','Caj Penghantaran','RM 30.00','JUMLAH KESELURUHAN','RM 334.00']);
+    expect(decoded.pageTexts[0]).toContain('5 / 10 / 8');
+    expect(decoded.pageCount).toBe(2);
+  },15000);
+  it('refuses a final invoice whose lines do not add up to the stored total',async()=>{
+    const single={...multiMeal,quantity:18,meals:['lunch'],prices:{lunch:20},menuByMeal:undefined,menu:'Nasi Arab',deliveryCharge:30};
+    await expect(generateServerInvoicePdf({...single,totalAmount:400},true)).rejects.toThrow(InvoiceTotalMismatchError);
+    await expect(generateServerInvoicePdf({...single,totalAmount:400},true)).rejects
+      .toThrow('Invoice lines (RM 390.00) do not add up to the order total (RM 400.00).');
+    await expect(generateServerInvoicePdf({...single,totalAmount:390.01},true)).rejects.toThrow(InvoiceTotalMismatchError);
+    await expect(generateServerInvoicePdf({...single,prices:{},totalAmount:390},true)).rejects.toThrow(InvoiceTotalMismatchError);
+    await expect(generateServerInvoicePdf({...single,totalAmount:390},true)).resolves.toBeInstanceOf(Buffer);
+  },15000);
+  it('fits large amounts in the summary beside the total (English)',async()=>{
+    const big={...multiMeal,lang:'en',quantity:5000,meals:['breakfast','lunch'],prices:{breakfast:8,lunch:20},
+      deliveryCharge:1234.56,serviceChargeAmount:9876.54,totalAmount:151111.10};
+    const first=(await inspectPdf(await generateServerInvoicePdf(big,true))).pageTexts[0];
+    inOrder(first,['40000.00','100000.00','Total','RM 140000.00','Delivery Charge','RM 1234.56','Service Charge','RM 9876.54','GRAND TOTAL','RM 151111.10']);
+  },15000);
+  it('issues the billed invoice with each meal at its own pax',async()=>{
+    const order={...multiMeal,id:'evidence-pax',quantity:10,paxByMeal:{breakfast:5,lunch:10,hi_tea:8},
+      prices:{breakfast:8,lunch:20,hi_tea:8},deliveryCharge:30,totalAmount:334};
+    const evidence=await prepareIndividualEvidence(order);
+    expect(evidence?.document.metadata.snapshot).toMatchObject({paxByMeal:order.paxByMeal,menuByMeal:order.menuByMeal});
+    const first=(await inspectPdf(evidence!.document.bytes)).pageTexts[0];
+    inOrder(first,['40.00','200.00','64.00','Jumlah','RM 304.00','Caj Penghantaran','RM 30.00','JUMLAH KESELURUHAN','RM 334.00']);
+  },15000);
+  it('reads only own string entries of menuByMeal',()=>{
+    expect(mealMenuFor({lunch:'  Nasi  '},'lunch')).toBe('Nasi');
+    expect(mealMenuFor({},'constructor')).toBe('');
+    expect(mealMenuFor({lunch:{}},'lunch')).toBe('');
+    expect(mealMenuFor(['x'],'0')).toBe('');
+    expect(mealMenuFor(undefined,'lunch')).toBe('');
+  });
 });
 
 describe('approved consolidated invoice',()=>{

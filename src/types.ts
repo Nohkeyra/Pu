@@ -119,13 +119,18 @@ export interface Order {
   /** Customer's block / floor / room note for the rider. Never on invoices. */
   locationDetails?: string;
   locationCoordinates?: { lat: number; lng: number };
+  /** Largest pax of any meal when paxByMeal is stored. */
   quantity: number;
+  /** Pax per meal when the meals differ (keys as in meals); validated by normalizePaxByMeal. */
+  paxByMeal?: Record<string, number>;
   meals: ('breakfast' | 'lunch' | 'hi_tea' | string)[];
   preparationType?: 'meal_box' | 'buffet';
   invoiceEmailRequested?: boolean;
   invoiceEmailHandled?: boolean;
   invoiceEmailSentAt?: string;
   menu?: string;
+  /** Invoice menu per meal (keys from src/lib/menuByMeal.ts), set by the server on create for multi-meal orders. */
+  menuByMeal?: Partial<Record<string, string>>;
   notes?: string;
   time?: string;
   prices?: Record<string, number>;

@@ -1,5 +1,5 @@
 import { SAVED_COMPANIES } from '../constants/companies';
-import { verifyRecordedOrderPricing } from './orderCharges';
+import { mealGuestCount, mealPaxSummary, verifyRecordedOrderPricing } from './orderCharges';
 /** Persisted layout for newly issued official invoices, never inferred from serial or date. */
 export const CURRENT_INVOICE_LAYOUT = 4 as const;
 export interface InvoiceRecord {
@@ -15,6 +15,8 @@ export interface InvoiceRecord {
   quantity?: number;
   guests?: number;
   pax?: number;
+  /** Pax of each meal, kept only when the meals differ ("5 / 10 / 8" in the Pax cell). */
+  paxByMeal?: Record<string, number>;
   menu?: string;
   notes?: string;
   meals?: string[];
@@ -148,6 +150,12 @@ export function invoiceDate(value: unknown): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
   return match ? `${match[3]}/${match[2]}/${match[1]}` : raw || '-';
 }
+function snapshotPaxByMeal(order: InvoiceRecord): Pick<InvoiceRecord, 'paxByMeal'> {
+  if (!mealPaxSummary(order)) return {};
+  const meals = (order.meals || []).filter((meal) => typeof meal === 'string');
+  return { paxByMeal: Object.fromEntries(meals.map((meal) => [meal, mealGuestCount(order, meal)!])) };
+}
+
 export function invoiceSnapshot(order: InvoiceRecord): InvoiceRecord {
   return {
     id: invoiceText(order.id),
@@ -171,6 +179,7 @@ export function invoiceSnapshot(order: InvoiceRecord): InvoiceRecord {
         .filter(([, v]) => Number.isFinite(Number(v)))
         .map(([k, v]) => [k, Number(v)])
     ),
+    ...snapshotPaxByMeal(order),
     ...(order.deliveryCharge !== undefined ? { deliveryCharge: order.deliveryCharge } : {}),
     ...(order.serviceChargeRate !== undefined ? { serviceChargeRate: order.serviceChargeRate } : {}),
     ...(order.serviceChargeAmount !== undefined ? { serviceChargeAmount: order.serviceChargeAmount } : {}),

@@ -2,6 +2,7 @@ import type { jsPDF } from 'jspdf';
 import { invoiceAmountCents, invoiceDate, type InvoiceRecord, type InvoicePage } from '../lib/invoiceBatch';
 import { getBMWordsAmount, getENWordsAmount } from './numberToWordsBM';
 import { drawInvoiceBankDetails, drawInvoiceContactLinks, INVOICE_CONTACT } from './invoicePdfBrand';
+import { mealPaxSummary } from '../lib/orderCharges';
 import { INVOICE_BUSINESS } from '../constants/invoiceBusiness';
 import type { BatchPdfOptions } from './invoiceBatchPdf';
 
@@ -20,6 +21,13 @@ const mealNames: Record<string, [string, string]> = {
 const canonical = (key: string) => ['tea_break','hi_tea_break'].includes(key) ? 'hi_tea' : key;
 const money = (n: number) => n.toFixed(2);
 const normalMeals = ['breakfast','lunch','hi_tea'];
+/** Pax per meal ("5/10/8") when the meals differ; one meal per line if it does not fit the narrow cell. */
+function paxCell(doc: jsPDF, order: InvoiceRecord): string {
+  const summary = mealPaxSummary(order);
+  if (!summary) return String(order.quantity??order.guests??order.pax??0);
+  const compact = summary.replace(/ \/ /g, '/');
+  return doc.getTextWidth(compact) <= widths[1]-3 ? compact : summary.split(' / ').join(' /\n');
+}
 export function refinedBatchLayout(doc: jsPDF, orders: InvoiceRecord[], options: BatchPdfOptions) {
   const bm = options.lang === 'bm', t = (a: string,b: string) => bm ? a : b;
   doc.setFont('helvetica','normal');
@@ -48,7 +56,7 @@ export function refinedBatchLayout(doc: jsPDF, orders: InvoiceRecord[], options:
     }
     if (Number(order.deliveryCharge)>0) details.push(t('Caj Penghantaran','Delivery Charge')+': RM '+money(Number(order.deliveryCharge)));
     if (Number(order.serviceChargeAmount)>0) details.push(t('Caj Perkhidmatan','Service Charge')+': RM '+money(Number(order.serviceChargeAmount)));
-    const cells = [invoiceDate(order.eventDate||order.date||order.dateTime),String(order.quantity??order.guests??order.pax??0),
+    const cells = [invoiceDate(order.eventDate||order.date||order.dateTime),paxCell(doc,order),
       options.includeNotes ? order.notes||'-' : '-', details.join('\n'),...rates,money(invoiceAmountCents(order)/100)];
     const lines = cells.map((value,i)=>doc.splitTextToSize(value,widths[i]-3) as string[]);
     const height = Math.max(12, Math.max(...lines.map(v=>v.length))*lineMM+3.5);

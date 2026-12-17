@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateOrderCharges, initialOrderCharges, orderFoodSubtotal, calculateOrderPricing, verifyRecordedOrderPricing, orderGuestCount } from './orderCharges';
+import { calculateOrderCharges, initialOrderCharges, orderFoodSubtotal, calculateOrderPricing, verifyRecordedOrderPricing, orderGuestCount, normalizePaxByMeal, mealGuestCount, mealPaxSummary } from './orderCharges';
 
 describe('Wawasan invoice charges', () => {
   it('calculates service charge on food only, separately from delivery', () => {
@@ -62,5 +62,31 @@ describe('order guest count', () => {
     expect(orderGuestCount({})).toBeNull();
     expect(orderGuestCount({ quantity: 0, guests: undefined })).toBeNull();
     expect(orderGuestCount({ quantity: 'abc', guests: -3, pax: 2.5 })).toBeNull();
+  });
+});
+
+describe('pax per meal', () => {
+  const order = { quantity: 10, meals: ['breakfast', 'lunch', 'hi_tea'], paxByMeal: { breakfast: 5, lunch: 10, hi_tea: 8 } };
+  it('bills each meal at its own pax: 8x5 + 20x10 + 8x8 = RM 304.00', () => {
+    expect(calculateOrderPricing(order, { breakfast: 8, lunch: 20, hi_tea: 8 }).totalAmount).toBe(304);
+    expect(verifyRecordedOrderPricing({ ...order, prices: { breakfast: 8, lunch: 20, hi_tea: 8 }, totalAmount: 304 })).toBeTruthy();
+    expect(() => verifyRecordedOrderPricing({ ...order, prices: { breakfast: 8, lunch: 20, hi_tea: 8 }, totalAmount: 360 })).toThrow();
+  });
+  it('falls back to quantity for orders without paxByMeal', () => {
+    expect(calculateOrderPricing({ quantity: 10, meals: ['breakfast', 'lunch'] }, { breakfast: 8, lunch: 20 }).totalAmount).toBe(280);
+    expect(mealGuestCount({ quantity: 10, paxByMeal: { lunch: 'x' } }, 'lunch')).toBe(10);
+  });
+  it('accepts only complete whole-number pax for every ordered meal', () => {
+    const meals = ['breakfast', 'lunch'];
+    expect(normalizePaxByMeal(undefined, meals)).toBeUndefined();
+    expect(normalizePaxByMeal({ breakfast: 5, lunch: 5 }, meals)).toBeUndefined();
+    expect(normalizePaxByMeal({ lunch: 10, breakfast: 5 }, meals)).toEqual({ breakfast: 5, lunch: 10 });
+    for (const bad of [{ breakfast: 5 }, { breakfast: 5, lunch: 10, hi_tea: 3 }, { breakfast: 0, lunch: 10 },
+      { breakfast: 2.5, lunch: 10 }, { breakfast: '5', lunch: 10 }, { breakfast: 5, lunch: 10001 }, [5, 10], 'x'])
+      expect(normalizePaxByMeal(bad, meals)).toBeNull();
+  });
+  it('summarises differing pax in meal order', () => {
+    expect(mealPaxSummary(order)).toBe('5 / 10 / 8');
+    expect(mealPaxSummary({ quantity: 10, meals: ['breakfast', 'lunch'] })).toBeUndefined();
   });
 });

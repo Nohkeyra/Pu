@@ -1,4 +1,4 @@
-import { calculateOrderCharges, isSelfPickup, validCharge, validServiceRate } from '@/lib/orderCharges';
+import { calculateOrderCharges, isSelfPickup, mealGuestCount, validCharge, validServiceRate } from '@/lib/orderCharges';
 import {
   useRememberedState,
   useRememberedPageScroll,
@@ -371,7 +371,7 @@ export default function AdminPanel({
       }
       const roundedPrice = Math.round(price * 100) / 100;
       mealPrices[meal] = roundedPrice;
-      total += roundedPrice * safeQty;
+      total += roundedPrice * (mealGuestCount(order, meal) ?? safeQty);
     }
 
     const deliveryCharge = isSelfPickup(order.delivery) ? 0 : Number(deliveryFee);

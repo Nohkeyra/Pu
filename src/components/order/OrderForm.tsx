@@ -47,13 +47,38 @@ import { evaluateVerifiedOrderAccess } from '@/lib/verifiedOrdering';
 import { toMalaysiaDateTime } from '@/lib/dateUtils';
 import { restoreReorderState, restoreReorderMenu, reconcileReorderMenu } from '@/lib/reorderRestoration';
 import { resolvePetronasCompany, resolveVerifiedPetronasCode } from '@/lib/petronasAutofill';
+import {
+  largestMealGuests,
+  parseDraftMealGuests,
+  submittedGuests,
+  syncMealGuests,
+  type FormMealGuests,
+  type FormMealId,
+} from '@/lib/formMealPax';
+
+/**
+ * Apply pax per meal to the form state: keep one pax for each selected meal and
+ * set the order quantity to the largest. Fewer than two meals ends the mode.
+ */
+function withMealGuests(state: OrderState, mealGuests: FormMealGuests | undefined): OrderState {
+  if (!mealGuests || state.mealTypes.length < 2) {
+    const { mealGuests: _dropped, ...rest } = state;
+    void _dropped;
+    return rest;
+  }
+  const synced = syncMealGuests(state.mealTypes, mealGuests, state.guests || 1);
+  return { ...state, mealGuests: synced, guests: largestMealGuests(state.mealTypes, synced, state.guests || 1) };
+}
 
 // TYPES
 export interface OrderState {
   eventType: 'pejabat' | 'lain' | '';
   mealTypes: ('sarapan' | 'tengahari' | 'hitea')[];
   preparationType: 'buffet' | 'meal_box';
+  /** The order quantity; with mealGuests it is the largest meal pax. */
   guests: number;
+  /** Pax per meal when the customer chose different pax for each meal. */
+  mealGuests?: FormMealGuests;
   dishes: (MenuItem & { category?: string })[];
   veggies: (MenuItem & { category?: string })[];
   name: string;
@@ -122,6 +147,8 @@ function parseStoredOrderDraft(value: string): Partial<OrderState> | null {
   if (typeof record.guests === 'number' && Number.isFinite(record.guests)) {
     draft.guests = Math.min(5000, Math.max(1, Math.floor(record.guests)));
   }
+  const draftMealGuests = parseDraftMealGuests(record.mealGuests);
+  if (draftMealGuests) draft.mealGuests = draftMealGuests;
   const validItems = (items: unknown): OrderState['dishes'] =>
     Array.isArray(items)
       ? items.filter(
@@ -665,12 +692,21 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
     void triggerLightImpact();
     setOrderState((prev) => {
       const exists = prev.mealTypes.includes(id);
-      if (exists) {
-        return { ...prev, mealTypes: prev.mealTypes.filter((m) => m !== id) };
-      } else {
-        return { ...prev, mealTypes: [...prev.mealTypes, id] };
-      }
+      const mealTypes = exists ? prev.mealTypes.filter((m) => m !== id) : [...prev.mealTypes, id];
+      return withMealGuests({ ...prev, mealTypes }, prev.mealGuests);
     });
+  };
+
+  /** Turn pax per meal on (each meal starts at the current pax) or off. */
+  const handleToggleMealGuests = (on: boolean) => {
+    if (demoActive) return;
+    void triggerLightImpact();
+    setOrderState((prev) => withMealGuests(prev, on ? {} : undefined));
+  };
+
+  const handleMealGuestsChange = (meal: FormMealId, value: number) => {
+    if (demoActive) return;
+    setOrderState((prev) => withMealGuests(prev, { ...(prev.mealGuests || {}), [meal]: value }));
   };
 
   const handleDiscardDraft = async () => {
@@ -984,7 +1020,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         locationDetails: orderState.locationDetails.trim(),
         locationCoordinates: orderState.locationCoordinates,
         billingAddress: orderState.billingAddress.trim(),
-        quantity: orderState.guests,
+        // With pax per meal, quantity is the largest and paxByMeal names each meal.
+        ...submittedGuests(orderState.mealTypes, orderState.mealGuests, orderState.guests),
         meals: mappedMeals,
         menu: combinedMenuStr,
         preparationType: orderState.preparationType || 'buffet',
@@ -1557,6 +1594,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                     orderState={effectiveState}
                     setOrderState={setOrderState}
                     handleToggleMeal={handleToggleMeal}
+                    handleToggleMealGuests={handleToggleMealGuests}
+                    handleMealGuestsChange={handleMealGuestsChange}
                     adjustGuests={adjustGuests}
                     handleStepNext={handleStepNext}
                     tText={tText}

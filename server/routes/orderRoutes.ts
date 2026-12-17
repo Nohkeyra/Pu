@@ -1,5 +1,6 @@
-import { initialOrderCharges } from '../../src/lib/orderCharges.js';
+import { initialOrderCharges, normalizePaxByMeal } from '../../src/lib/orderCharges.js';
 import { normalizeLocationDetails } from '../../src/lib/locationDetails.js';
+import { buildMenuByMeal } from '../../src/lib/menuByMeal.js';
 import riderRoutes from './riderRoutes.js';
 import { generateServerInvoicePdf } from '../services/serverPdfService.js';
 import { Router } from 'express';
@@ -216,6 +217,8 @@ router.post(
         const initials = typeof (rawBody.initials ?? rawBody.initialIdentifier) === 'string'
           ? (rawBody.initials ?? rawBody.initialIdentifier).trim().slice(0, 50) : '';
         const mappedMeals = getSubmittedMeals(rawBody)!;
+        const paxByMeal = normalizePaxByMeal(rawBody.paxByMeal, mappedMeals) || undefined;
+        const menuByMeal = buildMenuByMeal({ meals: mappedMeals, dishes: rawBody.dishes, customMenu: rawBody.customMenu });
   
         const prices = {}; // forced empty on create — admin sets later
         const totalAmount = 0; // forced zero on create — admin sets later
@@ -307,6 +310,10 @@ router.post(
           pax: qty,
           meals: mappedMeals,
           menu: typeof rawBody.menu === 'string' ? rawBody.menu.slice(0, 500) : SET_BOX_MENU_TITLE,
+          // Per-meal invoice menu, derived from dish categories, never taken from the request as text.
+          ...(menuByMeal ? { menuByMeal } : {}),
+          // Validated above (validateOrderPayload): every meal, quantity = the largest.
+          ...(paxByMeal ? { paxByMeal } : {}),
           preparationType: rawBody.preparationType === 'buffet' ? 'buffet' : 'meal_box',
           notes: typeof rawBody.notes === 'string' ? rawBody.notes.slice(0, 5000) : '',
           dateTime,

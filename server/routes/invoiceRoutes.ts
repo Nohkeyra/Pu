@@ -14,6 +14,7 @@ import { getFirestore, isFirebaseAdminIdentity, verifyFirebaseIdToken } from '..
 import {
   generateServerInvoicePdf,
   generatePersistedConsolidatedInvoicePdf,
+  InvoiceTotalMismatchError,
 } from '../services/serverPdfService.js';
 
 import {
@@ -32,12 +33,10 @@ const actorId = (req: Request): string =>
   (req as Request & { user?: { uid?: string } }).user?.uid || 'admin';
 function invoiceError(res: Response, error: unknown) {
   console.error('[Invoice]', error instanceof Error ? error.message : error);
-  return res.status(error instanceof ConsolidatedInvoiceError ? error.status : 503).json({
+  const known = error instanceof ConsolidatedInvoiceError || error instanceof InvoiceTotalMismatchError;
+  return res.status(known ? error.status : 503).json({
     success: false,
-    error:
-      error instanceof ConsolidatedInvoiceError
-        ? error.message
-        : 'Unable to prepare invoice. Please retry.',
+    error: known ? error.message : 'Unable to prepare invoice. Please retry.',
   });
 }
 
@@ -326,6 +325,8 @@ router.get('/invoice/:orderId/pdf', async (req: Request, res: Response) => {
     return res.send(pdfBuffer);
   } catch (err) {
     console.error('[Invoice API] Failed to render server invoice PDF:', err);
+    if (err instanceof InvoiceTotalMismatchError)
+      return res.status(err.status).json({ success: false, error: err.message });
     return res.status(500).json({ success: false, error: 'Internal server error' });
   }
 });

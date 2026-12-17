@@ -3,7 +3,7 @@ import { planInvoicePages } from './invoiceBatchPdf';
 import { drawRefinedBatch, refinedBatchLayout } from './refinedInvoiceBatch';
 import { jsPDF } from 'jspdf';
 const landscape = () => new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-import { validateInvoiceGroup, invoiceAmountCents } from '../lib/invoiceBatch';
+import { validateInvoiceGroup, invoiceAmountCents, prepareInvoiceOrders } from '../lib/invoiceBatch';
 import type { Order } from '@/types';
 const order: Order = {
   id: 'one',
@@ -109,4 +109,29 @@ it('keeps eight master columns, extra meals, charges and missing prices', () => 
   expect(cells[4]).toBe('8.00');expect(cells[5]).toBe('-');expect(cells[6]).toBe('-');
   for(const value of ['Tea break: RM 5.00 / pax','Hi-tea: RM 9.00 / pax','Dinner: RM 12.00 / pax','Delivery Charge: RM 5.00','Service Charge: RM 2.25'])expect(cells[3]).toContain(value);
   expect(cells[7]).toBe('857.25');
+});
+
+describe('pax per meal in the consolidated Pax cell (one row per order)', () => {
+  const options={recipient:validateInvoiceGroup([order]),includeNotes:false,lang:'bm' as const,issuedAt};
+  const multi={...order,quantity:10,meals:['breakfast','lunch','hi_tea'],prices:{breakfast:8,lunch:20,hi_tea:8},totalAmount:304};
+  it('shows 5/10/8 in the one row when meals differ, and one meal per line when it does not fit', () => {
+    const data=refinedBatchLayout(landscape(),[
+      {...multi,id:'a',paxByMeal:{breakfast:5,lunch:10,hi_tea:8}},
+      {...multi,id:'b',quantity:1000,paxByMeal:{breakfast:500,lunch:1000,hi_tea:800}},
+      {...multi,id:'c'},
+    ],options);
+    expect(data.rows).toHaveLength(3);
+    expect(data.rows[0].lines[1]).toEqual(['5/10/8']);
+    expect(data.rows[1].lines[1]).toEqual(['500 /','1000 /','800']);
+    expect(data.rows[2].lines[1]).toEqual(['10']);
+  });
+  it('keeps the per-meal pax in the saved snapshot only when the meals differ', () => {
+    const [split,same]=prepareInvoiceOrders([
+      {...multi,id:'a',paxByMeal:{breakfast:5,lunch:10,hi_tea:8}},
+      {...multi,id:'b',totalAmount:360},
+    ]);
+    expect(split.paxByMeal).toEqual({breakfast:5,lunch:10,hi_tea:8});
+    expect(split.totalAmount).toBe(304);
+    expect(same).not.toHaveProperty('paxByMeal');
+  });
 });

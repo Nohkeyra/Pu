@@ -31,11 +31,67 @@ export function calculateOrderCharges(foodSubtotal: number, fields: OrderChargeF
   const serviceCents = Math.round(foodCents * Math.round(serviceChargeRate * 100) / 10000);
   return { foodSubtotal: foodCents / 100, deliveryCharge, serviceChargeRate, serviceChargeAmount: serviceCents / 100, totalAmount: (foodCents + Math.round(deliveryCharge * 100) + serviceCents) / 100 };
 }
-export function orderFoodSubtotal(prices: Record<string, number>, quantity: number): number {
+/** Maximum pax for an order and for each of its meals (same bound as the order validator). */
+export const MAX_ORDER_PAX = 10000;
+
+const validPax = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= MAX_ORDER_PAX;
+
+/**
+ * Pax per meal (owner decision 2026-12-17). An order may serve a different
+ * number of people at each meal; `quantity` is then the largest, and booking
+ * rules use that largest number.
+ *
+ * Returns undefined when nothing is to be stored (absent, a one-meal order, or
+ * every meal the same), null when the value is invalid: it must name every
+ * ordered meal and nothing else, each a whole number from 1 to 10000.
+ */
+export function normalizePaxByMeal(raw: unknown, meals: readonly string[]): Record<string, number> | undefined | null {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (meals.length === 0 || keys.length !== meals.length || meals.some(meal => !Object.prototype.hasOwnProperty.call(record, meal)))
+    return null;
+  if (meals.some(meal => !validPax(record[meal]))) return null;
+  const result = Object.fromEntries(meals.map(meal => [meal, record[meal] as number]));
+  return new Set(Object.values(result)).size > 1 ? result : undefined;
+}
+
+/** The largest pax of a valid per-meal record. */
+export function largestMealPax(paxByMeal: Record<string, number>): number {
+  return Math.max(...Object.values(paxByMeal));
+}
+
+/** People served at one meal: its own stored pax, else the order's guest count. */
+export function mealGuestCount(
+  order: { paxByMeal?: unknown; quantity?: unknown; guests?: unknown; pax?: unknown },
+  meal: string,
+): number | null {
+  const own = order.paxByMeal && typeof order.paxByMeal === 'object' && !Array.isArray(order.paxByMeal) &&
+    Object.prototype.hasOwnProperty.call(order.paxByMeal, meal)
+    ? (order.paxByMeal as Record<string, unknown>)[meal] : undefined;
+  return validPax(own) ? own : orderGuestCount(order);
+}
+
+/**
+ * "5 / 10 / 8" in meal order when the order's meals serve different pax
+ * (invoice card BILANGAN PAX, Format A); undefined when every meal is the same.
+ */
+export function mealPaxSummary(order: { meals?: unknown; paxByMeal?: unknown; quantity?: unknown; guests?: unknown; pax?: unknown }): string | undefined {
+  const meals = Array.isArray(order.meals) ? order.meals.filter((meal): meal is string => typeof meal === 'string') : [];
+  if (meals.length < 2) return undefined;
+  const counts = meals.map(meal => mealGuestCount(order, meal));
+  if (counts.some(count => count === null) || new Set(counts).size < 2) return undefined;
+  return counts.join(' / ');
+}
+
+/** Food subtotal: each meal's price times that meal's pax (its own, else `quantity`). */
+export function orderFoodSubtotal(prices: Record<string, number>, quantity: number, paxByMeal?: unknown): number {
   if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error('Invalid quantity');
-  return Object.values(prices).reduce((sum, price) => {
+  return Object.entries(prices).reduce((sum, [meal, price]) => {
     if (!validCharge(price) || price <= 0) throw new Error('Invalid unit price');
-    return sum + Math.round(price * 100) * quantity;
+    return sum + Math.round(price * 100) * (mealGuestCount({ paxByMeal, quantity }, meal) ?? quantity);
   }, 0) / 100;
 }
 
@@ -55,6 +111,7 @@ export function orderGuestCount(order: { quantity?: unknown; guests?: unknown; p
 
 export interface OrderPricingInput extends OrderChargeFields {
   quantity?: unknown;
+  paxByMeal?: unknown;
   guests?: unknown;
   pax?: unknown;
   meals?: unknown;
@@ -92,7 +149,7 @@ export function calculateOrderPricing(order: OrderPricingInput, submittedPrices:
   if (used.size !== entries.length)
     throw new Error('Prices must match the meals in the order');
   const finalPrices = Object.fromEntries(normalized) as Record<string, number>;
-  const charges = calculateOrderCharges(orderFoodSubtotal(finalPrices, quantity), order);
+  const charges = calculateOrderCharges(orderFoodSubtotal(finalPrices, quantity, order.paxByMeal), order);
   if (!Number.isSafeInteger(Math.round(charges.totalAmount * 100)) ||
       charges.totalAmount <= 0 || charges.totalAmount > 100000000)
     throw new Error('Could not compute a valid total');
