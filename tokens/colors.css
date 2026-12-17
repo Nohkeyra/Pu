@@ -27,6 +27,16 @@
   --ui-order-status-pending: rgb(from var(--ui-yellow) calc(r * .56) calc(g * .56) calc(b * .56));
   --ui-order-status-success: var(--ui-success);
   --ui-order-status-danger: rgb(from var(--ui-orange) calc(r * .78) calc(g * .78) calc(b * .78));
+  /* Order preview backdrop: an out-of-focus buffet counter behind the 3D tray
+     (owner request 2026-12-16). Abstract, drawn from tokens: no photo, no props. */
+  --ui-order-scene-wall: color-mix(in srgb, var(--ui-yellow) 34%, var(--ui-raised));
+  --ui-order-scene-wall-low: color-mix(in srgb, var(--ui-orange) 16%, var(--ui-raised));
+  --ui-order-scene-glow: color-mix(in srgb, var(--ui-yellow) 85%, var(--ui-orange));
+  --ui-order-scene-counter: color-mix(in srgb, var(--ui-orange) 40%, var(--ui-ink));
+  --ui-order-scene-steel: color-mix(in srgb, var(--ui-muted) 35%, var(--ui-surface));
+  --ui-order-scene-table: color-mix(in srgb, var(--ui-orange) 10%, var(--ui-surface));
+  --ui-order-scene-table-far: color-mix(in srgb, var(--ui-orange) 18%, var(--ui-raised));
+  --ui-order-scene-table-edge: color-mix(in srgb, var(--ui-ink) 22%, transparent);
   --ui-danger: var(--ui-action-base);
   /* Text for destructive actions on paper surfaces (Delete Account): 4.5:1+ on --ui-paper. */
   --ui-danger-text: #8C3B0A;
@@ -187,6 +197,14 @@
   --ui-order-status-pending: var(--ui-yellow);
   --ui-order-status-success: color-mix(in srgb, var(--ui-green) 45%, var(--ui-paper));
   --ui-order-status-danger: color-mix(in srgb, var(--ui-orange) 65%, var(--ui-paper));
+  --ui-order-scene-wall: color-mix(in srgb, var(--ui-orange) 12%, var(--ui-surface));
+  --ui-order-scene-wall-low: color-mix(in srgb, var(--ui-orange) 6%, var(--ui-canvas));
+  --ui-order-scene-glow: var(--ui-yellow);
+  --ui-order-scene-counter: color-mix(in srgb, var(--ui-orange) 28%, var(--ui-canvas));
+  --ui-order-scene-steel: color-mix(in srgb, var(--ui-paper) 38%, var(--ui-surface));
+  --ui-order-scene-table: color-mix(in srgb, var(--ui-orange) 22%, var(--ui-surface));
+  --ui-order-scene-table-far: color-mix(in srgb, var(--ui-orange) 12%, var(--ui-canvas));
+  --ui-order-scene-table-edge: color-mix(in srgb, var(--ui-yellow) 30%, transparent);
   --ui-danger: color-mix(in srgb, var(--ui-orange) 50%, var(--ui-yellow));
   --ui-danger-text: var(--ui-action-text);
   /* Status text must remain readable on both espresso canvas and raised surfaces. */
