@@ -1158,6 +1158,9 @@ export async function generateServerInvoicePdf(
   const rawMenu = String(order.menu || '').trim();
   const fullMenuText = rawMenu || (dishList.length > 0 ? dishList.join(', ') : '');
 
+  // With a stored per-meal menu, every row prints only its own dishes; the
+  // whole-order menu on the first row is the fallback for orders without one.
+  const hasMenuByMeal = meals.some(meal => mealMenuFor(order.menuByMeal, meal));
   let computedSubtotal = 0;
   const rows: TableRowItem[] = meals.map((meal, idx) => {
     const rawLabel = mealLabels[meal] || meal;
@@ -1177,7 +1180,9 @@ export async function generateServerInvoicePdf(
     let descLines: string[] = [];
     // A meal's own menu (order.menuByMeal) wins; otherwise the first meal keeps
     // the whole order menu, exactly as a one-meal order always printed it.
-    const mealMenuText = mealMenuFor(order.menuByMeal, meal) || (idx === 0 ? fullMenuText : '');
+    const mealMenuText = hasMenuByMeal
+      ? mealMenuFor(order.menuByMeal, meal)
+      : idx === 0 ? fullMenuText : '';
     const menuItems = refined && mealMenuText ? splitMenuItems(mealMenuText) : [];
     if (mealMenuText) {
       descLines = wrapPdfText(mealMenuText, helvetica, refined ? 9 : 7.4, refined ? 292 : 196);

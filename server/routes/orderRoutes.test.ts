@@ -101,6 +101,36 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     expect(saved?.location).toBe('Menara PjH, Presint 2');
   });
 
+  it('stores a per-meal invoice menu from dish categories for multi-meal orders only', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T09:00:00+08:00'));
+    const submit = (meals: string[]) => fetch(`${baseUrl}/api/orders`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
+      body: JSON.stringify({ name: 'Audit Customer', contact: '0100000000', email: 'audit@example.invalid',
+        eventDate: '2026-12-15', time: '08:30', quantity: 30, meals, lang: 'bm',
+        dishes: [
+          { nameBm: 'Nasi Lemak', nameEn: 'Coconut Rice', category: 'breakfast' },
+          { nameBm: 'Ayam Masak Merah', category: 'lunch' },
+          { nameBm: 'Teh Tarik', category: 'drinks' },
+        ],
+        customMenu: 'Kurang pedas',
+        // A client-supplied per-meal text is never trusted.
+        menuByMeal: { lunch: 'INJECTED' } }),
+    });
+    const read = async (response: Response) => {
+      expect(response.status).toBe(200);
+      const { id } = await response.json();
+      return (await getFirestore().collection('orders').doc(id).get()).data();
+    };
+    const multi = await read(await submit(['breakfast', 'lunch']));
+    expect(multi?.menuByMeal).toEqual({
+      breakfast: 'Nasi Lemak | Minuman: Teh Tarik | Menu Lain: Kurang pedas',
+      lunch: 'Ayam Masak Merah',
+    });
+    const single = await read(await submit(['lunch']));
+    expect(single?.menuByMeal).toBeUndefined();
+  });
+
   it('rejects invalid event times before persisting an order', async () => {
     const response = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },

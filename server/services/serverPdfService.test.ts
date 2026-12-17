@@ -405,6 +405,14 @@ describe('menu per meal and one financial page',()=>{
     expect(at(first,'- Mee Goreng')).toBeLessThan(at(first,'Makan Tengahari'));
     expect(first.filter(value=>value==='- Mee Goreng')).toHaveLength(1);
   },15000);
+  it('does not repeat the whole menu on a first meal that has no dishes of its own',async()=>{
+    const order={...multiMeal,meals:['breakfast','lunch'],prices:{breakfast:7,lunch:20},totalAmount:675,
+      menu:'Tengahari: Nasi Putih, Ayam',menuByMeal:{lunch:'Nasi Putih, Ayam'}};
+    const first=(await inspectPdf(await generateServerInvoicePdf(order,true))).pageTexts[0];
+    expect(first.filter(value=>value==='- Nasi Putih')).toHaveLength(1);
+    expect(first.join(' ')).not.toContain('Tengahari: Nasi Putih');
+    expect(at(first,'- Nasi Putih')).toBeGreaterThan(at(first,'Makan Tengahari'));
+  },15000);
   it('reads only own string entries of menuByMeal',()=>{
     expect(mealMenuFor({lunch:'  Nasi  '},'lunch')).toBe('Nasi');
     expect(mealMenuFor({},'constructor')).toBe('');

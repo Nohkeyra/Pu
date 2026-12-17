@@ -126,6 +126,8 @@ export interface Order {
   invoiceEmailHandled?: boolean;
   invoiceEmailSentAt?: string;
   menu?: string;
+  /** Invoice menu per meal (keys from src/lib/menuByMeal.ts), set by the server on create for multi-meal orders. */
+  menuByMeal?: Partial<Record<string, string>>;
   notes?: string;
   time?: string;
   prices?: Record<string, number>;
