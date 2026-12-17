@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
-import { PDFArray, PDFDocument, PDFHexString, PDFRawStream, PDFString, decodePDFRawStream } from 'pdf-lib';
+import { Duplex, PDFArray, PDFDocument, PDFHexString, PDFRawStream, PDFString, PrintScaling, decodePDFRawStream } from 'pdf-lib';
 import { planInvoicePages } from '../../src/services/invoiceBatchPdf';
 import { INVOICE_BUSINESS } from '../../src/constants/invoiceBusiness';
 import {
   getBankDetails,
   generatePersistedConsolidatedInvoicePdf,
   generateServerInvoicePdf,
+  mealMenuFor,
   SSM_REGISTRATION_TEXT,
   splitMenuItems,
   withCurrentSsmRegistration,
@@ -52,6 +53,11 @@ describe('serverPdfService - Integrity & Validation', () => {
     const pdf=await generatePersistedConsolidatedInvoicePdf({...options,orders,pages,invoiceNo:pages[0].invoiceNo});
     expect(pdf.subarray(0,5).toString()).toBe('%PDF-');
     expect((await inspectPdf(pdf)).pageCount).toBe(pages.length);
+    // A4 landscape pages carry print hints: actual size, tray by PDF size, one-sided.
+    const prefs=(await PDFDocument.load(pdf)).catalog.getViewerPreferences();
+    expect(prefs?.getPrintScaling()).toBe(PrintScaling.None);
+    expect(prefs?.getPickTrayByPDFSize()).toBe(true);
+    expect(prefs?.getDuplex()).toBe(Duplex.Simplex);
   });
 });
 
@@ -353,6 +359,59 @@ describe('approved individual invoice', () => {
       fs.writeFileSync('invoice-visual-artifacts/individual-refined-long-en.pdf',bytes);
     }
   },15000);
+});
+
+describe('menu per meal and one financial page',()=>{
+  const multiMeal = {
+    invoiceNo:'RW260103', status:'billed', billedAt:'2026-11-10T04:00:00Z', lang:'bm',
+    to:'KLCC Projecks Services', billingAddress:'Level 33, Tower 2, Petronas Twin Towers, KLCC, 50088 Kuala Lumpur',
+    eventDate:'2026-11-12', location:'Bilik Mesyuarat Aras 33, Menara 2', quantity:25,
+    name:'PIC MULTI UNIQUE', contact:'0123456789',
+    meals:['breakfast','lunch','hi_tea'], prices:{breakfast:7,lunch:20,hi_tea:6}, totalAmount:825,
+    menuByMeal:{
+      breakfast:'Nasi Lemak Biasa, Kuih Muih Pilihan, Teh O Panas',
+      lunch:'Nasi Putih, Ayam Masak Merah, Ikan Masak Asam Pedas, Sayur Campur, Air Sirap',
+      hi_tea:'Mee Goreng, Kuih Karipap, Kuih Seri Muka, Buah tembikai',
+    },
+  };
+  // Search the table only: the meal-type card above it also names the meals.
+  const at = (values: string[], value: string) => {
+    const index = values.indexOf(value, values.indexOf('PERIHAL'));
+    expect(index, value).toBeGreaterThanOrEqual(0);
+    return index;
+  };
+  it('prints each meal\'s own dishes under its own row',async()=>{
+    const first=(await inspectPdf(await generateServerInvoicePdf(multiMeal,true))).pageTexts[0];
+    const order=['Sarapan','- Nasi Lemak Biasa','- Teh O Panas','Makan Tengahari','- Nasi Putih','- Air Sirap',
+      'Hi-Tea','- Mee Goreng','- Buah tembikai'].map(value=>at(first,value));
+    expect(order).toEqual([...order].sort((a,b)=>a-b));
+    for (const amount of ['175.00','500.00','150.00','RM 825.00']) expect(first).toContain(amount);
+  },15000);
+  it('fits a nearly full three-meal invoice on one financial page, PIC on page two, signature once',async()=>{
+    const decoded=await inspectPdf(await generateServerInvoicePdf(multiMeal,true));
+    expect(decoded.pageCount).toBe(2);
+    const first=decoded.pageTexts[0].join(' ');
+    expect(first).toContain('Buah tembikai');
+    expect(first).toContain('JUMLAH KESELURUHAN');
+    expect(first).not.toContain('SAMBUNGAN INVOIS');
+    expect(decoded.pageTexts[1].join(' ')).toContain('PIC MULTI UNIQUE');
+    const embeds=decoded.streams.map(stream=>(stream.match(/\/[^\s]+\s+Do\b/g)||[]).length);
+    expect(embeds).toEqual([3,2]);
+  },15000);
+  it('keeps the whole menu on the first meal when no per-meal menu is stored',async()=>{
+    const legacy: Record<string, unknown>={...multiMeal,menu:'Nasi Lemak, Mee Goreng'};
+    delete legacy.menuByMeal;
+    const first=(await inspectPdf(await generateServerInvoicePdf(legacy,true))).pageTexts[0];
+    expect(at(first,'- Mee Goreng')).toBeLessThan(at(first,'Makan Tengahari'));
+    expect(first.filter(value=>value==='- Mee Goreng')).toHaveLength(1);
+  },15000);
+  it('reads only own string entries of menuByMeal',()=>{
+    expect(mealMenuFor({lunch:'  Nasi  '},'lunch')).toBe('Nasi');
+    expect(mealMenuFor({},'constructor')).toBe('');
+    expect(mealMenuFor({lunch:{}},'lunch')).toBe('');
+    expect(mealMenuFor(['x'],'0')).toBe('');
+    expect(mealMenuFor(undefined,'lunch')).toBe('');
+  });
 });
 
 describe('approved consolidated invoice',()=>{

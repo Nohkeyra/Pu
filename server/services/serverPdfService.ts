@@ -17,11 +17,13 @@ import { readIssuedDocument } from './invoiceDocuments.js';
 import fs from 'fs';
 import { jsPDF } from 'jspdf';
 import {
+  Duplex,
   PDFArray,
   PDFDocument,
   PDFPage,
   PDFRawStream,
   PDFString,
+  PrintScaling,
   StandardFonts,
   decodePDFRawStream,
   rgb,
@@ -209,6 +211,14 @@ function formatDate(dateStr: string | undefined): string {
   }
 }
 
+/** Only an own string entry counts, so "constructor" or a non-string value never prints. */
+export function mealMenuFor(menuByMeal: unknown, meal: string): string {
+  if (!menuByMeal || typeof menuByMeal !== 'object' || Array.isArray(menuByMeal)) return '';
+  if (!Object.prototype.hasOwnProperty.call(menuByMeal, meal)) return '';
+  const value = (menuByMeal as Record<string, unknown>)[meal];
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 const mealLabels: Record<string, string> = {
   breakfast: 'Sarapan / Breakfast',
   lunch: 'Makan Tengahari / Lunch',
@@ -261,7 +271,22 @@ async function renderRefinedConsolidatedInvoice(batch: InvoiceBatch): Promise<Bu
     p.drawPage(signature,{x:667,y:H-signatureTops[i]*72/25.4-70});
     addPageLink(pdf,p,110,H-81,420,52,INVOICE_CONTACT.maps);
   });
+  setConsolidatedPrintPreferences(pdf);
   return Buffer.from(await pdf.save());
+}
+
+/**
+ * Print hints for the A4 landscape consolidated invoice: print at actual size,
+ * choose the paper tray by the PDF page size (so a printer defaulting to Letter
+ * uses A4) and print one-sided. These are hints in the PDF catalog
+ * (/ViewerPreferences); Acrobat and Chrome honour them, but some Android
+ * viewers and print services ignore them and still scale to their default paper.
+ */
+export function setConsolidatedPrintPreferences(pdf: PDFDocument): void {
+  const prefs = pdf.catalog.getOrCreateViewerPreferences();
+  prefs.setPrintScaling(PrintScaling.None);
+  prefs.setPickTrayByPDFSize(true);
+  prefs.setDuplex(Duplex.Simplex);
 }
 
 /** The only consolidated renderer; obsolete test batches are never silently reissued. */
@@ -886,8 +911,15 @@ async function renderRefinedIndividualInvoice(
   // width, guaranteeing that no currency words are clipped or dropped.
   const wordLines = lines(words,bold,9,559-wordsX);
   const noteLines = lines(INVOICE_BUSINESS.pricingNote[lang],italic,8.5,522);
-  const summaryH = 29+17+wordLines.length*12+noteLines.length*11+12+bankH+8+103;
-  const rowBottomLimit = 755-summaryH;
+  // Exactly what the closing block draws below the last row: total bar and gap
+  // to the amount in words (43), words, note and its gap (8), bank box, gap (8)
+  // and the signature artwork (103). Its ink ends 7pt above the box bottom.
+  const SIGNATURE_H = 103;
+  const summaryH = 43+wordLines.length*12+noteLines.length*11+8+bankH+8+SIGNATURE_H;
+  // The closing block may end where the footer artwork begins (y 768, its ink
+  // starts at 774), leaving at least 13pt between signature and footer text.
+  const SUMMARY_BOTTOM = 768;
+  const rowBottomLimit = SUMMARY_BOTTOM-summaryH;
   if (firstTableTop+24+23 > rowBottomLimit)
     throw new Error('Billing details exceed available first-page invoice space.');
   const drawTableHeader = (p:PDFPage,y:number) => {
@@ -989,7 +1021,7 @@ async function renderRefinedIndividualInvoice(
   });
   text(p,t('* Sila nyatakan No. Invois sebagai rujukan pembayaran.','* Please quote the invoice number as payment reference.'),51,cursor+bankH-8,italic,8.5);
   cursor+=bankH+8;
-  p.drawPage(signature,{x:400,y:H-cursor-103});
+  p.drawPage(signature,{x:400,y:H-cursor-SIGNATURE_H});
 
   // PIC details follow the financial pages: page 2 for a one-page invoice,
   // after the signature page when the table continues.
@@ -1143,16 +1175,19 @@ export async function generateServerInvoicePdf(
     if (isMonetaryFinal) computedSubtotal += subtotal;
 
     let descLines: string[] = [];
-    const menuItems = refined && idx === 0 && fullMenuText ? splitMenuItems(fullMenuText) : [];
-    if (idx === 0 && fullMenuText) {
-      descLines = wrapPdfText(fullMenuText, helvetica, refined ? 9 : 7.4, refined ? 292 : 196);
+    // A meal's own menu (order.menuByMeal) wins; otherwise the first meal keeps
+    // the whole order menu, exactly as a one-meal order always printed it.
+    const mealMenuText = mealMenuFor(order.menuByMeal, meal) || (idx === 0 ? fullMenuText : '');
+    const menuItems = refined && mealMenuText ? splitMenuItems(mealMenuText) : [];
+    if (mealMenuText) {
+      descLines = wrapPdfText(mealMenuText, helvetica, refined ? 9 : 7.4, refined ? 292 : 196);
     }
     const rowHeight = Math.max(23, 14 + descLines.length * 10.2);
 
     return {
       dateText: idx === 0 ? eventDateText : '',
       descriptionTitle:
-        idx === 0 && fullMenuText
+        mealMenuText
           ? shortMeal
           : `${shortMeal}${order.preparationType === 'buffet' ? ' (Bufet)' : ''}`,
       descriptionLines: descLines,
