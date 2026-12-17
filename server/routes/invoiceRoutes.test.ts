@@ -179,6 +179,9 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
         userId: 'customer_1_uid',
         email: 'customer1@example.com',
         status: 'billed',
+        quantity: 10,
+        meals: ['lunch'],
+        prices: { lunch: 18 },
         totalAmount: 180,
         invoiceNo: 'RW_CUST_01',
       });
@@ -242,6 +245,9 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
         userId: 'some_user_uid',
         email: 'target@example.com',
         status: 'billed',
+        quantity: 10,
+        meals: ['lunch'],
+        prices: { lunch: 40 },
         totalAmount: 400,
         invoiceNo: 'RW_TARGET_99',
       });
@@ -254,6 +260,31 @@ describe('Invoice Routes Authorization & Security (IDOR Protection)', () => {
 
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toContain('application/pdf');
+    });
+
+    it('answers 409 with a clear message when the invoice lines do not add up to the stored total', async () => {
+      const db = getFirestore();
+      await db.collection('orders').doc('mismatched_order').set({
+        customerName: 'Target Customer',
+        userId: 'some_user_uid',
+        status: 'billed',
+        quantity: 10,
+        meals: ['lunch'],
+        prices: { lunch: 40 },
+        totalAmount: 450,
+        invoiceNo: 'RW_MISMATCH_1',
+      });
+
+      const adminToken = signAdminJwt({ uid: 'admin_root', email: 'admin@wawasan.test' });
+      const res = await fetch(`${baseUrl}/api/invoice/mismatched_order/pdf`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+
+      expect(res.status).toBe(409);
+      const body = await res.json();
+      expect(body.error).toBe(
+        'Invoice lines (RM 400.00) do not add up to the order total (RM 450.00). Reprice the order before issuing its invoice.'
+      );
     });
   });
 

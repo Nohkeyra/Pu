@@ -7,11 +7,13 @@ import {
   getBankDetails,
   generatePersistedConsolidatedInvoicePdf,
   generateServerInvoicePdf,
+  InvoiceTotalMismatchError,
   mealMenuFor,
   SSM_REGISTRATION_TEXT,
   splitMenuItems,
   withCurrentSsmRegistration,
 } from './serverPdfService';
+import { prepareIndividualEvidence } from './individualInvoiceEvidence';
 
 describe('serverPdfService - Integrity & Validation', () => {
   const sampleOrder1 = {
@@ -444,6 +446,29 @@ describe('menu per meal and one financial page',()=>{
     inOrder(decoded.pageTexts[0],['40.00','200.00','64.00','Jumlah','RM 304.00','Caj Penghantaran','RM 30.00','JUMLAH KESELURUHAN','RM 334.00']);
     expect(decoded.pageTexts[0]).toContain('5 / 10 / 8');
     expect(decoded.pageCount).toBe(2);
+  },15000);
+  it('refuses a final invoice whose lines do not add up to the stored total',async()=>{
+    const single={...multiMeal,quantity:18,meals:['lunch'],prices:{lunch:20},menuByMeal:undefined,menu:'Nasi Arab',deliveryCharge:30};
+    await expect(generateServerInvoicePdf({...single,totalAmount:400},true)).rejects.toThrow(InvoiceTotalMismatchError);
+    await expect(generateServerInvoicePdf({...single,totalAmount:400},true)).rejects
+      .toThrow('Invoice lines (RM 390.00) do not add up to the order total (RM 400.00).');
+    await expect(generateServerInvoicePdf({...single,totalAmount:390.01},true)).rejects.toThrow(InvoiceTotalMismatchError);
+    await expect(generateServerInvoicePdf({...single,prices:{},totalAmount:390},true)).rejects.toThrow(InvoiceTotalMismatchError);
+    await expect(generateServerInvoicePdf({...single,totalAmount:390},true)).resolves.toBeInstanceOf(Buffer);
+  },15000);
+  it('fits large amounts in the summary beside the total (English)',async()=>{
+    const big={...multiMeal,lang:'en',quantity:5000,meals:['breakfast','lunch'],prices:{breakfast:8,lunch:20},
+      deliveryCharge:1234.56,serviceChargeAmount:9876.54,totalAmount:151111.10};
+    const first=(await inspectPdf(await generateServerInvoicePdf(big,true))).pageTexts[0];
+    inOrder(first,['40000.00','100000.00','Total','RM 140000.00','Delivery Charge','RM 1234.56','Service Charge','RM 9876.54','GRAND TOTAL','RM 151111.10']);
+  },15000);
+  it('issues the billed invoice with each meal at its own pax',async()=>{
+    const order={...multiMeal,id:'evidence-pax',quantity:10,paxByMeal:{breakfast:5,lunch:10,hi_tea:8},
+      prices:{breakfast:8,lunch:20,hi_tea:8},deliveryCharge:30,totalAmount:334};
+    const evidence=await prepareIndividualEvidence(order);
+    expect(evidence?.document.metadata.snapshot).toMatchObject({paxByMeal:order.paxByMeal,menuByMeal:order.menuByMeal});
+    const first=(await inspectPdf(evidence!.document.bytes)).pageTexts[0];
+    inOrder(first,['40.00','200.00','64.00','Jumlah','RM 304.00','Caj Penghantaran','RM 30.00','JUMLAH KESELURUHAN','RM 334.00']);
   },15000);
   it('reads only own string entries of menuByMeal',()=>{
     expect(mealMenuFor({lunch:'  Nasi  '},'lunch')).toBe('Nasi');

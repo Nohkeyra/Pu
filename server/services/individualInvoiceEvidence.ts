@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { generateServerInvoicePdf, getBankDetails } from './serverPdfService.js';
 import { prepareIssuedDocument } from './invoiceDocuments.js';
 
-const fields = ['approvedAt','attn','billedAt','billingAddress','company','companyCode','contact','contactName','contactNumber','customerEmail','customerName','date','dateTime','deliveryCharge','department','dishes','division','email','eventDate','guests','invoiceNo','issuedAt','lang','location','meals','menu','name','notes','officialInvoiceNo','pax','phone','picEmail','picName','picPhone','pocEmail','pocName','pocPhone','preparationType','prices','quantity','quoteNo','serviceChargeAmount','serviceChargeRate','to','totalAmount'] as const;
+const fields = ['approvedAt','attn','billedAt','billingAddress','company','companyCode','contact','contactName','contactNumber','customerEmail','customerName','date','dateTime','deliveryCharge','department','dishes','division','email','eventDate','guests','invoiceNo','issuedAt','lang','location','meals','menu','menuByMeal','name','notes','officialInvoiceNo','pax','paxByMeal','phone','picEmail','picName','picPhone','pocEmail','pocName','pocPhone','preparationType','prices','quantity','quoteNo','serviceChargeAmount','serviceChargeRate','to','totalAmount'] as const;
 
 function stable(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stable);

@@ -35,6 +35,23 @@ import type { InvoiceBatch } from '../../src/lib/invoiceBatch.js';
 import { getVerifiedOrderCompanyCode } from '../../src/lib/petronasAutofill.js';
 import { mealGuestCount, mealPaxSummary } from '../../src/lib/orderCharges.js';
 
+/**
+ * A final invoice whose printed lines (meal rows plus charges) do not add up to
+ * the order's stored total. The invoice is refused rather than issued with a
+ * total that its own lines contradict; callers answer 409 with this message.
+ */
+export class InvoiceTotalMismatchError extends Error {
+  readonly status = 409;
+  constructor(linesCents: number, totalCents: number) {
+    const total = `RM ${(totalCents / 100).toFixed(2)}`;
+    super((Number.isFinite(linesCents)
+      ? `Invoice lines (RM ${(linesCents / 100).toFixed(2)}) do not add up to the order total (${total}).`
+      : `Invoice lines are missing a valid price, so they cannot add up to the order total (${total}).`)
+      + ' Reprice the order before issuing its invoice.');
+    this.name = 'InvoiceTotalMismatchError';
+  }
+}
+
 export type ServerPdfDocumentType = 'invoice' | 'quotation';
 
 // ─── Bank details (env vars, same names as on Render dashboard) ──────────────
@@ -812,6 +829,8 @@ async function renderRefinedIndividualInvoice(
     rows: TableRowItem[]; total: number; paxCard?: string;
     /** Delivery and service charges, listed beside the total instead of as table rows (Isu 6). */
     charges?: { label: string; amount: number }[];
+    /** Sum of the meal rows ("Jumlah"); given for final invoices, whose lines are checked against the total. */
+    subtotal?: number;
   }
 ): Promise<Buffer> {
   const bytes = loadAssetBuffer('Wawasan_Master_Individu_Refined_Final.pdf');
@@ -861,6 +880,14 @@ async function renderRefinedIndividualInvoice(
   const right = (p: PDFPage, value: string, x: number, y: number,
     font = regular, size = 9, color = ink) =>
     text(p, value, x - font.widthOfTextAtSize(sanitizePdfText(value), size), y, font, size, color);
+  // Bold summary text shrinks in 0.1pt steps to fit its cell, never below 7pt;
+  // text that still does not fit is refused rather than drawn over the next cell.
+  const fitted = (value: string, start: number, maxWidth: number) => {
+    const safe = sanitizePdfText(value);
+    for (let tenths = Math.round(start*10); tenths >= 70; tenths--)
+      if (bold.widthOfTextAtSize(safe, tenths/10) <= maxWidth) return tenths/10;
+    throw new Error('Invoice summary text is too long.');
+  };
   const centered = (p: PDFPage, value: string, x: number, y: number, size = 9) =>
     text(p, value, x - bold.widthOfTextAtSize(value, size) / 2, y, bold, size, C_WHITE);
   const lines = (value: unknown, font: PDFFont, size: number, w: number) =>
@@ -1026,18 +1053,21 @@ async function renderRefinedIndividualInvoice(
     outline();
     rect(p,36,cursor,523,29,brown);
     line(p,452,cursor,cursor+29);
-    text(p,t('JUMLAH KESELURUHAN','GRAND TOTAL'),48,cursor+18,bold,9.5,C_WHITE);
+    const label = t('JUMLAH KESELURUHAN','GRAND TOTAL');
+    text(p,label,48,cursor+18,bold,fitted(label,9.5,392),C_WHITE);
   } else {
     // With charges: "Jumlah" (the food), each charge and a shortened grand total
     // bar sit under the right of the table (x 344-559). Table and charge box are
     // one outline; the rule between the last row and "Jumlah" stays thin.
+    // "Jumlah" is the sum of the meal rows above it, never derived from the total.
+    if (info.subtotal === undefined) throw new Error('Invoice subtotal is required when charges are listed.');
     const tableBottom = cursor;
-    const food = info.total-charges.reduce((sum,c)=>sum+c.amount,0);
-    const summaryLines: [string,number][] = [[t('Jumlah','Total'),food], ...charges.map(c=>[c.label,c.amount] as [string,number])];
+    const summaryLines: [string,number][] = [[t('Jumlah','Total'),info.subtotal], ...charges.map(c=>[c.label,c.amount] as [string,number])];
     for (const [label,amount] of summaryLines) {
       rect(p,344,cursor,215,20,cream,rule); line(p,452,cursor,cursor+20);
-      text(p,label,352,cursor+13,bold,8.8);
-      right(p,'RM '+amount.toFixed(2),551,cursor+13,bold,9);
+      text(p,label,352,cursor+13,bold,fitted(label,8.8,92));
+      const value = 'RM '+amount.toFixed(2);
+      right(p,value,551,cursor+13,bold,fitted(value,9,91));
       cursor+=20;
     }
     p.drawSvgPath(`M 36 ${tableTop-H} L 559 ${tableTop-H} L 559 ${cursor-H} L 344 ${cursor-H} L 344 ${tableBottom-H} L 36 ${tableBottom-H} Z`,
@@ -1045,11 +1075,10 @@ async function renderRefinedIndividualInvoice(
     rect(p,344,cursor,215,29,brown);
     line(p,452,cursor,cursor+29);
     const label = t('JUMLAH KESELURUHAN','GRAND TOTAL');
-    let size = 9.5;
-    while (size > 6 && bold.widthOfTextAtSize(label,size) > 92) size -= .2;
-    text(p,label,352,cursor+18,bold,size,C_WHITE);
+    text(p,label,352,cursor+18,bold,fitted(label,9.5,92),C_WHITE);
   }
-  right(p,'RM '+info.total.toFixed(2),550,cursor+18,bold,10,C_WHITE);
+  const grandTotalText = 'RM '+info.total.toFixed(2);
+  right(p,grandTotalText,550,cursor+18,bold,fitted(grandTotalText,10,90),C_WHITE);
   cursor+=43;
   text(p,amountLabel,37,cursor,bold,9);
   wordLines.forEach((value,i)=>text(p,value,wordsX,cursor+i*12,bold,9));
@@ -1224,7 +1253,8 @@ export async function generateServerInvoicePdf(
 
     const priceVal = Number(prices[meal] ?? prices['default'] ?? 0);
     const mealQty = meal === 'default' ? quantity : mealGuestCount(order, meal) ?? quantity;
-    const subtotal = priceVal * mealQty;
+    // Whole sen, exactly as the order's pricing computes it (price in sen x pax).
+    const subtotal = Math.round(priceVal * 100) * mealQty / 100;
     if (isMonetaryFinal) computedSubtotal += subtotal;
 
     let descLines: string[] = [];
@@ -1303,12 +1333,27 @@ export async function generateServerInvoicePdf(
 
   if (refined) {
     // Charges sit beside the total, not in the table (Isu 6); quotations keep their rows.
+    const mealRows = rows.filter(row => row.mealText !== '-');
     const chargeRows = rows.filter(row => row.mealText === '-');
+    const charges = chargeRows.map(row => ({ label: row.descriptionTitle, amount: Number(row.amountText) }));
+    let subtotal: number | undefined;
+    if (isMonetaryFinal) {
+      // A final invoice is issued only when its printed lines add up to the stored
+      // total to the sen; otherwise its rows and its total would disagree.
+      const cents = (value: number) => Math.round(value * 100);
+      const mealCents = mealRows.map(row => Number(row.amountText));
+      const subtotalCents = mealCents.every(Number.isFinite)
+        ? mealCents.reduce((sum, value) => sum + cents(value), 0) : NaN;
+      const linesCents = subtotalCents + charges.reduce((sum, c) => sum + cents(c.amount), 0);
+      if (!Number.isFinite(linesCents) || linesCents !== cents(grandTotal))
+        throw new InvoiceTotalMismatchError(linesCents, cents(grandTotal));
+      subtotal = subtotalCents / 100;
+    }
     return renderRefinedIndividualInvoice(order, lang, {
       docNumber, docDate, eventDateText, recipient: recipientPrimary, address: rawBilling,
       subject: subjectCode, quantity, paxCard: paxSummary, location: locationVal,
-      rows: rows.filter(row => row.mealText !== '-'), total: grandTotal,
-      charges: chargeRows.map(row => ({ label: row.descriptionTitle, amount: Number(row.amountText) })),
+      rows: mealRows, total: grandTotal, charges,
+      ...(subtotal !== undefined ? { subtotal } : {}),
     });
   }
 
