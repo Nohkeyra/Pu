@@ -15,7 +15,15 @@
 .rider-map .leaflet-control-attribution a { color:var(--ui-green); }
 /* Only the displayed OSRM line fades when Firestore reports delivery completion.
    GPS telemetry, geofencing and order status remain authoritative. */
-.rider-map .rider-route-line { transition: stroke-opacity .65s cubic-bezier(.22,1,.36,1); }
+.rider-map .rider-route-line { stroke:var(--ui-map-route); transition: stroke-opacity .65s cubic-bezier(.22,1,.36,1); }
+/* Dark theme: OSM tiles tone-mapped to the dark-orange --ui-map-* palette (src/lib/riderMapTone.ts). */
+.rider-map-tone-defs { position:absolute; width:0; height:0; overflow:hidden; }
+.dark .rider-map { background:var(--ui-map-ground); }
+/* Per tile: Leaflet's tile pane is a 0×0 box, which would clip an SVG filter region. */
+.dark .rider-map--dark-tone .leaflet-tile { filter:url(#rider-map-dark-tone); }
+.dark .rider-map .leaflet-control-attribution a { color:var(--ui-map-route); }
+.dark .rider-map-caption, .dark .rider-map-locate { color:var(--ui-ink); }
+.dark .rider-map .rider-route-line { filter:drop-shadow(0 0 6px color-mix(in srgb, var(--ui-map-route) 60%, transparent)); }
 .rider-map--completed .rider-route-line { stroke-opacity: 0 !important; }
 
 .rider-map-caption { position:absolute; top:20px; left:20px; display:flex; align-items:center; gap:8px; background:color-mix(in srgb, var(--ui-surface) 93.3%, transparent); color:var(--ui-green); padding:10px 13px; border:1px solid var(--ui-border); border-radius:30px; font-size:12px; font-weight:700; box-shadow:0 3px 12px color-mix(in srgb, var(--ui-shadow-ink) 7.1%, transparent); }
@@ -71,6 +79,7 @@
 .rider-pin { width:40px; height:40px; border:3px solid var(--ui-border); box-shadow:0 3px 14px color-mix(in srgb, var(--ui-shadow-ink) 26.7%, transparent); border-radius:50% 50% 50% 8px; transform:rotate(-45deg); display:grid; place-items:center; background:var(--ui-orange); color:var(--ui-legacy-white); }
 .rider-pin svg { transform:rotate(45deg); width:22px; height:22px; }
 .rider-pin--live { background:var(--ui-green); }
+.dark .rider-pin--live { background:var(--ui-map-route); color:var(--ui-on-yellow); }
 .rider-pin--stale { background:var(--ui-raised); }
 @media(max-width:700px) {
  .rider-dialog { width:100vw!important; height:100dvh; max-height:100dvh!important; top:0!important; left:0!important; transform:none!important; translate:none!important; border:0!important; border-radius:0!important; }
