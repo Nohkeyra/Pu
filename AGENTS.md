@@ -157,7 +157,7 @@ it through the tokens and shared patterns below.
 - **Booking flow (UI review, 2026-12-18):** the step mascot never rests over controls (on
   phones it stands on the pinned Back/Next bar, visible only during a step change); steps 1–4
   use plain step headings, not banner cards inside the form card; one selected style (accent
-  inset ring) for every step-1 choice; one step name ("Step x / 4"); one pill shape for menu-card
+  inset ring) for every step-1 choice; one step indicator, the progress card ("Step x / 4"), never repeated in the summary scene; one pill shape for menu-card
   Order buttons; the landing hero's filled primary is Order Catering. Details:
   `docs/visual-architecture.md` → "UI review fixes (2026-12-18)".
 

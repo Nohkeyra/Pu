@@ -112,7 +112,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
     setSheetDishChoice(choice => ({ id, play: (choice?.play ?? 0) + 1 }));
     setFoldOverride({ step, folded: false });
   };
-  const sceneProps = { step, stepName, language, selectedNames: selections.map(dish => dish.name), guests,
+  const sceneProps = { step, language, selectedNames: selections.map(dish => dish.name), guests,
     preparationType, isDemo, previewClosed: isBox && step === 5 && !isDemo };
 
   useEffect(() => { setFoldOverride(undefined); }, [step]);

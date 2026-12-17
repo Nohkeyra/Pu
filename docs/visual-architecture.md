@@ -193,4 +193,6 @@ Each change is old → new → reason.
 - Landing menu cards: gold text "Order" on small cards, outlined pill on the featured card →
   the same outlined pill on every card (featured keeps wider padding) → one action shape.
 - Step naming: the summary card used "01 / DISCOVER, 02 / CHOOSE, 03 / PACK" (3 pips) beside
-  "Step x / 4" → it shows "STEP x / 4 · <step name>" with 4 pips → one naming system.
+  "Step x / 4" → the progress card is the only step indicator; the summary card's eyebrow reads
+  "CATERING · PAK USOP" and its pips are removed → one naming system, and the step is not shown
+  twice on desktop (owner asked to remove the repeat).

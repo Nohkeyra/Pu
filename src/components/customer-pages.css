@@ -697,7 +697,7 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
     inset: 0 2px auto auto;
     width: 82px;
   }
-  .customer-order-form:is([data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-preview-anchor :is(.lc-paper-tag, .lc-paper-pips, .lc-paper-slips) { display: none; }
+  .customer-order-form:is([data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-preview-anchor :is(.lc-paper-tag, .lc-paper-slips) { display: none; }
   .customer-order-form:is([data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-preview-anchor button.lc-paper-action {
     grid-column: 2;
     grid-row: 2;

@@ -4,8 +4,6 @@ import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
 
 interface LivingPaperOrderSceneProps {
   step: number;
-  /** Same step name as the progress card (Event, Menu, Details, Review). */
-  stepName?: string;
   language: 'bm' | 'en';
   selectedNames: string[];
   guests: number;
@@ -20,25 +18,25 @@ interface LivingPaperOrderSceneProps {
  * The visual reads the existing order wizard state; it never modifies or submits an order.
  * Only the confirmed stage receives a sent stamp.
  */
-export function LivingPaperOrderScene({ step, stepName, language, selectedNames, guests, preparationType, previewClosed, isDemo, carton }: LivingPaperOrderSceneProps) {
+export function LivingPaperOrderScene({ step, language, selectedNames, guests, preparationType, previewClosed, isDemo, carton }: LivingPaperOrderSceneProps) {
   const count = selectedNames.length;
   const confirmed = step === 5 && !isDemo;
   const stage = confirmed ? 'packed' : step <= 1 ? 'home' : step === 2 ? 'menu' : 'box';
   const mode = previewClosed ? 'packed' : (stage === 'packed' ? 'box' : stage);
   const bm = language === 'bm';
   const isBox = preparationType === 'meal_box';
-  // One naming system for the steps: the scene's tag reads like the progress card below it
-  // ("STEP 3 / 4 · DETAILS"), not a separate 3-stage journey (UI review 2026-12-18, item 4).
-  const stepTag = `${bm ? 'LANGKAH' : 'STEP'} ${Math.min(Math.max(step, 1), 4)} / 4${stepName ? ` · ${stepName.toUpperCase()}` : ''}`;
+  // The progress card below is the only step indicator; the scene carries a brand
+  // eyebrow, not a second "STEP x / 4" (UI review 2026-12-18, Noh: remove the repeat).
+  const eyebrow = bm ? 'KATERING · PAK USOP' : 'CATERING · PAK USOP';
   const selectionLabel = bm ? 'pilihan hidangan' : count === 1 ? 'food selection' : 'food selections';
 
   const copy = confirmed
     ? { tag: 'WAWASAN · LIVING PAPER', title: bm ? 'Tempahan dihantar.' : 'Request sent.', text: bm ? 'Tempahan masih menunggu semakan. Sajian ini ialah ilustrasi contoh.' : 'Your request is awaiting review. Food artwork is illustrative.' }
     : step <= 1
-      ? { tag: stepTag, title: bm ? 'Majlis anda, sentuhan kami.' : 'Your occasion, our touch.', text: bm ? 'Mulakan dengan butiran majlis anda.' : 'Start with your event details.' }
+      ? { tag: eyebrow, title: bm ? 'Majlis anda, sentuhan kami.' : 'Your occasion, our touch.', text: bm ? 'Mulakan dengan butiran majlis anda.' : 'Start with your event details.' }
       : step === 2
-      ? { tag: stepTag, title: bm ? 'Pratonton hidangan' : 'Dish preview', text: bm ? 'Lihat hidangan pilihan anda.' : 'See the dishes you select.' }
-        : { tag: stepTag, title: bm ? 'Disediakan dengan teliti.' : 'Made with care.', text: bm ? 'Semak butiran tempahan. Sajian ini ialah pratonton sahaja.' : 'Review your request. This is an interactive preview only.' };
+      ? { tag: eyebrow, title: bm ? 'Pratonton hidangan' : 'Dish preview', text: bm ? 'Lihat hidangan pilihan anda.' : 'See the dishes you select.' }
+        : { tag: eyebrow, title: bm ? 'Disediakan dengan teliti.' : 'Made with care.', text: bm ? 'Semak butiran tempahan. Sajian ini ialah pratonton sahaja.' : 'Review your request. This is an interactive preview only.' };
 
   return (
     <section className="lc-paper-wrap" aria-label={bm ? 'Living Paper, pratonton tempahan interaktif' : 'Living Paper interactive order preview'}>
@@ -60,7 +58,6 @@ export function LivingPaperOrderScene({ step, stepName, language, selectedNames,
           </a>
         )}
         <div className="lc-paper-footer" aria-live="polite" aria-atomic="true">
-          <span className="lc-paper-pips" aria-hidden="true">{[1, 2, 3, 4].map(pip => <i key={pip} className={step >= pip ? 'on' : ''} />)}</span>
           <span>{guests} pax · {count} {selectionLabel} · {isBox ? (bm ? 'Set Box' : 'Pre-Pack') : (bm ? 'Bufet' : 'Buffet')}{isDemo ? ' · DEMO' : ''}</span>
         </div>
         {count > 0 && !confirmed && (
