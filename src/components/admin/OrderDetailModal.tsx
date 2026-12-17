@@ -1,4 +1,4 @@
-import { calculateOrderCharges, isSelfPickup, validCharge, validServiceRate } from '@/lib/orderCharges';
+import { calculateOrderCharges, isSelfPickup, mealGuestCount, mealPaxSummary, validCharge, validServiceRate } from '@/lib/orderCharges';
 import { canViewRiderTracking } from '@/lib/riderTracking';
 import React, { useRef, useState, useEffect } from 'react';
 import { getApiUrl } from '@/lib/api';
@@ -164,7 +164,9 @@ export function OrderDetailModal({
   const safeQuantity = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 0;
   const foodSubtotal = safeMeals.reduce((total, meal) => {
     const price = parseFloat(prices[meal] || '0');
-    return total + (Number.isFinite(price) && price > 0 ? Math.round(price * 100) / 100 : 0) * safeQuantity;
+    // Each meal counts its own pax when the order stores them (paxByMeal).
+    const mealPax = selectedOrder ? mealGuestCount(selectedOrder, meal) ?? safeQuantity : safeQuantity;
+    return total + (Number.isFinite(price) && price > 0 ? Math.round(price * 100) / 100 : 0) * mealPax;
   }, 0);
   const pickup = isSelfPickup(selectedOrder?.delivery);
   const invoiceNo = selectedOrder && (selectedOrder.consolidatedInvoiceNo || selectedOrder.invoiceBatchNo || getAdminOfficialInvoiceNo(selectedOrder));
@@ -301,7 +303,9 @@ export function OrderDetailModal({
                     },
                     {
                       label: t('admin_guest_count'),
-                      value: getAdminOrderPax(selectedOrder) ? `${getAdminOrderPax(selectedOrder)} pax` : '—',
+                      value: mealPaxSummary(selectedOrder)
+                        ? `${mealPaxSummary(selectedOrder)} pax`
+                        : getAdminOrderPax(selectedOrder) ? `${getAdminOrderPax(selectedOrder)} pax` : '—',
                     },
                     {
                       label: t('admin_serving'),
@@ -529,6 +533,7 @@ export function OrderDetailModal({
                         <div key={`${meal}-${idx}`} className="flex flex-col gap-1.5">
                           <Label className="text-xs text-muted-foreground font-bold uppercase tracking-wide dark:text-muted-foreground">
                             {pricingMealLabels[meal] ? t(pricingMealLabels[meal]) : meal}
+                            {mealPaxSummary(selectedOrder) && ` · ${mealGuestCount(selectedOrder, meal)} pax`}
                           </Label>
                           <div className="relative">
                             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">

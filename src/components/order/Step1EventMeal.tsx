@@ -19,18 +19,22 @@ import { cn } from '@/lib/utils';
 import { triggerLightImpact } from '@/lib/haptics';
 import { handleRadioGroupKeyDown } from '@/lib/radioGroup';
 import { summarizeStepOne } from '@/lib/orderStepOneSummary';
+import { FORM_MAX_GUESTS, usesMealGuests, type FormMealGuests, type FormMealId } from '@/lib/formMealPax';
 
 interface OrderState {
   eventType: 'pejabat' | 'lain' | '';
   mealTypes: ('sarapan' | 'tengahari' | 'hitea')[];
   preparationType: 'buffet' | 'meal_box';
   guests: number;
+  mealGuests?: FormMealGuests;
 }
 
 interface Step1EventMealProps {
   orderState: OrderState;
   setOrderState: React.Dispatch<React.SetStateAction<any>>;
   handleToggleMeal: (id: 'sarapan' | 'tengahari' | 'hitea') => Promise<void> | void;
+  handleToggleMealGuests: (on: boolean) => void;
+  handleMealGuestsChange: (meal: FormMealId, value: number) => void;
   adjustGuests: (delta: number) => Promise<void> | void;
   handleStepNext: (step: number) => Promise<void> | void;
   tText: (en: string, bm: string) => string;
@@ -40,6 +44,8 @@ export function Step1EventMeal({
   orderState,
   setOrderState,
   handleToggleMeal,
+  handleToggleMealGuests,
+  handleMealGuestsChange,
   adjustGuests,
   handleStepNext,
   tText,
@@ -48,6 +54,9 @@ export function Step1EventMeal({
   const [fieldErrors, setFieldErrors] = useState<{ eventType?: string; mealTypes?: string; guests?: string }>({});
   const stepRef = useRef<HTMLDivElement>(null);
   const summary = summarizeStepOne(orderState, tText);
+  const perMeal = usesMealGuests(orderState.mealTypes, orderState.mealGuests);
+  const mealLabel = (meal: FormMealId) =>
+    meal === 'sarapan' ? tText('Breakfast', 'Sarapan') : meal === 'tengahari' ? tText('Lunch', 'Tengah Hari') : tText('Hi-Tea', 'Hi-Tea');
 
   const validateAndNext = async () => {
     const next: typeof fieldErrors = {};
@@ -232,8 +241,9 @@ export function Step1EventMeal({
             <button
               type="button"
               aria-label={tText('Decrease quantity', 'Kurangkan kuantiti')}
+              disabled={perMeal}
               onClick={() => { triggerLightImpact(); adjustGuests(-1); }}
-              className="w-11 h-11 rounded-xl bg-card dark:bg-secondary border border-stone/15 dark:border-foreground/10 flex items-center justify-center font-bold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-[0.96] text-deep-forest dark:text-foreground"
+              className="w-11 h-11 rounded-xl bg-card dark:bg-secondary border border-stone/15 dark:border-foreground/10 flex items-center justify-center font-bold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-[0.96] text-deep-forest dark:text-foreground disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
             >
               –
             </button>
@@ -243,6 +253,7 @@ export function Step1EventMeal({
               min={minimumServingQuantity(orderState.preparationType)}
               max="5000"
               inputMode="numeric"
+              readOnly={perMeal}
               value={orderState.guests || ''}
               onChange={(e) => {
                 const val = parseInt(e.target.value, 10);
@@ -267,8 +278,9 @@ export function Step1EventMeal({
               type="button"
               data-tour="step1-guests-plus"
               aria-label={tText('Increase quantity', 'Tambah kuantiti')}
+              disabled={perMeal}
               onClick={() => { triggerLightImpact(); adjustGuests(1); }}
-              className="w-11 h-11 rounded-xl bg-card dark:bg-secondary border border-stone/15 dark:border-foreground/10 flex items-center justify-center font-bold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-[0.96] text-deep-forest dark:text-foreground"
+              className="w-11 h-11 rounded-xl bg-card dark:bg-secondary border border-stone/15 dark:border-foreground/10 flex items-center justify-center font-bold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-[0.96] text-deep-forest dark:text-foreground disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
             >
               +
             </button>
@@ -276,6 +288,50 @@ export function Step1EventMeal({
         </div>
         {fieldErrors.guests && <FormError id="guests-error" message={fieldErrors.guests} />}
         {fieldErrors.mealTypes && <FormError message={fieldErrors.mealTypes} />}
+
+        {orderState.mealTypes.length > 1 && (
+          <div className="customer-meal-guests space-y-2">
+            <label className="flex items-center gap-3 min-h-[48px] cursor-pointer text-sm font-bold text-deep-forest dark:text-foreground">
+              <input
+                type="checkbox"
+                className="h-5 w-5 accent-[var(--ui-action)]"
+                checked={perMeal}
+                onChange={(e) => handleToggleMealGuests(e.target.checked)}
+              />
+              {tText('Different pax for each meal', 'Pax berbeza setiap hidangan')}
+            </label>
+            {perMeal && (
+              <>
+                <p className="microcopy-12 text-stone dark:text-muted-foreground">
+                  {tText('The order quantity is the largest of these.', 'Kuantiti pesanan ialah pax terbesar antara hidangan ini.')}
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {orderState.mealTypes.map((meal) => (
+                    <div key={meal} className="space-y-1">
+                      <Label htmlFor={`meal-guests-${meal}`} className="text-xs font-bold text-deep-forest dark:text-foreground">
+                        {mealLabel(meal)}
+                      </Label>
+                      <input
+                        id={`meal-guests-${meal}`}
+                        type="number"
+                        min={1}
+                        max={FORM_MAX_GUESTS}
+                        inputMode="numeric"
+                        value={orderState.mealGuests?.[meal] ?? ''}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value, 10);
+                          if (!isNaN(val)) handleMealGuestsChange(meal, val);
+                          setFieldErrors((err) => ({ ...err, guests: undefined }));
+                        }}
+                        className="w-full text-base font-bold text-deep-forest dark:text-foreground text-center bg-card dark:bg-secondary border border-stone/15 dark:border-foreground/10 rounded-xl h-12 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus:outline-none focus:border-crisp-carrot focus:ring-1 focus:ring-crisp-carrot"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Serving Style / Preparation Type */}

@@ -413,6 +413,18 @@ describe('menu per meal and one financial page',()=>{
     expect(first.join(' ')).not.toContain('Tengahari: Nasi Putih');
     expect(at(first,'- Nasi Putih')).toBeGreaterThan(at(first,'Makan Tengahari'));
   },15000);
+  it('prices each meal at its own pax and shows them (Format A): 5 / 10 / 8 -> RM 304.00',async()=>{
+    const order={...multiMeal,quantity:10,paxByMeal:{breakfast:5,lunch:10,hi_tea:8},
+      prices:{breakfast:8,lunch:20,hi_tea:8},totalAmount:304};
+    const decoded=await inspectPdf(await generateServerInvoicePdf(order,true));
+    const first=decoded.pageTexts[0];
+    expect(first).toContain('5 / 10 / 8');
+    const rows=['Sarapan (5 pax)','40.00','Makan Tengahari (10 pax)','200.00','Hi-Tea (8 pax)','64.00','RM 304.00']
+      .map(value=>at(first,value));
+    expect(rows).toEqual([...rows].sort((a,b)=>a-b));
+    expect(first.join(' ')).toContain('TIGA RATUS EMPAT SAHAJA.');
+    expect(decoded.pageCount).toBe(2);
+  },15000);
   it('reads only own string entries of menuByMeal',()=>{
     expect(mealMenuFor({lunch:'  Nasi  '},'lunch')).toBe('Nasi');
     expect(mealMenuFor({},'constructor')).toBe('');

@@ -131,6 +131,29 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     expect(single?.menuByMeal).toBeUndefined();
   });
 
+  it('stores pax per meal with quantity as the largest, and applies booking rules to the largest', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T09:00:00+08:00'));
+    const submit = (extra: Record<string, unknown>) => fetch(`${baseUrl}/api/orders`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
+      body: JSON.stringify({ name: 'Audit Customer', contact: '0100000000', email: 'audit@example.invalid',
+        eventDate: '2026-12-15', time: '08:30', meals: ['breakfast', 'lunch', 'hi_tea'], lang: 'en', ...extra }),
+    });
+    const ok = await submit({ quantity: 10, paxByMeal: { breakfast: 5, lunch: 10, hi_tea: 8 } });
+    expect(ok.status).toBe(200);
+    const saved = (await getFirestore().collection('orders').doc((await ok.json()).id).get()).data();
+    expect(saved?.quantity).toBe(10);
+    expect(saved?.paxByMeal).toEqual({ breakfast: 5, lunch: 10, hi_tea: 8 });
+    // quantity must be the largest meal pax, and every meal needs a whole number.
+    expect((await submit({ quantity: 8, paxByMeal: { breakfast: 5, lunch: 10, hi_tea: 8 } })).status).toBe(400);
+    expect((await submit({ quantity: 10, paxByMeal: { breakfast: 5, lunch: 10 } })).status).toBe(400);
+    expect((await submit({ quantity: 10, paxByMeal: { breakfast: 5, lunch: 10, hi_tea: 2.5 } })).status).toBe(400);
+    // Buffet minimum (20) counts the largest meal, not the sum of all meals.
+    const buffet = { preparationType: 'buffet' };
+    expect((await submit({ ...buffet, quantity: 18, paxByMeal: { breakfast: 9, lunch: 18, hi_tea: 9 } })).status).toBe(400);
+    expect((await submit({ ...buffet, quantity: 20, paxByMeal: { breakfast: 5, lunch: 20, hi_tea: 8 } })).status).toBe(200);
+  });
+
   it('rejects invalid event times before persisting an order', async () => {
     const response = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },

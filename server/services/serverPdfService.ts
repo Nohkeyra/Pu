@@ -33,6 +33,7 @@ import { INVOICE_CONTACT } from '../../src/services/invoicePdfBrand.js';
 import { drawRefinedBatch } from '../../src/services/refinedInvoiceBatch.js';
 import type { InvoiceBatch } from '../../src/lib/invoiceBatch.js';
 import { getVerifiedOrderCompanyCode } from '../../src/lib/petronasAutofill.js';
+import { mealGuestCount, mealPaxSummary } from '../../src/lib/orderCharges.js';
 
 export type ServerPdfDocumentType = 'invoice' | 'quotation';
 
@@ -808,7 +809,7 @@ async function renderRefinedIndividualInvoice(
   info: {
     docNumber: string; docDate: string; eventDateText: string; recipient: string;
     address: string; subject: string; quantity: number; location: string;
-    rows: TableRowItem[]; total: number;
+    rows: TableRowItem[]; total: number; paxCard?: string;
   }
 ): Promise<Buffer> {
   const bytes = loadAssetBuffer('Wawasan_Master_Individu_Refined_Final.pdf');
@@ -893,7 +894,7 @@ async function renderRefinedIndividualInvoice(
   };
   const recipient = [...lines(info.recipient,bold,9,497),...lines(info.address,regular,9,497)];
   const event = lines(info.eventDateText,bold,9,324);
-  const pax = lines(String(info.quantity || '-'),bold,9,133);
+  const pax = lines(info.paxCard || String(info.quantity || '-'),bold,9,133);
   const location = lines(info.location,bold,9,324);
   const mealNames = lines(info.rows.filter(row => row.mealText !== '-').map(row=>row.mealText).join(', '),bold,9,133);
   const recH = Math.max(47, 32 + (recipient.length-1)*12);
@@ -1161,6 +1162,9 @@ export async function generateServerInvoicePdf(
   // With a stored per-meal menu, every row prints only its own dishes; the
   // whole-order menu on the first row is the fallback for orders without one.
   const hasMenuByMeal = meals.some(meal => mealMenuFor(order.menuByMeal, meal));
+  // Pax per meal (Format A, owner 2026-12-17): when meals differ, each row is
+  // priced at its own pax and its title names it; the card shows "5 / 10 / 8".
+  const paxSummary = mealPaxSummary(order);
   let computedSubtotal = 0;
   const rows: TableRowItem[] = meals.map((meal, idx) => {
     const rawLabel = mealLabels[meal] || meal;
@@ -1174,7 +1178,8 @@ export async function generateServerInvoicePdf(
           : rawLabel.split(' / ')[0] || rawLabel;
 
     const priceVal = Number(prices[meal] ?? prices['default'] ?? 0);
-    const subtotal = priceVal * quantity;
+    const mealQty = meal === 'default' ? quantity : mealGuestCount(order, meal) ?? quantity;
+    const subtotal = priceVal * mealQty;
     if (isMonetaryFinal) computedSubtotal += subtotal;
 
     let descLines: string[] = [];
@@ -1192,13 +1197,14 @@ export async function generateServerInvoicePdf(
     return {
       dateText: idx === 0 ? eventDateText : '',
       descriptionTitle:
-        mealMenuText
+        (mealMenuText
           ? shortMeal
-          : `${shortMeal}${order.preparationType === 'buffet' ? ' (Bufet)' : ''}`,
+          : `${shortMeal}${order.preparationType === 'buffet' ? ' (Bufet)' : ''}`) +
+        (paxSummary ? ` (${mealQty} pax)` : ''),
       descriptionLines: descLines,
       ...(menuItems.length > 1 ? { menuItems } : {}),
       mealText: shortMeal,
-      paxText: String(quantity || '-'),
+      paxText: String(mealQty || '-'),
       rateText: isMonetaryFinal && priceVal >= 0 ? priceVal.toFixed(2) : lang === 'bm' ? 'Menunggu' : 'Pending',
       amountText:
         isMonetaryFinal && priceVal >= 0
@@ -1254,7 +1260,7 @@ export async function generateServerInvoicePdf(
   if (refined) {
     return renderRefinedIndividualInvoice(order, lang, {
       docNumber, docDate, eventDateText, recipient: recipientPrimary, address: rawBilling,
-      subject: subjectCode, quantity, location: locationVal, rows, total: grandTotal,
+      subject: subjectCode, quantity, paxCard: paxSummary, location: locationVal, rows, total: grandTotal,
     });
   }
 

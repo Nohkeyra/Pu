@@ -8,6 +8,7 @@ import { getAssetUrl, formatDateDisplay } from '@/lib/utils';
 import { repairDishImage } from '@/lib/imageRepair';
 import { isMenuCutoutImage } from '@/constants/menuImages';
 import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
+import { submittedGuests, type FormMealId } from '@/lib/formMealPax';
 
 function ReviewMenuImage({ item }: { item: any }) {
   const [failedImage, setFailedImage] = useState<string | null>(null);
@@ -108,7 +109,11 @@ export function Step4ReviewSubmit({
           </div>
           <div className="flex justify-between items-center text-xs">
             <span className="text-foreground dark:text-muted-foreground font-medium">{tText('Quantity', 'Kuantiti')}</span>
-            <span className="font-bold text-deep-forest dark:text-foreground">{orderState.guests} {tText('pax', 'orang')}</span>
+            <span className="font-bold text-deep-forest dark:text-foreground">
+              {submittedGuests(orderState.mealTypes, orderState.mealGuests, orderState.guests).paxByMeal
+                ? orderState.mealTypes.map((meal: FormMealId) => orderState.mealGuests?.[meal]).join(' / ')
+                : orderState.guests} {tText('pax', 'orang')}
+            </span>
           </div>
           <div className="flex justify-between items-center text-xs">
             <span className="text-foreground dark:text-muted-foreground font-medium">{tText('Date & Time', 'Tarikh & Masa')}</span>
