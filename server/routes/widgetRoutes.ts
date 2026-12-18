@@ -3,7 +3,7 @@ import { calculateOrderPricing, validCharge } from '../../src/lib/orderCharges.j
 import { Router } from 'express';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
 import { orderBillingMode } from '../../src/lib/billingMode.js';
-import { getFirestore, generateSequentialIndividualInvoiceNo, verifyFirebaseIdToken, isFirebaseAdminIdentity, sendNotificationToTopic } from '../firebaseAdmin.js';
+import { getFirestore, planOfficialInvoiceNumbers, verifyFirebaseIdToken, isFirebaseAdminIdentity, sendNotificationToTopic } from '../firebaseAdmin.js';
 import { verifyAdminJwtWithRevocation } from '../adminAuth.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { createDistributedRateLimiter } from '../distributedRateLimit.js';
@@ -492,9 +492,6 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
     // An order held for a consolidated invoice is priced only: it keeps its QT number and
     // gets its RW number from the consolidated invoice page.
     const heldForConsolidation = orderBillingMode(order) === 'consolidated';
-    const invoiceNo = hasExistingInvoice || heldForConsolidation
-      ? String(order.invoiceNo)
-      : await generateSequentialIndividualInvoiceNo();
 
     // Make the eligibility check, timestamp conflict guard, and billing transition one Firestore transaction.
     // A concurrent request will re-read the order and fail once another request updates or bills it.
@@ -548,8 +545,12 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
           updatedAt: FieldValue.serverTimestamp(),
         };
         tx.update(orderRef, { ...updates, calendarSyncVersion: enqueueCalendarRevision(tx, orderId, freshOrder.calendarSyncVersion) });
-        return { deliveryStatus: 'held_for_consolidation', mergedOrder: { ...freshOrder, ...updates, id: orderId } };
+        return { deliveryStatus: 'held_for_consolidation', invoiceNo: String(order.invoiceNo), mergedOrder: { ...freshOrder, ...updates, id: orderId } };
       }
+      // Take the new RW number inside this transaction (reads before writes), so a
+      // rejected or failed billing leaves the number free for the next invoice.
+      const numberPlan = hasExistingInvoice ? null : await planOfficialInvoiceNumbers(tx, 1);
+      const invoiceNo = numberPlan ? numberPlan.numbers[0] : String(order.invoiceNo);
       const updates = {
         status: 'billed',
         prices: charges.finalPrices,
@@ -577,12 +578,13 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
           lang: freshOrder.lang === 'en' ? 'en' : 'bm',
         });
       }
+      numberPlan?.commit();
       if (evidence) writeIssuedDocument(tx, evidence.document);
       tx.update(orderRef, { ...updates, calendarSyncVersion: enqueueCalendarRevision(tx, orderId, freshOrder.calendarSyncVersion) });
-      return { deliveryStatus, mergedOrder: { ...freshOrder, ...updates, id: orderId } };
+      return { deliveryStatus, invoiceNo, mergedOrder: { ...freshOrder, ...updates, id: orderId } };
     });
 
-    const { deliveryStatus, mergedOrder } = txResult;
+    const { deliveryStatus, invoiceNo, mergedOrder } = txResult;
     totalAmount = mergedOrder.totalAmount;
     publicCalendar.invalidate();
 

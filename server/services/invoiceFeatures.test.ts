@@ -155,30 +155,42 @@ describe('Invoice snapshots and page allocation', () => {
     const id = 'feature_race';
     await db.collection('orders').doc(id).set(fixture(id));
     const a = await reserveConsolidatedNumber('feature-admin'),
-      b = await reserveConsolidatedNumber('feature-admin');
+      b = await reserveConsolidatedNumber('feature-race-admin');
     const result = await Promise.allSettled([
       commitConsolidatedInvoice([id], a, 'feature-admin'),
-      commitConsolidatedInvoice([id], b, 'feature-admin'),
+      commitConsolidatedInvoice([id], b, 'feature-race-admin'),
     ]);
     expect(result.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
   });
   it('shares one official serial sequence across individual and consolidated invoices', async () => {
     const first = await generateSequentialIndividualInvoiceNo();
-    const batch = await reserveConsolidatedNumber('feature-admin');
+    const batch = await reserveConsolidatedNumber('feature-serial-admin');
     const last = await generateSequentialIndividualInvoiceNo();
     expect([first, batch, last].every(value => /^RW\d{6}$/.test(value))).toBe(true);
     expect(Number(batch.slice(2))).toBe(Number(first.slice(2)) + 1);
     expect(Number(last.slice(2))).toBe(Number(batch.slice(2)) + 1);
     expect((await db.collection('invoice_numbers').doc(batch).get()).data()?.purpose).toBe('invoice-batch');
-    await expect(commitConsolidatedInvoice(['feature_race'], last, 'feature-admin')).rejects.toThrow(/Reserve/);
+    await expect(commitConsolidatedInvoice(['feature_race'], last, 'feature-serial-admin')).rejects.toThrow(/Reserve/);
     await expect(commitConsolidatedInvoice(['feature_race'], batch, 'other-admin')).rejects.toThrow(/another account/);
   });
   it('skips an unregistered historical invoice number in the shared sequence', async () => {
     const first = await generateSequentialIndividualInvoiceNo();
     const collision = `RW${String(Number(first.slice(2)) + 1).padStart(6, '0')}`;
     await db.collection('orders').doc('feature_historical_collision').set({ invoiceNo: collision });
-    const next = await reserveConsolidatedNumber('feature-admin');
+    const next = await reserveConsolidatedNumber('feature-collision-admin');
     expect(Number(next.slice(2))).toBe(Number(first.slice(2)) + 2);
+  });
+  it('reuses the account\'s unused reservation instead of taking a new number each time', async () => {
+    const first = await reserveConsolidatedNumber('feature-reuse-admin');
+    expect(await reserveConsolidatedNumber('feature-reuse-admin')).toBe(first);
+    const other = await reserveConsolidatedNumber('feature-reuse-other');
+    expect(other).not.toBe(first);
+    const id = 'feature_reuse_order';
+    await db.collection('orders').doc(id).set(fixture(id));
+    await commitConsolidatedInvoice([id], first, 'feature-reuse-admin');
+    const next = await reserveConsolidatedNumber('feature-reuse-admin');
+    expect(next).not.toBe(first);
+    expect(next).not.toBe(other);
   });
   it('rejects obsolete pre-launch batch records without modifying them', async () => {
     const invoiceNo = 'RW HISTORICAL-TEST';
@@ -557,3 +569,20 @@ describe('Expired preview cleanup', () => {
     }
   });
 });
+
+it('takes a new RW number only when individual billing succeeds', async () => {
+  const ref = db.collection('orders').doc('numbering_rejected_bill');
+  await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'QT 900001' });
+  const before = await generateSequentialIndividualInvoiceNo();
+  const rejected = await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 1 });
+  expect(rejected).toHaveProperty('error');
+  expect((await ref.get()).data()?.invoiceNo).toBe('QT 900001');
+  const billed = await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 252.5 }, { autoQueueInvoice: true, actor: 'feature-admin' });
+  expect(billed).not.toHaveProperty('error');
+  const order = (await ref.get()).data()!;
+  // The rejected attempt used no number: the bill gets the very next one.
+  expect(Number(order.invoiceNo.slice(2))).toBe(Number(before.slice(2)) + 1);
+  expect(order.officialInvoiceNo).toBe(order.invoiceNo);
+  expect(order.invoiceDeliveryStatus).toBe('queued');
+  expect((await db.collection('invoice_numbers').doc(order.invoiceNo).get()).exists).toBe(true);
+}, 30_000);

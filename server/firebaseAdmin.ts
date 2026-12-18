@@ -246,8 +246,12 @@ class MemoryFirestore {
     await previous;
     try {
       const writes: Array<() => Promise<unknown>> = [];
+      // Like Firestore, refuse a read after the transaction has queued a write.
       const tx = {
-        get: async (ref: any) => ref.get(),
+        get: async (ref: any) => {
+          if (writes.length) throw new Error('Firestore transactions require all reads to be executed before all writes.');
+          return ref.get();
+        },
         set: (ref: any, data: any, options?: any) => {
           writes.push(() => ref.set(data, options));
         },
@@ -663,13 +667,19 @@ export async function generateSequentialInvoiceNo(
   );
 }
 
-/** Shared allocator for all new official invoices. The existing counter document is retained. */
-export async function allocateOfficialInvoiceNumbers(
+/**
+ * Reads the next free official numbers inside a transaction and returns them with a
+ * commit() that writes the registry and counter. Firestore needs every read before the
+ * first write, so a caller with more reads to do (such as the invoice queue) plans first,
+ * does its reads, then calls commit(). Nothing is written, and no number is used, unless
+ * commit() runs and the transaction succeeds.
+ */
+export async function planOfficialInvoiceNumbers(
   tx: FirebaseFirestore.Transaction,
   count: number,
   excluded: string[] = [],
   purpose: 'individual_invoice' | 'invoice-batch' = 'individual_invoice'
-): Promise<string[]> {
+): Promise<{ numbers: string[]; commit: () => void }> {
   if (!Number.isInteger(count) || count < 1 || count > 100) {
     throw new Error('Invalid invoice count');
   }
@@ -701,18 +711,32 @@ export async function allocateOfficialInvoiceNumbers(
       numbers.push(number);
     }
   }
-  for (const number of numbers) {
-    tx.set(db.collection('invoice_numbers').doc(number), {
-      purpose,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-  }
-  tx.set(
-    counterRef,
-    { count: next, year, updatedAt: FieldValue.serverTimestamp() },
-    { merge: true }
-  );
-  return numbers;
+  const commit = () => {
+    for (const number of numbers) {
+      tx.set(db.collection('invoice_numbers').doc(number), {
+        purpose,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    tx.set(
+      counterRef,
+      { count: next, year, updatedAt: FieldValue.serverTimestamp() },
+      { merge: true }
+    );
+  };
+  return { numbers, commit };
+}
+
+/** Shared allocator for all new official invoices. The existing counter document is retained. */
+export async function allocateOfficialInvoiceNumbers(
+  tx: FirebaseFirestore.Transaction,
+  count: number,
+  excluded: string[] = [],
+  purpose: 'individual_invoice' | 'invoice-batch' = 'individual_invoice'
+): Promise<string[]> {
+  const plan = await planOfficialInvoiceNumbers(tx, count, excluded, purpose);
+  plan.commit();
+  return plan.numbers;
 }
 
 export async function generateSequentialIndividualInvoiceNo(): Promise<string> {
