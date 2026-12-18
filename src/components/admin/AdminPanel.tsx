@@ -17,6 +17,7 @@ import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import { useToast } from '@/components/ui/Toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import WawasanLoader from '@/components/brand/WawasanLoader';
+import { OrderListSkeleton } from '@/components/ui/Skeleton';
 import BrandLogo from '@/components/brand/BrandLogo';
 import { getApiUrl } from '@/lib/api';
 import type { Order } from '@/types';
@@ -551,7 +552,9 @@ export default function AdminPanel({
           </div>
         )}
         {activeTab !== 'menu' && activeTab !== 'more' && activeTab !== 'payment-advice' && loading && !showOrderData && (
-          <div className="admin-loading" role="status"><WawasanLoader size={65} /><p>{t('admin_loading')}</p></div>
+          activeTab === 'orders'
+            ? <OrderListSkeleton label={t('admin_loading')} count={4} compact className="admin-orders-skeleton" />
+            : <div className="admin-loading" role="status"><WawasanLoader size={65} /><p>{t('admin_loading')}</p></div>
         )}
         {activeTab !== 'menu' && activeTab !== 'more' && activeTab !== 'payment-advice' && ordersError && (
           <ErrorState

@@ -224,3 +224,33 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 851, height: 393 }
     await page.screenshot({ path: test.info().outputPath('sign-layout.png') });
   });
 }
+
+test('the welcome words come in after the neon has lit, and Reduce Motion shows them at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openWelcome(page);
+  const screen = page.locator('.native-welcome');
+  const heading = page.locator('.native-welcome__heading');
+  // While the app prepares, the words wait with the unlit sign.
+  await expect(screen).toHaveAttribute('data-intro', 'waiting');
+  await expect(heading).toHaveCSS('opacity', '0');
+  await page.evaluate(() => (window as unknown as { __welcomeReady: () => void }).__welcomeReady());
+  await expect(screen).toHaveAttribute('data-intro', 'play');
+  // The neon tube flow still runs in full along the tubes; the words wait for it.
+  await expect(screen).toHaveAttribute('data-flow', 'on');
+  await expect(page.locator('.native-welcome__flow path').first()).toHaveCSS('animation-name', 'native-wawasan-flow-draw');
+  expect(await page.locator('.native-welcome__flow path').count()).toBeGreaterThan(0);
+  const delays = await page.locator(':is(.native-welcome__heading, .native-welcome__tagline, .native-welcome__button)').evaluateAll(elements =>
+    elements.map(element => Number(element.getAnimations()[0]?.effect?.getTiming().delay ?? -1)));
+  // Words start as the lettering lights, after the 1.7 s flow, in order.
+  expect(delays[0]).toBeGreaterThan(1700);
+  expect(delays[1]).toBeGreaterThan(delays[0]);
+  expect(delays[2]).toBeGreaterThan(delays[1]);
+  await expect.poll(() => heading.evaluate(el => Number(getComputedStyle(el).opacity)), { timeout: 4500 }).toBe(1);
+  await expect(page.getByRole('button', { name: 'Get Started' })).toHaveCSS('opacity', '1');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('.native-welcome')).toHaveAttribute('data-sign-ready', 'true');
+  await expect(heading).toHaveCSS('opacity', '1');
+  await expect(page.locator('.native-welcome__tagline')).toHaveCSS('opacity', '1');
+});

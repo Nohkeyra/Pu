@@ -201,3 +201,16 @@ Each change is old → new → reason.
   ("pax · selections"), art (Pre-Pack Box only, as before) and checked list on steps 1–4; only
   the open/closed default still depends on the step → the owner saw the card change between
   steps ("Tak adil").
+
+### Order feedback motion (2026-12-18)
+
+Owner request: add these on top of the existing motion; nothing existing is replaced. Each change is old → new → reason.
+
+- Admin order detail: a status badge only → the badge plus an order progress tracker (received, approved, invoiced, delivered or on the way, completed; no delivery step for self pickup; hidden for cancelled and rejected). A step reached while the panel is open fills its connector and draws its tick (250 ms); the active rider step shows a motorbike and one soft ring → the owner wants to see the order move. Logic lives in `src/lib/orderProgress.ts`; the rider stage stays separate from billing.
+- Invoice summary: the RW number appeared without feedback → when an invoice is issued while the panel is open, the panel prints in (280 ms) and the stored RW number's characters slide up in turn → a visible confirmation that the invoice exists. No count-up, because an invented RW number must never appear.
+- Payment: "Paid" text only → a PAID stamp beside it in the detail panel and on the admin order row; it presses on (260 ms, no rubbery overshoot) only when the order turns paid on screen → recognisable at a glance, professional rather than playful.
+- Loading: the logo loader on the admin orders tab and customer bookings list → skeleton order cards with a slow sweep, one status announcement → the layout no longer jumps when orders arrive. `WawasanLoader` stays everywhere else, unchanged.
+- APK welcome: the words were static → "Welcome!", the underline, the tagline and Get Started come in one after another as the neon lettering lights (260 ms each), settled before the ignition ends. The sign, wall and neon tube flow are unchanged and the wall stays still. In dark mode the words wait for the traced tubes to load, so they always start after the 1.7 s flow has run its full length and never cut into it (`src/lib/welcomeIntro.ts`, guarded by `src/lib/welcomeIntro.test.ts`).
+
+Rules: an animation plays only when stored data changes while the element is on screen (components snapshot their first value and are keyed per order), so opening an order or scrolling a list never replays it. The base CSS is the final state, so Reduce Motion shows the end at once. Colours come from tokens only. Browser checks: `e2e/motion-feedback.spec.ts` and the last test in `e2e/welcome-sign-light.spec.ts`.
+
