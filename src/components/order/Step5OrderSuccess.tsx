@@ -34,6 +34,8 @@ interface Step5OrderSuccessProps {
   bookingId?: string;
   getMealTypesLabel: () => string;
   emailStatus: 'idle' | 'sending' | 'success' | 'failed';
+  /** Where the quotation actually went; empty falls back to the order's email. */
+  emailSentTo?: string;
   setShowPdfPreviewModal: React.Dispatch<React.SetStateAction<boolean>>;
   handleResetForm: () => void;
   handleShareBookingReference: () => void;
@@ -46,6 +48,7 @@ export function Step5OrderSuccess({
   bookingId,
   getMealTypesLabel,
   emailStatus,
+  emailSentTo,
   setShowPdfPreviewModal,
   handleResetForm,
   handleShareBookingReference,
@@ -217,7 +220,7 @@ export function Step5OrderSuccess({
           {emailStatus === 'success' && (
             <p className="flex items-center gap-1.5 text-deep-forest font-semibold">
               <Check className="w-4 h-4 shrink-0 text-deep-forest" aria-hidden="true" />
-              <span>{tText(`E-mailed copy successfully to ${orderState.email}`, `Salinan invois emel berjaya dihantar ke ${orderState.email}`)}</span>
+              <span>{tText(`E-mailed copy successfully to ${emailSentTo || orderState.email}`, `Salinan invois emel berjaya dihantar ke ${emailSentTo || orderState.email}`)}</span>
             </p>
           )}
 

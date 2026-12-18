@@ -279,7 +279,7 @@ router.patch('/admin/orders/:orderId/payment', verifyAdminToken, async (req, res
       const snap = await tx.get(ref);
       const order = snap.data();
       if (!snap.exists || !order || order.deletedByAdmin) return { code: 404 as const };
-      if (!canRecordOrderPayment(order.status)) return { code: 409 as const };
+      if (!canRecordOrderPayment(order)) return { code: 409 as const };
       const previous = order.paymentStatus === 'paid' ? 'paid' : 'unpaid';
       if (paymentStatus === 'paid') {
         tx.update(ref, { paymentStatus: 'paid', paidAt: nowIso, paymentVerifiedBy: 'admin', paymentAdviceId: FieldValue.delete() });

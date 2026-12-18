@@ -401,6 +401,9 @@ jobs:
           fi
           echo "Android release APK SHA-1: $SHA1"
           echo "Android release APK SHA-256: $SHA256"
+          echo "RELEASE_CERT_SHA256=$SHA256" >> "$GITHUB_ENV"
+          # App Links only verify when assetlinks.json names this exact key.
+          node scripts/check-assetlinks.cjs "$SHA256"
           {
             echo "### Wawasan Android release signing certificate"
             printf "%s\n" "- **SHA-1:** $SHA1" "- **SHA-256:** $SHA256" "- **Firebase Android package:** com.wawasanpakusop.app"
@@ -459,6 +462,39 @@ jobs:
             fi
           done
           ls -la
+
+      # A release that is unsigned, signed by another key, or carries only the
+      # old v1 signature cannot update the installed app, so stop here instead
+      # of publishing it.
+      - name: Verify release APK signature
+        working-directory: ./android/app/build/outputs/apk/release
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
+          APKSIGNER="${BUILD_TOOLS}apksigner"
+          if [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner was not found in the Android build-tools."
+            exit 1
+          fi
+          OUT="$("$APKSIGNER" verify --verbose --print-certs app-release-signed.apk 2>&1)"
+          printf '%s\n' "$OUT" | grep -v '^WARNING' || true
+          if ! printf '%s\n' "$OUT" | grep -Eq '^Verified using v(2|3) scheme \(APK Signature Scheme v(2|3)\): true'; then
+            echo "::error::The release APK has no v2 or v3 signature."
+            exit 1
+          fi
+          if [ "$(printf '%s\n' "$OUT" | awk -F': ' '/^Number of signers:/ {print $2; exit}')" != "1" ]; then
+            echo "::error::The release APK must have exactly one signer."
+            exit 1
+          fi
+          # The signer label differs between apksigner versions ("Signer #1", "Signer", with or
+          # without a minSdkVersion range), so take the first signer digest that is not the stamp.
+          CERT="$(printf '%s\n' "$OUT" | grep -i 'certificate SHA-256 digest:' | grep -vi 'stamp' | head -1 | sed 's/.*digest: *//' | tr -d ' :' | tr 'A-F' 'a-f' || true)"
+          EXPECTED="$(printf '%s' "$RELEASE_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
+          if [ -z "$CERT" ] || [ "$CERT" != "$EXPECTED" ]; then
+            echo "::error::The release APK is signed with ${CERT:-no certificate}, not the release key $RELEASE_CERT_SHA256."
+            exit 1
+          fi
+          echo "Release APK signature verified."
 
       - name: Upload release APK
         uses: actions/upload-artifact@v6

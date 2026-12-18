@@ -18,7 +18,7 @@ import { Capacitor } from '@capacitor/core';
 import { AppLauncher } from '@capacitor/app-launcher';
 import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
 import type { AppVersionConfig } from '@/services/updateService';
-import { CURRENT_APP_VERSION, DEFAULT_APK_URL, downloadAndApplyCapgoOta } from '@/services/updateService';
+import { CURRENT_APP_VERSION, DEFAULT_APK_URL, downloadAndApplyCapgoOta, hasVerifiableOtaBundle } from '@/services/updateService';
 
 interface InAppUpdateModalProps {
   isOpen: boolean;
@@ -73,7 +73,7 @@ export default function InAppUpdateModal({
   const displayCurrentVersion = currentVersion || CURRENT_APP_VERSION;
   const isBM = language === 'bm';
   const apkUrl = getSafeApkUrl(config.apkUrl);
-  const hasCapgoBundle = Capacitor.isNativePlatform() && Boolean(config.bundleUrl?.trim());
+  const hasCapgoBundle = Capacitor.isNativePlatform() && hasVerifiableOtaBundle(config);
   const downloading = phase === 'ota' || phase === 'opening';
 
   const handleStartUpdate = async () => {
@@ -84,7 +84,7 @@ export default function InAppUpdateModal({
     setPhase(hasCapgoBundle ? 'ota' : 'opening');
     try {
       if (hasCapgoBundle) {
-        const success = await downloadAndApplyCapgoOta(config.bundleUrl!, config.latestVersion);
+        const success = await downloadAndApplyCapgoOta(config.bundleUrl!, config.latestVersion, config.bundleSha256!);
         if (!operation.active) return;
         if (success) { setPhase('applied'); return; }
         setPhase('opening');

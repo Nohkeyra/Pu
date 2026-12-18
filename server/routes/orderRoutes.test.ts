@@ -7,6 +7,8 @@ import { getFirestore } from '../firebaseAdmin.js';
 import { firestoreQuota } from '../services/firestoreQuota';
 import { publicCalendar } from '../services/publicCalendar';
 import * as firebaseAdminModule from '../firebaseAdmin.js';
+import * as emailServiceModule from '../emailService.js';
+import * as serverPdfModule from '../services/serverPdfService.js';
 import { getEarliestBookingSlot, ADVANCE_BOOKING_HOURS } from '../../src/lib/dateUtils.js';
 
 describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', () => {
@@ -429,6 +431,38 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
         body: JSON.stringify({ email: 'customer@example.com' }),
       });
       expect(res.status).toBe(403);
+    });
+
+    it('sends the automatic quotation only to the signed-in account email, not the typed one', async () => {
+      process.env.SMTP_USER = 'smtp-user';
+      process.env.SMTP_PASS = 'smtp-pass';
+      vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'owner_1', email: 'Me@Example.com', email_verified: true });
+      const sendMail = vi.fn().mockResolvedValue({});
+      vi.spyOn(emailServiceModule, 'createBrevoTransporter').mockReturnValue({ sendMail } as any);
+      vi.spyOn(serverPdfModule, 'generateServerInvoicePdf').mockResolvedValue(Buffer.from('pdf'));
+      await getFirestore().collection('orders').doc('typed_email_order').set({
+        userId: 'owner_1', email: 'someone-else@victim.test', status: 'pending', invoiceNo: 'QT-1',
+      });
+      const res = await fetch(`${baseUrl}/api/orders/typed_email_order/send-preliminary-invoice`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer signed-in' },
+        body: JSON.stringify({ email: 'someone-else@victim.test' }),
+      });
+      expect(res.status).toBe(200);
+      expect(sendMail).toHaveBeenCalledTimes(1);
+      expect(sendMail.mock.calls[0][0].to).toBe('me@example.com');
+      expect(await res.json()).toMatchObject({ sentTo: 'me@example.com' });
+    });
+
+    it('sends no quotation when the session has no email', async () => {
+      vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'owner_1', email_verified: true });
+      await getFirestore().collection('orders').doc('no_account_email').set({
+        userId: 'owner_1', email: 'someone-else@victim.test', status: 'pending',
+      });
+      const res = await fetch(`${baseUrl}/api/orders/no_account_email/send-preliminary-invoice`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer signed-in' },
+        body: JSON.stringify({ email: 'someone-else@victim.test' }),
+      });
+      expect(res.status).toBe(409);
     });
 
     it('rejects a claimed user without an authenticated session', async () => {

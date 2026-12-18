@@ -36,7 +36,7 @@ export function getProxiedOrRepairedImageUrl(src: string, options: ImageRepairOp
   const normalized = normalizeImageUrl(src);
   if (!normalized) {
     if (options.noFallback) return '';
-    return getAssetUrl('/assets/dishes/vector/nasi_lemak.jpg');
+    return getAssetUrl('/assets/dishes/vector/nasi_lemak.webp');
   }
 
   // If it's an external HTTP/HTTPS URL, proxy it through our server
@@ -61,7 +61,7 @@ export function getProxiedOrRepairedImageUrl(src: string, options: ImageRepairOp
 export function repairDishImage(item: any, options: ImageRepairOptions = {}): string {
   if (!item) {
     if (options.noFallback) return '';
-    return getAssetUrl('/assets/dishes/vector/nasi_lemak.jpg');
+    return getAssetUrl('/assets/dishes/vector/nasi_lemak.webp');
   }
 
   // 1. If explicit valid image exists and isn't a broken photo path

@@ -56,6 +56,8 @@ describe('adviceInvoiceForOrder', () => {
     const consolidated = { ...issued, invoiceNo: '', invoiceBatchNo: 'BATCH-1', consolidatedInvoiceNo: 'RW260020' };
     expect(adviceInvoiceForOrder(consolidated, ['RW260020'])).toBe('RW260020');
     expect(adviceInvoiceForOrder({ ...consolidated, invoiceNo: 'RW260012' }, ['RW260012'])).toBe('');
+    // Consolidated orders keep the "approved" status after the batch is saved.
+    expect(adviceInvoiceForOrder({ ...consolidated, status: 'approved' }, ['RW260020'])).toBe('RW260020');
   });
 
   it('leaves orders that are not invoiced, deleted, already paid or not named', () => {
@@ -70,8 +72,11 @@ describe('adviceInvoiceForOrder', () => {
 
 describe('status helpers', () => {
   it('allows manual payment records on invoiced orders only', () => {
-    expect(canRecordOrderPayment('delivered')).toBe(true);
-    expect(canRecordOrderPayment('pending')).toBe(false);
+    expect(canRecordOrderPayment({ status: 'delivered' })).toBe(true);
+    expect(canRecordOrderPayment({ status: 'pending' })).toBe(false);
+    expect(canRecordOrderPayment({ status: 'approved' })).toBe(false);
+    expect(canRecordOrderPayment({ status: 'approved', invoiceBatchNo: 'BATCH-1' })).toBe(true);
+    expect(canRecordOrderPayment({ status: 'pending', invoiceBatchNo: 'BATCH-1' })).toBe(false);
   });
 
   it('treats received and needs_review advice as unreviewed', () => {

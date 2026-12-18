@@ -24,6 +24,32 @@ export function cn(...inputs: ClassValue[]) {
  */
 export const HERITAGE_BATIK_PATTERN_URL = '/assets/heritage/batik_vector_pattern.jpg';
 
+const REMOVED_DISH_JPGS = new Set([
+  'asam_laksa',
+  'asam_pedas',
+  'ayam_berempah',
+  'bihun_goreng',
+  'ikan_keli',
+  'kari_kambing',
+  'kuih_muih',
+  'laksa_johor',
+  'lontong',
+  'masak_lemak',
+  'mee_goreng',
+  'mee_kari',
+  'nasi_briyani',
+  'nasi_lemak',
+  'pisang_goreng',
+  'rendang_daging',
+  'rojak_singapore',
+  'roti_boom',
+  'roti_canai',
+  'sambal_udang',
+  'soto_ayam',
+  'telur_mata_sapi',
+  'tosai',
+]);
+
 export function getAssetUrl(path: string): string {
   if (!path) return '';
   if (
@@ -43,6 +69,12 @@ export function getAssetUrl(path: string): string {
   // Convert legacy internal source path /src/assets/ to public asset path /assets/
   if (cleanPath.startsWith('/src/assets/')) {
     cleanPath = cleanPath.replace('/src/assets/', '/assets/');
+  }
+  // The .jpg copies of these fallback dish pictures were removed to shrink the APK;
+  // older saved menu items and orders still name them, so serve the .webp twin.
+  const legacyDishJpg = cleanPath.match(/^\/assets\/dishes\/vector\/([a-z_]+)\.jpg$/);
+  if (legacyDishJpg && REMOVED_DISH_JPGS.has(legacyDishJpg[1])) {
+    cleanPath = cleanPath.replace(/\.jpg$/, '.webp');
   }
   // If running under local file:// protocol (rare legacy WebView local file access)
   if (typeof window !== 'undefined' && window.location.protocol === 'file:') {
