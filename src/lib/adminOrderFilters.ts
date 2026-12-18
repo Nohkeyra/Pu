@@ -9,8 +9,13 @@ import { getDeliveryStage } from './riderTracking';
 
 export const adminOrderFilterOptions = [
   'all', 'scheduled', 'pending', 'pricing', 'approved', 'cancel_requested',
-  'conflict', 'in_transit', 'invoiced', 'billed', 'delivered', 'completed', 'cancelled', 'rejected',
+  'conflict', 'email_failed', 'in_transit', 'invoiced', 'billed', 'delivered', 'completed', 'cancelled', 'rejected',
 ] as const;
+
+/** The invoice email did not go out, or nobody can tell whether it did. */
+export function hasInvoiceEmailProblem(order: Pick<Order, 'invoiceDeliveryStatus'>): boolean {
+  return order.invoiceDeliveryStatus === 'failed' || order.invoiceDeliveryStatus === 'uncertain';
+}
 
 export const adminSessions = ['breakfast', 'lunch', 'hi_tea', 'dinner'] as const;
 type Session = (typeof adminSessions)[number];
@@ -104,6 +109,7 @@ export function matchesAdminOrderFilter(
     case 'scheduled': return isScheduled(order, status) && getAdminEventDate(order) === today;
     case 'pricing': return status === 'approved' && !hasCompletePricing(order);
     case 'conflict': return Boolean(order.id && conflictIds?.has(order.id));
+    case 'email_failed': return hasInvoiceEmailProblem(order);
     // Rider progress is its own field, so a billed order can be on the way too.
     case 'in_transit': return getDeliveryStage(order) === 'on_the_way' && deliveryOpenStatuses.has(status) && !isSelfPickup(order.delivery);
     case 'delivered': return status === 'delivered' || (getDeliveryStage(order) === 'delivered' && deliveryOpenStatuses.has(status));

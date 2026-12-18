@@ -181,6 +181,9 @@ export interface Order {
   company?: string;
   /** Set only by the server: Payment Advice match or an admin correction (src/lib/paymentAdvice.ts). */
   paymentStatus?: 'unpaid' | 'paid';
+  /** Set by the server's invoice email queue: queued, processing, delivered, failed, uncertain or skipped_no_email. */
+  invoiceDeliveryStatus?: string;
+  invoiceDeliveryError?: string;
   paidAt?: string;
   paymentVerifiedBy?: 'admin' | 'payment_advice';
   paymentAdviceId?: string;

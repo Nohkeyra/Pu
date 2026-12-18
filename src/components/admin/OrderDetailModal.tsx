@@ -15,7 +15,7 @@ import { numberToWords } from '@/services/numberToWordsBM';
 import type { Order } from '@/types';
 import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
 import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
-import { formatAdminEvent, getAdminOfficialInvoiceNo, getAdminOrderPax, getAdminOrderSessions } from '@/lib/adminOrderFilters';
+import { formatAdminEvent, getAdminOfficialInvoiceNo, getAdminOrderPax, getAdminOrderSessions, hasInvoiceEmailProblem } from '@/lib/adminOrderFilters';
 import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
 import { BillingModeField } from './BillingModeField';
 import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
@@ -497,6 +497,15 @@ export function OrderDetailModal({
                           </Button>
                         )}
                       </>
+                    )}
+                    {hasInvoiceEmailProblem(selectedOrder) && (
+                      <div role="alert" className="w-full rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-100">
+                        <p className="font-bold">{t(selectedOrder.invoiceDeliveryStatus === 'uncertain' ? 'admin_invoice_email_uncertain' : 'admin_invoice_email_failed')}</p>
+                        {selectedOrder.invoiceDeliveryError && (
+                          <p className="mt-1 break-words">{t('admin_invoice_email_reason')}: {selectedOrder.invoiceDeliveryError}</p>
+                        )}
+                        <p className="mt-1">{t(selectedOrder.invoiceDeliveryStatus === 'uncertain' ? 'admin_invoice_email_uncertain_hint' : 'admin_invoice_email_failed_hint')}</p>
+                      </div>
                     )}
                     {onPreviewInvoice && selectedOrder.id && (
                       <Button variant="outline" onClick={() => onPreviewInvoice(selectedOrder)}>

@@ -586,3 +586,32 @@ it('takes a new RW number only when individual billing succeeds', async () => {
   expect(order.invoiceDeliveryStatus).toBe('queued');
   expect((await db.collection('invoice_numbers').doc(order.invoiceNo).get()).exists).toBe(true);
 }, 30_000);
+
+it('shows the outcome of an admin email send on the order itself', async () => {
+  const id = 'feature_email_outcome';
+  const ref = db.collection('orders').doc(id);
+  await ref.set({ ...fixture(id), invoiceNo: 'RW FEATURE-OUTCOME', invoiceDeliveryStatus: 'failed', invoiceDeliveryError: 'old failure' });
+  const send = async () => {
+    const created = await fetch(`${base}/admin/invoice-email-preview`, {
+      method: 'POST', headers: headers(),
+      body: JSON.stringify({ orderId: id, email: 'recipient@example.com', lang: 'bm' }),
+    });
+    const { preview } = await created.json();
+    const sent = await fetch(`${base}/send-invoice`, {
+      method: 'POST', headers: headers(), body: JSON.stringify({ previewId: preview.id }),
+    });
+    expect(sent.status).toBe(202);
+  };
+  mail.send.mockClear();
+  await send();
+  expect((await ref.get()).data()).toMatchObject({ invoiceDeliveryStatus: 'queued', invoiceDeliveryError: null });
+  await invoiceQueue.service.processQueue();
+  expect((await ref.get()).data()).toMatchObject({ invoiceDeliveryStatus: 'delivered', invoiceDeliveryError: null });
+
+  mail.send.mockRejectedValueOnce(Object.assign(new Error('550 5.1.1 mailbox unavailable'), { responseCode: 550, command: 'RCPT TO' }));
+  await send();
+  await invoiceQueue.service.processQueue();
+  const failed = (await ref.get()).data()!;
+  expect(failed.invoiceDeliveryStatus).toBe('failed');
+  expect(failed.invoiceDeliveryError).toMatch(/550/);
+}, 30_000);

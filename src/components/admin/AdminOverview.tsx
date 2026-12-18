@@ -1,6 +1,6 @@
 import { useMemo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { animate, useReducedMotion } from 'motion/react';
-import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, CirclePlus, FileWarning, MapPin, RefreshCw, Truck, Users, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, CirclePlus, FileWarning, MailWarning, MapPin, RefreshCw, Truck, Users, XCircle } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import {
   adminSessions, getAdminAgenda, matchesAdminOrderFilter, type AdminScheduleRange,
@@ -41,6 +41,7 @@ const actionFilters = [
   { filter: 'pricing', icon: FileWarning, tone: 'amber' },
   { filter: 'cancel_requested', icon: XCircle, tone: 'red' },
   { filter: 'conflict', icon: RefreshCw, tone: 'blue' },
+  { filter: 'email_failed', icon: MailWarning, tone: 'red' },
 ] as const;
 
 function OverviewPanel({ className, title, subtitle, action, children }: {
