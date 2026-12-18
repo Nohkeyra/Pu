@@ -1,4 +1,4 @@
-import type { RiderSession } from './lib/riderTracking';
+import type { DeliveryStage, RiderSession } from './lib/riderTracking';
 export interface NotificationSettings {
   orderStatus: boolean;
   billedUpdates: boolean;
@@ -160,6 +160,10 @@ export interface Order {
   rejectionReason?: string;
   riderLocation?: RiderLocation;
   riderTrackingSession?: RiderSession;
+  /** Rider progress, kept apart from the billing `status`. */
+  deliveryStage?: DeliveryStage;
+  deliveryStageAt?: string;
+  otwBatchId?: string;
   createdAt?: { seconds: number; nanoseconds: number } | string | Date;
   updatedAt?: { seconds: number; nanoseconds: number } | string | Date;
   approvedAt?: string;

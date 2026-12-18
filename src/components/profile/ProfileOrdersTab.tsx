@@ -1,6 +1,5 @@
-import { canViewRiderTracking } from '@/lib/riderTracking';
+import { canViewRiderTracking, getDeliveryStage } from '@/lib/riderTracking';
 import { isActiveCustomerBooking, rankCustomerBookings } from '@/lib/customerBookingFocus';
-import { getOrderStatus } from '@/lib/orderStatus';
 import { useEffect, useRef, useState } from 'react';
 import type { TrackingMapOrigin } from '@/components/delivery/RiderMapReveal';
 import { Button } from '@/components/ui/button';
@@ -114,7 +113,7 @@ function OrderItem({
   const bookingReferenceLabel = t('Booking reference', 'Nombor rujukan');
   const menu = order.dishes?.length ? order.dishes.join(', ') : order.menu;
   const trackOrder = order.id && canViewRiderTracking(order.status) ? setTrackingOrder : undefined;
-  const trackIsPrimary = Boolean(trackOrder) && getOrderStatus(order.status, 'en').key === 'in_transit';
+  const trackIsPrimary = Boolean(trackOrder) && getDeliveryStage(order) === 'on_the_way';
 
   useEffect(() => {
     if (!isFocusedBooking || !cardRef.current) return;

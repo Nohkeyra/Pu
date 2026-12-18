@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpRight, Check, CircleStop, Crosshair, MapPin, MessageC
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useLanguage } from '@/context/LanguageContext';
 import { useRiderTracking } from '@/hooks/delivery/useRiderTracking';
-import { canStartRiderTracking, distanceMetres, formatRiderDistance, isFreshRiderLocation, validCoordinates } from '@/lib/riderTracking';
+import { canTrackRiderForOrder, distanceMetres, getDeliveryStage, formatRiderDistance, isFreshRiderLocation, validCoordinates } from '@/lib/riderTracking';
 import { launchMaps, launchWhatsApp } from '@/lib/nativeService';
 import { extendRiderSharing, isNativeRider, RiderTrackingError, startOtwGroup, startRiderSharing, stopRiderSharing } from '@/services/riderTrackingService';
 import type { Order } from '@/types';
@@ -14,12 +14,13 @@ import './rider-tracking.css';
 interface DeliveryMapProps {
   order: Order;
   onClose: () => void;
-  onUpdateStatus?: (orderId: string, status: string) => void | Promise<void>;
+  /** Records the handover on the rider's stage only; the billing status is not changed. */
+  onMarkDelivered?: (orderId: string) => void | Promise<void>;
   isAdmin?: boolean;
   origin?: TrackingMapOrigin | null;
 }
 
-export function DeliveryMap({ order, onClose, onUpdateStatus, isAdmin = false, origin }: DeliveryMapProps) {
+export function DeliveryMap({ order, onClose, onMarkDelivered, isAdmin = false, origin }: DeliveryMapProps) {
   const { language } = useLanguage();
   const bm = language === 'bm';
   const text = (ms: string, en: string) => bm ? ms : en;
@@ -49,7 +50,9 @@ export function DeliveryMap({ order, onClose, onUpdateStatus, isAdmin = false, o
   const location = snapshot?.riderLocation;
   const session = snapshot?.session;
   const status = snapshot?.status || order.status;
-  const finished = status === 'delivered' || status === 'completed';
+  const stage = getDeliveryStage({ status, deliveryStage: snapshot ? snapshot.deliveryStage : order.deliveryStage });
+  const finished = stage === 'delivered' || status === 'completed';
+  const trackable = canTrackRiderForOrder({ status, deliveryStage: stage });
   const live = !finished && connection === 'connected' && !(isAdmin && device.orderId === order.id && device.phase === 'offline') && isFreshRiderLocation(location, session, now);
   const point = connection !== 'forbidden' && location?.source === 'gps' && validCoordinates(location.lat, location.lng) ? { lat: location.lat, lng: location.lng } : null;
   const sharingThisOrder = device.active && device.orderId === order.id;
@@ -58,7 +61,7 @@ export function DeliveryMap({ order, onClose, onUpdateStatus, isAdmin = false, o
   const expiresAtMs = session?.active && session.expiresAt ? Date.parse(session.expiresAt) : NaN;
   const remainingMs = Number.isFinite(expiresAtMs) ? expiresAtMs - now : null;
   const nearingTimeout = remainingMs !== null && remainingMs > 0 && remainingMs <= 20 * 60_000;
-  const canStart = canStartRiderTracking(status) && connection === 'connected';
+  const canStart = trackable && connection === 'connected';
   const ageSeconds = location ? Math.max(0, Math.floor((now - Date.parse(location.updatedAt)) / 1000)) : 0;
   const lastSeen = ageSeconds < 60 ? text(`${ageSeconds}s lalu`, `${ageSeconds}s ago`) : text(`${Math.floor(ageSeconds / 60)} min lalu`, `${Math.floor(ageSeconds / 60)} min ago`);
   const badge = connection === 'loading' ? text('Menyemak lokasi…', 'Checking location…') : connection === 'forbidden' ? text('Akses tidak tersedia', 'Access unavailable') : finished ? text('Selesai', 'Completed') : connection === 'offline' || uploadOffline ? text('Tiada sambungan', 'Offline') : live ? text('Langsung', 'Live') : point ? text('Lokasi terakhir', 'Last location') : sharingThisOrder ? text('Mencari GPS', 'Finding GPS') : text('Belum bersiaran', 'Not sharing yet');
@@ -110,7 +113,7 @@ export function DeliveryMap({ order, onClose, onUpdateStatus, isAdmin = false, o
           </div>
           <ol className="rider-progress" aria-label={text('Perjalanan pesanan', 'Order journey')}>
             <li className="is-done"><span><Check size={15} /></span>{text('Disahkan', 'Confirmed')}</li>
-            <li className={status === 'in_transit' || finished ? 'is-done' : ''}><span><Truck size={15} /></span>{text('Perjalanan', 'On the way')}</li>
+            <li className={stage === 'on_the_way' || finished ? 'is-done' : ''}><span><Truck size={15} /></span>{text('Perjalanan', 'On the way')}</li>
             <li className={finished ? 'is-done' : ''}><span><MapPin size={15} /></span>{text('Dihantar', 'Delivered')}</li>
           </ol>
           <div className="rider-destination"><span className="rider-destination-icon"><MapPin size={20} /></span><div><small>{text('DESTINASI', 'DESTINATION')}</small><strong>{order.name}</strong><p>{order.location}</p>{isAdmin && order.locationDetails?.trim() && <p>{order.locationDetails.trim()}</p>}{destination && <small>{text('Pin anggaran berdasarkan alamat', 'Approximate pin based on address')}</small>}{live && point && destination && <em>{text('Jarak terus', 'Straight-line distance')}: {formatRiderDistance(distanceMetres(point, destination))}</em>}</div></div>
@@ -147,12 +150,12 @@ export function DeliveryMap({ order, onClose, onUpdateStatus, isAdmin = false, o
             )}
             {!finished && <p className="rider-privacy"><ShieldCheck size={15} />{isNativeRider() ? text('Selepas anda mula, lokasi dikongsi di latar belakang dengan notifikasi. Hentikan di sini atau melalui notifikasi.', 'Once started, sharing continues in the background with a notification. Stop here or from the notification.') : text('Versi web berkongsi ketika peta ini dibuka. Menutup peta menghentikan GPS.', 'Web sharing works while this map is open. Closing the map stops GPS.')}</p>}
             <div className="rider-actions"><button disabled={busy} onClick={() => void openNavigation()}><Navigation size={18} />{text('Navigasi', 'Navigate')}<ArrowUpRight size={14} /></button>{order.contact && <a href={`tel:${order.contact.replace(/[^+\d]/g, '')}`}><Phone size={18} />{text('Telefon', 'Call')}</a>}</div>
-            {onUpdateStatus && !finished && canStartRiderTracking(status) && <button disabled={busy} className="rider-complete" onClick={() => setConfirmFinish(true)}><Check size={17} />{text('Tandakan telah dihantar', 'Mark as delivered')}</button>}
+            {onMarkDelivered && !finished && trackable && <button disabled={busy} className="rider-complete" onClick={() => setConfirmFinish(true)}><Check size={17} />{text('Tandakan telah dihantar', 'Mark as delivered')}</button>}
             {live && point && destination && distanceMetres(point, destination) <= 200 && order.contact && <button className="rider-arrival" onClick={() => void action(() => launchWhatsApp({ phone: order.contact, message: text('Salam, rider Restoran Wawasan sudah berhampiran lokasi anda. Boleh saya sahkan tempat serahan?', 'Hello, your Restoran Wawasan rider is nearby. Could you confirm the handover point?') }))}><MessageCircle size={18} />{text('Sahkan tempat serahan melalui WhatsApp', 'Confirm handover point via WhatsApp')}</button>}
           </div>}
           {connection === 'offline' && <button className="rider-retry" onClick={refresh}><WifiOff size={17} />{text('Cuba sambung semula', 'Reconnect')}</button>}
           {error && <p role="alert" className="rider-warning">{error}</p>}
-          {confirmFinish && <div className="rider-confirm" role="group" aria-label={text('Pengesahan serahan', 'Confirm handover')}><strong>{text('Pesanan telah diserahkan?', 'Has the order been handed over?')}</strong><p>{text('Perkongsian lokasi akan dihentikan.', 'Location sharing will stop.')}</p><div><button disabled={busy} onClick={() => setConfirmFinish(false)}>{text('Batal', 'Cancel')}</button><button disabled={busy} onClick={() => void action(async () => { await onUpdateStatus?.(order.id!, 'delivered'); await stopRiderSharing(); setConfirmFinish(false); })}>{text('Ya, telah dihantar', 'Yes, delivered')}</button></div></div>}
+          {confirmFinish && <div className="rider-confirm" role="group" aria-label={text('Pengesahan serahan', 'Confirm handover')}><strong>{text('Pesanan telah diserahkan?', 'Has the order been handed over?')}</strong><p>{text('Perkongsian lokasi akan dihentikan.', 'Location sharing will stop.')}</p><div><button disabled={busy} onClick={() => setConfirmFinish(false)}>{text('Batal', 'Cancel')}</button><button disabled={busy} onClick={() => void action(async () => { await onMarkDelivered?.(order.id!); await stopRiderSharing(); setConfirmFinish(false); })}>{text('Ya, telah dihantar', 'Yes, delivered')}</button></div></div>}
           </div>
         </section>
       </div>

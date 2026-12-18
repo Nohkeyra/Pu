@@ -4,6 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getFirestore } from '../firebaseAdmin.js';
 import { malaysiaDate, otwAutoCloseAt, otwEventDate, otwEventMinute, otwSessionForMinute, selectOtwOrders } from '../../src/lib/otwSession.js';
 import { createBrevoTransporter, notifyCustomerOfStatusChange } from '../emailService.js';
+import { getDeliveryStage } from '../../src/lib/riderTracking.js';
 import { enqueueCalendarRevision } from './bookingOutbox.js';
 
 export class OtwError extends Error {
@@ -36,12 +37,12 @@ export async function startOtwOrders(orderId: string, clock = new Date()) {
   if (minute === null || !session) throw new OtwError('OTW_INVALID_EVENT_TIME');
 
   // An acknowledged retry returns the original persisted deadline, never restarts it.
-  if (source.status === 'in_transit' && source.otwBatchId) {
+  if (source.otwBatchId) {
     const previous = await db.collection('otw_batches').doc(source.otwBatchId).get();
     if (previous.data()?.state === 'active') return { ...previous.data(), batchId: previous.id };
     throw new OtwError('OTW_ORDER_CLOSED');
   }
-  if (!['approved', 'billed', 'in_transit'].includes(source.status)) throw new OtwError('ORDER_NOT_ELIGIBLE');
+  if (!['approved', 'billed', 'in_transit'].includes(source.status) || getDeliveryStage(source) === 'delivered') throw new OtwError('ORDER_NOT_ELIGIBLE');
   const all = await db.collection('orders').where('status', 'in', ['approved', 'billed', 'in_transit']).get();
   const selected = selectOtwOrders(all.docs.map<Record<string, any> & { id: string }>(doc => ({ ...doc.data(), id: doc.id })), today, session, deliveryOrder, true)
     .filter(order => {
@@ -55,24 +56,25 @@ export async function startOtwOrders(orderId: string, clock = new Date()) {
   const outcome = await db.runTransaction(async tx => {
     const snapshots = await Promise.all(selected.map(order => tx.get(db.collection('orders').doc(order.id))));
     const freshSource = snapshots.find(snap => snap.id === orderId)?.data();
-    if (freshSource?.status === 'in_transit' && freshSource.otwBatchId) {
+    if (freshSource?.otwBatchId) {
       const previous = await tx.get(db.collection('otw_batches').doc(freshSource.otwBatchId));
       if (previous.data()?.state === 'active') return { batch: { ...previous.data(), batchId: previous.id }, orders: [] };
     }
     for (const snap of snapshots) {
       const data = snap.data(), time = otwEventMinute(data?.time);
       if (!snap.exists || !data || data.deletedByAdmin || !deliveryOrder(data) ||
-        (!['approved', 'billed'].includes(data.status) && !(data.status === 'in_transit' && !data.otwBatchId)) || otwEventDate(data) !== today ||
+        !['approved', 'billed', 'in_transit'].includes(data.status) || data.otwBatchId || getDeliveryStage(data) === 'delivered' || otwEventDate(data) !== today ||
         time === null || time < minute || time > minute + 60 || otwSessionForMinute(time) !== session) {
         throw new OtwError('ORDER_CHANGED');
       }
     }
     const batch = { batchId: batchRef.id, orderIds: snapshots.map(snap => snap.id),
       eventDate: today, session, startedAt, autoCloseAt, state: 'active' };
+    // The rider's progress is its own field: billing status stays as it is, so the order can still be billed.
     const orders = snapshots.map(snap => {
-      const updates = { status: 'in_transit', otwBatchId: batchRef.id, otwStartedAt: startedAt,
+      const updates = { deliveryStage: 'on_the_way', otwBatchId: batchRef.id, otwStartedAt: startedAt,
         otwAutoCloseAt: autoCloseAt, updatedAt: FieldValue.serverTimestamp() };
-      tx.update(snap.ref, { ...updates, calendarSyncVersion: enqueueCalendarRevision(tx, snap.id, snap.data()?.calendarSyncVersion) });
+      tx.update(snap.ref, updates);
       return { ...snap.data(), ...updates, id: snap.id };
     });
     tx.set(batchRef, batch);
@@ -98,19 +100,25 @@ export async function completeDueOtwOrders(clock = new Date()) {
       const changed: Record<string, any>[] = [];
       for (const snap of snapshots) {
         const order = snap.data();
-        if (!order || order.deletedByAdmin || order.status !== 'in_transit' || order.otwBatchId !== batch.id) continue;
-        const updates = { status: 'completed', otwCompletedAt: clock.toISOString(), updatedAt: FieldValue.serverTimestamp(),
+        if (!order || order.deletedByAdmin || order.otwBatchId !== batch.id
+          || !['approved', 'billed', 'in_transit'].includes(order.status) || getDeliveryStage(order) === 'delivered') continue;
+        // Batches started before the split moved status to in_transit; those still close as before.
+        const legacy = order.status === 'in_transit';
+        const updates = { deliveryStage: 'delivered', otwCompletedAt: clock.toISOString(), updatedAt: FieldValue.serverTimestamp(),
+          ...(legacy ? { status: 'completed' } : {}),
           ...(order.riderLocation ? { riderLocation: { ...order.riderLocation, active: false } } : {}),
           ...(order.riderTrackingSession ? { riderTrackingSession: { ...order.riderTrackingSession,
             active: false, endedAt: clock.toISOString(), reason: 'otw_completed' } } : {}) };
-        tx.update(snap.ref, { ...updates, calendarSyncVersion: enqueueCalendarRevision(tx, snap.id, snap.data()?.calendarSyncVersion) });
+        tx.update(snap.ref, legacy
+          ? { ...updates, calendarSyncVersion: enqueueCalendarRevision(tx, snap.id, order.calendarSyncVersion) }
+          : updates);
         changed.push({ ...order, ...updates, id: snap.id });
       }
       tx.update(batch.ref, { state: 'completed', completedAt: clock.toISOString() });
       return changed;
     });
     completed += orders.length;
-    void notify(orders, 'completed').catch(error => console.error('[OTW] Completion notification failed:', error));
+    void notify(orders, 'delivered').catch(error => console.error('[OTW] Completion notification failed:', error));
   }
   return completed;
 }

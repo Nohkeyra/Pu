@@ -1,5 +1,6 @@
 import type { Order } from '@/types';
 import { getOrderStatus } from './orderStatus';
+import { getDeliveryStage } from './riderTracking';
 import { getOrderEventDate } from './orderTimestamp';
 import { toJSDate } from './dateUtils';
 
@@ -82,7 +83,7 @@ export function computeAdminKpiStats(
       awaitingPricingCount += 1;
     }
 
-    if (status === 'in_transit') {
+    if (getDeliveryStage(order) === 'on_the_way' && ['approved', 'billed', 'in_transit'].includes(status)) {
       inTransitCount += 1;
     }
 

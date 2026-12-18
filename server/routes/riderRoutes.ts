@@ -5,7 +5,7 @@ import { verifyAdminToken } from '../adminAuth.js';
 import { getInvoiceCallerAuth, isOrderOwnedByCaller } from './invoiceRoutes.js';
 import { createBrevoTransporter, notifyCustomerOfStatusChange } from '../emailService.js';
 import { enqueueCalendarRevision } from '../services/bookingOutbox.js';
-import { canStartRiderTracking, distanceMetres, isFreshRiderLocation, RESTORAN_COORDS, RIDER_FRESH_MS, RIDER_MAX_ACCURACY_M, RIDER_SESSION_MS, validCoordinates, type GpsTelemetry, type RiderSession } from '../../src/lib/riderTracking.js';
+import { canTrackRiderForOrder, distanceMetres, getDeliveryStage, isDeliveryStage, isFreshRiderLocation, RESTORAN_COORDS, RIDER_FRESH_MS, RIDER_MAX_ACCURACY_M, RIDER_SESSION_MS, validCoordinates, type GpsTelemetry, type RiderSession } from '../../src/lib/riderTracking.js';
 
 import { OtwError, startOtwOrders } from '../services/otwOrders.js';
 
@@ -30,6 +30,51 @@ router.post('/admin/orders/:id/otw', verifyAdminToken, async (req, res) => {
   }
 });
 
+// Manual rider progress. It never changes the billing status, so billing stays open at any stage.
+router.patch('/admin/orders/:id/delivery-stage', verifyAdminToken, async (req, res) => {
+  const orderId = req.params.id;
+  if (!validId(orderId)) return res.status(400).json({ success: false, code: 'INVALID_ORDER' });
+  const stage = req.body?.stage;
+  if (!isDeliveryStage(stage)) return res.status(400).json({ success: false, code: 'INVALID_STAGE' });
+  try {
+    const db = getFirestore();
+    const ref = db.collection('orders').doc(orderId);
+    const currentRef = db.collection('rider_sessions').doc('active');
+    const now = new Date().toISOString();
+    const order = await db.runTransaction(async tx => {
+      const [snap, current] = await Promise.all([tx.get(ref), tx.get(currentRef)]);
+      const data = snap.data();
+      if (!snap.exists || !data || data.deletedByAdmin) throw new TrackingError(404, 'ORDER_NOT_FOUND');
+      const previous = getDeliveryStage(data);
+      if (!['approved', 'billed', 'in_transit'].includes(data.status) || previous === 'delivered') throw new TrackingError(409, 'ORDER_NOT_ELIGIBLE');
+      if (previous === stage) return null;
+      const updates: Record<string, unknown> = { deliveryStage: stage, deliveryStageAt: now };
+      if (stage === 'delivered') {
+        if (data.riderLocation) updates.riderLocation = { ...data.riderLocation, active: false };
+        if (data.riderTrackingSession) updates.riderTrackingSession = ended(data.riderTrackingSession, now, 'delivered');
+        if (current.data()?.orderId === orderId) tx.set(currentRef, { ...current.data(), active: false, updatedAt: now });
+        // An order from before the split already sits at in_transit; it closes on the status ladder as before.
+        if (data.status === 'in_transit') {
+          updates.status = 'delivered';
+          updates.calendarSyncVersion = enqueueCalendarRevision(tx, ref.id, data.calendarSyncVersion);
+        }
+      }
+      tx.update(ref, updates);
+      return { ...data, ...updates, id: orderId };
+    });
+    if (order) {
+      void notifyCustomerOfStatusChange(createBrevoTransporter(), order, stage === 'delivered' ? 'delivered' : 'in_transit',
+        process.env.SENDER_EMAIL || process.env.SMTP_USER || '', process.env.SMTP_USER, process.env.SMTP_PASS)
+        .catch(() => console.error('[Rider] Stage notification failed'));
+    }
+    return res.json({ success: true, deliveryStage: stage });
+  } catch (error) {
+    if (error instanceof TrackingError) return res.status(error.status).json({ success: false, code: error.code });
+    console.error('[Delivery stage]', error);
+    return res.status(500).json({ success: false, code: 'TRACKING_UNAVAILABLE' });
+  }
+});
+
 // One explicitly started session for the sole rider. All writes remain admin-only.
 router.post('/orders/:id/rider-session', verifyAdminToken, async (req, res) => {
   if (!validId(req.params.id)) return res.status(400).json({ success: false, code: 'INVALID_ORDER' });
@@ -42,7 +87,7 @@ router.post('/orders/:id/rider-session', verifyAdminToken, async (req, res) => {
     await db.runTransaction(async tx => {
       const [order, current] = await Promise.all([tx.get(ref), tx.get(currentRef)]);
       if (!order.exists || order.data()?.deletedByAdmin) throw new TrackingError(404, 'ORDER_NOT_FOUND');
-      if (!canStartRiderTracking(order.data()?.status)) throw new TrackingError(409, 'ORDER_NOT_ELIGIBLE');
+      if (!canTrackRiderForOrder(order.data())) throw new TrackingError(409, 'ORDER_NOT_ELIGIBLE');
       const previousId = current.data()?.orderId;
       const previousRef = validId(previousId) && previousId !== req.params.id ? db.collection('orders').doc(previousId) : null;
       const previous = previousRef ? await tx.get(previousRef) : null;
@@ -81,7 +126,7 @@ router.post('/orders/:id/rider-session/extend', verifyAdminToken, async (req, re
       const [order, current] = await Promise.all([tx.get(ref), tx.get(currentRef)]);
       if (!order.exists || order.data()?.deletedByAdmin) throw new TrackingError(404, 'ORDER_NOT_FOUND');
       const data = order.data();
-      if (!canStartRiderTracking(data?.status)) throw new TrackingError(409, 'ORDER_NOT_ELIGIBLE');
+      if (!canTrackRiderForOrder(data)) throw new TrackingError(409, 'ORDER_NOT_ELIGIBLE');
       const session = data?.riderTrackingSession as RiderSession | undefined;
       if (!session || !session.active || current.data()?.sessionId !== session.id
         || (requestedSessionId && session.id !== requestedSessionId)) {
@@ -137,8 +182,8 @@ router.post('/orders/:id/rider-location', verifyAdminToken, async (req, res) => 
       const session = data?.riderTrackingSession as RiderSession | undefined;
       if (!session || session.id !== input.sessionId || current.data()?.sessionId !== input.sessionId || !session.active) throw new TrackingError(409, 'SESSION_REPLACED');
       if (input.sequence <= session.lastSequence) throw new TrackingError(409, 'STALE_SEQUENCE');
-      if (!input.active || !canStartRiderTracking(data?.status) || Date.parse(session.expiresAt) <= nowMs) {
-        const reason = !input.active ? 'stopped' : !canStartRiderTracking(data?.status) ? 'order_closed' : 'expired';
+      if (!input.active || !canTrackRiderForOrder(data) || Date.parse(session.expiresAt) <= nowMs) {
+        const reason = !input.active ? 'stopped' : !canTrackRiderForOrder(data) ? 'order_closed' : 'expired';
         const stopped = { ...ended(session, now, reason), lastSequence: input.sequence };
         const location = data?.riderLocation ? { ...data.riderLocation, active: false } : null;
         tx.update(ref, { riderTrackingSession: stopped, ...(location ? { riderLocation: location } : {}) });
@@ -152,10 +197,11 @@ router.post('/orders/:id/rider-location', verifyAdminToken, async (req, res) => 
         capturedAt: new Date(input.capturedAt).toISOString(), updatedAt: now,
       };
       const nextSession: RiderSession = { ...session, lastSequence: input.sequence, updatedAt: now };
-      // Only an acknowledged real fix can trigger departure; telemetry does not reorder business records.
-      const departing = ['approved', 'billed'].includes(data?.status) && distanceMetres(RESTORAN_COORDS, location) >= 100;
-      tx.update(ref, { riderLocation: location, riderTrackingSession: nextSession, ...(departing ? { status: 'in_transit', calendarSyncVersion: enqueueCalendarRevision(tx, ref.id, data?.calendarSyncVersion) } : {}) });
-      return { session: nextSession, location, code: undefined, departedOrder: departing ? { ...data, id: orderId, status: 'in_transit' } : null };
+      // Only an acknowledged real fix can trigger departure. It marks the rider's stage only:
+      // the billing status stays as it is, so the order can still be billed while on the way.
+      const departing = ['approved', 'billed'].includes(data?.status) && !getDeliveryStage(data) && distanceMetres(RESTORAN_COORDS, location) >= 100;
+      tx.update(ref, { riderLocation: location, riderTrackingSession: nextSession, ...(departing ? { deliveryStage: 'on_the_way', deliveryStageAt: now } : {}) });
+      return { session: nextSession, location, code: undefined, departedOrder: departing ? { ...data, id: orderId, deliveryStage: 'on_the_way' } : null };
     });
     if ('departedOrder' in outcome && outcome.departedOrder) {
       // Preserve the existing status notifications without delaying a GPS acknowledgement.
@@ -180,7 +226,7 @@ router.get('/orders/:id/rider-location', async (req, res) => {
     const data = order.data() || {};
     if (!isOrderOwnedByCaller(data, caller)) return res.status(403).json({ success: false, code: 'FORBIDDEN' });
     res.setHeader('Cache-Control', 'private, no-store');
-    return res.json({ success: true, riderLocation: data.riderLocation || null, session: data.riderTrackingSession || null, status: data.status, otwBatchId: data.otwBatchId || null, otwAutoCloseAt: data.otwAutoCloseAt || null, live: canStartRiderTracking(data.status) && isFreshRiderLocation(data.riderLocation, data.riderTrackingSession) });
+    return res.json({ success: true, riderLocation: data.riderLocation || null, session: data.riderTrackingSession || null, status: data.status, deliveryStage: getDeliveryStage(data), otwBatchId: data.otwBatchId || null, otwAutoCloseAt: data.otwAutoCloseAt || null, live: canTrackRiderForOrder(data) && isFreshRiderLocation(data.riderLocation, data.riderTrackingSession) });
   } catch (error) {
     console.error('[Read rider location]', error);
     return res.status(500).json({ success: false, code: 'TRACKING_UNAVAILABLE' });

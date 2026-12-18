@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canStartRiderTracking, canViewRiderTracking, isFreshRiderLocation, type GpsTelemetry, type RiderSession } from './riderTracking';
+import { canStartRiderTracking, canTrackRiderForOrder, canViewRiderTracking, getDeliveryStage, isFreshRiderLocation, type GpsTelemetry, type RiderSession } from './riderTracking';
 
 describe('Truthful GPS presentation', () => {
   const now = Date.now();
@@ -14,6 +14,16 @@ describe('Truthful GPS presentation', () => {
   it('expired and replaced sessions are not live', () => {
     expect(isFreshRiderLocation(fix, { ...session, active: false }, now)).toBe(false);
     expect(isFreshRiderLocation(fix, { ...session, expiresAt: new Date(now - 1).toISOString() }, now)).toBe(false);
+  });
+  it('keeps the delivery stage apart from the billing status', () => {
+    expect(getDeliveryStage({ status: 'billed', deliveryStage: 'on_the_way' })).toBe('on_the_way');
+    expect(getDeliveryStage({ status: 'approved' })).toBeNull();
+    expect(getDeliveryStage({ status: 'in_transit' })).toBe('on_the_way');
+    expect(getDeliveryStage({ status: 'delivered' })).toBe('delivered');
+    expect(getDeliveryStage({ status: 'billed', deliveryStage: 'bogus' })).toBeNull();
+    expect(canTrackRiderForOrder({ status: 'approved', deliveryStage: 'on_the_way' })).toBe(true);
+    expect(canTrackRiderForOrder({ status: 'billed', deliveryStage: 'delivered' })).toBe(false);
+    expect(canTrackRiderForOrder({ status: 'cancelled' })).toBe(false);
   });
   it('tracking can be reopened while in transit but not started after completion', () => {
     expect(canStartRiderTracking('in_transit')).toBe(true); expect(canStartRiderTracking('delivered')).toBe(false); expect(canViewRiderTracking('delivered')).toBe(true);

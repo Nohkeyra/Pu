@@ -9,6 +9,10 @@ describe('customer booking focus', () => {
     expect(rankCustomerBookings(items, now).map(o=>o.id)).toEqual(['rider','cancel','next','later','old','history']);
     expect(items[0].id).toBe('history');
   });
+  it('puts a billed order that is on the way first, and drops it once handed over', () => {
+    const items = [fixture('next','approved','2026-11-29'),{...fixture('out','billed','2026-11-28'),deliveryStage:'on_the_way'},{...fixture('done','billed','2026-11-28'),deliveryStage:'delivered'}];
+    expect(rankCustomerBookings(items, now).map(o=>o.id)).toEqual(['out','next','done']);
+  });
   it('keeps newest visible history when no active bookings remain', () => {
     const items = [fixture('old','delivered','2026-11-25','2026-11-25'),fixture('new','completed','2026-11-26','2026-11-26'),{...fixture('hidden','pending','2026-11-29'),deletedByUser:true}];
     expect(rankCustomerBookings(items, now).map(o=>o.id)).toEqual(['new','old']);

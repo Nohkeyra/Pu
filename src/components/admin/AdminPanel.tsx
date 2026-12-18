@@ -137,6 +137,7 @@ export default function AdminPanel({
     dismissConflict,
     handleUpdateOrderStatus,
     handleUpdatePaymentStatus,
+    handleUpdateDeliveryStage,
     handleDeleteOrder,
     handleBatchDelete,
     authHeaders,
@@ -847,13 +848,7 @@ export default function AdminPanel({
               handleDeleteOrder={(id: string) => {
                 handleDeleteOrder(id);
               }}
-              handleUpdateStatus={(id: string, status: string) => {
-                handleUpdateOrderStatus(
-                  id,
-                  { status: status as any },
-                  `Status updated to ${status}`
-                );
-              }}
+              handleUpdateDeliveryStage={handleUpdateDeliveryStage}
               openSendDialog={openSendDialog}
               handleTrack={(order) => {
                 trackingOrigin.current = detailOrigin.current;
@@ -880,14 +875,10 @@ export default function AdminPanel({
                 trackingOrigin.current = null;
                 if (origin) window.requestAnimationFrame(() => origin.focus({ preventScroll: true }));
               }}
-              onUpdateStatus={async (id, status) => {
-                const updated = await handleUpdateOrderStatus(
-                  id,
-                  { status: status as any },
-                  `Status updated to ${status}`
-                );
-                if (!updated) throw new Error('Order status was not saved');
-                setTrackingOrder((prev) => (prev ? { ...prev, status: status as any } : null));
+              onMarkDelivered={async (id) => {
+                const updated = await handleUpdateDeliveryStage(id, 'delivered');
+                if (!updated) throw new Error('Delivery was not saved');
+                setTrackingOrder((prev) => (prev ? { ...prev, deliveryStage: 'delivered' } : null));
               }}
             />
           )}

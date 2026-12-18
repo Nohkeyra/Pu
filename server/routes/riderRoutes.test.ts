@@ -91,6 +91,30 @@ describe('Authenticated rider GPS sessions', () => {
     const ref = getFirestore().collection('orders').doc(orderId); await ref.update({ updatedAt: '2026-01-01T00:00:00Z' });
     const session = await start(); await publish(fix(session.id)); expect((await ref.get()).data()?.updatedAt).toBe('2026-01-01T00:00:00Z');
   });
+  it('marks departure on the rider stage and leaves the order open for billing', async () => {
+    const ref = getFirestore().collection('orders').doc(orderId);
+    const session = await start();
+    const away = { ...fix(session.id), lat: 2.93841 };
+    expect((await publish(away)).status).toBe(200);
+    const data = (await ref.get()).data();
+    expect(data?.status).toBe('approved'); expect(data?.deliveryStage).toBe('on_the_way');
+    const read = await (await fetch(`${base}/orders/${orderId}/rider-location`, { headers: headers() })).json();
+    expect(read.deliveryStage).toBe('on_the_way'); expect(read.live).toBe(true);
+  });
+  it('a manual handover ends GPS without touching the billing status', async () => {
+    const ref = getFirestore().collection('orders').doc(orderId); await ref.update({ status: 'billed' });
+    const session = await start();
+    const stage = (body: object) => fetch(`${base}/admin/orders/${orderId}/delivery-stage`, { method: 'PATCH', headers: headers(), body: JSON.stringify(body) });
+    expect((await fetch(`${base}/admin/orders/${orderId}/delivery-stage`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"stage":"delivered"}' })).status).toBe(401);
+    expect((await stage({ stage: 'in_transit' })).status).toBe(400);
+    expect((await stage({ stage: 'on_the_way' })).status).toBe(200);
+    expect((await stage({ stage: 'delivered' })).status).toBe(200);
+    const data = (await ref.get()).data();
+    expect(data?.status).toBe('billed'); expect(data?.deliveryStage).toBe('delivered');
+    expect(data?.riderTrackingSession.active).toBe(false);
+    expect((await publish(fix(session.id))).status).toBe(409);
+    expect((await stage({ stage: 'on_the_way' })).status).toBe(409);
+  });
   it('only the order owner or an admin can read GPS', async () => {
     await start();
     vi.spyOn(firebase, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'stranger', email: 'stranger@example.test', email_verified: true });

@@ -5,6 +5,7 @@ import { isSelfPickup } from './orderCharges';
 import { getOrderStatus } from './orderStatus';
 import { getOrderEventDate } from './orderTimestamp';
 import { otwEventMinute } from './otwSession';
+import { getDeliveryStage } from './riderTracking';
 
 export const adminOrderFilterOptions = [
   'all', 'scheduled', 'pending', 'pricing', 'approved', 'cancel_requested',
@@ -65,6 +66,7 @@ export function getAdminEventTime(order: Order): string {
 
 const scheduledStatuses = new Set(['approved', 'billed', 'in_transit', 'delivered', 'completed']);
 const laterStatuses = new Set(['in_transit', 'delivered', 'completed']);
+const deliveryOpenStatuses = new Set(['approved', 'billed', 'in_transit']);
 
 export function formatAdminEvent(order: Order, language: string): string {
   const eventDate = getAdminEventDate(order);
@@ -102,7 +104,9 @@ export function matchesAdminOrderFilter(
     case 'scheduled': return isScheduled(order, status) && getAdminEventDate(order) === today;
     case 'pricing': return status === 'approved' && !hasCompletePricing(order);
     case 'conflict': return Boolean(order.id && conflictIds?.has(order.id));
-    case 'in_transit': return status === 'in_transit' && !isSelfPickup(order.delivery);
+    // Rider progress is its own field, so a billed order can be on the way too.
+    case 'in_transit': return getDeliveryStage(order) === 'on_the_way' && deliveryOpenStatuses.has(status) && !isSelfPickup(order.delivery);
+    case 'delivered': return status === 'delivered' || (getDeliveryStage(order) === 'delivered' && deliveryOpenStatuses.has(status));
     case 'invoiced':
       return status === 'billed' || Boolean(order.billedAt || getAdminOfficialInvoiceNo(order) ||
         order.invoiceBatchNo || order.consolidatedInvoiceNo) ||

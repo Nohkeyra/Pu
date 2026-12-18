@@ -38,6 +38,30 @@ export function canStartRiderTracking(status: unknown): boolean {
   return typeof status === 'string' && ['approved', 'billed', 'in_transit'].includes(status.toLowerCase());
 }
 
+export type DeliveryStage = 'on_the_way' | 'delivered';
+
+export function isDeliveryStage(value: unknown): value is DeliveryStage {
+  return value === 'on_the_way' || value === 'delivered';
+}
+
+/**
+ * Rider progress is kept apart from the billing status, so a delivery never
+ * blocks billing. Orders saved before the split kept it in `status`.
+ */
+export function getDeliveryStage(order: { status?: unknown; deliveryStage?: unknown } | null | undefined): DeliveryStage | null {
+  if (!order) return null;
+  if (isDeliveryStage(order.deliveryStage)) return order.deliveryStage;
+  const status = typeof order.status === 'string' ? order.status.toLowerCase() : '';
+  if (status === 'in_transit') return 'on_the_way';
+  if (status === 'delivered') return 'delivered';
+  return null;
+}
+
+/** GPS sharing runs only until the order is handed over. */
+export function canTrackRiderForOrder(order: { status?: unknown; deliveryStage?: unknown } | null | undefined): boolean {
+  return Boolean(order) && canStartRiderTracking(order?.status) && getDeliveryStage(order) !== 'delivered';
+}
+
 export function canViewRiderTracking(status: unknown): boolean {
   return canStartRiderTracking(status) || status === 'delivered' || status === 'completed';
 }

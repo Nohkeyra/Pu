@@ -33,6 +33,16 @@ describe('OTW session eligibility', () => {
     const orders = [order('a', '2026-02-30', '08:00'), order('b', '2026-11-03', '25:00'), order('c', '2026-11-03', '08:00', 'cancelled')];
     expect(selectOtwOrders(orders, '2026-11-03', 'breakfast', () => true)).toEqual([]);
   });
+  it('keeps billed orders eligible but never adds a batched or delivered order twice', () => {
+    const orders = [
+      order('billed', '2026-11-03', '08:00', 'billed'),
+      { ...order('batched', '2026-11-03', '08:10', 'billed'), otwBatchId: 'batch-1', deliveryStage: 'on_the_way' },
+      { ...order('handed', '2026-11-03', '08:20', 'approved'), deliveryStage: 'delivered' },
+      order('legacy', '2026-11-03', '08:30', 'in_transit'),
+    ];
+    expect(selectOtwOrders(orders, '2026-11-03', 'breakfast', () => true).map(o => o.id)).toEqual(['billed']);
+    expect(selectOtwOrders(orders, '2026-11-03', 'breakfast', () => true, true).map(o => o.id)).toEqual(['billed', 'legacy']);
+  });
   it('schedules a 60-minute close without modifying payment', () => {
     expect(otwAutoCloseAt(new Date('2026-11-03T00:30:00Z'))).toBe('2026-11-03T01:30:00.000Z');
   });

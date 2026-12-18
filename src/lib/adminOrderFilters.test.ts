@@ -63,10 +63,12 @@ describe('admin agenda and order filters', () => {
       order({ id: 'partial', status: 'approved', meals: ['lunch', 'hi_tea'], prices: { lunch: 12 }, totalAmount: 240 }),
       order({ id: 'rider', status: 'in_transit', delivery: { method: 'delivery' } }),
       order({ id: 'pickup', status: 'in_transit', delivery: { method: 'pickup' } }),
+      order({ id: 'billedOut', status: 'billed', deliveryStage: 'on_the_way', delivery: { method: 'delivery' } }),
+      order({ id: 'handedOver', status: 'billed', deliveryStage: 'delivered', delivery: { method: 'delivery' } }),
     ];
     const conflictIds = new Set(['rider', 'missing']);
     for (const [statusFilter, ids] of [
-      ['pending', ['new']], ['pricing', ['unpriced', 'partial']], ['conflict', ['rider']], ['in_transit', ['rider']],
+      ['pending', ['new']], ['pricing', ['unpriced', 'partial']], ['conflict', ['rider']], ['in_transit', ['rider', 'billedOut']], ['delivered', ['handedOver']],
     ] as const) {
       expect(filterAdminOrders({ orders: records, today, conflictIds, statusFilter }).map(({ id }) => id)).toEqual(ids);
     }

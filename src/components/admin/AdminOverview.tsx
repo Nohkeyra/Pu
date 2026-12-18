@@ -6,6 +6,7 @@ import {
   adminSessions, getAdminAgenda, matchesAdminOrderFilter, type AdminScheduleRange,
 } from '@/lib/adminOrderFilters';
 import { isSelfPickup } from '@/lib/orderCharges';
+import { getDeliveryStage } from '@/lib/riderTracking';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import type { Order } from '@/types';
 
@@ -73,7 +74,7 @@ export function AdminOverview({
   const deliveries = orders.filter((order) => matchesAdminOrderFilter(order, 'in_transit', today));
   const shown = compact ? agenda.events.slice(0, 4) : agenda.events;
   const lead = shown.find(({ order }) => !matchesAdminOrderFilter(order, 'in_transit', today) &&
-    !['completed', 'delivered'].includes(order.status || '')) ?? shown[0];
+    !['completed', 'delivered'].includes(order.status || '') && getDeliveryStage(order) !== 'delivered') ?? shown[0];
 
   const locale = language === 'bm' ? 'ms-MY' : 'en-MY';
   const shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'Asia/Kuala_Lumpur' });
