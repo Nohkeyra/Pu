@@ -13,9 +13,13 @@ export interface AdminJwtPayload {
   jti: string;
   purpose?: "widget";
   parentRevocationId?: string;
+  /** Widget tokens only: when the admin sign-in behind this widget chain happened (seconds). */
+  sessionStartedAt?: number;
 }
 
 const ADMIN_JWT_LIFETIME_SECONDS = 24 * 60 * 60;
+/** A widget keeps renewing its own token for at most this long after the admin last signed in. */
+export const WIDGET_SESSION_MAX_SECONDS = 30 * 24 * 60 * 60;
 const ADMIN_JWT_CLOCK_SKEW_SECONDS = 30;
 
 const EPHEMERAL_DEV_JWT_SECRET = randomBytes(32).toString("hex");
@@ -102,7 +106,10 @@ export function verifyAdminJwt(token: string, { allowExpired = false } = {}): Ad
         !Number.isSafeInteger(payload.iat) || payload.iat <= 0 ||
         payload.iat > now + ADMIN_JWT_CLOCK_SKEW_SECONDS ||
         !Number.isSafeInteger(payload.exp) || (!allowExpired && payload.exp <= now) ||
-        payload.exp <= payload.iat || payload.exp - payload.iat > ADMIN_JWT_LIFETIME_SECONDS) {
+        payload.exp <= payload.iat || payload.exp - payload.iat > ADMIN_JWT_LIFETIME_SECONDS ||
+        (payload.sessionStartedAt !== undefined &&
+          (!Number.isSafeInteger(payload.sessionStartedAt) || payload.sessionStartedAt <= 0 ||
+            payload.sessionStartedAt > payload.iat + ADMIN_JWT_CLOCK_SKEW_SECONDS))) {
       return null;
     }
     return payload;

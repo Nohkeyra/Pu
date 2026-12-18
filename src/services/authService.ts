@@ -666,6 +666,67 @@ export async function syncRefreshedAdminToken(uid: string, freshToken: string): 
 }
 
 /**
+ * FCM topic memberships survive app sign-out unless explicitly removed, so this
+ * device would keep getting new-order alerts. Needs a still-valid admin token.
+ */
+async function unsubscribeDeviceFromOrderAlerts(token: string): Promise<void> {
+  let currentDeviceFcmToken: string | null = null;
+  try {
+    currentDeviceFcmToken = localStorage.getItem('wawasan_fcm_token');
+  } catch {
+    // Storage may be unavailable; session clearing must still proceed.
+  }
+  if (!currentDeviceFcmToken) return;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetch(getApiUrl('/api/admin/unsubscribe-from-topic'), {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ token: currentDeviceFcmToken, topic: 'new_orders' }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      console.warn('[AuthService] FCM topic unsubscribe rejected:', response.status);
+    }
+  } catch (err) {
+    console.warn('[AuthService] FCM topic unsubscribe failed (non-fatal):', err);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Sign this admin account out on every phone and browser, the home-screen
+ * widget included, then clear this device. Returns false and keeps this device
+ * signed in when the server could not record the sign-out, so the admin can retry.
+ */
+export async function signOutAllAdminDevices(): Promise<boolean> {
+  const token = await getStoredAdminToken();
+  if (!token) return false;
+  // This device's alerts must be removed before its token stops working.
+  await unsubscribeDeviceFromOrderAlerts(token);
+  try {
+    const response = await fetch(getApiUrl('/api/admin/logout-all'), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    });
+    if (!response.ok) {
+      console.warn('[AuthService] Sign out of all devices rejected:', response.status);
+      return false;
+    }
+  } catch (err) {
+    console.warn('[AuthService] Sign out of all devices failed:', err);
+    return false;
+  }
+  await clearAdminSession();
+  return true;
+}
+
+/**
  * Clear the admin session (server-side logout, stored token, native widget token).
  *
  * Biometric enrolment is KEPT by default, like any banking app: signing out or an
@@ -683,36 +744,8 @@ export async function clearAdminSession(options: { forgetBiometrics?: boolean } 
     }
     const token = await getStoredAdminToken();
     if (token) {
-      // FCM topic memberships survive app sign-out unless explicitly removed.
       // Unsubscribe while the admin JWT is still valid; revocation happens below.
-      let currentDeviceFcmToken: string | null = null;
-      try {
-        currentDeviceFcmToken = localStorage.getItem('wawasan_fcm_token');
-      } catch {
-        // Storage may be unavailable; session clearing must still proceed.
-      }
-      if (currentDeviceFcmToken) {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 3000);
-        try {
-          const response = await fetch(getApiUrl('/api/admin/unsubscribe-from-topic'), {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${token}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ token: currentDeviceFcmToken, topic: 'new_orders' }),
-            signal: controller.signal,
-          });
-          if (!response.ok) {
-            console.warn('[AuthService] FCM topic unsubscribe rejected:', response.status);
-          }
-        } catch (err) {
-          console.warn('[AuthService] FCM topic unsubscribe failed (non-fatal):', err);
-        } finally {
-          clearTimeout(timeout);
-        }
-      }
+      await unsubscribeDeviceFromOrderAlerts(token);
       try {
         const logoutResponse = await fetch(getApiUrl('/api/admin/logout'), {
           method: 'POST',
@@ -786,6 +819,7 @@ export const authService = {
   getStoredAdminToken,
   saveAdminToken,
   clearAdminSession,
+  signOutAllAdminDevices,
   isAdminAuthenticated,
 };
 

@@ -278,6 +278,8 @@ For current enforcement, inspect `firestore.rules` and `server/adminAuth.ts`. Ne
 - introduce obvious injection vulnerabilities (NoSQL injection, XSS)
 - bypass Firebase Security Rules without understanding the consequences
 
+Admin sessions (2026-12-18): the home-screen widget renews its own token, but only for 30 days after the admin last signed in (`sessionStartedAt`, `WIDGET_SESSION_MAX_SECONDS`); signing in again in the app starts a new period. `POST /api/admin/logout-all` (Settings > Sign out of all devices) ends every admin sign-in for that account, widgets included, through `admin_revocations/admin_{uid}.revokedBefore`. Widget tokens cannot call it.
+
 ---
 
 ## Validation
