@@ -165,20 +165,20 @@ export function getLocalFallbackImagePath(dishHint?: string, categoryHint?: stri
   }
 
   // 2. Check Specific Dishes
-  if (dish.includes('asam_pedas') || dish.includes('pari')) return path.join(publicDir, 'assets/dishes/vector/asam_pedas.jpg');
-  if (dish.includes('lontong')) return path.join(publicDir, 'assets/dishes/vector/lontong.jpg');
-  if (dish.includes('laksa')) return path.join(publicDir, 'assets/dishes/vector/laksa_johor.jpg');
-  if (dish.includes('soto')) return path.join(publicDir, 'assets/dishes/vector/soto_ayam.jpg');
-  if (dish.includes('briyani') || dish.includes('minyak') || dish.includes('tomato')) return path.join(publicDir, 'assets/dishes/vector/nasi_briyani.jpg');
-  if (dish.includes('rendang') || dish.includes('daging')) return path.join(publicDir, 'assets/dishes/vector/rendang_daging.jpg');
-  if (dish.includes('ayam')) return path.join(publicDir, 'assets/dishes/vector/ayam_berempah.jpg');
-  if (dish.includes('udang') || dish.includes('sotong')) return path.join(publicDir, 'assets/dishes/vector/sambal_udang.jpg');
-  if (dish.includes('keli') || dish.includes('ikan')) return path.join(publicDir, 'assets/dishes/vector/ikan_keli.jpg');
-  if (dish.includes('roti') || dish.includes('canai')) return path.join(publicDir, 'assets/dishes/vector/roti_canai.jpg');
-  if (dish.includes('kuih') || dish.includes('pisang')) return path.join(publicDir, 'assets/dishes/vector/kuih_muih.jpg');
+  if (dish.includes('asam_pedas') || dish.includes('pari')) return path.join(publicDir, 'assets/dishes/vector/asam_pedas.webp');
+  if (dish.includes('lontong')) return path.join(publicDir, 'assets/dishes/vector/lontong.webp');
+  if (dish.includes('laksa')) return path.join(publicDir, 'assets/dishes/vector/laksa_johor.webp');
+  if (dish.includes('soto')) return path.join(publicDir, 'assets/dishes/vector/soto_ayam.webp');
+  if (dish.includes('briyani') || dish.includes('minyak') || dish.includes('tomato')) return path.join(publicDir, 'assets/dishes/vector/nasi_briyani.webp');
+  if (dish.includes('rendang') || dish.includes('daging')) return path.join(publicDir, 'assets/dishes/vector/rendang_daging.webp');
+  if (dish.includes('ayam')) return path.join(publicDir, 'assets/dishes/vector/ayam_berempah.webp');
+  if (dish.includes('udang') || dish.includes('sotong')) return path.join(publicDir, 'assets/dishes/vector/sambal_udang.webp');
+  if (dish.includes('keli') || dish.includes('ikan')) return path.join(publicDir, 'assets/dishes/vector/ikan_keli.webp');
+  if (dish.includes('roti') || dish.includes('canai')) return path.join(publicDir, 'assets/dishes/vector/roti_canai.webp');
+  if (dish.includes('kuih') || dish.includes('pisang')) return path.join(publicDir, 'assets/dishes/vector/kuih_muih.webp');
 
   // Default Fallback
-  return path.join(publicDir, 'assets/dishes/vector/nasi_lemak.jpg');
+  return path.join(publicDir, 'assets/dishes/vector/nasi_lemak.webp');
 }
 
 // Resolve both the requested file and its asset directory so symlinks cannot

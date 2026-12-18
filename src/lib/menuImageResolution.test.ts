@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MENU_ITEMS, MENU_ITEMS } from '../constants/menu';
 import { getMenuCutoutImage, isMenuCutoutImage } from '../constants/menuImages';
-import { resolveDishImage } from './utils';
+import { getAssetUrl, resolveDishImage } from './utils';
 
 describe('menu illustration identity', () => {
   it('keeps visually different tea and rice recipes separate in fallback resolution', () => {
@@ -39,5 +39,13 @@ describe('menu illustration identity', () => {
     expect(isMenuCutoutImage('/assets/drinks/cutouts/kopi_o.webp?v=1')).toBe(true);
     expect(isMenuCutoutImage('/assets/dishes/photos/nasi-lemak.jpg')).toBe(false);
     expect(isMenuCutoutImage('https://example.test/cutouts/coffee.webp')).toBe(false);
+  });
+});
+
+describe('removed fallback dish .jpg copies', () => {
+  it('serves the .webp twin for saved legacy paths and keeps files that still exist', () => {
+    expect(getAssetUrl('/assets/dishes/vector/nasi_lemak.jpg')).toMatch(/\/assets\/dishes\/vector\/nasi_lemak\.webp\?/);
+    expect(getAssetUrl('/assets/dishes/vector/kuey_teow.jpg')).toMatch(/\/assets\/dishes\/vector\/kuey_teow\.jpg\?/);
+    expect(getAssetUrl('/assets/dishes/photos/nasi-lemak.jpg')).toMatch(/\/assets\/dishes\/photos\/nasi-lemak\.jpg\?/);
   });
 });
