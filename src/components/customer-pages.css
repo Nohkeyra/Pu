@@ -543,12 +543,13 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
   --menu-card-stage: color-mix(in srgb, var(--ui-yellow) 12%, var(--customer-surface));
   --menu-card-selected: color-mix(in srgb, var(--ui-yellow) 14%, var(--customer-surface));
   --menu-card-line: color-mix(in srgb, var(--ui-action) 20%, var(--customer-line));
-  --menu-note-paper: color-mix(in srgb, var(--ui-yellow) 16%, var(--customer-surface));
 }
+/* The order note (Order summary) looks the same on every step. */
+.customer-order-form { --menu-note-paper: color-mix(in srgb, var(--ui-yellow) 16%, var(--customer-surface)); }
+.dark .customer-order-form { --menu-note-paper: color-mix(in srgb, var(--ui-yellow) 7%, var(--customer-surface)); }
 .dark .customer-order-form[data-step="2"] {
   --menu-card-stage: color-mix(in srgb, var(--ui-yellow) 7%, var(--customer-surface));
   --menu-card-selected: color-mix(in srgb, var(--ui-orange) 12%, var(--customer-surface));
-  --menu-note-paper: color-mix(in srgb, var(--ui-yellow) 7%, var(--customer-surface));
 }
 .customer-menu-heading h2 {
   color: var(--customer-ink);
@@ -626,24 +627,24 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
   overflow-wrap: anywhere;
 }
 
-.customer-page .customer-order-form[data-step="2"] .customer-order-summary {
+.customer-page .customer-order-form:is([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-summary {
   border-inline-start: 4px solid var(--customer-accent);
   border-radius: 12px;
   background: var(--menu-note-paper);
   box-shadow: 0 4px 10px color-mix(in srgb, var(--ui-shadow-ink) 15%, transparent);
   padding: 10px 14px;
 }
-.customer-order-form[data-step="2"] .customer-order-summary-heading {
+.customer-order-form .customer-order-summary-heading:has(> .customer-order-summary-label) {
   position: relative;
   flex-wrap: nowrap;
   min-height: 48px;
   gap: 8px;
 }
-.customer-order-form[data-step="2"] .customer-order-summary-heading:has(> img) {
+.customer-order-form .customer-order-summary-heading:has(> img) {
   padding-inline-end: clamp(52px, 18vw, 96px);
 }
-.customer-order-form[data-step="2"] .customer-order-summary-label { display: grid; min-width: 0; gap: 2px; }
-.customer-order-form[data-step="2"] .customer-order-summary-title { min-width: 0; font-size: 1rem; }
+.customer-order-form .customer-order-summary-label { display: grid; min-width: 0; gap: 2px; }
+.customer-order-form .customer-order-summary-title { min-width: 0; font-size: 1rem; }
 .customer-order-note-art {
   position: absolute;
   inset: -13px -12px auto auto;
@@ -652,7 +653,7 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
   filter: drop-shadow(0 4px 3px color-mix(in srgb, var(--ui-shadow-ink) 35%, transparent));
   pointer-events: none;
 }
-.customer-order-form[data-step="2"] .customer-order-summary-content { border-top-style: dashed; }
+.customer-order-form .customer-order-summary-content { border-top-style: dashed; }
 .customer-order-note-items > span:first-child { color: var(--customer-muted); margin-bottom: 4px; }
 .customer-order-note-list { list-style: none; margin: 0; padding: 0; }
 .customer-order-note-list li {
@@ -940,10 +941,10 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   --menu-card-stage: var(--order-bg);
   --menu-card-selected: color-mix(in srgb, var(--order-accent) 10%, transparent);
   --menu-card-line: var(--order-border);
-  --menu-note-paper: var(--order-surface);
 }
+.dark .customer-order-page .customer-order-form { --menu-note-paper: var(--order-surface); }
 .dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-card,
-.dark .customer-order-page .customer-order-form[data-step="2"] .customer-order-summary,
+.dark .customer-order-page .customer-order-form:is([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-summary,
 .dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-search,
 .dark .customer-order-page .customer-order-form[data-step="2"] .customer-menu-filter {
   background-color: var(--order-surface);

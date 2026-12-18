@@ -1242,20 +1242,15 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   ];
   const selectionCount = selectedItems.length;
   const selectedMenuSummary = (
-    <div className={isDishStep ? 'customer-order-note-items' : 'pt-2 border-t border-stone/10 space-y-1.5'}>
+    <div className="customer-order-note-items">
       <span className="microcopy-12-upper font-extrabold text-stone uppercase tracking-wider block">
         {tText('Selected Menu Items', 'Menu Pilihan')}
       </span>
       {selectionCount > 0 ? (
-        <ul className={isDishStep ? 'customer-order-note-list' : 'flex flex-wrap gap-1 max-h-[120px] overflow-y-auto pr-1'}>
+        <ul className="customer-order-note-list">
           {selectedItems.map(({ item, isVeggie }) => (
-            <li
-              key={`${isVeggie ? 'vegetable' : 'dish'}-${item.id}`}
-              className={isDishStep ? undefined : isVeggie
-                ? 'inline-block bg-deep-forest/20 text-deep-forest dark:text-sunshine font-bold px-2 py-0.5 rounded microcopy-12-upper border border-deep-forest/30'
-                : 'inline-block bg-crisp-carrot/10 text-[var(--ui-ink)] font-bold px-2 py-0.5 rounded microcopy-12-upper border border-crisp-carrot/20'}
-            >
-              {isDishStep && <Check size={14} aria-hidden="true" />}
+            <li key={`${isVeggie ? 'vegetable' : 'dish'}-${item.id}`}>
+              <Check size={14} aria-hidden="true" />
               <span>{tText(item.nameEn, item.nameBm)}</span>
             </li>
           ))}
@@ -1282,27 +1277,22 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
             <span className="customer-order-summary-title">
               {tText('Order summary', 'Ringkasan tempahan')}
             </span>
-            {isDishStep && (
-              <span className="customer-order-summary-count" aria-live="polite">
-                {effectiveState.guests} {tText('pax', 'orang')} ·{' '}
-                <motion.span
-                  key={selectionCount}
-                  className="inline-block"
-                  initial={reduceMotion ? false : { opacity: 0.65, y: 3 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={reduceMotion ? { duration: 0 } : { duration: 0.12, ease: 'easeOut' }}
-                >{selectionCount}</motion.span>{' '}
-                {tText(selectionCount === 1 ? 'selection' : 'selections', 'pilihan')}
-              </span>
-            )}
-          </span>
-          {!isDishStep && (
-            <span className="customer-order-summary-count">
-              {effectiveState.guests} {tText('pax', 'orang')}
+            {/* Same heading, art and item list on every step (UI review 2026-12-18:
+                the summary looked different on step 2 only). */}
+            <span className="customer-order-summary-count" aria-live="polite">
+              {effectiveState.guests} {tText('pax', 'orang')} ·{' '}
+              <motion.span
+                key={selectionCount}
+                className="inline-block"
+                initial={reduceMotion ? false : { opacity: 0.65, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={reduceMotion ? { duration: 0 } : { duration: 0.12, ease: 'easeOut' }}
+              >{selectionCount}</motion.span>{' '}
+              {tText(selectionCount === 1 ? 'selection' : 'selections', 'pilihan')}
             </span>
-          )}
+          </span>
           <ChevronDown className="h-4 w-4" aria-hidden="true" />
-          {isDishStep && effectiveState.preparationType === 'meal_box' && (
+          {effectiveState.preparationType === 'meal_box' && (
             <img
               className="customer-order-note-art"
               src={getAssetUrl('/assets/illustrations/catering-lunchbox-success.webp')}
@@ -1317,7 +1307,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         <div className="customer-order-summary-content">
           {/* Event Type & Pax Badge */}
           <div className="space-y-3 text-xs">
-            {isDishStep && selectedMenuSummary}
+            {selectedMenuSummary}
             <div className="flex justify-between items-center">
               <span className="text-stone font-medium">
                 {tText('Event Type:', 'Jenis Majlis:')}
@@ -1359,8 +1349,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                 </span>
               </div>
             )}
-
-            {!isDishStep && selectedMenuSummary}
 
             {/* Estimation Total Calculation */}
             <div className="customer-quote-box p-4 rounded-xl border relative overflow-hidden mt-4 space-y-2">

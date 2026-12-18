@@ -196,3 +196,8 @@ Each change is old → new → reason.
   "Step x / 4" → the progress card is the only step indicator; the summary card's eyebrow reads
   "CATERING · PAK USOP" and its pips are removed → one naming system, and the step is not shown
   twice on desktop (owner asked to remove the repeat).
+- Order summary card: only step 2 used the note paper with the lunchbox art and the checked
+  item list; steps 1, 3 and 4 showed a plain card with chips → the same note paper, heading
+  ("pax · selections"), art (Pre-Pack Box only, as before) and checked list on steps 1–4; only
+  the open/closed default still depends on the step → the owner saw the card change between
+  steps ("Tak adil").
