@@ -286,6 +286,15 @@ describe('payment advice routes', () => {
     expect(state.table('audit_logs').size).toBe(2);
   });
 
+  it('lets an admin mark paid an approved order that sits on a saved consolidated invoice', async () => {
+    state.table('orders').set('order-1', { status: 'approved', invoiceBatchNo: 'BATCH-1', consolidatedInvoiceNo: 'RW260020', totalAmount: 500 });
+    const response = await fetch(`${baseUrl}/api/admin/orders/order-1/payment`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentStatus: 'paid' }),
+    });
+    expect(response.status).toBe(200);
+    expect(state.table('orders').get('order-1')).toMatchObject({ paymentStatus: 'paid', paymentVerifiedBy: 'admin' });
+  });
+
   it('refuses manual payment changes on orders that are not invoiced', async () => {
     state.table('orders').set('order-1', { ...billedOrder, status: 'pending' });
     const response = await fetch(`${baseUrl}/api/admin/orders/order-1/payment`, {

@@ -157,14 +157,19 @@ export function adviceInvoiceForOrder(order: AdviceOrder, invoiceNumbers: readon
  */
 export function adviceIssuedInvoice(order: AdviceOrder, invoiceNumbers: readonly string[]): string {
   if (order.deletedByAdmin) return '';
-  if (!PAID_ELIGIBLE_STATUSES.has(String(order.status || ''))) return '';
+  if (!canRecordOrderPayment(order)) return '';
   const issued = issuedInvoiceNumber(order).toUpperCase();
   return issued && invoiceNumbers.includes(issued) ? issued : '';
 }
 
-/** Only this status can be marked paid or unpaid by hand. */
-export function canRecordOrderPayment(status: unknown): boolean {
-  return PAID_ELIGIBLE_STATUSES.has(String(status || ''));
+/**
+ * Only an invoiced order can be marked paid or unpaid. An order on a saved consolidated
+ * invoice keeps its "approved" status, so it counts once it belongs to that batch.
+ */
+export function canRecordOrderPayment(order: { status?: unknown; invoiceBatchNo?: unknown }): boolean {
+  const status = String(order.status || '');
+  if (PAID_ELIGIBLE_STATUSES.has(status)) return true;
+  return status === 'approved' && typeof order.invoiceBatchNo === 'string' && order.invoiceBatchNo.trim() !== '';
 }
 
 export function isUnreviewedAdvice(status: unknown): boolean {

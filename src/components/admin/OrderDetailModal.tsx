@@ -464,7 +464,7 @@ export function OrderDetailModal({
                   <section className="admin-overview-panel admin-detail-invoice">
                     <h3>{t('admin_invoice_summary')}</h3>
                     <dl><dt>{t('admin_invoice_number')}</dt><dd>{invoiceNo}</dd></dl>
-                    {canRecordOrderPayment(selectedOrder.status) && (
+                    {canRecordOrderPayment(selectedOrder) && (
                       <>
                         <dl>
                           <dt>{t('payment_status')}</dt>
