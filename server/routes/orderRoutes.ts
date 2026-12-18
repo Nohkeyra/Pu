@@ -154,6 +154,7 @@ export async function requireVerifiedCustomerOrder(req: any, res: any, next: any
     if (!access.allowed)
       return res.status(access.status).json({ error: access.error, code: access.code });
     res.locals.verifiedCustomerUid = access.uid;
+    res.locals.verifiedCustomerEmail = typeof verified?.email === 'string' ? verified.email.trim().toLowerCase() : '';
     return next();
   } catch (error) {
     console.error('[orderRoutes] Customer verification failed:', error);
@@ -794,6 +795,14 @@ router.post(
         return res.status(403).json({ error: 'Email does not match order record' });
       }
 
+      // The order's email is typed by the customer and not checked, so this automatic
+      // quotation only goes to the signed-in customer's own verified address. The typed
+      // address still gets the real invoice, which the admin sends after reviewing it.
+      const accountEmail = String(res.locals.verifiedCustomerEmail || '');
+      if (!accountEmail) {
+        return res.status(409).json({ error: 'Your account has no verified email to send the quotation to.' });
+      }
+
       if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
         throw new Error('SMTP not configured (SMTP_USER/SMTP_PASS missing)');
       }
@@ -823,7 +832,7 @@ router.post(
 
       await transporter.sendMail({
         from: `"Restoran Wawasan" <${senderEmail}>`,
-        to: orderData.email,
+        to: accountEmail,
         subject: isBm
           ? `Tempahan Anda Diterima - Rujukan #${id}`
           : `Your Booking Was Received - Ref #${id}`,
@@ -839,7 +848,7 @@ router.post(
         ],
       });
 
-      return res.json({ success: true });
+      return res.json({ success: true, sentTo: accountEmail });
     } catch (err) {
       console.error('[orderRoutes] /orders/:id/send-preliminary-invoice:', err);
       return res.status(500).json({ error: 'Internal server error' });

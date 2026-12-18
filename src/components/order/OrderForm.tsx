@@ -377,6 +377,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [emailStatus, setEmailStatus] = useState<'idle' | 'sending' | 'success' | 'failed'>('idle');
+  // The quotation goes to the signed-in account's email, which can differ from the one typed.
+  const [emailSentTo, setEmailSentTo] = useState('');
   const [savedLocations, setSavedLocations] = useState<SavedLocation[]>([]);
   const [dynamicMenu, setDynamicMenu] = useState<(MenuItem & { name?: string })[]>([]);
   const [menuLoading, setMenuLoading] = useState(true);
@@ -849,6 +851,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 15000);
     let sent = false;
+    let sentTo = '';
     try {
       const response = await fetch(getApiUrl(`/api/orders/${order.id}/send-preliminary-invoice`), {
         method: 'POST',
@@ -860,6 +863,10 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         signal: controller.signal,
       });
       sent = response.ok;
+      if (sent) {
+        const body = await response.json().catch(() => null);
+        sentTo = typeof body?.sentTo === 'string' ? body.sentTo : '';
+      }
       if (!sent) console.warn('Preliminary invoice email failed:', response.status);
     } catch (error) {
       console.warn('Preliminary invoice email request failed:', error);
@@ -869,6 +876,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
 
     // A new order may have started while this request was in progress.
     if (idempotencyKeyRef.current === submissionKey) {
+      setEmailSentTo(sentTo);
       setEmailStatus(sent ? 'success' : 'failed');
     }
   };
@@ -1199,6 +1207,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
     setSubmittedOrder(null);
     setShowPdfPreviewModal(false);
     setEmailStatus('idle');
+    setEmailSentTo('');
     setCurrentStep(1);
   };
 
@@ -1657,6 +1666,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                     bookingId={submittedOrder?.id}
                     getMealTypesLabel={getMealTypesLabel}
                     emailStatus={emailStatus}
+                    emailSentTo={emailSentTo}
                     setShowPdfPreviewModal={setShowPdfPreviewModal}
                     handleResetForm={handleResetForm}
                     handleShareBookingReference={handleShareBookingReference}
