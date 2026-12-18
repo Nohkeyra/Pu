@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  extractAdviceAmounts,
+  hasPaymentAdviceWording,
+  invoicesWithMatchingAmount,
+  stripQuotedReply,
   adviceInvoiceForOrder,
   canRecordOrderPayment,
   extractInvoiceNumbers,
@@ -75,5 +79,34 @@ describe('status helpers', () => {
     expect(isUnreviewedAdvice('needs_review')).toBe(true);
     expect(isUnreviewedAdvice('matched')).toBe(false);
     expect(isUnreviewedAdvice('reviewed')).toBe(false);
+  });
+});
+
+describe('advice text checks', () => {
+  it('drops quoted earlier emails in common reply formats', () => {
+    expect(stripQuotedReply('Paid RW260012\n> RW260013 quoted')).toBe('Paid RW260012');
+    expect(stripQuotedReply('Noted\n-----Original Message-----\nRW260012')).toBe('Noted');
+    expect(stripQuotedReply('Noted\nFrom: Wawasan <a@b.test>\nSent: Monday\nRW260012')).toBe('Noted');
+    expect(stripQuotedReply('Noted\nPada Isnin, Wawasan menulis:\nRW260012')).toBe('Noted');
+    expect(stripQuotedReply('Payment Advice\nFrom: Finance Dept\nRW260012')).toContain('RW260012');
+  });
+
+  it('recognises payment and remittance advice wording in English and Malay', () => {
+    expect(hasPaymentAdviceWording('PAYMENT ADVICE - PETRONAS')).toBe(true);
+    expect(hasPaymentAdviceWording('Remittance details')).toBe(true);
+    expect(hasPaymentAdviceWording('Notis Pembayaran')).toBe(true);
+    expect(hasPaymentAdviceWording('Re: Invoice RW260012 query')).toBe(false);
+  });
+
+  it('reads amounts in sen and ignores dates and invoice numbers', () => {
+    expect(extractAdviceAmounts('RM 1,200 and MYR1200.50 and 3,400.75 on 18.12.2026 for RW260012')).toEqual([120000, 120050, 340075]);
+  });
+
+  it('matches an invoice by its own amount or by the total of all invoices', () => {
+    const totals = new Map([['RW260012', 120000], ['RW260013', 30050]]);
+    expect(invoicesWithMatchingAmount(totals, [150050])).toEqual(['RW260012', 'RW260013']);
+    expect(invoicesWithMatchingAmount(totals, [120000])).toEqual(['RW260012']);
+    expect(invoicesWithMatchingAmount(totals, [99])).toEqual([]);
+    expect(invoicesWithMatchingAmount(new Map([['RW260012', 0]]), [0])).toEqual([]);
   });
 });

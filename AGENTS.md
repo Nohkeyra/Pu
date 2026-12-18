@@ -200,10 +200,13 @@ All colour values live in `tokens/colors.css`. Change the token, not a page.
   `POST /api/payments/inbound-advice` with `x-payment-webhook-secret` (`PAYMENT_WEBHOOK_SECRET`).
   The bank itself sends no notification; this is the payer's notice, not a bank statement.
 - An order is marked `paymentStatus: 'paid'` (`paymentVerifiedBy: 'payment_advice'`) only when the
-  sender's domain is in `PAYMENT_ADVICE_ALLOWED_DOMAINS` **and** the email names the RW number
-  actually issued for that order (`issuedInvoiceNumber()`; consolidated page number for orders on a
-  consolidated invoice) **and** the order is billed/in transit/delivered/completed. Empty allow-list
-  trusts no sender. Everything else is recorded as "needs review" and changes no order.
+  sender's domain is in `PAYMENT_ADVICE_ALLOWED_DOMAINS` **and** the email's own text (quoted earlier
+  emails cut off by `stripQuotedReply()`) reads as a payment/remittance advice **and** names the RW
+  number actually issued for that order (`issuedInvoiceNumber()`; consolidated page number for orders
+  on a consolidated invoice) **and** states that invoice's amount, or the total of every invoice it
+  names (owner decision 2026-12-18) **and** the order is billed/in transit/delivered/completed. Empty
+  allow-list trusts no sender. Everything else is recorded as "needs review" and changes no order;
+  an email that pays only some of the invoices it names is also flagged for review.
   `src/lib/paymentAdvice.ts` holds the rules; `server/routes/paymentAdviceRoutes.ts` enforces them.
 - Each automatic or manual change writes `audit_logs`; a push goes to the `new_orders` topic.
   The admin corrects an order with Mark paid / Mark unpaid (`PATCH /api/admin/orders/:orderId/payment`)

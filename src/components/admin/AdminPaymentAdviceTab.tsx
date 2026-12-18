@@ -8,6 +8,9 @@ const REASON_KEYS: Record<string, string> = {
   sender_not_allowed: 'admin_advice_reason_sender',
   no_invoice_number: 'admin_advice_reason_no_number',
   no_matching_order: 'admin_advice_reason_no_order',
+  not_payment_advice: 'admin_advice_reason_not_advice',
+  amount_mismatch: 'admin_advice_reason_amount',
+  partly_matched: 'admin_advice_reason_partly',
 };
 
 function adviceTone(message: PaymentAdviceMessage): 'success' | 'pending' | 'neutral' {
@@ -79,8 +82,11 @@ export default function AdminPaymentAdviceTab({ advice }: { advice: PaymentAdvic
               </div>
               <p className="text-sm opacity-75 break-all">{message.from}</p>
               <p className="text-xs opacity-75">{dateLabel(message.receivedAt)}</p>
-              {message.status === 'matched' && message.matchedInvoices.length > 0 && (
+              {message.matchedInvoices.length > 0 && (
                 <p className="text-sm font-semibold">{t('admin_advice_matched_invoices')}: {message.matchedInvoices.join(', ')}</p>
+              )}
+              {unreviewed && (message.invoiceNumbers?.length ?? 0) > 0 && (
+                <p className="text-sm">{t('admin_advice_named_invoices')}: {message.invoiceNumbers!.join(', ')}</p>
               )}
               {unreviewed && reasonKey && <p className="text-sm">{t(reasonKey)}</p>}
               {message.excerpt && <p className="text-sm leading-relaxed break-words">{message.excerpt}</p>}

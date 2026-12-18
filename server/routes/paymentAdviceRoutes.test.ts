@@ -122,7 +122,7 @@ describe('payment advice routes', () => {
 
   const payload = {
     subject: 'Payment Advice',
-    text: 'Payment for invoice RW260012 has been made.',
+    text: 'Payment for invoice RW260012 has been made. Amount paid: RM 1,200.00',
     from: 'Accounts Payable <ap@payer.example.test>',
     messageId: 'gmail-message-123',
     receivedAt: '2026-12-14T03:00:00.000Z',
@@ -169,8 +169,50 @@ describe('payment advice routes', () => {
     const onPage = { ...billedOrder, invoiceNo: '', invoiceBatchNo: 'BATCH-1', consolidatedInvoiceNo: 'RW260020' };
     state.table('orders').set('order-a', { ...onPage });
     state.table('orders').set('order-b', { ...onPage });
-    const response = await postAdvice({ ...payload, text: 'Remittance for RW260020' });
+    const response = await postAdvice({ ...payload, text: 'Remittance for RW260020, MYR 2400.00' });
     expect(await response.json()).toMatchObject({ status: 'matched', matchedOrderIds: ['order-a', 'order-b'] });
+  });
+
+  it('never pays an invoice that is only named in a quoted earlier email', async () => {
+    state.table('orders').set('order-1', { ...billedOrder });
+    const reply = 'Thank you, noted.\n\nOn Mon, 1 Dec 2026 at 09:00, Restoran Wawasan <orders@example.test> wrote:\n> Payment Advice requested for invoice RW260012, RM 1,200.00';
+    const response = await postAdvice({ ...payload, subject: 'Re: Invoice', text: reply });
+    expect(await response.json()).toMatchObject({ status: 'needs_review', reviewReason: 'no_invoice_number', matchedOrderIds: [] });
+    expect(state.table('orders').get('order-1')).not.toHaveProperty('paymentStatus');
+  });
+
+  it('asks for review when the email is not worded as a payment advice', async () => {
+    state.table('orders').set('order-1', { ...billedOrder });
+    const response = await postAdvice({ ...payload, subject: 'Query on RW260012', text: 'Please resend RW260012, RM 1,200.00 looks wrong.' });
+    expect(await response.json()).toMatchObject({ status: 'needs_review', reviewReason: 'not_payment_advice', matchedOrderIds: [] });
+    expect(state.table('orders').get('order-1')).not.toHaveProperty('paymentStatus');
+  });
+
+  it('asks for review when the stated amount is not the invoice amount', async () => {
+    state.table('orders').set('order-1', { ...billedOrder });
+    const response = await postAdvice({ ...payload, text: 'Payment for RW260012. Amount: RM 1,000.00' });
+    expect(await response.json()).toMatchObject({ status: 'needs_review', reviewReason: 'amount_mismatch', matchedOrderIds: [] });
+    expect(state.table('orders').get('order-1')).not.toHaveProperty('paymentStatus');
+    const noAmount = await postAdvice({ ...payload, messageId: 'no-amount', text: 'Payment for RW260012 has been made.' });
+    expect(await noAmount.json()).toMatchObject({ reviewReason: 'amount_mismatch' });
+  });
+
+  it('accepts one payment for the total of every invoice named', async () => {
+    state.table('orders').set('order-1', { ...billedOrder });
+    state.table('orders').set('order-2', { ...billedOrder, invoiceNo: 'RW260013', totalAmount: 300.5 });
+    const response = await postAdvice({ ...payload, text: 'Payment Advice\nRW260012\nRW260013\nTotal 1,500.50' });
+    expect(await response.json()).toMatchObject({ status: 'matched', matchedInvoices: ['RW260012', 'RW260013'] });
+  });
+
+  it('pays only the invoices whose amount is stated and flags the rest for review', async () => {
+    state.table('orders').set('order-1', { ...billedOrder });
+    state.table('orders').set('order-2', { ...billedOrder, invoiceNo: 'RW260013', totalAmount: 300 });
+    const response = await postAdvice({ ...payload, text: 'Payment Advice: RW260012 RM1,200.00; RW260013 RM250.00' });
+    expect(await response.json()).toMatchObject({ status: 'needs_review', reviewReason: 'partly_matched', matchedOrderIds: ['order-1'] });
+    expect(state.table('orders').get('order-1')).toMatchObject({ paymentStatus: 'paid' });
+    expect(state.table('orders').get('order-2')).not.toHaveProperty('paymentStatus');
+    const list = await (await fetch(`${baseUrl}/api/payments/advice`)).json();
+    expect(list.messages[0]).toMatchObject({ invoiceNumbers: ['RW260012', 'RW260013'], matchedInvoices: ['RW260012'] });
   });
 
   it('changes no order when the sender is not on the allow-list', async () => {

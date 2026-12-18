@@ -10,6 +10,8 @@ export interface PaymentAdviceMessage {
   excerpt: string;
   status: PaymentAdviceStatus | string;
   reviewReason: string;
+  /** Every RW number the email names, including any left unpaid. */
+  invoiceNumbers?: string[];
   matchedInvoices: string[];
   matchedOrderIds: string[];
 }
