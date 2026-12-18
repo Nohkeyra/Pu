@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { Eye, EyeOff, Edit2, Trash2 } from 'lucide-react';
 import { useLongPress } from '@/hooks/ui/useLongPress';
 import { getAssetUrl } from '@/lib/utils';
-import { isMenuCutoutImage } from '@/constants/menuImages';
+import { correctDefaultMenuImage, isMenuCutoutImage } from '@/constants/menuImages';
 
 export function AdminMenuItemRow({
   item, tText, badge, displayName, altName, showAltName, isVisible,
   handleToggleAvailable, handleOpenEditModal, handleDeleteItem, setLongPressedItem
 }: any) {
   const [failedImage, setFailedImage] = useState<string | null>(null);
-  const imagePath = typeof item.image === 'string' ? item.image : '';
+  // Older menu records keep the shared placeholder picture; show the dish's own
+  // picture, as the order page does.
+  const shownImage = item?.id ? correctDefaultMenuImage(item).image : item?.image;
+  const imagePath = typeof shownImage === 'string' ? shownImage : '';
   
   const longPressProps = useLongPress(
     () => { setLongPressedItem(item); },
