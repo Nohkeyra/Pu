@@ -1,14 +1,28 @@
 {
   "buildCommand": "unset npm_config_cache_dir NPM_CONFIG_CACHE_DIR; npm run build:web",
   "outputDirectory": "dist",
-  "rewrites": [
+  "routes": [
     {
-      "source": "/api/:path*",
-      "destination": "https://restoran-wawasan-bio.onrender.com/api/:path*"
+      "src": "/api/(.*)",
+      "dest": "https://restoran-wawasan-bio.onrender.com/api/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": {
+            "key": "x-wawasan-proxy-secret"
+          },
+          "args": "$WEB_PROXY_SECRET",
+          "env": ["WEB_PROXY_SECRET"]
+        }
+      ]
     },
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
     }
   ],
   "installCommand": "unset npm_config_cache_dir NPM_CONFIG_CACHE_DIR; npm ci --include=dev"
