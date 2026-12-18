@@ -68,7 +68,8 @@ function Fixture() {
   const close = React.useCallback(() => setOpen(false), []);
   const config = { latestVersion: '9.0.0', minVersion: '1.0.0', buildNumber: 900,
     apkUrl: 'https://local.invalid/Wawasan.apk', releaseNotes: [], forceUpdate: false,
-    bundleUrl: screen === 'update-ota' ? 'https://local.invalid/bundle.zip' : '' };
+    bundleUrl: screen === 'update-ota' ? 'https://local.invalid/bundle.zip' : '',
+    bundleSha256: screen === 'update-ota' ? '${'a'.repeat(64)}' : '' };
   if (screen === 'welcome-session' || screen === 'welcome-web') return React.createElement(WelcomeSessionFixture, { enabled: screen === 'welcome-session' });
   if (screen === 'links') return React.createElement(MemoryRouter, { initialEntries: ['/home'] }, React.createElement(LinkFixture));
   if (screen === 'back' || screen === 'welcome-back') return React.createElement(MemoryRouter, { initialEntries: ['/home', '/order'] }, React.createElement(BackFixture));
@@ -92,7 +93,7 @@ test.beforeEach(async ({ page }) => {
       '/src/context/SettingsContext.tsx': 'export const useSettings = () => window.__settings;',
       '/src/context/LanguageContext.tsx': 'export const useLanguage = () => ({ language: "en" });',
       '/src/lib/haptics.ts': 'export const playClickSound = () => {}, triggerLightImpact = async () => {}, triggerMediumImpact = async () => {}, triggerHeavyImpact = async () => {}, triggerNotification = async () => {}; export const NotificationType = { Success: "SUCCESS", Warning: "WARNING", Error: "ERROR" };',
-      '/src/services/updateService.ts': 'export const CURRENT_APP_VERSION = "1.0.0", DEFAULT_APK_URL = "https://local.invalid/Wawasan.apk"; export const downloadAndApplyCapgoOta = () => new Promise(r => { window.__finishOTA = r; });',
+      '/src/services/updateService.ts': 'export const CURRENT_APP_VERSION = "1.0.0", DEFAULT_APK_URL = "https://local.invalid/Wawasan.apk"; export const hasVerifiableOtaBundle = c => Boolean(c.bundleUrl) && /^[a-f0-9]{64}$/.test(c.bundleSha256 || ""); export const downloadAndApplyCapgoOta = () => new Promise(r => { window.__finishOTA = r; });',
       '/src/hooks/native/useMobileKeyboard.ts': 'export const useMobileKeyboard = () => ({ isKeyboardVisible: false });',
       '/src/components/ui/Toast.tsx': 'export const useToast = () => ({ toast: () => window.__toasts++ });',
     };
