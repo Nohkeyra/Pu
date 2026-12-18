@@ -89,6 +89,12 @@ describe('OTA bundle checksum', () => {
     expect(await computeBundleSha256(bundle, vi.fn(async () => new Response(null, { status: 404 })) as unknown as typeof fetch)).toBeNull();
     expect(await computeBundleSha256(bundle, vi.fn(async () => new Response(new Uint8Array(0), { status: 200 })) as unknown as typeof fetch)).toBeNull();
     expect(await computeBundleSha256(bundle, vi.fn(async () => { throw new Error('offline'); }) as unknown as typeof fetch)).toBeNull();
+    const neverCalled = vi.fn(async () => new Response(new Uint8Array([1]), { status: 200 })) as unknown as typeof fetch;
+    for (const other of ['https://evil.test/Nohkeyra/Pu/releases/download/v1.0.0/b.zip', 'http://github.com/Nohkeyra/Pu/releases/download/v1.0.0/b.zip',
+      'https://github.com/Other/Repo/releases/download/v1.0.0/b.zip', 'https://github.com/Nohkeyra/Pu/releases/download/v1.0.0/b.zip?x=1', 'not a url']) {
+      expect(await computeBundleSha256(other, neverCalled)).toBeNull();
+    }
+    expect(neverCalled).not.toHaveBeenCalled();
   });
 });
 

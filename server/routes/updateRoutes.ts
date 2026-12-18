@@ -130,9 +130,26 @@ export async function verifyPublishedRelease(version: string, apkUrl: string, bu
 // published, so a release asset swapped on GitHub afterwards cannot reach phones.
 const MAX_BUNDLE_BYTES = 64 * 1024 * 1024;
 
-export async function computeBundleSha256(bundleUrl: string, fetcher = fetch): Promise<string | null> {
+const RELEASE_BUNDLE_PATH = /^\/Nohkeyra\/Pu\/releases\/download\/v[0-9A-Za-z.+-]+\/[A-Za-z0-9._-]+\.zip$/;
+
+/** Rebuilds a release bundle URL on github.com, or null for any other address. */
+function releaseBundleUrl(bundleUrl: string): string | null {
   try {
-    const response = await fetcher(bundleUrl, {
+    const url = new URL(bundleUrl);
+    if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.port || url.username || url.password
+        || url.search || url.hash || !RELEASE_BUNDLE_PATH.test(url.pathname)) return null;
+    return `https://github.com${url.pathname}`;
+  } catch {
+    return null;
+  }
+}
+
+export async function computeBundleSha256(bundleUrl: string, fetcher = fetch): Promise<string | null> {
+  // Only ever read this repository's own release assets on github.com.
+  const safeUrl = releaseBundleUrl(bundleUrl);
+  if (!safeUrl) return null;
+  try {
+    const response = await fetcher(safeUrl, {
       headers: { 'User-Agent': 'RestoranWawasan-Server/1.0' },
       redirect: 'follow',
       signal: AbortSignal.timeout(60_000),
