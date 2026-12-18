@@ -463,6 +463,37 @@ jobs:
           done
           ls -la
 
+      # A release that is unsigned, signed by another key, or carries only the
+      # old v1 signature cannot update the installed app, so stop here instead
+      # of publishing it.
+      - name: Verify release APK signature
+        working-directory: ./android/app/build/outputs/apk/release
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
+          APKSIGNER="${BUILD_TOOLS}apksigner"
+          if [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner was not found in the Android build-tools."
+            exit 1
+          fi
+          OUT="$("$APKSIGNER" verify --verbose --print-certs app-release-signed.apk)"
+          printf '%s\n' "$OUT" | grep -E '^(Verified using|Number of signers|Signer #1 certificate SHA-256)'
+          if ! printf '%s\n' "$OUT" | grep -Eq '^Verified using v(2|3) scheme \(APK Signature Scheme v(2|3)\): true'; then
+            echo "::error::The release APK has no v2 or v3 signature."
+            exit 1
+          fi
+          if [ "$(printf '%s\n' "$OUT" | awk -F': ' '/^Number of signers:/ {print $2; exit}')" != "1" ]; then
+            echo "::error::The release APK must have exactly one signer."
+            exit 1
+          fi
+          CERT="$(printf '%s\n' "$OUT" | awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2; exit}')"
+          EXPECTED="$(printf '%s' "$RELEASE_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
+          if [ -z "$CERT" ] || [ "$CERT" != "$EXPECTED" ]; then
+            echo "::error::The release APK is signed with ${CERT:-no certificate}, not the release key $RELEASE_CERT_SHA256."
+            exit 1
+          fi
+          echo "Release APK signature verified."
+
       - name: Upload release APK
         uses: actions/upload-artifact@v6
         with:

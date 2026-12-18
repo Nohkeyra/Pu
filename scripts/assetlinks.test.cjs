@@ -26,3 +26,12 @@ test('App Links only claim hosts that serve assetlinks.json', () => {
 test('release workflow checks assetlinks against the signing certificate', () => {
   assert.match(read('.github/workflows/build-apk.yml'), /node scripts\/check-assetlinks\.cjs "\$SHA256"/);
 });
+
+test('release workflow verifies the signed APK before publishing it', () => {
+  const workflow = read('.github/workflows/build-apk.yml');
+  const verify = workflow.indexOf('name: Verify release APK signature');
+  assert.ok(verify > workflow.indexOf('name: Rename release APK to match broadcast URL'));
+  assert.ok(verify < workflow.indexOf('name: Upload release APK'));
+  assert.match(workflow, /"\$APKSIGNER" verify --verbose --print-certs app-release-signed\.apk/);
+  assert.match(workflow, /RELEASE_CERT_SHA256=\$SHA256/);
+});
