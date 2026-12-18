@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import express from 'express';
 import type { Server } from 'http';
-import updateRoutes, { isAllowedApkUrl, verifyPublishedRelease } from './updateRoutes.js';
+import { createHash } from 'node:crypto';
+import updateRoutes, { computeBundleSha256, isAllowedApkUrl, verifyPublishedRelease } from './updateRoutes.js';
 import { getFirestore } from '../firebaseAdmin.js';
 
 describe('isAllowedApkUrl', () => {
@@ -73,6 +74,21 @@ describe('release asset verification', () => {
     }) as unknown as typeof fetch;
 
     expect(await verifyPublishedRelease('1.3.141', apk, '', missingApkFetcher)).toBe('missing');
+  });
+});
+
+describe('OTA bundle checksum', () => {
+  const bundle = 'https://github.com/Nohkeyra/Pu/releases/download/v1.3.141/bundle.zip';
+  it('records the SHA-256 of the published zip', async () => {
+    const bytes = new TextEncoder().encode('zip bytes');
+    const fetcher = vi.fn(async () => new Response(bytes, { status: 200 })) as unknown as typeof fetch;
+    expect(await computeBundleSha256(bundle, fetcher)).toBe(createHash('sha256').update(bytes).digest('hex'));
+  });
+
+  it('records nothing when the zip is missing, empty or unreadable', async () => {
+    expect(await computeBundleSha256(bundle, vi.fn(async () => new Response(null, { status: 404 })) as unknown as typeof fetch)).toBeNull();
+    expect(await computeBundleSha256(bundle, vi.fn(async () => new Response(new Uint8Array(0), { status: 200 })) as unknown as typeof fetch)).toBeNull();
+    expect(await computeBundleSha256(bundle, vi.fn(async () => { throw new Error('offline'); }) as unknown as typeof fetch)).toBeNull();
   });
 });
 

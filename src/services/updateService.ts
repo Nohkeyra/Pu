@@ -16,6 +16,7 @@ export interface AppVersionConfig {
   buildNumber: number;
   apkUrl: string;
   bundleUrl?: string; // Capgo OTA Zip bundle URL
+  bundleSha256?: string; // SHA-256 the server recorded when the bundle was published
   releaseNotes: string[];
   forceUpdate: boolean;
   updatedAt: string;
@@ -28,6 +29,7 @@ export const DEFAULT_VERSION_CONFIG: AppVersionConfig = {
   buildNumber: CURRENT_BUILD_NUMBER,
   apkUrl: DEFAULT_APK_URL,
   bundleUrl: '',
+  bundleSha256: '',
   releaseNotes: [
     'Prestasi aplikasi & kestabilan haptik dipertingkatkan.',
     'Penyelarasan pesanan automatik & keselamatan Firebase diperkemas.',
@@ -47,6 +49,7 @@ export const NO_PUBLISHED_RELEASE: AppVersionConfig = {
   buildNumber: 0,
   apkUrl: '',
   bundleUrl: '',
+  bundleSha256: '',
   releaseNotes: [],
   forceUpdate: false,
   publishedBy: 'Unavailable',
@@ -118,14 +121,23 @@ export async function notifyCapgoAppReady() {
 /**
  * Perform Capgo Live OTA Update in native app.
  */
-export async function downloadAndApplyCapgoOta(bundleUrl: string, version: string): Promise<boolean> {
-  if (!Capacitor.isNativePlatform() || !bundleUrl) {
+const BUNDLE_SHA256 = /^[a-f0-9]{64}$/;
+
+/** True when the published OTA bundle has the checksum Capgo needs to verify it. */
+export function hasVerifiableOtaBundle(config: Pick<AppVersionConfig, 'bundleUrl' | 'bundleSha256'>): boolean {
+  return Boolean(config.bundleUrl?.trim()) && BUNDLE_SHA256.test(config.bundleSha256 ?? '');
+}
+
+export async function downloadAndApplyCapgoOta(bundleUrl: string, version: string, bundleSha256: string): Promise<boolean> {
+  // Without the recorded SHA-256 the bundle cannot be checked, so use the signed APK instead.
+  if (!Capacitor.isNativePlatform() || !bundleUrl || !BUNDLE_SHA256.test(bundleSha256)) {
     return false;
   }
   try {
     const res = await CapacitorUpdater.download({
       url: bundleUrl,
-      version: version
+      version: version,
+      checksum: bundleSha256,
     });
 
     if (res && res.id) {

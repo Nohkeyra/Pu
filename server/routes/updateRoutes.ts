@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import semver from 'semver';
 import { getFirestore } from '../firebaseAdmin.js';
@@ -37,6 +38,7 @@ const DEFAULT_VERSION_CONFIG = {
   buildNumber: 549,
   apkUrl: 'https://github.com/Nohkeyra/Pu/releases/download/v1.3.417/app-release-signed.apk',
   bundleUrl: '',
+  bundleSha256: '',
   releaseNotes: [
     'Prestasi aplikasi & kestabilan haptik dipertingkatkan.',
     'Penyelarasan pesanan automatik & keselamatan Firebase diperkemas.',
@@ -123,6 +125,38 @@ export async function verifyPublishedRelease(version: string, apkUrl: string, bu
   return 'verified';
 }
 
+// The Capgo updater refuses a bundle without a checksum and installs one only when the
+// downloaded zip has this exact SHA-256. The server reads the zip once when it is
+// published, so a release asset swapped on GitHub afterwards cannot reach phones.
+const MAX_BUNDLE_BYTES = 64 * 1024 * 1024;
+
+export async function computeBundleSha256(bundleUrl: string, fetcher = fetch): Promise<string | null> {
+  try {
+    const response = await fetcher(bundleUrl, {
+      headers: { 'User-Agent': 'RestoranWawasan-Server/1.0' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!response.ok || !response.body) return null;
+    const hash = createHash('sha256');
+    const reader = response.body.getReader();
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BUNDLE_BYTES) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      hash.update(value);
+    }
+    return total > 0 ? hash.digest('hex') : null;
+  } catch {
+    return null;
+  }
+}
+
 function validVersionMetadata(version: string, minVersion: string, buildNumber: number): boolean {
   return Boolean(semver.valid(version) && semver.valid(minVersion) && semver.lte(minVersion, version)
     && Number.isSafeInteger(buildNumber) && buildNumber > 0);
@@ -136,6 +170,7 @@ const NO_PUBLISHED_RELEASE = {
   buildNumber: 0,
   apkUrl: '',
   bundleUrl: '',
+  bundleSha256: '',
   releaseNotes: [],
   forceUpdate: false,
   publishedBy: 'Unavailable',
@@ -184,6 +219,7 @@ router.post('/app-version/github-sync', async (req, res) => {
       buildNumber: Number(buildNumber),
       apkUrl: String(apkUrl || `https://github.com/Nohkeyra/Pu/releases/download/v${version}/app-release-signed.apk`).trim(),
       bundleUrl: '',
+      bundleSha256: '',
       releaseNotes: Array.isArray(releaseNotes) 
         ? releaseNotes 
         : [releaseNotes ? String(releaseNotes) : 'Kemaskini automatik dari pelepasan GitHub.'],
@@ -234,6 +270,7 @@ router.post('/app-version', verifyAdminToken, async (req, res) => {
       buildNumber: Number(buildNumber),
       apkUrl: String(apkUrl || DEFAULT_VERSION_CONFIG.apkUrl).trim(),
       bundleUrl: String(bundleUrl || '').trim(),
+      bundleSha256: '',
       releaseNotes: Array.isArray(releaseNotes) ? releaseNotes : [String(releaseNotes)],
       forceUpdate: Boolean(forceUpdate),
       updatedAt: new Date().toISOString(),
@@ -249,6 +286,13 @@ router.post('/app-version', verifyAdminToken, async (req, res) => {
     const release = await verifyPublishedRelease(payload.latestVersion, payload.apkUrl, payload.bundleUrl);
     if (release !== 'verified') {
       return res.status(release === 'missing' ? 409 : 503).json({ error: release === 'missing' ? 'Release asset is not published.' : 'Could not verify GitHub release. Retry later.' });
+    }
+    if (payload.bundleUrl) {
+      const bundleSha256 = await computeBundleSha256(payload.bundleUrl);
+      if (!bundleSha256) {
+        return res.status(503).json({ error: 'Could not read the OTA bundle to record its checksum. Retry later.' });
+      }
+      payload.bundleSha256 = bundleSha256;
     }
 
     const db = getFirestore();

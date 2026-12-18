@@ -1,9 +1,12 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { getDoc } from 'firebase/firestore';
-import { compareVersions, fetchLatestAppVersion, isUpdateRequired, NO_PUBLISHED_RELEASE, type AppVersionConfig } from './updateService';
+import { CapacitorUpdater } from '@capgo/capacitor-updater';
+import { Capacitor } from '@capacitor/core';
+import { compareVersions, downloadAndApplyCapgoOta, fetchLatestAppVersion, hasVerifiableOtaBundle, isUpdateRequired, NO_PUBLISHED_RELEASE, type AppVersionConfig } from './updateService';
 
 vi.mock('@/firebaseConfig', () => ({ db: {} }));
 vi.mock('firebase/firestore', () => ({ doc: vi.fn(), onSnapshot: vi.fn(), getDoc: vi.fn() }));
+vi.mock('@capgo/capacitor-updater', () => ({ CapacitorUpdater: { download: vi.fn(), set: vi.fn() } }));
 
 afterEach(() => {
   vi.useRealTimers();
@@ -151,5 +154,27 @@ describe('fetchLatestAppVersion', () => {
     await expect(result).resolves.toBe(NO_PUBLISHED_RELEASE);
     expect(deadline).toHaveBeenCalledWith(8_000);
     expect(controller.signal.aborted).toBe(true);
+  });
+});
+
+describe('Capgo OTA checksum', () => {
+  const sha = 'a'.repeat(64);
+  const url = 'https://github.com/Nohkeyra/Pu/releases/download/v1.3.418/bundle.zip';
+
+  it('offers OTA only when the server recorded a SHA-256 for the bundle', () => {
+    expect(hasVerifiableOtaBundle({ bundleUrl: url, bundleSha256: sha })).toBe(true);
+    expect(hasVerifiableOtaBundle({ bundleUrl: url })).toBe(false);
+    expect(hasVerifiableOtaBundle({ bundleUrl: url, bundleSha256: 'ABC' })).toBe(false);
+    expect(hasVerifiableOtaBundle({ bundleUrl: '', bundleSha256: sha })).toBe(false);
+  });
+
+  it('passes the checksum to Capgo and refuses a bundle without one', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    vi.mocked(CapacitorUpdater.download).mockResolvedValue({ id: 'b1' } as never);
+    vi.mocked(CapacitorUpdater.set).mockResolvedValue(undefined as never);
+    expect(await downloadAndApplyCapgoOta(url, '1.3.418', '')).toBe(false);
+    expect(CapacitorUpdater.download).not.toHaveBeenCalled();
+    expect(await downloadAndApplyCapgoOta(url, '1.3.418', sha)).toBe(true);
+    expect(CapacitorUpdater.download).toHaveBeenCalledWith({ url, version: '1.3.418', checksum: sha });
   });
 });
