@@ -4,7 +4,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getFirestore, getAdminApp, verifyFirebaseIdToken, hasAdminCredentials, isFirebaseAdminIdentity, firebaseTokenRevocationId, firebaseSessionRevocationId } from '../firebaseAdmin.js';
-import { verifyAdminToken, verifyWidgetRefreshToken, getWidgetParentRevocationId, adminLoginLimiter, signAdminJwt, verifyAdminJwt } from '../adminAuth.js';
+import { verifyAdminToken, verifyWidgetRefreshToken, getWidgetParentRevocationId, adminLoginLimiter, signAdminJwt, verifyAdminJwt, WIDGET_SESSION_MAX_SECONDS } from '../adminAuth.js';
 import { createDistributedRateLimiter } from '../distributedRateLimit.js';
 import { deleteCustomerData } from '../services/accountDeletion.js';
 
@@ -123,6 +123,16 @@ router.post('/admin/refresh-widget-token', verifyWidgetRefreshToken, async (req,
     if (!parentRevocationId) {
       return res.status(401).json({ success: false, error: 'Unable to verify the parent admin session.' });
     }
+    // A widget renews itself, but only for a limited time after the admin last signed
+    // in on the phone. Signing in again in the app starts a new period. Widget tokens
+    // issued before this rule carry no start, so their own issue time starts the period.
+    const sessionStartedAt = userPayload?.purpose === 'widget'
+      ? Number(userPayload.sessionStartedAt ?? userPayload.iat)
+      : Number(userPayload?.iat ?? userPayload?.auth_time);
+    if (!Number.isSafeInteger(sessionStartedAt) || sessionStartedAt <= 0 ||
+        Math.floor(Date.now() / 1000) - sessionStartedAt > WIDGET_SESSION_MAX_SECONDS) {
+      return res.status(401).json({ success: false, error: 'Widget session ended. Open the app and sign in again.' });
+    }
     const expiresInSeconds = 24 * 60 * 60;
     const token = signAdminJwt(
       {
@@ -130,6 +140,7 @@ router.post('/admin/refresh-widget-token', verifyWidgetRefreshToken, async (req,
         ...(adminEmail ? { email: adminEmail } : {}),
         purpose: 'widget',
         parentRevocationId,
+        sessionStartedAt,
       },
       expiresInSeconds
     );
@@ -181,6 +192,34 @@ router.post('/admin/logout', async (req, res) => {
   }
 
   return res.json({ success: true, message: 'Log keluar berjaya' });
+});
+
+// Sign this admin out on every phone and browser, widgets included: every admin
+// token for this account issued before now stops working. The caller signs in again.
+router.post('/admin/logout-all', verifyAdminToken, async (req, res) => {
+  const payload = (req as any).adminPayload || (req as any).user;
+  const uid = typeof payload?.uid === 'string' ? payload.uid : '';
+  if (!uid || uid.includes('/')) {
+    return res.status(400).json({ success: false, error: 'Unable to identify this admin account.' });
+  }
+  try {
+    const revokedBefore = Math.floor(Date.now() / 1000) * 1000;
+    await getFirestore().collection('admin_revocations').doc(`admin_${uid}`).set({
+      uid,
+      revokedBefore,
+      revokedAt: FieldValue.serverTimestamp(),
+    });
+    if (hasAdminCredentials()) {
+      // Firebase admin sessions are checked for revoked refresh tokens on every request.
+      await getAuth(getAdminApp()).revokeRefreshTokens(uid).catch((err) => {
+        console.warn('[Admin Logout All] Firebase refresh token revocation failed:', err);
+      });
+    }
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('[Admin Logout All] Failed to record revocation:', err);
+    return res.status(503).json({ success: false, error: 'Could not sign out other devices. Please retry.' });
+  }
 });
 
 // Admin Subscribe to FCM Topic

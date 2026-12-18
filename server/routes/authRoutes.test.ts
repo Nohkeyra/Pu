@@ -311,6 +311,85 @@ describe('Admin Authentication & Security', () => {
       expect(descendantRes.status).toBe(401);
     });
 
+    it('stops a widget renewing itself 30 days after the admin last signed in', async () => {
+      const initialToken = signAdminJwt({ uid: 'widget_cap_admin', email: 'admin@wawasan.test' });
+      const firstRes = await fetch(`${baseUrl}/api/admin/refresh-widget-token`, {
+        method: 'POST', headers: { Authorization: `Bearer ${initialToken}` },
+      });
+      expect(firstRes.status).toBe(200);
+      const first = verifyAdminJwt((await firstRes.json()).token);
+      expect(first?.sessionStartedAt).toBe(verifyAdminJwt(initialToken)?.iat);
+
+      const now = Math.floor(Date.now() / 1000);
+      const recent = signAdminJwt({
+        uid: 'widget_cap_admin', email: 'admin@wawasan.test', purpose: 'widget',
+        parentRevocationId: first?.parentRevocationId, sessionStartedAt: now - 29 * 24 * 60 * 60,
+      });
+      const recentRes = await fetch(`${baseUrl}/api/admin/refresh-widget-token`, {
+        method: 'POST', headers: { Authorization: `Bearer ${recent}` },
+      });
+      expect(recentRes.status).toBe(200);
+      // The start is carried forward, not reset by each renewal.
+      expect(verifyAdminJwt((await recentRes.json()).token)?.sessionStartedAt).toBe(now - 29 * 24 * 60 * 60);
+
+      const stale = signAdminJwt({
+        uid: 'widget_cap_admin', email: 'admin@wawasan.test', purpose: 'widget',
+        parentRevocationId: first?.parentRevocationId, sessionStartedAt: now - 31 * 24 * 60 * 60,
+      });
+      const staleRes = await fetch(`${baseUrl}/api/admin/refresh-widget-token`, {
+        method: 'POST', headers: { Authorization: `Bearer ${stale}` },
+      });
+      expect(staleRes.status).toBe(401);
+    });
+
+    it('rejects a token whose session start is after it was issued', () => {
+      const token = signAdminJwt({
+        uid: 'widget_cap_admin', purpose: 'widget', parentRevocationId: 'jti_x',
+        sessionStartedAt: Math.floor(Date.now() / 1000) + 3600,
+      });
+      expect(verifyAdminJwt(token)).toBeNull();
+    });
+
+    it('POST /api/admin/logout-all signs the admin out everywhere, widgets included', async () => {
+      const phone = signAdminJwt({ uid: 'logout_all_admin', email: 'admin@wawasan.test' });
+      const laptop = signAdminJwt({ uid: 'logout_all_admin', email: 'admin@wawasan.test' });
+      const otherAdmin = signAdminJwt({ uid: 'someone_else', email: 'admin@wawasan.test' });
+      const widgetRes = await fetch(`${baseUrl}/api/admin/refresh-widget-token`, {
+        method: 'POST', headers: { Authorization: `Bearer ${phone}` },
+      });
+      const widgetToken = (await widgetRes.json()).token;
+
+      // A widget token cannot sign everyone out.
+      const widgetLogoutAll = await fetch(`${baseUrl}/api/admin/logout-all`, {
+        method: 'POST', headers: { Authorization: `Bearer ${widgetToken}` },
+      });
+      expect(widgetLogoutAll.status).toBe(401);
+      expect((await fetch(`${baseUrl}/api/admin/logout-all`, { method: 'POST' })).status).toBe(401);
+
+      // Tokens issued in an earlier second than the sign-out are the ones it ends.
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      const res = await fetch(`${baseUrl}/api/admin/logout-all`, {
+        method: 'POST', headers: { Authorization: `Bearer ${laptop}` },
+      });
+      expect(res.status).toBe(200);
+      expect((await res.json()).success).toBe(true);
+
+      for (const token of [phone, laptop]) {
+        const check = await fetch(`${baseUrl}/api/admin/protected-action`, {
+          method: 'POST', headers: { Authorization: `Bearer ${token}` },
+        });
+        expect(check.status).toBe(401);
+      }
+      const widgetRefresh = await fetch(`${baseUrl}/api/admin/refresh-widget-token`, {
+        method: 'POST', headers: { Authorization: `Bearer ${widgetToken}` },
+      });
+      expect(widgetRefresh.status).toBe(401);
+      const other = await fetch(`${baseUrl}/api/admin/protected-action`, {
+        method: 'POST', headers: { Authorization: `Bearer ${otherAdmin}` },
+      });
+      expect(other.status).toBe(200);
+    });
+
   });
 
   describe('Distributed rate limit fallback', () => {

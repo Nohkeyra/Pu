@@ -1,5 +1,5 @@
 import { calculateOrderCharges, isSelfPickup, mealGuestCount, mealPaxSummary, validCharge, validServiceRate } from '@/lib/orderCharges';
-import { canViewRiderTracking } from '@/lib/riderTracking';
+import { canViewRiderTracking, getDeliveryStage, type DeliveryStage } from '@/lib/riderTracking';
 import React, { useRef, useState, useEffect } from 'react';
 import { getApiUrl } from '@/lib/api';
 import { createPortal } from 'react-dom';
@@ -15,7 +15,7 @@ import { numberToWords } from '@/services/numberToWordsBM';
 import type { Order } from '@/types';
 import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
 import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
-import { formatAdminEvent, getAdminOfficialInvoiceNo, getAdminOrderPax, getAdminOrderSessions } from '@/lib/adminOrderFilters';
+import { formatAdminEvent, getAdminOfficialInvoiceNo, getAdminOrderPax, getAdminOrderSessions, hasInvoiceEmailProblem } from '@/lib/adminOrderFilters';
 import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
 import { BillingModeField } from './BillingModeField';
 import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
@@ -39,7 +39,7 @@ interface OrderDetailModalProps {
   handleRejectCancellation: (id: string) => Promise<void> | void;
   handleApprove: (id: string) => Promise<void> | void;
   handleRejectOrder: (id: string) => Promise<void> | void;
-  handleUpdateStatus?: (id: string, status: string) => Promise<void> | void;
+  handleUpdateDeliveryStage?: (id: string, stage: DeliveryStage) => Promise<boolean> | void;
   openSendDialog: (order: Order) => void;
   handleTrack?: (order: Order) => void;
   onPreviewInvoice?: (order: Order) => void;
@@ -136,7 +136,7 @@ export function OrderDetailModal({
   handleRejectCancellation,
   handleApprove,
   handleRejectOrder,
-  handleUpdateStatus,
+  handleUpdateDeliveryStage,
   openSendDialog,
   handleTrack,
   onPreviewInvoice,
@@ -169,6 +169,7 @@ export function OrderDetailModal({
     return total + (Number.isFinite(price) && price > 0 ? Math.round(price * 100) / 100 : 0) * mealPax;
   }, 0);
   const pickup = isSelfPickup(selectedOrder?.delivery);
+  const deliveryStage = getDeliveryStage(selectedOrder);
   const invoiceNo = selectedOrder && (selectedOrder.consolidatedInvoiceNo || selectedOrder.invoiceBatchNo || getAdminOfficialInvoiceNo(selectedOrder));
   const buffet = selectedOrder?.preparationType === 'buffet';
   const holdingForConsolidation = Boolean(selectedOrder) && billingMode === 'consolidated'
@@ -409,42 +410,34 @@ export function OrderDetailModal({
                   <div className="flex items-center justify-between">
                     {getStatusBadge(selectedOrder.status)}
                   </div>
-                  {handleUpdateStatus &&
+                  {handleUpdateDeliveryStage &&
                     selectedOrder.id &&
-                    ['approved', 'billed', 'in_transit', 'delivered'].includes(
+                    ['approved', 'billed', 'in_transit'].includes(
                       selectedOrder.status?.toLowerCase() || ''
                     ) && (
                       <div className="pt-3 border-t border-card dark:border-secondary/80 space-y-2">
                         <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest block">
                           {language === 'bm' ? 'Kemaskini Penghantaran :' : 'Update Delivery :'}
                         </span>
+                        {/* Rider progress only. The billing status above stays as it is. */}
                         <div className="grid grid-cols-2 gap-2">
                           <Button
                             size="sm"
-                            disabled={
-                              isApproving ||
-                              !['approved', 'billed'].includes(
-                                selectedOrder.status?.toLowerCase() || ''
-                              )
-                            }
-                            onClick={() => handleUpdateStatus(selectedOrder.id!, 'in_transit')}
+                            disabled={isApproving || deliveryStage !== null}
+                            onClick={() => void handleUpdateDeliveryStage(selectedOrder.id!, 'on_the_way')}
                             className="bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold h-9 flex items-center justify-center gap-1.5"
                           >
                             <Truck className="w-3.5 h-3.5" />
-                            <span>{language === 'bm' ? 'Dalam Perjalanan' : 'In Transit'}</span>
+                            <span>{language === 'bm' ? 'Dalam Perjalanan' : 'On the Way'}</span>
                           </Button>
                           <Button
                             size="sm"
-                            disabled={
-                              isApproving || selectedOrder.status?.toLowerCase() === 'delivered'
-                            }
-                            onClick={() => handleUpdateStatus(selectedOrder.id!, 'delivered')}
+                            disabled={isApproving || deliveryStage === 'delivered'}
+                            onClick={() => void handleUpdateDeliveryStage(selectedOrder.id!, 'delivered')}
                             className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-9 flex items-center justify-center gap-1.5"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />
-                            <span>
-                              {language === 'bm' ? 'Dihantar / Selesai' : 'Mark Delivered'}
-                            </span>
+                            <span>{language === 'bm' ? 'Telah Dihantar' : 'Mark Delivered'}</span>
                           </Button>
                         </div>
                       </div>
@@ -504,6 +497,15 @@ export function OrderDetailModal({
                           </Button>
                         )}
                       </>
+                    )}
+                    {hasInvoiceEmailProblem(selectedOrder) && (
+                      <div role="alert" className="w-full rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-100">
+                        <p className="font-bold">{t(selectedOrder.invoiceDeliveryStatus === 'uncertain' ? 'admin_invoice_email_uncertain' : 'admin_invoice_email_failed')}</p>
+                        {selectedOrder.invoiceDeliveryError && (
+                          <p className="mt-1 break-words">{t('admin_invoice_email_reason')}: {selectedOrder.invoiceDeliveryError}</p>
+                        )}
+                        <p className="mt-1">{t(selectedOrder.invoiceDeliveryStatus === 'uncertain' ? 'admin_invoice_email_uncertain_hint' : 'admin_invoice_email_failed_hint')}</p>
+                      </div>
                     )}
                     {onPreviewInvoice && selectedOrder.id && (
                       <Button variant="outline" onClick={() => onPreviewInvoice(selectedOrder)}>

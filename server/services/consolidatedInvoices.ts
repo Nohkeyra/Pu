@@ -11,7 +11,7 @@ import {
 } from '../../src/lib/invoiceBatch.js';
 import { planInvoicePages } from '../../src/services/invoiceBatchPdf.js';
 import { hasIndividualInvoice } from '../../src/lib/billingMode.js';
-import { OFFICIAL_INVOICE_EXAMPLE, OFFICIAL_INVOICE_NO } from '../../src/lib/invoiceNumber.js';
+import { OFFICIAL_INVOICE_EXAMPLE, OFFICIAL_INVOICE_NO, formatOfficialInvoiceNo, malaysiaYear } from '../../src/lib/invoiceNumber.js';
 import { generatePersistedConsolidatedInvoicePdf, getBankDetails } from './serverPdfService.js';
 import { prepareIssuedDocument, writeIssuedDocument } from './invoiceDocuments.js';
 export class ConsolidatedInvoiceError extends Error {
@@ -32,9 +32,21 @@ export function consolidatedOrderIds(value: unknown): string[] {
   return [...new Set(value as string[])].sort();
 }
 const SAVED_INVOICE_NO = /^(?:RW\d{6}|RW [A-Z0-9_-]{1,90})$/;
+/**
+ * Gives the account a consolidated invoice number. Opening the invoice page again
+ * reuses the account's own unused reservation from this year (the lowest one), so
+ * opening and closing the page does not use up RW numbers.
+ */
 export async function reserveConsolidatedNumber(actor: string): Promise<string> {
   const db = getFirestore();
   return db.runTransaction(async tx => {
+    const yearPrefix = formatOfficialInvoiceNo(malaysiaYear(), 1).slice(0, 4);
+    const reserved = await tx.get(db.collection('consolidated_invoices').where('state', '==', 'reserved'));
+    const unused = reserved.docs
+      .filter(doc => doc.data()?.actor === actor && OFFICIAL_INVOICE_NO.test(doc.id) && doc.id.startsWith(yearPrefix))
+      .map(doc => doc.id)
+      .sort();
+    if (unused.length) return unused[0];
     const [invoiceNo] = await allocateOfficialInvoiceNumbers(tx, 1, [], 'invoice-batch');
     tx.set(db.collection('consolidated_invoices').doc(invoiceNo), {
       invoiceNo, state: 'reserved', actor, createdAt: FieldValue.serverTimestamp(),

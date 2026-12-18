@@ -28,14 +28,16 @@ describe('Persisted OTW group lifecycle', () => {
     expect(batch.orderIds).toHaveLength(3);
     expect(batch.autoCloseAt).toBe('2026-11-09T01:00:00.000Z');
     for (const suffix of ['later', 'lunch', 'tomorrow', 'pickup', 'unknown', 'pending']) {
-      expect((await db.collection('orders').doc(`otw_window_${suffix}`).get()).data()?.status).not.toBe('in_transit');
+      expect((await db.collection('orders').doc(`otw_window_${suffix}`).get()).data()?.deliveryStage).toBeUndefined();
     }
+    const started = (await db.collection('orders').doc('otw_window_a').get()).data();
+    expect(started?.status).toBe('billed'); expect(started?.deliveryStage).toBe('on_the_way');
     expect(await completeDueOtwOrders(new Date('2026-11-09T00:59:59Z'))).toBe(0);
     // No in-process timeout from start is needed: a fresh worker recovers persisted deadlines.
     expect(await completeDueOtwOrders(new Date('2026-11-09T01:00:00Z'))).toBe(3);
     expect(await completeDueOtwOrders(new Date('2026-11-09T01:00:01Z'))).toBe(0);
     const order = (await db.collection('orders').doc('otw_window_a').get()).data();
-    expect(order?.status).toBe('completed'); expect(order?.totalAmount).toBe(100);
+    expect(order?.status).toBe('billed'); expect(order?.deliveryStage).toBe('delivered'); expect(order?.totalAmount).toBe(100);
   });
 
   it('never resets a deadline on a retried start and serializes competing starts', async () => {
@@ -53,7 +55,7 @@ describe('Persisted OTW group lifecycle', () => {
     await db.collection('orders').doc('otw_close_cancelled').update({ status: 'cancelled' });
     await completeDueOtwOrders(new Date('2026-11-09T01:00:00Z'));
     const closed = (await db.collection('orders').doc('otw_close_a').get()).data();
-    expect(closed?.status).toBe('completed'); expect(closed?.riderLocation.active).toBe(false);
+    expect(closed?.status).toBe('billed'); expect(closed?.deliveryStage).toBe('delivered'); expect(closed?.riderLocation.active).toBe(false);
     expect(closed?.riderTrackingSession.active).toBe(false);
     expect((await db.collection('orders').doc('otw_close_cancelled').get()).data()?.status).toBe('cancelled');
   });
@@ -64,6 +66,27 @@ describe('Persisted OTW group lifecycle', () => {
     const batch = await startOtwOrders('otw_gps_departed', clock);
     expect(batch.orderIds).toEqual(['otw_gps_departed']);
     expect(batch.autoCloseAt).toBe('2026-11-09T01:00:00.000Z');
+  });
+
+  it('leaves an approved, unbilled order billable while the rider is out and after handover', async () => {
+    await seed('otw_unbilled', '13:00', { status: 'approved' });
+    await startOtwOrders('otw_unbilled', clock);
+    const ref = db.collection('orders').doc('otw_unbilled');
+    expect((await ref.get()).data()?.status).toBe('approved');
+    // Billing happens while the rider is out; the auto-close must not undo it.
+    await ref.update({ status: 'billed' });
+    await completeDueOtwOrders(new Date('2026-11-09T01:00:00Z'));
+    const data = (await ref.get()).data();
+    expect(data?.status).toBe('billed'); expect(data?.deliveryStage).toBe('delivered');
+    await expect(startOtwOrders('otw_unbilled', new Date('2026-11-09T01:05:00Z'))).rejects.toThrow('OTW_ORDER_CLOSED');
+  });
+
+  it('still closes a batch that was started before the split', async () => {
+    await seed('otw_legacy', '16:00', { status: 'in_transit', otwBatchId: 'legacy-batch' });
+    await db.collection('otw_batches').doc('legacy-batch').set({ orderIds: ['otw_legacy'], state: 'active', autoCloseAt: '2026-11-09T00:30:00.000Z' });
+    await completeDueOtwOrders(new Date('2026-11-09T01:00:00Z'));
+    const data = (await db.collection('orders').doc('otw_legacy').get()).data();
+    expect(data?.status).toBe('completed'); expect(data?.deliveryStage).toBe('delivered');
   });
 
   it('rejects other dates, pickup and unknown delivery modes', async () => {

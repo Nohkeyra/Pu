@@ -5,13 +5,14 @@ Tarikh: 2026-11-01. Asas GitHub: `7834e9539a8cd513a71e66cce4f60d4c45558a13` (1.3
 ## Hasil perubahan
 
 - Peta telefon dengan panel ringkasan di bawah; panel bersebelahan pada skrin besar. Tema cerah/gelap, BM/English, kawalan minimum 44 px, fokus papan kekunci dan Escape menggunakan dialog sedia ada.
-- Rider/admin: Admin → Orders → butiran pesanan → **Jejak penghantaran** → **Mula kongsi lokasi**. Pesanan `in_transit` kini boleh membuka semula peta. Telefon, navigasi, pengesahan serahan dan draf WhatsApp berhampiran destinasi kekal tindakan manual.
+- Rider/admin: Admin → Orders → butiran pesanan → **Jejak penghantaran** → **Mula kongsi lokasi**. Pesanan dalam perjalanan kini boleh membuka semula peta. Telefon, navigasi, pengesahan serahan dan draf WhatsApp berhampiran destinasi kekal tindakan manual.
 - Pelanggan: Profil → Tempahan → **Jejak Penghantaran** untuk pesanan sendiri. Tiada kawalan siaran atau permintaan GPS pelanggan.
 - Tiada simulasi pergerakan dalam kod produksi. Penanda rider hanya muncul daripada koordinat GPS yang diterima API. Lokasi terakhir berwarna kelabu; ia tidak digerakkan secara automatik di sepanjang laluan.
 - Lokasi dinilai semula setiap dua saat. Label Langsung memerlukan sumber GPS, padanan sesi aktif, koordinat sah, ketepatan sehingga 100 m, bacaan dan penerimaan server dalam 30 saat, serta sambungan pembaca yang berjaya. Paparan menyemak API kira-kira setiap lima saat tanpa cache; ini kemas kini berkala, bukan WebSocket.
 - Satu pesanan aktif untuk rider pada satu masa. Mula untuk pesanan lain menamatkan sesi sebelumnya. Sesi mempunyai had empat jam dan juga boleh tamat lebih awal apabila log masuk/kebenaran tamat atau pesanan ditutup.
 - API mula/siaran memerlukan token admin. API bacaan memerlukan pemilik pesanan atau admin. Urutan mesej dan ID sesi menghalang koordinat/henti lewat daripada menimpa sesi baharu. Firestore rules menghalang penulisan terus medan telemetri oleh SDK klien.
-- Kemas kini koordinat tidak mengubah `updatedAt` rekod perniagaan. Geofence berlepas 100 m hanya menggunakan GPS yang diterima server; perubahan status mengekalkan saluran notifikasi dan penyegerakan kalendar sedia ada.
+- Kemas kini koordinat tidak mengubah `updatedAt` rekod perniagaan. Geofence berlepas 100 m hanya menggunakan GPS yang diterima server, dan notifikasi pelanggan dikekalkan.
+- Kerja rider berasingan daripada bil: OTW, geofence berlepas, tutup automatik OTW dan butang serahan hanya menulis medan `deliveryStage` (`on_the_way`, kemudian `delivered`). `status` pesanan (approved/billed) tidak berubah, jadi pesanan masih boleh dibilkan semasa atau selepas penghantaran. Pesanan lama yang sudah `in_transit` dibaca sebagai `on_the_way` dan ditutup seperti dahulu.
 
 ## Android dan web
 

@@ -5,8 +5,14 @@ import { getFirestore, sendNotificationToTopic } from '../firebaseAdmin.js';
 import { verifyAdminToken } from '../adminAuth.js';
 import {
   adviceInvoiceForOrder,
+  adviceIssuedInvoice,
   canRecordOrderPayment,
+  extractAdviceAmounts,
   extractInvoiceNumbers,
+  hasPaymentAdviceWording,
+  invoicesWithMatchingAmount,
+  orderTotalSen,
+  stripQuotedReply,
   isAllowedSender,
   isUnreviewedAdvice,
   parseAllowedDomains,
@@ -47,8 +53,9 @@ interface AdviceOutcome {
 }
 
 // Records a Payment Advice / Remittance Advice email. An order is marked paid only when the
-// sender's domain is allowed and the email names the RW number actually issued for it
-// (src/lib/paymentAdvice.ts); every other email is recorded for review and changes no order.
+// sender's domain is allowed, the email's own text reads as a payment advice, names the RW
+// number actually issued for it and states that invoice's amount (src/lib/paymentAdvice.ts).
+// Every other email is recorded for review and changes no order.
 router.post('/payments/inbound-advice', async (req, res) => {
   const configuredSecret = process.env.PAYMENT_WEBHOOK_SECRET;
   const providedSecret = req.header('x-payment-webhook-secret') || '';
@@ -72,7 +79,11 @@ router.post('/payments/inbound-advice', async (req, res) => {
   }
 
   const senderAllowed = isAllowedSender(from, parseAllowedDomains(process.env.PAYMENT_ADVICE_ALLOWED_DOMAINS));
-  const invoiceNumbers = extractInvoiceNumbers(`${subject}\n${text}`);
+  // Only the sender's own words count: a reply quoting our invoice email must not pay it.
+  const ownText = `${subject}\n${stripQuotedReply(text)}`;
+  const invoiceNumbers = extractInvoiceNumbers(ownText);
+  const adviceWording = hasPaymentAdviceWording(ownText);
+  const amounts = extractAdviceAmounts(ownText);
   const db = getFirestore();
   const id = createHash('sha256').update(messageId).digest('hex');
   const adviceRef = db.collection('payment_advice_inbox').doc(id);
@@ -84,29 +95,46 @@ router.post('/payments/inbound-advice', async (req, res) => {
       if (existing.exists) return { result: 'duplicate', matchedInvoices: [], matchedOrderIds: [] };
 
       // Reads first (Firestore transactions require every read before any write).
-      const toMark = new Map<string, { ref: DocumentReference; invoiceNo: string }>();
+      const unpaid = new Map<string, { ref: DocumentReference; invoiceNo: string }>();
+      const invoiceTotals = new Map<string, number>();
       if (senderAllowed && invoiceNumbers.length > 0) {
+        const seen = new Set<string>();
         for (const invoiceNo of invoiceNumbers) {
           for (const field of INVOICE_FIELDS) {
             const snapshot = await tx.get(db.collection('orders').where(field, '==', invoiceNo).limit(50));
             for (const doc of snapshot.docs) {
-              if (toMark.has(doc.id)) continue;
-              const matched = adviceInvoiceForOrder(doc.data(), invoiceNumbers);
-              if (matched) toMark.set(doc.id, { ref: doc.ref, invoiceNo: matched });
+              if (seen.has(doc.id)) continue;
+              seen.add(doc.id);
+              const order = doc.data();
+              // The invoice's worth counts every order on it, so a consolidated page adds up.
+              const issued = adviceIssuedInvoice(order, invoiceNumbers);
+              if (issued) invoiceTotals.set(issued, (invoiceTotals.get(issued) || 0) + orderTotalSen(order));
+              const matched = adviceInvoiceForOrder(order, invoiceNumbers);
+              if (matched) unpaid.set(doc.id, { ref: doc.ref, invoiceNo: matched });
             }
           }
         }
       }
 
+      const unpaidInvoices = new Set([...unpaid.values()].map((entry) => entry.invoiceNo));
+      const verified = new Set(adviceWording && unpaid.size > 0 ? invoicesWithMatchingAmount(invoiceTotals, amounts) : []);
+      const toMark = new Map([...unpaid].filter(([, entry]) => verified.has(entry.invoiceNo)));
       const matchedOrderIds = [...toMark.keys()];
       const matchedInvoices = [...new Set([...toMark.values()].map((entry) => entry.invoiceNo))];
       const reviewReason: PaymentAdviceReviewReason | undefined = !senderAllowed
         ? 'sender_not_allowed'
         : invoiceNumbers.length === 0
           ? 'no_invoice_number'
-          : matchedOrderIds.length === 0
+          : unpaid.size === 0
             ? 'no_matching_order'
-            : undefined;
+            : !adviceWording
+              ? 'not_payment_advice'
+              : matchedOrderIds.length === 0
+                ? 'amount_mismatch'
+                // Some invoices it names were left as they are: someone should look at the rest.
+                : matchedInvoices.length < invoiceNumbers.length || [...unpaidInvoices].some((invoiceNo) => !verified.has(invoiceNo))
+                  ? 'partly_matched'
+                  : undefined;
       const status: PaymentAdviceStatus = reviewReason ? 'needs_review' : 'matched';
       const nowIso = new Date().toISOString();
 
@@ -138,6 +166,7 @@ router.post('/payments/inbound-advice', async (req, res) => {
         status,
         ...(reviewReason ? { reviewReason } : {}),
         invoiceNumbers,
+        amountsFound: amounts.slice(0, 20),
         matchedInvoices,
         matchedOrderIds,
         source: 'gmail',
@@ -153,7 +182,9 @@ router.post('/payments/inbound-advice', async (req, res) => {
   if (outcome.result === 'stored') {
     const title = outcome.status === 'matched'
       ? `Payment Advice: ${outcome.matchedInvoices.join(', ')} ditanda dibayar`
-      : 'Payment Advice perlu semakan';
+      : outcome.matchedInvoices.length > 0
+        ? `Payment Advice: ${outcome.matchedInvoices.join(', ')} ditanda dibayar, selebihnya perlu semakan`
+        : 'Payment Advice perlu semakan';
     void sendNotificationToTopic('new_orders', title, subject.slice(0, 120), {
       type: 'payment_advice',
       adviceId: id,
@@ -198,6 +229,7 @@ router.get('/payments/advice', verifyAdminToken, async (_req, res) => {
         excerpt: String(row.excerpt || ''),
         status: String(row.status || 'received'),
         reviewReason: typeof row.reviewReason === 'string' ? row.reviewReason : '',
+        invoiceNumbers: stringList(row.invoiceNumbers),
         matchedInvoices: stringList(row.matchedInvoices),
         matchedOrderIds: stringList(row.matchedOrderIds),
       };

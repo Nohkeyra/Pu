@@ -3,10 +3,10 @@ import { auth } from '@/firebaseConfig';
 import { getApiUrl } from '@/lib/api';
 import { getStoredAdminToken } from '@/services/authService';
 import { getRiderDeviceState, isNativeRider, stopRiderSharing, type RiderDeviceState } from '@/services/riderTrackingService';
-import type { GpsTelemetry, RiderSession } from '@/lib/riderTracking';
+import type { DeliveryStage, GpsTelemetry, RiderSession } from '@/lib/riderTracking';
 
 export function useRiderTracking(orderId: string | undefined, isAdmin: boolean) {
-  const [snapshot, setSnapshot] = useState<{ riderLocation: GpsTelemetry | null; session: RiderSession | null; status: string; otwBatchId?: string | null; otwAutoCloseAt?: string | null } | null>(null);
+  const [snapshot, setSnapshot] = useState<{ riderLocation: GpsTelemetry | null; session: RiderSession | null; status: string; deliveryStage?: DeliveryStage | null; otwBatchId?: string | null; otwAutoCloseAt?: string | null } | null>(null);
   const [connection, setConnection] = useState<'loading' | 'connected' | 'offline' | 'forbidden'>('loading');
   const [device, setDevice] = useState<RiderDeviceState>({ active: false, phase: 'idle' });
   const [now, setNow] = useState(Date.now);

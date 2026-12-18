@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import type { AdminConflictNotification, Order } from '@/types';
 import { getApiUrl } from '@/lib/api';
 import type { OrderPaymentStatus, PaymentVerifiedBy } from '@/lib/paymentAdvice';
+import type { DeliveryStage } from '@/lib/riderTracking';
 import { showConfirm } from '@/lib/nativeService';
 import type { ToastVariant } from '@/components/ui/Toast';
 import { collection, query, onSnapshot, where } from 'firebase/firestore';
@@ -249,6 +250,29 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
     }
   };
 
+  // Rider progress only: the billing status stays as it is, so billing remains open.
+  const handleUpdateDeliveryStage = async (orderId: string, stage: DeliveryStage): Promise<boolean> => {
+    try {
+      const response = await fetch(getApiUrl(`/api/admin/orders/${encodeURIComponent(orderId)}/delivery-stage`), {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ stage }),
+      });
+      if (!response.ok) throw new Error('delivery_stage_failed');
+      setOrders(current => current.map(order => order.id === orderId ? { ...order, deliveryStage: stage } : order));
+      if (fallbackActive.current) await fetchOrders(true);
+      toastRef.current({
+        title: tRef.current('success'),
+        description: tRef.current(stage === 'delivered' ? 'delivery_stage_delivered' : 'delivery_stage_on_the_way'),
+        variant: 'success',
+      });
+      return true;
+    } catch {
+      toastRef.current({ title: tRef.current('error'), description: tRef.current('delivery_stage_failed'), variant: 'error' });
+      return false;
+    }
+  };
+
   const handleUpdatePaymentStatus = async (orderId: string, paymentStatus: OrderPaymentStatus): Promise<boolean> => {
     try {
       const response = await fetch(getApiUrl(`/api/admin/orders/${encodeURIComponent(orderId)}/payment`), {
@@ -378,6 +402,7 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
     dismissConflict,
     handleUpdateOrderStatus,
     handleUpdatePaymentStatus,
+    handleUpdateDeliveryStage,
     handleDeleteOrder,
     handleBatchDelete,
     authHeaders

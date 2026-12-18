@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { verifyAdminToken, verifyAdminJwtWithRevocation } from '../adminAuth.js';
-import { invoiceQueue } from '../services/invoiceQueue.js';
+import { invoiceQueue, markOrdersEmailOutcome, previewOrderRefs } from '../services/invoiceQueue.js';
 import { readIndividualRevisionHistory, readIssuedDocument } from '../services/invoiceDocuments.js';
 import {
   createInvoiceEmailPreview,
@@ -199,6 +199,8 @@ router.post('/send-invoice', verifyAdminToken, async (req, res) => {
       if (preview.expiresAt < Date.now())
         throw new ConsolidatedInvoiceError('Preview expired. Prepare a fresh preview.', 410);
       if (preview.status !== 'draft') return { status: preview.status, jobId: preview.jobId };
+      // Read the orders before any write; they then show this send as queued.
+      const orders = await previewOrderRefs(tx, preview);
       const jobId = await invoiceQueue.service.enqueueInTransaction(tx, {
         orderId: preview.orderId || id,
         emailPreviewId: id,
@@ -212,6 +214,7 @@ router.post('/send-invoice', verifyAdminToken, async (req, res) => {
         idempotencyKey: `preview:${id}`,
       });
       tx.update(ref, { status: 'queued', jobId });
+      markOrdersEmailOutcome(tx, orders, { invoiceDeliveryStatus: 'queued', invoiceDeliveryError: null });
       return { status: 'queued', jobId };
     });
     return res.status(202).json({ success: true, ...result });

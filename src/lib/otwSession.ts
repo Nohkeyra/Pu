@@ -1,3 +1,5 @@
+import { getDeliveryStage } from './riderTracking';
+
 /**
  * Pure, side-effect-free eligibility rules for Wawasan group OTW.
  * This module does NOT update orders or start GPS tracking.
@@ -14,6 +16,7 @@ export interface OtwCandidate {
   status?: string;
   deletedByAdmin?: boolean;
   otwBatchId?: string;
+  deliveryStage?: unknown;
 }
 
 /** Date of an instant in Malaysia, independent of the server/device timezone. */
@@ -89,7 +92,9 @@ export function selectOtwOrders<T extends OtwCandidate>(
   return orders.filter(order => {
     if (!order.id || seen.has(order.id) || order.deletedByAdmin) return false;
     const status = (order.status || '').trim().toLowerCase();
-    if (!['approved', 'billed'].includes(status) && !(includeUnbatchedTransit && status === 'in_transit' && !order.otwBatchId)) return false;
+    // Billing status is untouched by OTW: an order joins at most one batch, and never once delivered.
+    if (!['approved', 'billed'].includes(status) && !(includeUnbatchedTransit && status === 'in_transit')) return false;
+    if (order.otwBatchId || getDeliveryStage(order) === 'delivered') return false;
     if (!isDeliveryOrder(order) || otwEventDate(order) !== date) return false;
     const minute = otwEventMinute(order.time);
     if (minute === null || otwSessionForMinute(minute) !== session) return false;

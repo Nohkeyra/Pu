@@ -183,7 +183,7 @@ All colour values live in `tokens/colors.css`. Change the token, not a page.
 - **Never display or send an invented number** (owner-approved 2026-12-15). Screens, file names and messages show only numbers stored on the order: `getOrderDocumentNo()` / `getDisplayInvoiceNo()` in `src/lib/utils.ts` (consolidated page → invoice → official → quotation, else the translated "Belum berinvois / Not invoiced yet"). WhatsApp invoice sharing (`POST /api/send-invoice-whatsapp`) takes the `orderId`, reads the number with `issuedInvoiceNumber()` (`src/lib/invoiceBatch.ts`) from Firestore and refuses an order without an issued invoice. The customer name, event date (Malaysia time, via `getOrderEventDate()`), pax and total also come from the stored order; only the recipient, the download link and the message language come from the request (owner, 2026-12-15). `storedInvoiceNumber()` names an order on a consolidated invoice by its RW page number (`consolidatedInvoiceNo`) in both the WhatsApp message and the server PDF file name.
 - Per-client default billing mode lives in `app_config/billing` (`consolidatedClients`, admin-only) via `/api/admin/billing-settings`. The admin chooses per order in the order modal.
 
-- All new official invoices (individual and consolidated pages) reserve sequential numbers through `allocateOfficialInvoiceNumbers()` (`meta/individualInvoiceCounter`, `{ count, year }`). Format (owner-approved 2026-12-12): `RW` + last two digits of the Malaysia-time issue year + four-digit serial that restarts each year, e.g. `RW260001`; at most 9,999 a year, after which allocation stops with an error. `src/lib/invoiceNumber.ts` is the single source of the format. Preserve original `quoteNo` (`QT...`) and historical numbers without renumbering issued documents.
+- All new official invoices (individual and consolidated pages) reserve sequential numbers through `allocateOfficialInvoiceNumbers()` (`meta/individualInvoiceCounter`, `{ count, year }`). Format (owner-approved 2026-12-12): `RW` + last two digits of the Malaysia-time issue year + four-digit serial that restarts each year, e.g. `RW260001`; at most 9,999 a year, after which allocation stops with an error. `src/lib/invoiceNumber.ts` is the single source of the format. Preserve original `quoteNo` (`QT...`) and historical numbers without renumbering issued documents. Take a number inside the same transaction that issues the invoice (`planOfficialInvoiceNumbers()` reads first, `commit()` writes with the invoice), so a rejected or failed bill uses no number; the consolidated invoice page reuses the account's own unused reservation for the year instead of taking a new number each time it opens (2026-12-18).
 - Use only the approved consolidated master and shared page plan. Reject obsolete pre-launch test batches without reissuing them. Protect quotation behavior; do not delete Firestore data automatically.
 
 ### 3. PETRONAS Company Code Autofill, Validation & Email Collector
@@ -200,10 +200,13 @@ All colour values live in `tokens/colors.css`. Change the token, not a page.
   `POST /api/payments/inbound-advice` with `x-payment-webhook-secret` (`PAYMENT_WEBHOOK_SECRET`).
   The bank itself sends no notification; this is the payer's notice, not a bank statement.
 - An order is marked `paymentStatus: 'paid'` (`paymentVerifiedBy: 'payment_advice'`) only when the
-  sender's domain is in `PAYMENT_ADVICE_ALLOWED_DOMAINS` **and** the email names the RW number
-  actually issued for that order (`issuedInvoiceNumber()`; consolidated page number for orders on a
-  consolidated invoice) **and** the order is billed/in transit/delivered/completed. Empty allow-list
-  trusts no sender. Everything else is recorded as "needs review" and changes no order.
+  sender's domain is in `PAYMENT_ADVICE_ALLOWED_DOMAINS` **and** the email's own text (quoted earlier
+  emails cut off by `stripQuotedReply()`) reads as a payment/remittance advice **and** names the RW
+  number actually issued for that order (`issuedInvoiceNumber()`; consolidated page number for orders
+  on a consolidated invoice) **and** states that invoice's amount, or the total of every invoice it
+  names (owner decision 2026-12-18) **and** the order is billed/in transit/delivered/completed. Empty
+  allow-list trusts no sender. Everything else is recorded as "needs review" and changes no order;
+  an email that pays only some of the invoices it names is also flagged for review.
   `src/lib/paymentAdvice.ts` holds the rules; `server/routes/paymentAdviceRoutes.ts` enforces them.
 - Each automatic or manual change writes `audit_logs`; a push goes to the `new_orders` topic.
   The admin corrects an order with Mark paid / Mark unpaid (`PATCH /api/admin/orders/:orderId/payment`)
@@ -274,6 +277,8 @@ For current enforcement, inspect `firestore.rules` and `server/adminAuth.ts`. Ne
 - construct unsafe shell commands from untrusted input
 - introduce obvious injection vulnerabilities (NoSQL injection, XSS)
 - bypass Firebase Security Rules without understanding the consequences
+
+Admin sessions (2026-12-18): the home-screen widget renews its own token, but only for 30 days after the admin last signed in (`sessionStartedAt`, `WIDGET_SESSION_MAX_SECONDS`); signing in again in the app starts a new period. `POST /api/admin/logout-all` (Settings > Sign out of all devices) ends every admin sign-in for that account, widgets included, through `admin_revocations/admin_{uid}.revokedBefore`. Widget tokens cannot call it.
 
 ---
 

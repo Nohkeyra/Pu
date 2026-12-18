@@ -27,6 +27,8 @@ services:
         sync: false
       - key: SENDER_EMAIL
         sync: false
+      - key: OPERATIONS_OWNER_UID
+        sync: false
       - key: ENABLE_ORDER_STATUS_NOTIFICATIONS
         value: "true"
 

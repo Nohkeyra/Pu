@@ -3,7 +3,7 @@ import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
 import { hasIndividualInvoice, isBillingMode, orderBillingMode, type BillingMode } from '../../src/lib/billingMode.js';
 import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
 import { FieldValue } from 'firebase-admin/firestore';
-import { getFirestore, generateSequentialIndividualInvoiceNo, type OrderData } from '../firebaseAdmin.js';
+import { getFirestore, planOfficialInvoiceNumbers, type OrderData } from '../firebaseAdmin.js';
 import { isValidStatusTransition } from './orderValidator.js';
 import { invoiceQueue } from './invoiceQueue.js';
 import { prepareIndividualEvidence } from './individualInvoiceEvidence.js';
@@ -78,10 +78,8 @@ function issuesIndividualInvoice(order: OrderData, data: Record<string, any>, mo
 }
 
 // Re-read and validate status inside the same Firestore transaction as the write.
-// Reserve a new invoice number before entering the transaction because the
-// invoice generator uses its own Firestore transaction. A reservation is made
-// only when this update issues an invoice, so gaps can come only from a failed
-// or concurrent billing request.
+// A new invoice number is taken inside that same transaction, so a billing request
+// that fails or is rejected leaves the number free for the next invoice.
 export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.DocumentReference, data: Record<string, any>, options: {
   requiredStatuses?: string[];
   expectedQuantity?: number;
@@ -94,16 +92,6 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
   const validation = validateAdminOrderUpdate(data);
   if (validation) return { error: validation, httpStatus: 400 } as const;
   const db = getFirestore();
-  const initial = await orderRef.get();
-  if (!initial.exists) return { error: 'Order not found', httpStatus: 404 } as const;
-
-  const initialOrder = initial.data() as OrderData;
-  let reservedInvoiceNo: string | undefined;
-  const initialMode: BillingMode = isBillingMode(data.billingMode) ? data.billingMode : orderBillingMode(initialOrder);
-  if (issuesIndividualInvoice(initialOrder, data, initialMode)) {
-    reservedInvoiceNo = await generateSequentialIndividualInvoiceNo();
-  }
-
   return db.runTransaction(async (tx: any) => {
     const fresh = await tx.get(orderRef);
     if (!fresh.exists) return { error: 'Order not found', httpStatus: 404 } as const;
@@ -137,11 +125,10 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
       return { error: 'Orders held for a consolidated invoice are emailed with that invoice', httpStatus: 400 } as const;
     }
     const issuing = issuesIndividualInvoice(oldData, data, mode);
-    // The reservation was made from the first read; if the order changed so that it
-    // now needs (or no longer needs) a number, ask the caller to retry.
-    if (issuing && !reservedInvoiceNo) {
-      return { error: 'Invoice changed concurrently; retry the request', httpStatus: 409 } as const;
-    }
+    // Read the next number now (all reads come before writes); it is written only
+    // by numberPlan.commit() just before this transaction's own writes.
+    const numberPlan = issuing ? await planOfficialInvoiceNumbers(tx, 1) : null;
+    const reservedInvoiceNo = numberPlan?.numbers[0];
 
     if (data.invoiceNo !== undefined) {
       const currentInvoice = oldData.invoiceNo;
@@ -230,6 +217,7 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
       });
       }
     }
+    numberPlan?.commit();
     if (evidence) writeIssuedDocument(tx, evidence.document);
     if (updates.status && updates.status !== oldData.status) updates.calendarSyncVersion = enqueueCalendarRevision(tx, orderRef.id, oldData.calendarSyncVersion);
     tx.update(orderRef, updates);

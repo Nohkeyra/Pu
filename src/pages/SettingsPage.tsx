@@ -48,7 +48,7 @@ import { useAdminBiometric } from '@/hooks/admin/useAdminBiometric';
 import { useCustomerBiometricEnrollment } from '@/hooks/native/useBiometricEnrollment';
 import { BiometricEnrollDialog } from '@/components/auth/BiometricEnrollDialog';
 import { DeleteAccountDialog } from '@/components/auth/DeleteAccountDialog';
-import { clearAdminSession } from '@/services/authService';
+import { clearAdminSession, signOutAllAdminDevices } from '@/services/authService';
 import { isAnalyticsEnabled, setAnalyticsEnabled } from '@/services/analyticsService';
 import { triggerLightImpact, triggerMediumImpact, playClickSound } from '@/lib/haptics';
 import { Capacitor } from '@capacitor/core';
@@ -165,6 +165,8 @@ export default function SettingsPage() {
   const [termsModalOpen, setTermsModalOpen] = useState(false);
   const [licensesModalOpen, setLicensesModalOpen] = useState(false);
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const [signOutAllConfirmOpen, setSignOutAllConfirmOpen] = useState(false);
+  const [signingOutAll, setSigningOutAll] = useState(false);
   const [deleteAccountModalOpen, setDeleteAccountModalOpen] = useState(false);
   const [adminProfileModalOpen, setAdminProfileModalOpen] = useState(false);
 
@@ -305,6 +307,24 @@ export default function SettingsPage() {
 
   const hasCustomerAccount = Boolean(currentUser && !isAdmin &&
     currentUser.uid !== 'admin' && !isUserAdmin(currentUser.email));
+
+  const handleSignOutAll = async () => {
+    await triggerMediumImpact();
+    setSigningOutAll(true);
+    try {
+      const done = await signOutAllAdminDevices();
+      if (!done) {
+        toast({ title: t('admin_logout_all_failed'), variant: 'error' });
+        return;
+      }
+      setSignOutAllConfirmOpen(false);
+      await signOut(auth).catch(() => undefined);
+      sessionStorage.removeItem('wawasan_session_started');
+      toast({ title: t('admin_logout_all_done'), variant: 'success' });
+    } finally {
+      setSigningOutAll(false);
+    }
+  };
 
   const handleSignOut = async () => {
     await triggerMediumImpact();
@@ -910,6 +930,28 @@ export default function SettingsPage() {
                         }}
                       />
                     </div>
+                  }
+                />
+
+                <SettingsRow
+                  icon={Smartphone}
+                  iconBg="bg-rose-500/10"
+                  iconColor="text-rose-600 dark:text-rose-400"
+                  title={t('admin_logout_all')}
+                  description={t('admin_logout_all_desc')}
+                  action={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={async () => {
+                        await triggerLightImpact();
+                        setSignOutAllConfirmOpen(true);
+                      }}
+                      className="h-8 px-3 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 rounded-xl"
+                    >
+                      {t('admin_logout_all_button')}
+                    </Button>
                   }
                 />
 
@@ -1996,6 +2038,39 @@ export default function SettingsPage() {
                 className="rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700"
               >
                 {language === 'bm' ? 'Ya, Log Keluar' : 'Yes, Sign Out'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={signOutAllConfirmOpen} onOpenChange={(open) => { if (!signingOutAll) setSignOutAllConfirmOpen(open); }}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
+                <Smartphone className="w-5 h-5" />
+                {t('admin_logout_all_confirm_title')}
+              </DialogTitle>
+              <DialogDescription>{t('admin_logout_all_confirm_body')}</DialogDescription>
+            </DialogHeader>
+
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={signingOutAll}
+                onClick={() => setSignOutAllConfirmOpen(false)}
+                className="rounded-xl text-xs font-semibold"
+              >
+                {language === 'bm' ? 'Batal' : 'Cancel'}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={signingOutAll}
+                onClick={handleSignOutAll}
+                className="rounded-xl text-xs font-bold"
+              >
+                {t('admin_logout_all_confirm')}
               </Button>
             </DialogFooter>
           </DialogContent>

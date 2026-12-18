@@ -63,10 +63,12 @@ describe('admin agenda and order filters', () => {
       order({ id: 'partial', status: 'approved', meals: ['lunch', 'hi_tea'], prices: { lunch: 12 }, totalAmount: 240 }),
       order({ id: 'rider', status: 'in_transit', delivery: { method: 'delivery' } }),
       order({ id: 'pickup', status: 'in_transit', delivery: { method: 'pickup' } }),
+      order({ id: 'billedOut', status: 'billed', deliveryStage: 'on_the_way', delivery: { method: 'delivery' } }),
+      order({ id: 'handedOver', status: 'billed', deliveryStage: 'delivered', delivery: { method: 'delivery' } }),
     ];
     const conflictIds = new Set(['rider', 'missing']);
     for (const [statusFilter, ids] of [
-      ['pending', ['new']], ['pricing', ['unpriced', 'partial']], ['conflict', ['rider']], ['in_transit', ['rider']],
+      ['pending', ['new']], ['pricing', ['unpriced', 'partial']], ['conflict', ['rider']], ['in_transit', ['rider', 'billedOut']], ['delivered', ['handedOver']],
     ] as const) {
       expect(filterAdminOrders({ orders: records, today, conflictIds, statusFilter }).map(({ id }) => id)).toEqual(ids);
     }
@@ -82,5 +84,13 @@ describe('admin agenda and order filters', () => {
     expect(getAdminOfficialInvoiceNo(quote)).toBeUndefined();
     expect(getAdminOfficialInvoiceNo(order({ officialInvoiceNo: 'RW260050', invoiceNo: 'QT00050' }))).toBe('RW260050');
     expect(filterAdminOrders({ orders: [consolidated, quote], today, conflictIds: new Set(), searchTerm: ' QT00012 ' })).toEqual([quote]);
+  });
+
+  it('lists orders whose invoice email failed or may not have arrived', () => {
+    expect(matchesAdminOrderFilter(order({ status: 'billed', invoiceDeliveryStatus: 'failed' }), 'email_failed', today)).toBe(true);
+    expect(matchesAdminOrderFilter(order({ status: 'billed', invoiceDeliveryStatus: 'uncertain' }), 'email_failed', today)).toBe(true);
+    for (const invoiceDeliveryStatus of ['queued', 'delivered', 'skipped_no_email', undefined])
+      expect(matchesAdminOrderFilter(order({ status: 'billed', invoiceDeliveryStatus }), 'email_failed', today)).toBe(false);
+    expect(matchesAdminOrderFilter(order({ status: 'billed', invoiceDeliveryStatus: 'failed', deletedByAdmin: true }), 'email_failed', today)).toBe(false);
   });
 });
