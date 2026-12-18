@@ -2065,9 +2065,10 @@ export default function SettingsPage() {
               </Button>
               <Button
                 type="button"
+                variant="destructive"
                 disabled={signingOutAll}
                 onClick={handleSignOutAll}
-                className="rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700"
+                className="rounded-xl text-xs font-bold"
               >
                 {t('admin_logout_all_confirm')}
               </Button>
