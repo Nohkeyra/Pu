@@ -100,18 +100,18 @@ export function Step3ContactDetails({
       transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
       className="space-y-5 text-left"
     >
-      <div className="customer-step-banner batik-header p-5 rounded-2xl border relative overflow-hidden shadow-md">
-        <div className="relative z-10">
-          <h2 className="text-base sm:text-lg font-bold tracking-wide font-display">
-            {tText('Enter Booking Details', 'Butiran Tempahan')}
-          </h2>
-          <p className="text-xs font-light mt-1">
-            {tText(
-              'Fill in event details, billing and delivery method.',
-              'Isi maklumat majlis, pembayar, dan kaedah penghantaran.'
-            )}
-          </p>
-        </div>
+      {/* A plain heading like steps 1 and 2: the progress card above already frames the step,
+          so another card here only pushed the first field down (UI review 2026-12-18, item 2). */}
+      <div className="customer-step-heading batik-header">
+        <h2>
+          {tText('Enter Booking Details', 'Butiran Tempahan')}
+        </h2>
+        <p>
+          {tText(
+            'Fill in event details, billing and delivery method.',
+            'Isi maklumat majlis, pembayar, dan kaedah penghantaran.'
+          )}
+        </p>
       </div>
 
       <div className="space-y-4">
@@ -142,8 +142,9 @@ export function Step3ContactDetails({
         )}
 
         {/* Conditionally Render Company/Department selection for Office event */}
+        {/* A titled group, not a card inside the form card (UI review 2026-12-18, item 2). */}
         {orderState.eventType === 'pejabat' && (
-          <div className="space-y-4 p-4 sm:p-5 rounded-2xl border border-amber-500/20 bg-card/70 dark:bg-background/60 shadow-xs backdrop-blur-xs">
+          <div className="space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-secondary/70">
               <div className="w-6 h-6 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
                 <Building2 className="w-3.5 h-3.5" />
@@ -215,7 +216,7 @@ export function Step3ContactDetails({
                   {orderState.companyName === 'other' && (
                     <>
                       <Label htmlFor="custom-company-input" className="sr-only">
-                        {tText('Custom Organization Name', 'Nama Organisasi Custom')}
+                        {tText('Other organisation name', 'Nama organisasi lain')}
                       </Label>
                       <Input
                         id="custom-company-input"

@@ -154,6 +154,13 @@ it through the tokens and shared patterns below.
   or ← already sits at the header start (D1). Header icons, customer and admin, show the icon
   only: no box, border or shadow, with a 44px target (K7, K3).
 
+- **Booking flow (UI review, 2026-12-18):** the step mascot never rests over controls (on
+  phones it stands on the pinned Back/Next bar, visible only during a step change); steps 1–4
+  use plain step headings, not banner cards inside the form card; one selected style (accent
+  inset ring) for every step-1 choice; one step indicator, the progress card ("Step x / 4"), never repeated in the summary scene; one pill shape for menu-card
+  Order buttons; the landing hero's filled primary is Order Catering. Details:
+  `docs/visual-architecture.md` → "UI review fixes (2026-12-18)".
+
 All colour values live in `tokens/colors.css`. Change the token, not a page.
 
 ---

@@ -56,13 +56,14 @@ const HeroSection = React.memo(() => {
           {t('hero_description')}
         </motion.p>
         <div className="heritage-hero-actions">
-          <a href="#menu" className="heritage-hero-action heritage-hero-action-primary">
-            <span>{t('explore_menu_btn')}</span>
-            <ArrowRight size={18} aria-hidden="true" />
-          </a>
-          <Link to="/order" className="heritage-hero-action heritage-hero-action-secondary">
+          {/* Ordering is the business action, so it is the one filled button (UI review 2026-12-18, item 3). */}
+          <Link to="/order" className="heritage-hero-action heritage-hero-action-primary">
             <span>{t('order_catering_btn')}</span>
+            <ArrowRight size={18} aria-hidden="true" />
           </Link>
+          <a href="#menu" className="heritage-hero-action heritage-hero-action-secondary">
+            <span>{t('explore_menu_btn')}</span>
+          </a>
         </div>
       </motion.div>
 

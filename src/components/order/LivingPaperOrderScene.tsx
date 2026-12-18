@@ -25,14 +25,18 @@ export function LivingPaperOrderScene({ step, language, selectedNames, guests, p
   const mode = previewClosed ? 'packed' : (stage === 'packed' ? 'box' : stage);
   const bm = language === 'bm';
   const isBox = preparationType === 'meal_box';
+  // The progress card below is the only step indicator; the scene carries a brand
+  // eyebrow, not a second "STEP x / 4" (UI review 2026-12-18, Noh: remove the repeat).
+  const eyebrow = bm ? 'KATERING · PAK USOP' : 'CATERING · PAK USOP';
+  const selectionLabel = bm ? 'pilihan hidangan' : count === 1 ? 'food selection' : 'food selections';
 
   const copy = confirmed
     ? { tag: 'WAWASAN · LIVING PAPER', title: bm ? 'Tempahan dihantar.' : 'Request sent.', text: bm ? 'Tempahan masih menunggu semakan. Sajian ini ialah ilustrasi contoh.' : 'Your request is awaiting review. Food artwork is illustrative.' }
     : step <= 1
-      ? { tag: '01 / DISCOVER', title: bm ? 'Majlis anda, sentuhan kami.' : 'Your occasion, our touch.', text: bm ? 'Mulakan dengan butiran majlis anda.' : 'Start with your event details.' }
+      ? { tag: eyebrow, title: bm ? 'Majlis anda, sentuhan kami.' : 'Your occasion, our touch.', text: bm ? 'Mulakan dengan butiran majlis anda.' : 'Start with your event details.' }
       : step === 2
-      ? { tag: '02 / CHOOSE', title: bm ? 'Pratonton hidangan' : 'Dish preview', text: bm ? 'Lihat hidangan pilihan anda.' : 'See the dishes you select.' }
-        : { tag: '03 / PACK', title: bm ? 'Disediakan dengan teliti.' : 'Made with care.', text: bm ? 'Semak butiran tempahan. Sajian ini ialah pratonton sahaja.' : 'Review your request. This is an interactive preview only.' };
+      ? { tag: eyebrow, title: bm ? 'Pratonton hidangan' : 'Dish preview', text: bm ? 'Lihat hidangan pilihan anda.' : 'See the dishes you select.' }
+        : { tag: eyebrow, title: bm ? 'Disediakan dengan teliti.' : 'Made with care.', text: bm ? 'Semak butiran tempahan. Sajian ini ialah pratonton sahaja.' : 'Review your request. This is an interactive preview only.' };
 
   return (
     <section className="lc-paper-wrap" aria-label={bm ? 'Living Paper, pratonton tempahan interaktif' : 'Living Paper interactive order preview'}>
@@ -54,8 +58,7 @@ export function LivingPaperOrderScene({ step, language, selectedNames, guests, p
           </a>
         )}
         <div className="lc-paper-footer" aria-live="polite" aria-atomic="true">
-          <span className="lc-paper-pips" aria-hidden="true"><i className="on"/><i className={step >= 2 ? 'on' : ''}/><i className={step >= 3 ? 'on' : ''}/></span>
-          <span>{guests} pax · {count} {bm ? 'pilihan hidangan' : 'food selections'} · {isBox ? (bm ? 'Set Box' : 'Pre-Pack') : (bm ? 'Bufet' : 'Buffet')}{isDemo ? ' · DEMO' : ''}</span>
+          <span>{guests} pax · {count} {selectionLabel} · {isBox ? (bm ? 'Set Box' : 'Pre-Pack') : (bm ? 'Bufet' : 'Buffet')}{isDemo ? ' · DEMO' : ''}</span>
         </div>
         {count > 0 && !confirmed && (
           <div className="lc-paper-slips" aria-hidden="true" key={`${step}-${selectedNames.join('|')}`}>
@@ -64,11 +67,6 @@ export function LivingPaperOrderScene({ step, language, selectedNames, guests, p
           </div>
         )}
         {confirmed && <div className="lc-paper-stamp" aria-label={bm ? 'Permintaan dihantar' : 'Request sent'}>{bm ? 'DIHANTAR' : 'SENT'}</div>}
-      </div>
-      <div className="lc-paper-journey" aria-hidden="true">
-        <span className={step <= 1 ? 'active' : ''}>01 · DISCOVER</span><i />
-        <span className={step === 2 ? 'active' : ''}>02 · CHOOSE</span><i />
-        <span className={step >= 3 ? 'active' : ''}>03 · PACK</span>
       </div>
     </section>
   );

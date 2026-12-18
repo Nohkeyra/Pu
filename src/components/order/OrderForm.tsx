@@ -1264,7 +1264,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         <span className="microcopy-12 text-stone italic block">
           {isDishStep
             ? tText('No dishes selected yet.', 'Belum ada hidangan dipilih.')
-            : tText('Select dishes in Step 2 or use the Box Set.', 'Pilih lauk di Langkah 2 atau gunakan Set Kotak.')}
+            : tText('Select dishes in Step 2 or use the Pre-Pack Box set.', 'Pilih lauk di Langkah 2 atau gunakan Set Box.')}
         </span>
       )}
     </div>
@@ -1452,7 +1452,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           </div>
           {!demoActive && !initialData && (
             <div className="customer-progress-extras">
-              {draftSavedAt && !initialData ? (
+              {/* Autosave runs on every change, so only say it once there is something to save. */}
+              {draftSavedAt && !initialData && (orderState.eventType || orderState.mealTypes.length > 0 || orderState.dishes.length > 0 || orderState.veggies.length > 0 || orderState.customMenu.trim()) ? (
                 <span>{tText('Event & menu saved', 'Majlis & menu disimpan')}</span>
               ) : (
                 <span />
@@ -1703,10 +1704,10 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         initial={false}
         animate={{ x: stepPulling ? pullDistance : 0 }}
         transition={{ duration: pullDuration, ease: [0.5, 0.05, 0.25, 1] }}
-        className="pointer-events-none fixed right-0 z-[60] w-[min(34vw,140px)]"
+        className="customer-step-mascot pointer-events-none fixed right-0 z-[60]"
         style={{
-          bottom: 'calc(130px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
-          visibility: mascotVisible ? 'visible' : 'hidden',
+          // Shown only while a step change runs (the form is locked then), never at rest.
+          visibility: mascotVisible && stepTransitionBusy ? 'visible' : 'hidden',
         }}
       />
       {/* Screen-reader feedback during asynchronous order submission. */}

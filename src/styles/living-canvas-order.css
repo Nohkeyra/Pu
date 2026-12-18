@@ -85,18 +85,11 @@
 }
 .lc-paper-action:focus-visible { outline: 3px solid var(--ui-border); outline-offset: 3px; }
 .lc-paper-footer { position: relative; z-index: 4; bottom: auto; left: auto; color: var(--lc-copy); font-size: .75rem; font-weight: 750; display: flex; gap: 11px; align-items: center; margin-top: 12px; }
-.lc-paper-pips { display: flex; gap: 4px; }
-.lc-paper-pips i { display: block; width: 19px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ui-surface) 39.6%, transparent); }
-.lc-paper-pips i.on { background: var(--ui-surface); }
 .lc-paper-slips { position: absolute; z-index: 6; right: 9px; bottom: 44px; display: flex; justify-content: flex-end; gap: 5px; flex-wrap: wrap; max-width: 43%; pointer-events: none; }
 .lc-paper-slip { display: inline-flex; max-width: 100%; padding: 5px 8px; border-radius: 6px 10px 6px 10px; color: var(--ui-action-text); background: var(--ui-yellow); box-shadow: 0 5px 0 color-mix(in srgb, var(--ui-shadow-ink) 12.5%, transparent), 0 8px 12px color-mix(in srgb, var(--ui-shadow-ink) 14.5%, transparent); font-size: 12px; font-weight: 850; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: lc-paper-in .35s cubic-bezier(.15,1.4,.3,1) both; }
 .lc-paper-slip:nth-child(even) { transform: rotate(6deg); }
 .lc-paper-scene[data-mode="packed"] .lc-paper-slips { display: none; }
 .lc-paper-stamp { position: absolute; z-index: 4; right: 18px; bottom: 42px; display: grid; place-items: center; width: 83px; height: 83px; border-radius: 50%; border: 2px dashed var(--ui-yellow); color: var(--ui-yellow); font-size: 12px; font-weight: 900; transform: rotate(-13deg); }
-.lc-paper-journey { display: none; align-items: center; gap: 11px; margin: 17px 3px 2px; color: var(--customer-muted); font-size: 12px; font-weight: 850; letter-spacing: .035em; }
-.lc-paper-journey span { white-space: nowrap; }
-.lc-paper-journey span.active { color: var(--customer-accent-text); }
-.lc-paper-journey i { flex: 1; height: 1px; background: var(--customer-line); }
 @keyframes lc-paper-in { from { opacity: 0; translate: 0 16px; scale: .65; } to { opacity: 1; translate: 0 0; scale: 1; } }
 /* Mobile composition: edge-to-edge editorial card with content-led height.
    Buttons and labels stay in normal flow for BM/EN and browser font scaling. */
@@ -114,7 +107,6 @@
   .lc-order-experience a.lc-paper-action { display: none; }
   .lc-order-experience .lc-paper-footer { margin-top: 6px; line-height: 1.4; }
   .lc-order-experience .lc-paper-slips { display: none; }
-  .lc-order-experience .lc-paper-pips { display: none; }
 }
 html.wawasan-native .lc-order-experience .lc-paper-wrap { margin-top: 0; }
 html.wawasan-native .lc-order-experience .lc-paper-scene { min-height: 0; padding: 10px 12px; border-radius: 16px 16px 6px 16px; }

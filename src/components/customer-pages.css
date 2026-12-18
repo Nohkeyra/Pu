@@ -185,7 +185,7 @@ html.light .customer-page .customer-progress-extras button {color:color-mix(in s
    question lines up with the field labels below it; the batik fades out on the left anyway. */
 .customer-step-heading {padding:12px 14px 12px 0;border-radius:12px}
 .customer-step-heading h2 {margin:0;font-family:var(--font-display);font-size:clamp(1.25rem, 2.5vw, 1.625rem);font-weight:700;line-height:1.2;letter-spacing:-.025em;color:var(--customer-ink)}
-.customer-step-banner {background:var(--customer-soft);color:var(--customer-ink);border-color:var(--customer-line)}
+.customer-step-heading p {margin:4px 0 0;font-size:0.8125rem;line-height:1.45;color:var(--customer-muted)}
 .customer-step-one .customer-choice {
   display: flex;
   flex-direction: column;
@@ -217,19 +217,9 @@ html.light .customer-page .customer-progress-extras button {color:color-mix(in s
 .customer-step-one .customer-choice-description {font-size:0.75rem;line-height:1.4;color:var(--customer-muted);font-weight:400}
 .customer-step-one .customer-choice-check {background:transparent;color:var(--customer-accent-text);box-shadow:none}
 .customer-step-one .customer-meal-choice {min-height:80px;align-items:center;text-align:center;justify-content:center;gap:4px;padding:10px 3px}
-.customer-step-one .customer-meal-choice[aria-pressed=true] {
-  background: var(--ui-meal-selected-bg);
-  border-color: var(--ui-meal-selected-line);
-  box-shadow: inset 0 0 0 1px var(--ui-meal-selected-line), var(--rw-choice-shadow);
-}
-.customer-step-one .customer-meal-choice[aria-pressed=true] :is(.customer-choice-title, .customer-choice-description, .customer-choice-icon, .customer-choice-check) { color: var(--ui-meal-selected-ink); }
 .customer-step-one .customer-meal-choice .customer-choice-icon {height:24px}
 .customer-step-one .customer-meal-choice .customer-choice-title {font-size:0.75rem}
 .customer-step-one .customer-serving-choice {min-height:64px;flex-direction:row;align-items:center;gap:6px;padding:10px 8px}
-.customer-step-one .customer-serving-choice[aria-checked=true] {
-  border-color: var(--ui-selected-edge);
-  box-shadow: inset 0 0 0 1px var(--ui-selected-edge), 0 4px 12px var(--ui-selected-glow), var(--rw-choice-shadow);
-}
 .customer-step-one .customer-serving-choice .customer-choice-icon {width:22px;flex:none}
 .customer-step-one .customer-quantity {border:0;background:transparent;padding:0;border-radius:0}
 .customer-step-one .customer-step-next {min-height:46px}
@@ -684,8 +674,10 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
   .customer-order-form[data-step="2"] .customer-order-aside { grid-column-start: 9; }
 }
 @media (max-width: 1023px) {
+  /* Steps 2-4 share the compact scene, so the first field of each step sits near the top
+     instead of under a tall card (UI review 2026-12-18, item 2). */
   .customer-order-form[data-step="2"] .customer-order-layout { row-gap: 12px; }
-  .customer-order-form[data-step="2"] .customer-order-preview-anchor .lc-paper-scene {
+  .customer-order-form:is([data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-preview-anchor .lc-paper-scene {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
@@ -693,20 +685,20 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
     padding: 10px 12px;
     gap: 4px 8px;
   }
-  .customer-order-form[data-step="2"] .customer-order-preview-anchor .lc-paper-copy {
+  .customer-order-form:is([data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-preview-anchor .lc-paper-copy {
     grid-column: 1 / -1;
     max-width: calc(100% - 75px);
   }
-  .customer-order-form[data-step="2"] .customer-order-preview-anchor .lc-paper-copy h2 {
+  .customer-order-form:is([data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-preview-anchor .lc-paper-copy h2 {
     font-size: 1rem;
     margin: 0 0 3px;
   }
-  .customer-order-form[data-step="2"] .customer-order-preview-anchor .lc-paper-art {
+  .customer-order-form:is([data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-preview-anchor .lc-paper-art {
     inset: 0 2px auto auto;
     width: 82px;
   }
-  .customer-order-form[data-step="2"] .customer-order-preview-anchor :is(.lc-paper-tag, .lc-paper-pips, .lc-paper-slips) { display: none; }
-  .customer-order-form[data-step="2"] .customer-order-preview-anchor button.lc-paper-action {
+  .customer-order-form:is([data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-preview-anchor :is(.lc-paper-tag, .lc-paper-slips) { display: none; }
+  .customer-order-form:is([data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-preview-anchor button.lc-paper-action {
     grid-column: 2;
     grid-row: 2;
     min-height: 44px;
@@ -715,7 +707,7 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
     padding: 5px 8px;
     font-size: .75rem;
   }
-  .customer-order-form[data-step="2"] .customer-order-preview-anchor .lc-paper-footer {
+  .customer-order-form:is([data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-preview-anchor .lc-paper-footer {
     grid-column: 1;
     grid-row: 2;
     margin: 0;
@@ -753,20 +745,18 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 .customer-step-summary-hint {color:var(--customer-accent-text);font-weight:600}
 .customer-step-summary-parts + .customer-step-summary-hint::before {content:'→ ';color:var(--customer-muted);font-weight:400}
 
-/* Every chosen card in Step 1 reads the same way: a filled check badge and a firmer edge,
-   so selection is clear at a glance in both themes (meal tiles keep their own fill). */
+/* Every chosen card in Step 1 reads the same way (event, meal and serving choices alike):
+   the same fill, a firm accent edge and a filled check badge (UI review 2026-12-18, item 4). */
 .customer-step-one .customer-choice[aria-checked=true] .customer-choice-check,
 .customer-step-one .customer-choice[aria-pressed=true] .customer-choice-check {
   background: var(--ui-action);
   color: var(--ui-on-action);
 }
-.customer-step-one .customer-choice[aria-checked=true] .customer-choice-title {color:var(--customer-accent-text)}
-.customer-step-one .customer-choice[aria-checked=true] {
+.customer-step-one .customer-choice[aria-checked=true] .customer-choice-title,
+.customer-step-one .customer-choice[aria-pressed=true] .customer-choice-title {color:var(--customer-accent-text)}
+.customer-step-one .customer-choice[aria-checked=true],
+.customer-step-one .customer-choice[aria-pressed=true] {
   box-shadow: inset 0 0 0 2px var(--customer-accent), var(--rw-choice-shadow);
-}
-.customer-step-one .customer-serving-choice[aria-checked=true] {
-  background: var(--customer-selected);
-  box-shadow: inset 0 0 0 2px var(--ui-selected-edge), 0 4px 12px var(--ui-selected-glow), var(--rw-choice-shadow);
 }
 @media (prefers-reduced-motion: no-preference) {
   .customer-step-one .customer-choice-check {animation: customer-check-pop 180ms cubic-bezier(0.16, 1, 0.3, 1)}
@@ -946,11 +936,6 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   border-color: transparent;
   cursor: not-allowed;
 }
-.dark .customer-order-page .customer-order-form .customer-step-banner {
-  background: var(--order-surface);
-  color: var(--order-text);
-  border-color: var(--order-border);
-}
 .dark .customer-order-page .customer-order-form[data-step="2"] {
   --menu-card-stage: var(--order-bg);
   --menu-card-selected: color-mix(in srgb, var(--order-accent) 10%, transparent);
@@ -981,8 +966,7 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   border-color: var(--order-accent);
   color: var(--order-on-accent);
 }
-.dark .customer-order-page .customer-order-form[data-step="3"] .customer-guest-card,
-.dark .customer-order-page .customer-order-form[data-step="4"] .customer-step-banner {
+.dark .customer-order-page .customer-order-form[data-step="3"] .customer-guest-card {
   background: var(--order-surface);
   border-color: var(--order-border);
   color: var(--order-text);
@@ -1100,4 +1084,35 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   html.wawasan-native .customer-page .customer-brand-bar { min-height: 48px; }
   html.wawasan-native .customer-page .customer-content { padding-bottom: calc(64px + var(--sab, 0px)); }
   .customer-order-progress { position: relative; top: auto; }
+}
+
+/* Step-change mascot (daun_penarik). It appears only while the form is locked for a step change.
+   On phones it stands on the pinned Back/Next bar, over the Next button that started the change,
+   so it no longer floats over the dish grid and its "+" buttons (UI review 2026-12-18, item 1). */
+.customer-step-mascot {
+  width: min(34vw, 140px);
+  bottom: calc(130px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+}
+@media (max-width: 1023px) and (min-height: 600px) {
+  .customer-step-mascot {
+    width: min(30vw, 120px);
+    bottom: calc(var(--bottom-nav-occupied, var(--sab, 0px)) + 10px);
+  }
+}
+
+/* Desktop steps 3-4: the scene keeps its title and count but drops the empty height
+   and the long description, since the form below explains the step (UI review 2026-12-18, item 2). */
+@media (min-width: 1024px) {
+  .customer-order-form:is([data-step="3"], [data-step="4"]) .customer-order-preview-anchor .lc-paper-scene {
+    min-height: 0;
+    padding: 18px 24px;
+  }
+  .customer-order-form:is([data-step="3"], [data-step="4"]) .customer-order-preview-anchor .lc-paper-copy p { display: none; }
+  .customer-order-form:is([data-step="3"], [data-step="4"]) .customer-order-preview-anchor .lc-paper-art {
+    top: -12px;
+    width: clamp(96px, 14%, 140px);
+  }
+}
+@media (max-width: 1023px) {
+  .customer-order-form:is([data-step="3"], [data-step="4"]) .customer-order-preview-anchor .lc-paper-copy p { display: none; }
 }
