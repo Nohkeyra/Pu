@@ -476,8 +476,8 @@ jobs:
             echo "::error::apksigner was not found in the Android build-tools."
             exit 1
           fi
-          OUT="$("$APKSIGNER" verify --verbose --print-certs app-release-signed.apk)"
-          printf '%s\n' "$OUT" | grep -E '^(Verified using|Number of signers|Signer.* certificate SHA-256 digest:)' || true
+          OUT="$("$APKSIGNER" verify --verbose --print-certs app-release-signed.apk 2>&1)"
+          printf '%s\n' "$OUT" | grep -v '^WARNING' || true
           if ! printf '%s\n' "$OUT" | grep -Eq '^Verified using v(2|3) scheme \(APK Signature Scheme v(2|3)\): true'; then
             echo "::error::The release APK has no v2 or v3 signature."
             exit 1
@@ -486,8 +486,9 @@ jobs:
             echo "::error::The release APK must have exactly one signer."
             exit 1
           fi
-          # apksigner prints "Signer certificate ..." for a single signer and "Signer #N ..." for several.
-          CERT="$(printf '%s\n' "$OUT" | awk -F': ' '/^Signer( #1)? certificate SHA-256 digest:/ {print $2; exit}')"
+          # The signer label differs between apksigner versions ("Signer #1", "Signer", with or
+          # without a minSdkVersion range), so take the first signer digest that is not the stamp.
+          CERT="$(printf '%s\n' "$OUT" | grep -i 'certificate SHA-256 digest:' | grep -vi 'stamp' | head -1 | sed 's/.*digest: *//' | tr -d ' :' | tr 'A-F' 'a-f' || true)"
           EXPECTED="$(printf '%s' "$RELEASE_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
           if [ -z "$CERT" ] || [ "$CERT" != "$EXPECTED" ]; then
             echo "::error::The release APK is signed with ${CERT:-no certificate}, not the release key $RELEASE_CERT_SHA256."
