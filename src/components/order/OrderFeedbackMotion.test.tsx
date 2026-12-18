@@ -36,7 +36,8 @@ describe('order feedback motion: first render is always at rest', () => {
     expect(html(<InvoiceNumberReveal invoiceNo="RW260012" revealed={false} />)).toBe('<span>RW260012</span>');
     const revealed = html(<InvoiceNumberReveal invoiceNo="RW260012" revealed />);
     expect(revealed).toContain('aria-label="RW260012"');
-    expect(revealed.replace(/<[^>]+>/g, '')).toBe('RW260012');
+    // The visible characters, read from the text between tags, spell the stored number.
+    expect([...revealed.matchAll(/>([^<]+)</g)].map(match => match[1]).join('')).toBe('RW260012');
   });
 
   it('order list placeholders announce one loading status and hide the shapes', () => {

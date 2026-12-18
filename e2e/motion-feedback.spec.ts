@@ -67,8 +67,15 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(stamp).toHaveAttribute('data-stamped', '');
     await expect(stamp).toHaveAttribute('aria-label', 'Paid');
 
+    // One-off feedback animations still playing. A finished animation with fill
+    // stays in getAnimations(), so count only those still running. The active
+    // step's soft ring is the one deliberate loop and is checked on its own.
     const running = () => page.evaluate(() => document.getAnimations()
-      .filter(a => a instanceof CSSAnimation && /^(order-progress|invoice-|paid-stamp)/.test(a.animationName)).length);
+      .filter(a => a instanceof CSSAnimation && /^(order-progress|invoice-|paid-stamp)/.test(a.animationName))
+      .filter(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity).length);
+    const loops = () => page.evaluate(() => document.getAnimations()
+      .filter(a => a instanceof CSSAnimation && a.effect?.getTiming().iterations === Infinity && /^(order-progress|invoice-|paid-stamp)/.test(a.animationName))
+      .map(a => a.animationName));
     if (reducedMotion === 'reduce') {
       expect(await running()).toBe(0);
       await expect(stamp).toHaveCSS('opacity', '1');
@@ -76,6 +83,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       // UI feedback stays short: every one-off animation has finished within half a second.
       await expect.poll(running, { timeout: 1000 }).toBe(0);
     }
+    expect(await loops()).toEqual(reducedMotion === 'reduce' ? [] : ['order-progress-pulse']);
     await expect(invoiced.locator('.order-progress-check')).toHaveCSS('stroke-dashoffset', '0px');
     await expect(page.locator('.invoice-number-reveal > span').last()).toHaveCSS('opacity', '1');
     expect(errors).toEqual([]);
