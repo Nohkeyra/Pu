@@ -613,6 +613,34 @@ describe('DurableInvoiceOutboxService', () => {
     });
   });
 
+  describe('stale billing snapshot', () => {
+    const setOrder = (o: Record<string, any>) => h.db.store.set('orders/o1', { version: 1, data: { invoiceNo: 'RW 001', totalAmount: 100, status: 'billed', ...o } });
+
+    it('sends when the order still matches the billed invoice', async () => {
+      setOrder({});
+      seed('job1');
+      await a.processQueue();
+      expect(h.sendMail).toHaveBeenCalledTimes(1);
+      expect(doc('job1')!.status).toBe('delivered');
+    });
+
+    it.each([
+      ['re-priced', { totalAmount: 120 }, /total changed/],
+      ['re-numbered', { invoiceNo: 'RW 002' }, /RW 001 to RW 002/],
+      ['cancelled', { status: 'cancelled' }, /cancelled/],
+    ])('does not send when the order was %s after billing', async (_label, change, reason) => {
+      setOrder(change);
+      seed('job1');
+      await a.processQueue();
+      expect(h.sendMail).not.toHaveBeenCalled();
+      expect(doc('job1')!.status).toBe('failed');
+      expect(doc('job1')!.isPermanent).toBe(true);
+      expect(doc('job1')!.lastError).toMatch(reason);
+      expect(order('o1')!.invoiceDeliveryStatus).toBe('failed');
+      expect(order('o1')!.invoiceDeliveryError).toMatch(reason);
+    });
+  });
+
   // ------------------------------------------------------------------ idempotency
   describe('enqueue idempotency', () => {
     it('derives a stable key from orderId + invoiceNo and returns the same job id', async () => {

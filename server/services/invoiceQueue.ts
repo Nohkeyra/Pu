@@ -71,6 +71,28 @@ export async function previewOrderRefs(
   return [];
 }
 
+/**
+ * Why a queued invoice email no longer matches its order, or null when it still does.
+ * Only clear evidence blocks a send: a missing field keeps the old behaviour.
+ */
+export function staleInvoiceReason(
+  order: Record<string, any>,
+  job: { invoiceNo?: unknown; totalAmount?: unknown }
+): string | null {
+  const status = String(order.status || '');
+  if (status === 'cancelled' || status === 'rejected')
+    return `Order was ${status} after billing; invoice email not sent.`;
+  const jobNo = String(job.invoiceNo || '');
+  const orderNo = String(order.invoiceNo || '');
+  if (jobNo && orderNo && jobNo !== orderNo)
+    return `Order invoice number changed (${jobNo} to ${orderNo}) after billing; invoice email not sent. Send the invoice again.`;
+  const jobTotal = Number(job.totalAmount);
+  const orderTotal = Number(order.totalAmount);
+  if (Number.isFinite(jobTotal) && Number.isFinite(orderTotal) && order.totalAmount != null && Math.abs(jobTotal - orderTotal) > 0.005)
+    return 'Order total changed after billing; invoice email not sent. Send the invoice again.';
+  return null;
+}
+
 export function markOrdersEmailOutcome(
   tx: FirebaseFirestore.Transaction,
   refs: FirebaseFirestore.DocumentReference[],
@@ -615,6 +637,25 @@ export class DurableInvoiceOutboxService {
       const snap = await tx.get(ref);
       if (!this.ownsLease(snap, claimed.leaseToken) || toMillis(snap.data()?.lockedUntil) <= Date.now())
         return false;
+      const data = claimed.data;
+      if (!data.emailPreviewId && data.orderId) {
+        // The PDF and amount were captured at billing. Never send them if the order has
+        // since been cancelled, re-numbered or re-priced: the client would get a wrong invoice.
+        const orderRef = db.collection('orders').doc(data.orderId);
+        const orderSnap = await tx.get(orderRef);
+        const reason = orderSnap.exists ? staleInvoiceReason(orderSnap.data()!, data) : null;
+        if (reason) {
+          tx.update(ref, {
+            status: 'failed', isPermanent: true, lockedBy: null, lockedUntil: null, leaseToken: null,
+            nextRetryAt: null, lastError: reason, failedPermanentlyAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          tx.set(orderRef, {
+            invoiceDeliveryStatus: 'failed', invoiceDeliveryError: reason, updatedAt: FieldValue.serverTimestamp(),
+          }, { merge: true });
+          return false;
+        }
+      }
       tx.update(ref, {
         sendPhase: 'sending',
         smtpMessageId: this.messageId(jobId),
