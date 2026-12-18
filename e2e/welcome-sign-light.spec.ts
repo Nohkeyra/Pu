@@ -235,10 +235,14 @@ test('the welcome words come in after the neon has lit, and Reduce Motion shows 
   await expect(heading).toHaveCSS('opacity', '0');
   await page.evaluate(() => (window as unknown as { __welcomeReady: () => void }).__welcomeReady());
   await expect(screen).toHaveAttribute('data-intro', 'play');
+  // The neon tube flow still runs in full along the tubes; the words wait for it.
+  await expect(screen).toHaveAttribute('data-flow', 'on');
+  await expect(page.locator('.native-welcome__flow path').first()).toHaveCSS('animation-name', 'native-wawasan-flow-draw');
+  expect(await page.locator('.native-welcome__flow path').count()).toBeGreaterThan(0);
   const delays = await page.locator(':is(.native-welcome__heading, .native-welcome__tagline, .native-welcome__button)').evaluateAll(elements =>
     elements.map(element => Number(element.getAnimations()[0]?.effect?.getTiming().delay ?? -1)));
-  // Words start as the lettering lights (2.08 s with the flow, 0.38 s without), in order.
-  expect(delays[0]).toBeGreaterThanOrEqual(380);
+  // Words start as the lettering lights, after the 1.7 s flow, in order.
+  expect(delays[0]).toBeGreaterThan(1700);
   expect(delays[1]).toBeGreaterThan(delays[0]);
   expect(delays[2]).toBeGreaterThan(delays[1]);
   await expect.poll(() => heading.evaluate(el => Number(getComputedStyle(el).opacity)), { timeout: 4500 }).toBe(1);

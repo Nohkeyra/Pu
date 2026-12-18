@@ -5,20 +5,9 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { getAssetUrl } from '@/lib/utils';
 import { useNeonFlowPaths } from '@/hooks/native/useNeonFlowPaths';
+import { WELCOME_INTRO_FALLBACK_MS, welcomeIntroDelay, welcomeIntroReady } from '@/lib/welcomeIntro';
 import NeonFlow from './NeonFlow';
 import './NativeWelcomeScreen.css';
-
-const WELCOME_INTRO_FALLBACK_MS = 4000;
-
-/**
- * When the words start: as the sign's lettering lights (378 ms into its
- * ignition, after the 1700 ms flow when it runs), so they have settled by the
- * time the ignition ends and the screen is still within its existing timing.
- */
-function welcomeIntroDelay(theme: string, flowOn: boolean): number {
-  if (theme !== 'dark') return 0;
-  return flowOn ? 2080 : 380;
-}
 
 interface NativeWelcomeScreenProps {
   isLoading: boolean;
@@ -46,12 +35,13 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
   // Each switch to dark mounts the flow afresh, so the light runs along the tubes again.
   const flowOn = theme === 'dark' && !isLoading && signReady && !reducedMotion && flowPaths !== null;
   // The words come in once the sign has finished lighting (owner request
-  // 2026-12-18). The wait is fixed when the intro starts, so a later theme
-  // switch never restarts or jumps it. A fallback keeps the screen usable if
-  // the sign artwork is slow.
+  // 2026-12-18), always after the neon flow, which is left exactly as it was.
+  // The wait is fixed when the intro starts, so a later theme switch never
+  // restarts or jumps it. A fallback keeps the screen usable if the sign
+  // artwork or the tubes are slow.
   const [introDelay, setIntroDelay] = useState<number | null>(null);
   const [introFallback, setIntroFallback] = useState(false);
-  const introReady = (signReady && !isLoading) || introFallback;
+  const introReady = welcomeIntroReady({ signReady, isLoading, theme, reducedMotion, flowPathsLoaded: flowPaths !== null, fallback: introFallback });
   useEffect(() => {
     const timer = window.setTimeout(() => setIntroFallback(true), WELCOME_INTRO_FALLBACK_MS);
     return () => window.clearTimeout(timer);
