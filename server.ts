@@ -8,7 +8,8 @@ import helmet from 'helmet';
 import fs from 'fs';
 import { randomUUID } from 'crypto';
 import rateLimit from 'express-rate-limit';
-import { FirestoreDistributedStore, rateLimitKeyGenerator } from './server/distributedRateLimit.js';
+import { FirestoreDistributedStore, markTrustedWebProxy, rateLimitKeyGenerator } from './server/distributedRateLimit.js';
+import { accountOrIpRateLimitKey } from './server/accountRateLimitKey.js';
 import { platformOptimizerMiddleware } from './server/platformDetector.js';
 import { createCachedReadinessCheck } from './server/services/readiness.js';
 import { getFirestore } from './server/firebaseAdmin.js';
@@ -114,6 +115,9 @@ async function startServer() {
     'trust proxy',
     trustedProxyAddresses?.length ? trustedProxyAddresses : isManagedProxyHost ? 1 : false
   );
+  // Requests through the Vercel web rewrite carry WEB_PROXY_SECRET; only those
+  // may name the visitor's address one hop further back.
+  app.use(markTrustedWebProxy);
 
   app.use(platformOptimizerMiddleware);
 
@@ -157,7 +161,7 @@ async function startServer() {
   const apiLimiter = rateLimit({
     windowMs: 60_000,
     max: 120,
-    keyGenerator: rateLimitKeyGenerator,
+    keyGenerator: accountOrIpRateLimitKey,
   });
   app.use('/api/', apiLimiter);
 

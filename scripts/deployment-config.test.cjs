@@ -42,3 +42,18 @@ test('Nginx invoice preview limit matches the dedicated Express JSON parser', ()
   assert.ok(proxyLimit && parserLimit, 'Missing dedicated invoice preview limit');
   assert.equal(Number(proxyLimit), Number(parserLimit));
 });
+
+test('Vercel API proxy sends the shared secret from an env var, never a literal', () => {
+  const vercel = JSON.parse(read('vercel.json'));
+  assert.equal(vercel.rewrites, undefined, 'Use routes only, so the API route keeps its header transform');
+  const apiRoute = vercel.routes.find((route) => route.src === '/api/(.*)');
+  assert.equal(apiRoute.dest, 'https://restoran-wawasan-bio.onrender.com/api/$1');
+  const secret = apiRoute.transforms.find((t) => t.target?.key === 'x-wawasan-proxy-secret');
+  assert.deepEqual(
+    { type: secret.type, op: secret.op, args: secret.args, env: secret.env },
+    { type: 'request.headers', op: 'set', args: '$WEB_PROXY_SECRET', env: ['WEB_PROXY_SECRET'] },
+  );
+  const routeOrder = vercel.routes.map((route) => route.handle ?? route.src);
+  assert.deepEqual(routeOrder, ['/api/(.*)', 'filesystem', '/(.*)']);
+  assert.equal(vercel.routes.at(-1).dest, '/index.html');
+});

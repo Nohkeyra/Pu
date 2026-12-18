@@ -400,6 +400,49 @@ export function parseForwardedForIp(headerValue: string | string[] | undefined):
   return null;
 }
 
+/** Header that the Vercel web proxy (vercel.json) sets from WEB_PROXY_SECRET. */
+export const WEB_PROXY_SECRET_HEADER = 'x-wawasan-proxy-secret';
+const MIN_WEB_PROXY_SECRET_LENGTH = 32;
+const trustedWebProxyRequests = new WeakSet<object>();
+
+function webProxySecretMatches(value: unknown): boolean {
+  const expected = process.env.WEB_PROXY_SECRET?.trim();
+  if (!expected || expected.length < MIN_WEB_PROXY_SECRET_LENGTH || typeof value !== 'string') return false;
+  const given = crypto.createHash('sha256').update(value).digest();
+  const wanted = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(given, wanted);
+}
+
+/**
+ * Marks requests that the Vercel web proxy forwarded (they carry the shared
+ * WEB_PROXY_SECRET) and removes the secret header so nothing downstream can
+ * log or echo it. Without the env var nothing is trusted, as before.
+ */
+export function markTrustedWebProxy(req: Request, _res: unknown, next: () => void): void {
+  const value = req.headers?.[WEB_PROXY_SECRET_HEADER];
+  if (value !== undefined) {
+    delete req.headers[WEB_PROXY_SECRET_HEADER];
+    if (webProxySecretMatches(value)) trustedWebProxyRequests.add(req);
+  }
+  next();
+}
+
+/**
+ * For a request the web proxy forwarded, the address the hosting ingress
+ * reported (req.ip) is the proxy's own; the visitor is the X-Forwarded-For
+ * entry just before it, which Vercel writes itself.
+ */
+function webProxyClientIp(req: Request, proxyIp: string): string | undefined {
+  if (!trustedWebProxyRequests.has(req)) return undefined;
+  const header = req.headers?.['x-forwarded-for'];
+  const raw = Array.isArray(header) ? header.join(',') : header;
+  if (!raw) return undefined;
+  const entries = raw.split(',').map(entry => entry.trim()).filter(Boolean);
+  if (entries.length < 2 || entries[entries.length - 1] !== proxyIp) return undefined;
+  const visitor = entries[entries.length - 2];
+  return isIP(visitor) !== 0 ? visitor : undefined;
+}
+
 export function rateLimitKeyGenerator(req: Request): string {
   const peer = req.socket?.remoteAddress;
   const trustProxySetting = req.app?.get?.('trust proxy');
@@ -417,7 +460,7 @@ export function rateLimitKeyGenerator(req: Request): string {
   let clientIp: string | undefined;
   if (trustsImmediatePeer) {
     if (req.ip && req.ip !== peer && isIP(req.ip) !== 0) {
-      clientIp = req.ip;
+      clientIp = webProxyClientIp(req, req.ip) ?? req.ip;
     } else {
       clientIp = parseForwardedForIp(req.headers?.forwarded) ?? req.ip ?? peer;
     }
