@@ -348,3 +348,31 @@
   .native-welcome__theme-icon:active:not(:disabled),
   .native-welcome__button:active:not(:disabled) { scale: none; }
 }
+
+/* Welcome words (owner request 2026-12-18): once the neon lettering has lit,
+   "Welcome!" rises in, the orange underline draws left to right, then the
+   tagline and Get Started follow: 260 ms each with the app's standard
+   ease-out, all settled before the sign's ignition ends. The base style is
+   the final state, so Reduce Motion shows the finished screen at once. The
+   loading status is never hidden. */
+@media (prefers-reduced-motion: no-preference) {
+  .native-welcome[data-intro='waiting'] :is(.native-welcome__heading, .native-welcome__tagline, .native-welcome__button) { opacity: 0; }
+  .native-welcome[data-intro='waiting'] .native-welcome__underline path { opacity: 0; }
+  .native-welcome[data-intro='play'] :is(.native-welcome__heading, .native-welcome__tagline, .native-welcome__button) {
+    animation: native-welcome-intro-rise 260ms cubic-bezier(.22, 1, .36, 1) both;
+    animation-delay: calc(var(--welcome-intro-delay, 0ms) + var(--welcome-intro-step, 0ms));
+  }
+  .native-welcome[data-intro='play'] .native-welcome__underline path {
+    animation: native-welcome-intro-draw 280ms cubic-bezier(.45, 0, .25, 1) both;
+    animation-delay: calc(var(--welcome-intro-delay, 0ms) + 100ms);
+  }
+  .native-welcome__tagline { --welcome-intro-step: 160ms; }
+  .native-welcome__button { --welcome-intro-step: 240ms; }
+}
+.native-welcome__underline path { stroke-dasharray: 1 2; stroke-dashoffset: 0; }
+@keyframes native-welcome-intro-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes native-welcome-intro-draw {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  8% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}

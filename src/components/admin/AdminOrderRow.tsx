@@ -19,6 +19,7 @@ import { useLongPress } from '@/hooks/ui/useLongPress';
 import { getAdminOrderPax } from '@/lib/adminOrderFilters';
 
 import type { Order } from '@/types';
+import { PaidStamp } from '@/components/order/PaidStamp';
 
 interface AdminOrderRowProps {
   onReadOrder?: (order: Order) => void;
@@ -153,6 +154,7 @@ export function AdminOrderRow({
               <span className="truncate text-xs font-semibold text-deep-forest dark:text-emerald-400">
                 {totalAmount}
               </span>
+              <PaidStamp key={order.id} paid={order.paymentStatus === 'paid'} language={language === 'bm' ? 'bm' : 'en'} className="shrink-0" />
             </div>
             <div className="flex shrink-0 items-center gap-0.5" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
               <DialogTrigger asChild>

@@ -1,0 +1,166 @@
+/*
+ * Feedback motion for real order changes (owner request 2026-12-18):
+ * the order progress tracker, the issued invoice and the PAID stamp.
+ * Rules: an animation plays only when the stored order changes while the
+ * element is on screen (never on first render or list scroll), UI feedback
+ * stays within 180–300 ms, colours come from tokens/colors.css, and the base
+ * style is the final state, so Reduce Motion (which removes animations) shows
+ * the end result at once.
+ */
+
+/* ---------- Order progress tracker ---------- */
+.order-progress { margin-top: .75rem; }
+.order-progress-steps {
+  display: grid;
+  grid-template-columns: repeat(var(--order-progress-count, 5), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.order-progress-step {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.order-progress-step[data-state='done'],
+.order-progress-step[data-state='active'] { color: var(--ui-ink); }
+
+/* Connector from the previous node to this one: a grey track and a fill. */
+.order-progress-step:not(:first-child)::before,
+.order-progress-step:not(:first-child)::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  right: calc(50% + 15px);
+  width: calc(100% - 30px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ui-border);
+}
+.order-progress-step:not(:first-child)::after {
+  background: var(--ui-action);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+.order-progress-step[data-state='done']:not(:first-child)::after,
+.order-progress-step[data-state='active']:not(:first-child)::after { transform: scaleX(1); }
+.order-progress-step[data-reached]:not(:first-child)::after {
+  animation: order-progress-fill var(--motion-progress, 250ms) cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.order-progress-node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 2px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+}
+.order-progress-node svg { width: 14px; height: 14px; }
+.order-progress-step[data-state='done'] .order-progress-node {
+  border-color: var(--ui-action);
+  background: var(--ui-action);
+  color: var(--ui-on-action);
+}
+.order-progress-step[data-state='active'] .order-progress-node {
+  border-color: var(--ui-action);
+  color: var(--ui-action-text);
+}
+.order-progress-check { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 18; stroke-dashoffset: 0; }
+
+/* A newly reached step: the node settles in, then the tick draws itself. */
+.order-progress-step[data-reached] .order-progress-node {
+  animation: order-progress-node-in var(--motion-moderate, 220ms) cubic-bezier(.22, 1, .36, 1) var(--motion-fast, 120ms) both;
+}
+.order-progress-step[data-reached] .order-progress-check {
+  animation: order-progress-check-draw var(--motion-progress, 250ms) ease-out calc(var(--motion-fast, 120ms) + 80ms) both;
+}
+
+/* Rider on the way: one soft ring around the active node, like the live
+   location point on the map. It stops under Reduce Motion. */
+.order-progress-step[data-state='active'] .order-progress-node::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--ui-action);
+  opacity: 0;
+  animation: order-progress-pulse 2.4s cubic-bezier(.22, 1, .36, 1) infinite;
+}
+
+@keyframes order-progress-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes order-progress-node-in { from { transform: scale(.8); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+@keyframes order-progress-check-draw { from { stroke-dashoffset: 18; } to { stroke-dashoffset: 0; } }
+@keyframes order-progress-pulse {
+  0% { opacity: .5; transform: scale(1); }
+  60%, 100% { opacity: 0; transform: scale(1.6); }
+}
+
+/* ---------- Invoice issued ---------- */
+/* The panel comes out top first, like paper from a printer. */
+.invoice-issued[data-revealed] {
+  animation: invoice-issued-print 280ms cubic-bezier(.22, 1, .36, 1) both;
+}
+/* Every character of the real RW number slides up into place, one after
+   another. No other number is ever shown (owner rule: no invented RW numbers),
+   so this is a reveal, not a count from zero. */
+.invoice-number-reveal { display: inline-flex; overflow: hidden; vertical-align: bottom; }
+.invoice-number-reveal > span { display: inline-block; }
+.invoice-number-reveal[data-revealed] > span {
+  animation: invoice-number-char-in var(--motion-moderate, 220ms) cubic-bezier(.22, 1, .36, 1) both;
+  animation-delay: calc(var(--char-index, 0) * 14ms + 80ms);
+}
+@keyframes invoice-issued-print {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(-6px); }
+  to { clip-path: inset(0); transform: none; }
+}
+@keyframes invoice-number-char-in {
+  from { opacity: 0; transform: translateY(80%); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- PAID stamp ---------- */
+.paid-stamp {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: .05rem .4rem;
+  border: 2px solid var(--ui-order-status-success);
+  border-radius: 6px;
+  color: var(--ui-order-status-success);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+  user-select: none;
+}
+.paid-stamp[data-stamped] {
+  animation: paid-stamp-press 260ms cubic-bezier(.2, .8, .2, 1) both;
+}
+/* A firm press: the stamp comes down from slightly above, lands, and settles.
+   No rubbery overshoot, so it reads as an office stamp, not a toy. */
+@keyframes paid-stamp-press {
+  0% { opacity: 0; transform: rotate(-6deg) scale(1.35); }
+  70% { opacity: 1; transform: rotate(-6deg) scale(.98); }
+  100% { opacity: 1; transform: rotate(-6deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-progress *, .order-progress *::before, .order-progress *::after,
+  .invoice-issued, .invoice-number-reveal > span, .paid-stamp { animation: none !important; }
+}

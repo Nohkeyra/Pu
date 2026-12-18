@@ -1,0 +1,32 @@
+/*
+ * Loading placeholders. A soft light sweeps across the shape of the content
+ * that is about to load; Reduce Motion keeps the still shapes only.
+ * Colours come from tokens/colors.css in both themes.
+ */
+.wawasan-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: .5rem;
+  background: color-mix(in srgb, var(--ui-ink) 9%, var(--ui-surface));
+}
+.wawasan-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ui-surface) 70%, transparent), transparent);
+  animation: wawasan-skeleton-sweep 1.4s ease-in-out infinite;
+}
+.dark .wawasan-skeleton { background: color-mix(in srgb, var(--ui-ink) 10%, var(--ui-surface)); }
+.dark .wawasan-skeleton::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ui-ink) 9%, transparent), transparent);
+}
+.wawasan-skeleton-card {
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+}
+@keyframes wawasan-skeleton-sweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .wawasan-skeleton::after { display: none; animation: none; }
+}

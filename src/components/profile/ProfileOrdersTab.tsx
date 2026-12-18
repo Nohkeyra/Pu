@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
+import { OrderListSkeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useToast } from '@/components/ui/Toast';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -32,7 +33,6 @@ import {
   CalendarDays,
   Users
 } from 'lucide-react';
-import WawasanLoader from '@/components/brand/WawasanLoader';
 import { motion, useMotionValue, useTransform, useReducedMotion, animate, type Variants, type PanInfo } from 'motion/react';
 import type { Order } from '@/types';
 import { getDisplayInvoiceNo, getOrderDocumentNo, formatDateDisplay } from '@/lib/utils';
@@ -543,9 +543,7 @@ export function ProfileOrdersTab({
         />
       )}
       {isLoadingOrders && orders.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-10 space-y-2" role="status" aria-label={t('Loading bookings', 'Memuatkan tempahan')}>
-          <WawasanLoader size={52} />
-        </div>
+        <OrderListSkeleton label={t('Loading bookings', 'Memuatkan tempahan')} />
       ) : ordersError && orders.length === 0 ? null : orders.length === 0 ? (
         <EmptyState
           icon={<Utensils className="w-10 h-10 opacity-70" aria-hidden />}

@@ -8,6 +8,18 @@ import { useNeonFlowPaths } from '@/hooks/native/useNeonFlowPaths';
 import NeonFlow from './NeonFlow';
 import './NativeWelcomeScreen.css';
 
+const WELCOME_INTRO_FALLBACK_MS = 4000;
+
+/**
+ * When the words start: as the sign's lettering lights (378 ms into its
+ * ignition, after the 1700 ms flow when it runs), so they have settled by the
+ * time the ignition ends and the screen is still within its existing timing.
+ */
+function welcomeIntroDelay(theme: string, flowOn: boolean): number {
+  if (theme !== 'dark') return 0;
+  return flowOn ? 2080 : 380;
+}
+
 interface NativeWelcomeScreenProps {
   isLoading: boolean;
   onComplete: () => void;
@@ -33,6 +45,18 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
   const flowPaths = useNeonFlowPaths();
   // Each switch to dark mounts the flow afresh, so the light runs along the tubes again.
   const flowOn = theme === 'dark' && !isLoading && signReady && !reducedMotion && flowPaths !== null;
+  // The words come in once the sign has finished lighting (owner request
+  // 2026-12-18). The wait is fixed when the intro starts, so a later theme
+  // switch never restarts or jumps it. A fallback keeps the screen usable if
+  // the sign artwork is slow.
+  const [introDelay, setIntroDelay] = useState<number | null>(null);
+  const [introFallback, setIntroFallback] = useState(false);
+  const introReady = (signReady && !isLoading) || introFallback;
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIntroFallback(true), WELCOME_INTRO_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (introReady && introDelay === null) setIntroDelay(welcomeIntroDelay(theme, flowOn));
   // CSS masks must use the exact preloaded URL, including its cache key.
   // A second, cold URL can leave the first short strike without visible tubes.
   const dayMask = getAssetUrl('/assets/illustrations/wawasan-native-neon-day-mask.webp');
@@ -70,6 +94,8 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
       data-ready={!isLoading}
       data-sign-ready={signReady}
       data-flow={flowOn ? 'on' : 'off'}
+      data-intro={introDelay === null ? 'waiting' : 'play'}
+      style={{ '--welcome-intro-delay': `${introDelay ?? 0}ms` } as CSSProperties}
       aria-label={isMalay ? 'Selamat datang ke Restoran Wawasan' : 'Welcome to Restoran Wawasan'}
     >
       <div className="native-welcome__wall" aria-hidden="true">
@@ -175,7 +201,7 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
                 {isMalay ? 'Selamat Datang!' : 'Welcome!'}
               </h1>
               <svg className="native-welcome__underline" aria-hidden="true" viewBox="0 0 188 14" fill="none">
-                <path d="M5 11C52 1 133 1 183 9" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+                <path d="M5 11C52 1 133 1 183 9" pathLength={1} stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
               </svg>
               <p className="native-welcome__tagline">
                 {isMalay ? 'Dari Wawasan, dengan rasa.' : 'From Wawasan, with flavour.'}

@@ -19,6 +19,10 @@ import { formatAdminEvent, getAdminOfficialInvoiceNo, getAdminOrderPax, getAdmin
 import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
 import { BillingModeField } from './BillingModeField';
 import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
+import { OrderStatusTracker } from '@/components/order/OrderStatusTracker';
+import { PaidStamp } from '@/components/order/PaidStamp';
+import { InvoiceNumberReveal } from '@/components/order/InvoiceNumberReveal';
+import { useInvoiceJustIssued } from '@/hooks/ui/useInvoiceJustIssued';
 
 interface OrderDetailModalProps {
   onReadOrder?: (order: Order) => void;
@@ -116,6 +120,27 @@ const pricingMealLabels: Record<string, string> = {
   breakfast: 'admin_breakfast', lunch: 'admin_lunch', dinner: 'admin_dinner',
   tea_break: 'admin_hi_tea', hi_tea: 'admin_hi_tea',
 };
+
+/**
+ * Invoice summary panel. When an RW number appears while the panel is open,
+ * the panel prints in and the stored number is revealed once. The number shown
+ * is always the stored one: nothing is counted up or invented.
+ */
+function InvoiceSummaryFrame({ invoiceNo, title, numberLabel, children }: {
+  invoiceNo: string;
+  title: string;
+  numberLabel: string;
+  children: React.ReactNode;
+}) {
+  const justIssued = useInvoiceJustIssued(invoiceNo);
+  return (
+    <section className="admin-overview-panel admin-detail-invoice invoice-issued" data-revealed={justIssued || undefined}>
+      <h3>{title}</h3>
+      <dl><dt>{numberLabel}</dt><dd><InvoiceNumberReveal invoiceNo={invoiceNo} revealed={justIssued} /></dd></dl>
+      {children}
+    </section>
+  );
+}
 
 export function OrderDetailModal({
   onReadOrder,
@@ -410,6 +435,7 @@ export function OrderDetailModal({
                   <div className="flex items-center justify-between">
                     {getStatusBadge(selectedOrder.status)}
                   </div>
+                  <OrderStatusTracker key={selectedOrder.id} order={selectedOrder} language={language === 'bm' ? 'bm' : 'en'} />
                   {handleUpdateDeliveryStage &&
                     selectedOrder.id &&
                     ['approved', 'billed', 'in_transit'].includes(
@@ -461,15 +487,16 @@ export function OrderDetailModal({
                 </div>
 
                 {invoiceNo && (
-                  <section className="admin-overview-panel admin-detail-invoice">
-                    <h3>{t('admin_invoice_summary')}</h3>
-                    <dl><dt>{t('admin_invoice_number')}</dt><dd>{invoiceNo}</dd></dl>
+                  <InvoiceSummaryFrame key={selectedOrder.id} invoiceNo={invoiceNo} title={t('admin_invoice_summary')} numberLabel={t('admin_invoice_number')}>
                     {canRecordOrderPayment(selectedOrder) && (
                       <>
                         <dl>
                           <dt>{t('payment_status')}</dt>
                           <dd>
-                            {selectedOrder.paymentStatus === 'paid' ? t('payment_paid') : t('payment_unpaid')}
+                            <span className="inline-flex items-center gap-2">
+                              {selectedOrder.paymentStatus === 'paid' ? t('payment_paid') : t('payment_unpaid')}
+                              <PaidStamp key={selectedOrder.id} paid={selectedOrder.paymentStatus === 'paid'} language={language === 'bm' ? 'bm' : 'en'} />
+                            </span>
                             {selectedOrder.paymentStatus === 'paid' && (
                               <small className="block opacity-75">
                                 {selectedOrder.paymentVerifiedBy === 'payment_advice' ? t('verified_by_payment_advice') : t('verified_by_admin')}
@@ -515,7 +542,7 @@ export function OrderDetailModal({
                     {archiveAuthHeaders && onPreviewRevision && selectedOrder.id && getAdminOfficialInvoiceNo(selectedOrder) && (
                       <InvoiceHistory key={selectedOrder.id} order={selectedOrder} t={t} language={language} authHeaders={archiveAuthHeaders} onPreview={onPreviewRevision} />
                     )}
-                  </section>
+                  </InvoiceSummaryFrame>
                 )}
 
                 {/* Pricing and Grand Total */}
