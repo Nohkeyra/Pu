@@ -123,12 +123,14 @@ export const VERCEL_FRAME_ANCESTORS_HEADER = "frame-ancestors 'self'";
  *  these, so the build fails if one appears (vite.config.ts). */
 export function findInlineScripts(html: string): string[] {
   const found: string[] = [];
-  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  // Judge each opening tag by its attributes alone, so the body and however the
+  // end tag is written (</script >, missing) cannot hide an inline script.
+  for (const match of html.matchAll(/<script\b([^>]*)>/gi)) {
     const attributes = match[1];
     if (/\bsrc\s*=/i.test(attributes)) continue;
     const type = attributes.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1]?.toLowerCase();
     if (type && type !== 'module' && type !== 'text/javascript' && type !== 'application/javascript') continue;
-    found.push(match[0].slice(0, 120));
+    found.push(html.slice(match.index, match.index + 120));
   }
   return found;
 }

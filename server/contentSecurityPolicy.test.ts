@@ -140,6 +140,8 @@ describe('index.html has no inline script', () => {
     expect(findInlineScripts('<script>alert(1)</script>')).toHaveLength(1);
     expect(findInlineScripts('<script type="module">import "x"</script>')).toHaveLength(1);
     expect(findInlineScripts('<SCRIPT type=text/javascript>x()</SCRIPT>')).toHaveLength(1);
+    expect(findInlineScripts('<script >x()</script >')).toHaveLength(1);
+    expect(findInlineScripts('<script>x()')).toHaveLength(1);
     expect(findInlineScripts('<script src="/a.js"></script>')).toEqual([]);
     expect(findInlineScripts('<script type="application/ld+json">{}</script>')).toEqual([]);
   });
