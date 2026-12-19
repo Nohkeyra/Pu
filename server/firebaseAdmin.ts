@@ -428,6 +428,12 @@ export async function revokeAdminClaim(uid: string): Promise<boolean> {
 export async function reconcileAdminClaims(): Promise<{ granted: number; revoked: number; legacyEnded: number }> {
   const result = { granted: 0, revoked: 0, legacyEnded: 0 };
   if (!hasAdminCredentials()) return result;
+  // An empty or missing ADMIN_EMAILS is a configuration mistake, not an instruction to
+  // demote everyone: reconciling against it would sign every admin and widget out.
+  if (getAllowedAdminEmails().length === 0) {
+    console.error('[Admin Roles] ADMIN_EMAILS is empty; skipped reconciliation so no admin is signed out. Set ADMIN_EMAILS on the server.');
+    return result;
+  }
   const auth = getAuth(getAdminApp());
   let pageToken: string | undefined;
   do {
@@ -455,6 +461,25 @@ export async function reconcileAdminClaims(): Promise<{ granted: number; revoked
   const sharedUid = 'admin_' + createHash('sha256').update(firstEmail || 'admin@wawasan.local').digest('hex').slice(0, 12);
   await writeAccountRevocation(sharedUid, 'shared_password_login_removed');
   return result;
+}
+
+/**
+ * Accounts that receive operational alerts when OPERATIONS_OWNER_UID is not set:
+ * the existing Firebase accounts of ADMIN_EMAILS with a verified e-mail.
+ */
+export async function resolveAdminAlertUids(): Promise<string[]> {
+  if (!hasAdminCredentials()) return [];
+  const auth = getAuth(getAdminApp());
+  const uids: string[] = [];
+  for (const email of getAllowedAdminEmails()) {
+    try {
+      const user = await auth.getUserByEmail(email);
+      if (user.emailVerified && !user.disabled) uids.push(user.uid);
+    } catch {
+      // No account for this address yet: nothing to notify.
+    }
+  }
+  return uids;
 }
 
 export function firebaseTokenRevocationId(token: string): string {

@@ -3,6 +3,7 @@ import {
   getFirestore,
   grantAdminClaim,
   reconcileAdminClaims,
+  resolveAdminAlertUids,
   revokeAdminClaim,
   verifyFirebaseIdToken,
 } from './firebaseAdmin.js';
@@ -13,6 +14,7 @@ const h = vi.hoisted(() => ({
   setCustomUserClaims: vi.fn(),
   revokeRefreshTokens: vi.fn(),
   listUsers: vi.fn(),
+  getUserByEmail: vi.fn(),
 }));
 vi.mock('./config.js', async importOriginal => {
   const config = await importOriginal<typeof import('./config.js')>();
@@ -25,6 +27,7 @@ vi.mock('firebase-admin/auth', () => ({
     setCustomUserClaims: h.setCustomUserClaims,
     revokeRefreshTokens: h.revokeRefreshTokens,
     listUsers: h.listUsers,
+    getUserByEmail: h.getUserByEmail,
   }),
 }));
 vi.mock('firebase-admin/app', async importOriginal => ({
@@ -105,5 +108,25 @@ describe('admin role comes only from ADMIN_EMAILS', () => {
     const { createHash } = await import('node:crypto');
     const sharedUid = 'admin_' + createHash('sha256').update('admin@wawasan.test').digest('hex').slice(0, 12);
     expect((await revocation(sharedUid)).exists).toBe(true);
+  });
+
+  it('signs nobody out when ADMIN_EMAILS is empty', async () => {
+    vi.stubEnv('ADMIN_EMAILS', '');
+    vi.stubEnv('ADMIN_EMAIL', '');
+    h.listUsers.mockResolvedValue({ users: [{ ...admin, customClaims: { admin: true } }], pageToken: undefined });
+    expect(await reconcileAdminClaims()).toEqual({ granted: 0, revoked: 0, legacyEnded: 0 });
+    expect(h.listUsers).not.toHaveBeenCalled();
+    expect(h.setCustomUserClaims).not.toHaveBeenCalled();
+    expect(h.revokeRefreshTokens).not.toHaveBeenCalled();
+  });
+
+  it('sends operational alerts to the verified accounts of ADMIN_EMAILS', async () => {
+    vi.stubEnv('ADMIN_EMAILS', 'admin@wawasan.test, missing@wawasan.test, other@wawasan.test');
+    h.getUserByEmail.mockImplementation(async (email: string) => {
+      if (email === 'admin@wawasan.test') return admin;
+      if (email === 'other@wawasan.test') return { ...unverified, email };
+      throw Object.assign(new Error('not found'), { code: 'auth/user-not-found' });
+    });
+    expect(await resolveAdminAlertUids()).toEqual(['noh_uid']);
   });
 });

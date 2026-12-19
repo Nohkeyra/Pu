@@ -8,11 +8,15 @@ export function createBrevoTransporter(): Transporter {
   const port = Number(process.env.SMTP_PORT) || 2525;
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
+  // Port 465 speaks TLS from the first byte; other ports (2525, 587) upgrade with
+  // STARTTLS. Derived from the port only: SMTP_SECURE is not read, so a leftover value
+  // in the host's settings cannot switch a working STARTTLS port to direct TLS.
+  const secure = port === 465;
 
   return nodemailer.createTransport({
     host,
     port,
-    secure: false,
+    secure,
     auth: {
       user,
       pass,

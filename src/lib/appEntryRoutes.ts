@@ -59,5 +59,7 @@ export function getPushNotificationRoute(payload: unknown): string | null {
     return getCustomerBookingPath(bookingId);
   }
   if (type === 'new_order' || type === 'cancel_requested') return '/admin';
+  // Owner alert ("Buka diagnostik sistem"): diagnostics live on the Settings page.
+  if (type === 'operational_exception') return '/settings';
   return null;
 }

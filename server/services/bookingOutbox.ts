@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { getFirestore, sendNotificationToTopic, sendDataToTopic, type OrderData } from '../firebaseAdmin.js';
-import { sendOrderStatusPush } from '../emailService.js';
+import { resolveCustomerFcmToken, sendOrderStatusPush } from '../emailService.js';
 import { syncGoogleCalendarEvent } from '../calendarService.js';
 import { firestoreQuota } from './firestoreQuota.js';
 
@@ -50,6 +50,8 @@ async function deliver(kind: Kind, order: OrderData & { id: string }): Promise<s
   // The existing customer push helper returns false for both absent token and failed send.
   // Keep that distinction honest: retry within the budget, then expose failure/absence for review.
   if (order.status && order.status !== 'pending') return 'superseded';
+  // A web-only customer has no app to push to: that is not a failure to report.
+  if (!(await resolveCustomerFcmToken(order))) return 'skipped_no_token';
   if (!(await sendOrderStatusPush({ ...order, invoiceNo: order.quoteNo || order.invoiceNo }, 'pending')))
     throw new Error('Customer push not confirmed (token unavailable or send failed)');
   return 'provider_accepted';
