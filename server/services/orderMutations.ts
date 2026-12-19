@@ -1,3 +1,4 @@
+import { isRejectionReasonCode } from '../../src/lib/rejectionReasons.js';
 import { calculateOrderPricing, verifyRecordedOrderPricing, validCharge, validServiceRate } from '../../src/lib/orderCharges.js';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
 import { hasIndividualInvoice, isBillingMode, orderBillingMode, type BillingMode } from '../../src/lib/billingMode.js';
@@ -16,7 +17,7 @@ import { enqueueCalendarRevision } from './bookingOutbox.js';
 // creation timestamps, and other server-owned invariants.
 const ADMIN_ORDER_MUTABLE_FIELDS = new Set([
   'status', 'prices', 'totalAmount', 'approvedAt', 'billedAt', 'invoiceNo', 'deliveryCharge', 'serviceChargeRate', 'serviceChargeAmount',
-  'billingMode',
+  'billingMode', 'rejectionReasonCode',
 ]);
 
 export function validateAdminOrderUpdate(data: unknown): string | null {
@@ -38,6 +39,10 @@ export function validateAdminOrderUpdate(data: unknown): string | null {
     if ((key === 'approvedAt' || key === 'billedAt') &&
       (typeof value !== 'string' || !Number.isFinite(Date.parse(value)))) return `Invalid ${key}`;
     if (key === 'billingMode' && !isBillingMode(value)) return 'Invalid billing mode';
+    if (key === 'rejectionReasonCode' &&
+      (!isRejectionReasonCode(value) || (data as Record<string, unknown>).status !== 'rejected')) {
+      return 'Invalid rejection reason';
+    }
     if (key === 'invoiceNo' && (typeof value !== 'string' || !/^(?:(?:QT|RW)\s+[\w-]+|RW\d{6})$/.test(value))) {
       return 'Invalid invoice number';
     }

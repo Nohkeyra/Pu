@@ -1,5 +1,7 @@
 import type { OrderData } from '../firebaseAdmin.js';
 import { notifyCustomerOfStatusChange, sendOrderStatusPush, createBrevoTransporter } from '../emailService.js';
+import { sendDataToTopic } from '../firebaseAdmin.js';
+import { rejectionReasonText } from '../../src/lib/rejectionReasons.js';
 
 /**
  * What the customer hears after an admin changes an order's status, shared by the
@@ -11,6 +13,11 @@ export async function announceAdminStatusChange(
   oldData: OrderData,
   updates: Record<string, any>,
 ): Promise<void> {
+  if (updates.status && updates.status !== oldData.status) {
+    // Silent push so the admins' home-screen widgets (Respond, Order! Order!) refresh now, not in 30 minutes.
+    void sendDataToTopic('new_orders', { type: 'widget_refresh', orderId })
+      .catch(err => console.error('[Push] Widget refresh failed:', err));
+  }
   if (updates.status === 'billed' && updates.invoiceDeliveryStatus === 'queued') {
     void sendOrderStatusPush({ ...oldData, ...updates, id: orderId }, 'billed')
       .catch(err => console.error('[Push] Status notification failed:', err));
@@ -21,7 +28,15 @@ export async function announceAdminStatusChange(
     const senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER || '';
     await notifyCustomerOfStatusChange(
       transporter,
-      { ...oldData, ...updates, id: orderId },
+      {
+        ...oldData,
+        ...updates,
+        id: orderId,
+        // The widget stores a reason code; the email gets the sentence in the customer's language.
+        ...(updates.rejectionReasonCode
+          ? { rejectionReason: rejectionReasonText(updates.rejectionReasonCode, oldData.lang) }
+          : {}),
+      },
       updates.status,
       senderEmail,
       process.env.SMTP_USER,

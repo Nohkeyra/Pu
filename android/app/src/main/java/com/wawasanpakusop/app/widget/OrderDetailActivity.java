@@ -41,7 +41,20 @@ public class OrderDetailActivity extends FragmentActivity {
 
     private Button approveBtn;
     private Button rejectBtn;
+    private View reasonSection;
     private boolean sending;
+    /** True after "Tolak": reasons are shown and the gold button confirms the rejection. */
+    private boolean rejecting;
+    /** Reason code sent with a rejection ("full", "date", "pax", "area"), or null for none. */
+    private String reasonCode;
+    private final java.util.Map<String, TextView> reasonChips = new java.util.LinkedHashMap<>();
+    private static final java.util.Map<String, String> REASON_LABELS = new java.util.LinkedHashMap<>();
+    static {
+        REASON_LABELS.put("full", "Slot penuh");
+        REASON_LABELS.put("date", "Tarikh / masa tidak sesuai");
+        REASON_LABELS.put("pax", "Bilangan pax");
+        REASON_LABELS.put("area", "Luar kawasan penghantaran");
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,6 +85,11 @@ public class OrderDetailActivity extends FragmentActivity {
         View decisionRow = findViewById(R.id.detail_decision_row);
         approveBtn = findViewById(R.id.detail_approve_btn);
         rejectBtn = findViewById(R.id.detail_reject_btn);
+        reasonSection = findViewById(R.id.detail_reason_section);
+        reasonChips.put("full", findViewById(R.id.detail_reason_full));
+        reasonChips.put("date", findViewById(R.id.detail_reason_date));
+        reasonChips.put("pax", findViewById(R.id.detail_reason_pax));
+        reasonChips.put("area", findViewById(R.id.detail_reason_area));
 
         // The Respond widget opens the same popup under its own name.
         String popupTitle = getIntent().getStringExtra("popup_title");
@@ -131,14 +149,27 @@ public class OrderDetailActivity extends FragmentActivity {
             navRow.setLayoutParams(lp);
             String who = nameStr + "  •  " + pax + " pax";
             String when = (dateTime != null && !dateTime.trim().isEmpty()) ? dateTime.trim() : null;
-            approveBtn.setOnClickListener(v -> WidgetAuthGate.confirm(
-                this, "Luluskan tempahan?", who,
-                (when != null ? when + "\n" : "") + "Pelanggan akan dimaklumkan.",
-                () -> sendDecision(orderId, "approve")));
-            rejectBtn.setOnClickListener(v -> WidgetAuthGate.confirm(
-                this, "Tolak tempahan?", who,
-                (when != null ? when + "\n" : "") + "Pelanggan akan dimaklumkan.",
-                () -> sendDecision(orderId, "reject")));
+            for (java.util.Map.Entry<String, TextView> chip : reasonChips.entrySet()) {
+                chip.getValue().setOnClickListener(v -> selectReason(
+                    chip.getKey().equals(reasonCode) ? null : chip.getKey()));
+            }
+            approveBtn.setOnClickListener(v -> {
+                if (!rejecting) {
+                    WidgetAuthGate.confirm(
+                        this, "Luluskan tempahan?", who,
+                        (when != null ? when + "\n" : "") + "Pelanggan akan dimaklumkan.",
+                        () -> sendDecision(orderId, "approve", null));
+                    return;
+                }
+                final String code = reasonCode;
+                String reasonLine = code != null ? "Sebab: " + REASON_LABELS.get(code) : "Tanpa sebab";
+                WidgetAuthGate.confirm(
+                    this, "Tolak tempahan?", who,
+                    (when != null ? when + "\n" : "") + reasonLine + "\nPelanggan akan dimaklumkan.",
+                    () -> sendDecision(orderId, "reject", code));
+            });
+            // First "Tolak" shows the reasons; there it becomes "Kembali".
+            rejectBtn.setOnClickListener(v -> setRejecting(!rejecting));
         } else {
             decisionRow.setVisibility(View.GONE);
         }
@@ -159,11 +190,31 @@ public class OrderDetailActivity extends FragmentActivity {
         sending = value;
         approveBtn.setEnabled(!value);
         rejectBtn.setEnabled(!value);
-        approveBtn.setText(value ? "Menghantar…" : "Lulus");
+        for (TextView chip : reasonChips.values()) chip.setEnabled(!value);
+        approveBtn.setText(value ? "Menghantar…" : (rejecting ? "Sahkan tolak" : "Lulus"));
+    }
+
+    private void setRejecting(boolean value) {
+        rejecting = value;
+        reasonSection.setVisibility(value ? View.VISIBLE : View.GONE);
+        if (!value) selectReason(null);
+        approveBtn.setText(value ? "Sahkan tolak" : "Lulus");
+        rejectBtn.setText(value ? "Kembali" : "Tolak");
+        rejectBtn.setTextColor(getResources().getColor(value ? R.color.widget_dark_ink : R.color.widget_dark_late, getTheme()));
+    }
+
+    private void selectReason(String code) {
+        reasonCode = code;
+        for (java.util.Map.Entry<String, TextView> chip : reasonChips.entrySet()) {
+            boolean on = chip.getKey().equals(code);
+            chip.getValue().setBackgroundResource(on ? R.drawable.popup_chip_gold : R.drawable.popup_chip);
+            chip.getValue().setTextColor(getResources().getColor(on ? R.color.widget_dark_gold : R.color.widget_dark_muted, getTheme()));
+            chip.getValue().setSelected(on);
+        }
     }
 
     /** Sends the decision; the server only changes an order that is still pending. */
-    private void sendDecision(String orderId, String decision) {
+    private void sendDecision(String orderId, String decision, String reason) {
         if (sending) return;
         String adminToken = SecureStorage.INSTANCE.getAdminToken(this);
         if (adminToken == null || adminToken.isEmpty()) {
@@ -179,6 +230,7 @@ public class OrderDetailActivity extends FragmentActivity {
                 JSONObject body = new JSONObject();
                 body.put("orderId", orderId);
                 body.put("decision", decision);
+                if (reason != null) body.put("reason", reason);
                 HttpURLConnection conn = (HttpURLConnection) new URL(BuildConfig.API_BASE_URL + DECISION_ENDPOINT).openConnection();
                 conn.setRequestMethod("POST");
                 conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");

@@ -380,6 +380,31 @@ describe('Widget Routes Authorization & Pricing Security', () => {
       expect(notify).not.toHaveBeenCalled();
     });
 
+    it('rejects with a reason code and tells the customer the reason in their language', async () => {
+      const notify = vi.spyOn(emailServiceModule, 'notifyCustomerOfStatusChange').mockResolvedValue(undefined as any);
+      await getFirestore().collection('orders').doc('decide_reason').set({
+        to: 'Reason Corp', meals: ['lunch'], quantity: 10, status: 'pending', eventDate: '2026-12-22', lang: 'en',
+      });
+      const res = await decide(widgetToken(), { orderId: 'decide_reason', decision: 'reject', reason: 'full' });
+      expect(res.status).toBe(200);
+      const stored = (await getFirestore().collection('orders').doc('decide_reason').get()).data();
+      expect(stored?.status).toBe('rejected');
+      expect(stored?.rejectionReasonCode).toBe('full');
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(notify.mock.calls[0][1]).toMatchObject({ rejectionReason: 'We are fully booked on that date' });
+    });
+
+    it('refuses free-text reasons and reasons on approve', async () => {
+      await getFirestore().collection('orders').doc('decide_bad_reason').set({
+        to: 'Bad Corp', meals: ['lunch'], quantity: 10, status: 'pending', eventDate: '2026-12-22',
+      });
+      const freeText = await decide(widgetToken(), { orderId: 'decide_bad_reason', decision: 'reject', reason: '<b>hi</b>' });
+      expect(freeText.status).toBe(400);
+      const onApprove = await decide(widgetToken(), { orderId: 'decide_bad_reason', decision: 'approve', reason: 'full' });
+      expect(onApprove.status).toBe(400);
+      expect((await getFirestore().collection('orders').doc('decide_bad_reason').get()).data()?.status).toBe('pending');
+    });
+
     it('accepts only approve or reject', async () => {
       const res = await decide(widgetToken(), { orderId: 'decide_pending', decision: 'billed' });
       expect(res.status).toBe(400);

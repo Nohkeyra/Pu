@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Declarations for @capacitor/app-launcher to query other apps -->
     <queries>
         <!-- WhatsApp -->
@@ -88,6 +89,18 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/pricing_glance_widget_info" />
         </receiver>
+
+        <!-- ── Firebase messages: the push plugin's service, extended to refresh widgets ── -->
+        <service
+            android:name="com.capacitorjs.plugins.pushnotifications.MessagingService"
+            tools:node="remove" />
+        <service
+            android:name=".widget.WidgetPushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <!-- ── Respond Widget: orders waiting for approve / reject (Glance) ── -->
         <receiver

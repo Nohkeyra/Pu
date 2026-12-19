@@ -17,6 +17,7 @@ import { publicCalendar } from '../services/publicCalendar.js';
 import { enqueueCalendarRevision } from '../services/bookingOutbox.js';
 import { commitAdminOrderMutation } from '../services/orderMutations.js';
 import { announceAdminStatusChange } from '../services/adminStatusEffects.js';
+import { isRejectionReasonCode } from '../../src/lib/rejectionReasons.js';
 
 const router = Router();
 let upcomingFallbackRead: Promise<FirebaseFirestore.QuerySnapshot> | undefined;
@@ -765,17 +766,22 @@ router.post('/admin/conflicts/:id/dismiss', async (req, res) => {
 // then tells the customer exactly as the admin order screen does.
 router.post('/widget/order-decision', widgetPricingLimiter, async (req, res) => {
   if (!(await verifyAdminAuth(req, res, true))) return;
-  const { orderId, decision } = (req.body || {}) as { orderId?: unknown; decision?: unknown };
+  const { orderId, decision, reason } = (req.body || {}) as { orderId?: unknown; decision?: unknown; reason?: unknown };
   if (typeof orderId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(orderId)) {
     return res.status(400).json({ success: false, error: 'Valid orderId required.' });
   }
   if (decision !== 'approve' && decision !== 'reject') {
     return res.status(400).json({ success: false, error: "decision must be 'approve' or 'reject'." });
   }
+  // Optional on reject: one of the fixed reason codes (never free text), shown to the customer in the email.
+  const hasReason = reason !== undefined && reason !== null && reason !== '';
+  if (hasReason && (decision !== 'reject' || !isRejectionReasonCode(reason))) {
+    return res.status(400).json({ success: false, error: 'Invalid rejection reason.' });
+  }
   const status = decision === 'approve' ? 'approved' : 'rejected';
   try {
     const orderRef = getFirestore().collection('orders').doc(orderId);
-    const result = await commitAdminOrderMutation(orderRef, { status }, {
+    const result = await commitAdminOrderMutation(orderRef, { status, ...(hasReason ? { rejectionReasonCode: reason } : {}) }, {
       requiredStatuses: ['pending'],
       actor: (req as typeof req & { user?: { uid?: string } }).user?.uid,
     });
