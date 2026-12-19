@@ -137,8 +137,9 @@
   -webkit-user-drag: none;
 }
 .native-welcome[data-theme='dark'] .native-welcome__board {
-  /* The board sits close to the wall, with a short fixed mounting shadow. */
-  filter: drop-shadow(2px 4px 3px rgba(0, 0, 0, .5));
+  /* In the dark room the sign is the only light, so its shadow has no direction:
+     a soft dark gap all round where the plate stands off the wall (owner, 2026-12-20). */
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, .55)) drop-shadow(0 0 6px rgba(0, 0, 0, .3));
 }
 .native-welcome[data-theme='dark'] .native-welcome__sign { filter: brightness(.18); }
 .native-welcome__neon-power,

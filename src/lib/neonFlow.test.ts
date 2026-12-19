@@ -27,6 +27,21 @@ describe('parseNeonFlow', () => {
   });
 });
 
+describe('dark welcome board shadow', () => {
+  const splash = readFileSync(path.join(process.cwd(), 'src/components/brand/SplashScreen.tsx'), 'utf8');
+  const darkBoard = (source: string, selector: RegExp) => source.match(selector)?.[1] ?? '';
+  it('has no direction, because the lit sign is the only light in the room', () => {
+    for (const filter of [
+      darkBoard(css, /\[data-theme='dark'\] \.native-welcome__board \{[^}]*filter: ([^;]+);/),
+      darkBoard(splash, /\.splash-welcome--dark \.splash-welcome__board\{filter:([^}]+)\}/),
+    ]) {
+      const shadows = [...filter.matchAll(/drop-shadow\(([^ ]+) ([^ ]+) /g)];
+      expect(shadows.length).toBeGreaterThan(0);
+      for (const [, x, y] of shadows) expect([x, y]).toEqual(['0', '0']);
+    }
+  });
+});
+
 describe('neonCore', () => {
   it('mixes toward white', () => expect(neonCore('#000000', 0.5)).toBe('#808080'));
 });
