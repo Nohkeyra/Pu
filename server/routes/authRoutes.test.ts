@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import type { Server } from 'http';
-import authRoutes, { secureCompare, sharedPasswordAdminUid } from './authRoutes.js';
+import authRoutes, { secureCompare } from './authRoutes.js';
 import { signAdminJwt, verifyAdminJwt, verifyAdminToken } from '../adminAuth.js';
 import { getFirestore } from '../firebaseAdmin.js';
 import * as firebaseAdminModule from '../firebaseAdmin.js';
@@ -13,7 +13,6 @@ describe('Admin Authentication & Security', () => {
 
   beforeEach(() => {
     process.env = { ...originalEnv };
-    process.env.ADMIN_PASSWORD = 'test-secure-admin-password-123';
     process.env.ADMIN_JWT_SECRET = 'test-jwt-secret-key-456';
     process.env.ADMIN_EMAILS = 'admin@wawasan.test';
   });
@@ -117,95 +116,55 @@ describe('Admin Authentication & Security', () => {
       }
     });
 
-    it('POST /api/admin/login rejects missing password with 400', async () => {
-      const res = await fetch(`${baseUrl}/api/admin/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      });
-      const data = await res.json();
-      expect(res.status).toBe(400);
-      expect(data.success).toBe(false);
-    });
-
-    it('POST /api/admin/login rejects incorrect password with 401', async () => {
-      const res = await fetch(`${baseUrl}/api/admin/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: 'incorrect-password' }),
-      });
-      const data = await res.json();
-      expect(res.status).toBe(401);
-      expect(data.success).toBe(false);
-    });
-
-    it('POST /api/admin/login accepts correct password, mints server JWT and conditionally returns Firebase custom token', async () => {
+    it('the shared-password login is gone and verify mints no custom token', async () => {
       const res = await fetch(`${baseUrl}/api/admin/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: 'test-secure-admin-password-123' }),
       });
+      expect(res.status).toBe(404);
 
-      const data = await res.json();
-      expect(res.status).toBe(200);
-      expect(data.success).toBe(true);
-      expect(data.admin).toBe(true);
-      expect(data.customClaims).toEqual({ admin: true });
-      expect(data.token).toBeDefined();
-
-      // Firebase custom token is optional: only returned when Firebase Admin
-      // credentials exist and createCustomToken succeeds. Never substitute a
-      // server JWT for it because they are different token types.
-      if (data.firebaseCustomToken !== undefined) {
-        expect(typeof data.firebaseCustomToken).toBe('string');
-        expect(data.firebaseCustomToken.length).toBeGreaterThan(0);
-      }
-
-      // Verify the minted server JWT contains the admin claim.
-      const verified = verifyAdminJwt(data.token);
-      expect(verified?.admin).toBe(true);
-    });
-
-    it('Integration: Login -> Verify -> Protected Admin Endpoint', async () => {
-      // 1. Step 1: Login
-      const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: 'test-secure-admin-password-123' }),
-      });
-      expect(loginRes.status).toBe(200);
-      const loginData = await loginRes.json();
-      const token = loginData.token;
-
-      // 2. Step 2: GET /api/admin/verify with bearer token
+      const token = signAdminJwt({ uid: 'jwt_admin', email: 'admin@wawasan.test' });
       const verifyRes = await fetch(`${baseUrl}/api/admin/verify`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       expect(verifyRes.status).toBe(200);
       const verifyData = await verifyRes.json();
-      expect(verifyData.success).toBe(true);
       expect(verifyData.verified).toBe(true);
-      expect(verifyData.admin).toBe(true);
-      expect(verifyData.user.admin).toBe(true);
-      if (verifyData.firebaseCustomToken !== undefined) {
-        expect(typeof verifyData.firebaseCustomToken).toBe('string');
-        expect(verifyData.firebaseCustomToken.length).toBeGreaterThan(0);
-      }
+      expect(verifyData.firebaseCustomToken).toBeUndefined();
+      expect(verifyData.claimsUpdated).toBeUndefined();
 
-      // 3. Step 3: POST /api/admin/protected-action with bearer token
       const protectedRes = await fetch(`${baseUrl}/api/admin/protected-action`, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ data: 'something' }),
       });
       expect(protectedRes.status).toBe(200);
-      const protectedData = await protectedRes.json();
-      expect(protectedData.success).toBe(true);
-      expect(protectedData.action).toBe('executed');
-      expect(protectedData.adminUser.admin).toBe(true);
+    });
+
+    it('verify copies the admin role onto an allow-listed Firebase account once', async () => {
+      vi.spyOn(firebaseAdminModule, 'hasAdminCredentials').mockReturnValue(true);
+      const verify = vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({
+        uid: 'noh_real_uid', email: 'admin@wawasan.test', email_verified: true, admin: false,
+      });
+      const grant = vi.spyOn(firebaseAdminModule, 'grantAdminClaim').mockResolvedValue(true);
+      const first = await fetch(`${baseUrl}/api/admin/verify`, { headers: { Authorization: 'Bearer firebase-id-token' } });
+      expect(first.status).toBe(200);
+      expect((await first.json()).claimsUpdated).toBe(true);
+      expect(grant).toHaveBeenCalledWith('noh_real_uid');
+
+      // The fresh token already carries the claim: nothing more to copy.
+      verify.mockResolvedValue({ uid: 'noh_real_uid', email: 'admin@wawasan.test', email_verified: true, admin: true });
+      grant.mockClear();
+      const second = await fetch(`${baseUrl}/api/admin/verify`, { headers: { Authorization: 'Bearer fresh-id-token' } });
+      expect((await second.json()).claimsUpdated).toBeUndefined();
+      expect(grant).not.toHaveBeenCalled();
+
+      // A customer account (not on ADMIN_EMAILS) is refused and gets no claim.
+      verify.mockResolvedValue({ uid: 'customer_uid', email: 'someone@example.com', email_verified: true, admin: false });
+      const customer = await fetch(`${baseUrl}/api/admin/verify`, { headers: { Authorization: 'Bearer customer-id-token' } });
+      expect(customer.status).toBe(401);
+      expect(grant).not.toHaveBeenCalled();
     });
 
     it('Protected endpoint rejects request without token with 401', async () => {
@@ -414,29 +373,6 @@ describe('Admin Authentication & Security', () => {
         method: 'POST', headers: { Authorization: `Bearer ${otherAdmin}` },
       });
       expect(other.status).toBe(200);
-    });
-
-    it('POST /api/admin/logout-all also ends sessions from the shared-password login', async () => {
-      const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: 'test-secure-admin-password-123' }),
-      });
-      expect(loginRes.status).toBe(200);
-      const sharedLoginToken = (await loginRes.json()).token as string;
-      expect(verifyAdminJwt(sharedLoginToken)?.uid).toBe(sharedPasswordAdminUid());
-
-      // The owner signs out everywhere from their own account (a different uid).
-      const owner = signAdminJwt({ uid: 'owner_firebase_uid', email: 'admin@wawasan.test' });
-      await new Promise((resolve) => setTimeout(resolve, 1100));
-      const res = await fetch(`${baseUrl}/api/admin/logout-all`, {
-        method: 'POST', headers: { Authorization: `Bearer ${owner}` },
-      });
-      expect(res.status).toBe(200);
-
-      const check = await fetch(`${baseUrl}/api/admin/protected-action`, {
-        method: 'POST', headers: { Authorization: `Bearer ${sharedLoginToken}` },
-      });
-      expect(check.status).toBe(401);
     });
 
   });

@@ -9,22 +9,13 @@ service cloud.firestore {
     // here as the single, revocable source of administrative authority.
     // ---------------------------------------------------------------
 
-    // F-31 (audit, RESOLVED 2026-07-27, confirmed by Noh): this was
-    // previously dead code — nothing minted a Firebase Auth custom claim,
-    // so request.auth.token.admin could never be true for the admin JWT
-    // flow. server.ts now mints a Firebase custom token with an
-    // `admin: true` claim in /api/admin/login, and the admin client signs
-    // into Firebase Auth with it via signInWithCustomToken(). This makes
-    // isAdmin() live for the admin panel's direct client-SDK reads (e.g.
-    // the Firestore connectivity indicator in AdminPanel.tsx). It remains
-    // true, as before, that every /api/admin/* write goes through the
-    // Admin SDK in server.ts and bypasses these rules regardless — this
-    // function only matters for the small set of direct client reads.
-    //
-    // email_verified was dropped from this check: the admin custom token
-    // is minted for a fixed synthetic uid ("admin"), not a real
-    // email-based Firebase user, so there is no email to verify. Adding it
-    // back would make isAdmin() permanently false again.
+    // Admin role (2026-12-19): ADMIN_EMAILS on the server is the only source. The server
+    // copies it onto the admin's own Firebase account as the `admin` custom claim (only
+    // for a verified e-mail) and removes it, ending every session, when the e-mail is
+    // taken off the list. No custom tokens or shared-password logins remain. Every
+    // /api/admin/* write still goes through the Admin SDK and bypasses these rules; this
+    // function only matters for direct client reads (live order list, calendar notes).
+    // https://firebase.google.com/docs/auth/admin/custom-claims
     function isAdmin() {
       return isAuthenticated()
           && 'admin' in request.auth.token
@@ -39,11 +30,17 @@ service cloud.firestore {
               || (request.auth.token.auth_time is int && isAdminSessionActive()));
     }
 
-    // The API writes this record on logout. Refreshing the same Firebase login
-    // must not restore access through a direct client Firestore read/write.
+    // The API writes these records. firebase_session_<uid>_<auth_time> ends one sign-in
+    // (logout); admin_<uid>.revokedBefore ends every sign-in of the account that started
+    // before it (log out all devices, or the e-mail removed from ADMIN_EMAILS). Refreshing
+    // the same Firebase login must not restore access through a direct client read/write.
+    // https://firebase.google.com/docs/auth/admin/manage-sessions
     function isAdminSessionActive() {
       let sessionId = 'firebase_session_' + request.auth.uid + '_' + string(request.auth.token.auth_time);
-      return !exists(/databases/$(database)/documents/admin_revocations/$(sessionId));
+      let accountRecord = /databases/$(database)/documents/admin_revocations/$('admin_' + request.auth.uid);
+      return !exists(/databases/$(database)/documents/admin_revocations/$(sessionId))
+          && (!exists(accountRecord)
+              || request.auth.token.auth_time * 1000 >= get(accountRecord).data.get('revokedBefore', 0));
     }
 
     function isSelf(uid) {

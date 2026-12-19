@@ -15,7 +15,8 @@ const profile = `users/${uid}`;
 const ownOrder = 'orders/session-rules-admin-owned';
 const customerUid = 'session-rules-profile-owner';
 const customerProfile = `users/${customerUid}`;
-const paths = [record, order, settings, profile, ownOrder, customerProfile];
+const accountRecord = `admin_revocations/admin_${uid}`;
+const paths = [record, order, settings, profile, ownOrder, customerProfile, accountRecord];
 let checks = 0;
 
 function token(userId, admin = null, session = authTime) {
@@ -104,6 +105,20 @@ async function main() {
     await expectStatus(settings, token(uid, true), 403, 'PATCH', { value: { stringValue: 'after-logout' } });
     await expectStatus(settings, token(uid, true, authTime + 1), 200, 'PATCH', { value: { stringValue: 'other-device' } });
     await expectStatus(record, token('session-rules-owner'), 403);
+    await expectStatus(order, token('session-rules-owner'), 200);
+
+    // Account-wide revocation (log out all devices, or e-mail removed from ADMIN_EMAILS):
+    // every sign-in that started before revokedBefore loses admin access at once; a later
+    // sign-in works; the record itself stays unreadable to clients.
+    const revokedBefore = (authTime + 100) * 1000;
+    await expectStatus(accountRecord, 'owner', 200, 'PATCH', {
+      uid: { stringValue: uid }, revokedBefore: { integerValue: String(revokedBefore) },
+    });
+    await expectStatus(order, token(uid, true, authTime + 1), 403);
+    await expectStatus(order, token(uid, true, authTime + 99), 403);
+    await expectStatus(order, token(uid, true, authTime + 100), 200);
+    await expectStatus(order, token(uid, true, authTime + 200), 200);
+    await expectStatus(accountRecord, token(uid, true, authTime + 200), 403);
     await expectStatus(order, token('session-rules-owner'), 200);
     console.log(`PASS: ${checks} emulator assertions; revoked admin reads/writes denied, other sessions and owner access retained.`);
   } finally {
