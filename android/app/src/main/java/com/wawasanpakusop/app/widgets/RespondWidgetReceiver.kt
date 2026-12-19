@@ -14,4 +14,10 @@ class RespondWidgetReceiver : GlanceAppWidgetReceiver() {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         RespondFetchService.fetchAndUpdate(context, appWidgetIds, null)
     }
+
+    /** A removed widget's look is no longer needed. */
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        WidgetLookStore.delete(context, appWidgetIds)
+    }
 }

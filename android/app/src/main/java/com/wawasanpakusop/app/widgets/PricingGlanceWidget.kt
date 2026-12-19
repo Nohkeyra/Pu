@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -92,10 +93,13 @@ class PricingGlanceWidget : GlanceAppWidget() {
             false
         }
         val isRefreshing = WidgetRefreshState.isRefreshing(context, WidgetRefreshState.PRICING)
+        val look = WidgetLookStore.lookFor(context, id, WidgetKind.PRICING)
 
         provideContent {
             GlanceTheme {
-                PricingGlanceScreen(context, orders, lastSuccessAt, isAuthExpired, isRefreshing)
+                CompositionLocalProvider(LocalWidgetLook provides look) {
+                    PricingGlanceScreen(context, orders, lastSuccessAt, isAuthExpired, isRefreshing)
+                }
             }
         }
     }
@@ -198,7 +202,7 @@ fun PricingGlanceScreen(
     val openApp = actionStartActivity(openAdminIntent)
     Column(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_glass_background))
+            .background(ImageProvider(shellBackground(LocalWidgetLook.current)))
             .padding(12.dp)
     ) {
         GlassWidgetHeader(
@@ -226,7 +230,7 @@ fun PricingGlanceScreen(
 private fun PricingPanel(context: Context, orders: List<GlanceOrderItem>) {
     Box(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_panel_background))
+            .background(ImageProvider(panelBackground(LocalWidgetLook.current)))
     ) {
         LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
             items(orders.size) { index ->
@@ -294,7 +298,7 @@ private fun CompactPricing(context: Context, orders: List<GlanceOrderItem>, open
     Column(modifier = GlanceModifier.fillMaxSize()) {
         Column(
             modifier = GlanceModifier.fillMaxWidth()
-                .background(ImageProvider(if (first.isPast) R.drawable.widget_panel_background_late else R.drawable.widget_panel_background))
+                .background(ImageProvider(panelBackground(LocalWidgetLook.current, late = first.isPast)))
                 .clickable(actionStartActivity(pricingIntent(context, first)))
                 .padding(12.dp)
         ) {

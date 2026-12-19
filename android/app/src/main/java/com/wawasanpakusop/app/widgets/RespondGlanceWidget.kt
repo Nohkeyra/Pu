@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -71,13 +72,19 @@ data class RespondOrderItem(
     val headline: String get() = WidgetFormat.mealAndPax(mealType, quantity)
     val narrowHeadline: String get() = WidgetFormat.paxAndMeal(mealType, quantity)
     val menuBrief: String get() = WidgetFormat.menuBrief(menu)
+    val dayColumn: String get() = WidgetFormat.dayColumn(date)
+    val timeLabel: String get() = WidgetFormat.time(time)
+    val place: String get() = WidgetFormat.place(locationDetails, location)
+
+    /** The grey line under the headline, as picked in the widget's settings (menu by default). */
+    fun secondLine(look: WidgetLook): String = WidgetLook.secondLineText(look.secondLine, place, menu, company)
 }
 
 /**
  * "Respond": the orders still waiting for the owner's approve / reject decision.
  * The surface stays short (date, meal and pax, a taste of the menu); tapping an order
  * opens the shared order popup, where "Lulus" / "Tolak" ask for the fingerprint first.
- * No time on the widget (Noh's choice); the popup shows it.
+ * No time on the widget by default (Noh's choice); the popup shows it. Customize can turn it on.
  */
 class RespondGlanceWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
@@ -105,10 +112,13 @@ class RespondGlanceWidget : GlanceAppWidget() {
             false
         }
         val isRefreshing = WidgetRefreshState.isRefreshing(context, WidgetRefreshState.RESPOND)
+        val look = WidgetLookStore.lookFor(context, id, WidgetKind.RESPOND)
 
         provideContent {
             GlanceTheme {
-                RespondScreen(context, orders, count, lastSuccessAt, isAuthExpired, isRefreshing)
+                CompositionLocalProvider(LocalWidgetLook provides look) {
+                    RespondScreen(context, orders, count, lastSuccessAt, isAuthExpired, isRefreshing)
+                }
             }
         }
     }
@@ -183,7 +193,7 @@ fun RespondScreen(
     val openApp = actionStartActivity(openAdminIntent)
     Column(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_glass_background))
+            .background(ImageProvider(shellBackground(LocalWidgetLook.current)))
             .padding(12.dp)
     ) {
         GlassWidgetHeader(
@@ -213,7 +223,7 @@ private fun RespondPanel(context: Context, orders: List<RespondOrderItem>) {
     val narrow = LocalSize.current.width < SHORT_TITLE_WIDTH
     Box(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_panel_background))
+            .background(ImageProvider(panelBackground(LocalWidgetLook.current)))
     ) {
         LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
             items(orders.size) { index ->
@@ -237,16 +247,35 @@ private fun RespondRow(context: Context, order: RespondOrderItem, showDate: Bool
         verticalAlignment = Alignment.Vertical.CenterVertically
     ) {
         // "23" over "DIS"; red once the date has passed. A second order on the same day leaves it blank.
+        // With the time turned on (widget settings) it reads like Order! Order!: "SAB 20" over "12:30".
+        val look = LocalWidgetLook.current
+        val dateColor = if (order.isPast) widgetLate else widgetText
+        val subColor = if (order.isPast) widgetLate else widgetMuted
         Column(
             modifier = GlanceModifier.width(44.dp),
             horizontalAlignment = Alignment.Horizontal.CenterHorizontally
         ) {
-            if (showDate && order.dayNumber.isNotEmpty()) {
+            if (look.showTime) {
+                if (showDate && order.dayColumn.isNotEmpty()) {
+                    Text(
+                        order.dayColumn,
+                        maxLines = 1,
+                        style = TextStyle(color = subColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    )
+                }
+                if (order.timeLabel.isNotEmpty()) {
+                    Text(
+                        order.timeLabel,
+                        maxLines = 1,
+                        style = TextStyle(color = dateColor, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    )
+                }
+            } else if (showDate && order.dayNumber.isNotEmpty()) {
                 Text(
                     order.dayNumber,
                     maxLines = 1,
                     style = TextStyle(
-                        color = if (order.isPast) widgetLate else widgetText,
+                        color = dateColor,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -256,7 +285,7 @@ private fun RespondRow(context: Context, order: RespondOrderItem, showDate: Bool
                     order.month,
                     maxLines = 1,
                     style = TextStyle(
-                        color = if (order.isPast) widgetLate else widgetMuted,
+                        color = subColor,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -272,7 +301,7 @@ private fun RespondRow(context: Context, order: RespondOrderItem, showDate: Bool
                 maxLines = 1,
                 style = TextStyle(color = widgetText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             )
-            val menuLine = order.menuBrief
+            val menuLine = order.secondLine(look)
             if (menuLine.isNotEmpty() || (order.isPast && !narrow)) {
                 Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
                     if (menuLine.isNotEmpty()) {
@@ -301,10 +330,11 @@ private fun RespondRow(context: Context, order: RespondOrderItem, showDate: Bool
 @Composable
 private fun CompactRespond(context: Context, orders: List<RespondOrderItem>, count: Int, openApp: Action) {
     val first = orders.first()
+    val look = LocalWidgetLook.current
     Column(modifier = GlanceModifier.fillMaxSize()) {
         Column(
             modifier = GlanceModifier.fillMaxWidth()
-                .background(ImageProvider(R.drawable.widget_panel_background))
+                .background(ImageProvider(panelBackground(look)))
                 .clickable(actionStartActivity(respondDetailIntent(context, first)))
                 .padding(12.dp)
         ) {
@@ -313,10 +343,12 @@ private fun CompactRespond(context: Context, orders: List<RespondOrderItem>, cou
                 maxLines = 1,
                 style = TextStyle(color = widgetText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             )
-            if (first.menuBrief.isNotEmpty()) {
-                Text(first.menuBrief, maxLines = 1, style = TextStyle(color = widgetMuted, fontSize = 12.sp))
+            val line = first.secondLine(look)
+            if (line.isNotEmpty()) {
+                Text(line, maxLines = 1, style = TextStyle(color = widgetMuted, fontSize = 12.sp))
             }
-            val dateText = WidgetFormat.dayMonth(first.date)
+            val dateText = listOf(WidgetFormat.dayMonth(first.date), if (look.showTime) first.timeLabel else "")
+                .filter { it.isNotEmpty() }.joinToString(" · ")
             val whenText = when {
                 dateText.isEmpty() -> ""
                 first.isPast -> "$dateText · lepas"

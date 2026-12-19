@@ -5,6 +5,14 @@
     <color name="widget_dark_surface">#2E2726</color>
     <color name="widget_dark_raised">#393231</color>
     <color name="widget_dark_border">#4D4743</color>
+    <!-- Widget opacity (WidgetLook.layerAlpha): shell and panel each get this alpha so the stacked
+         panel shows 85% / 70% in total. 85% -> 0x9C (156), 70% -> 0x73 (115). -->
+    <color name="widget_dark_canvas_a85">#9C211A19</color>
+    <color name="widget_dark_surface_a85">#9C2E2726</color>
+    <color name="widget_dark_raised_a85">#9C393231</color>
+    <color name="widget_dark_canvas_a70">#73211A19</color>
+    <color name="widget_dark_surface_a70">#732E2726</color>
+    <color name="widget_dark_raised_a70">#73393231</color>
     <color name="widget_dark_ink">#FFF8EC</color>
     <color name="widget_dark_muted">#C1B7B1</color>
     <color name="widget_dark_gold">#FFB02E</color>
@@ -23,4 +31,8 @@
     <color name="pricing_hint">#6E625C</color>
     <color name="popup_green_text">#8FD5A6</color>
     <color name="popup_green_line">#3E8E5E</color>
+    <!-- Widget settings popup: fill of the selected choice. -->
+    <color name="popup_option_selected">#4E3A1C</color>
+    <!-- Light scrim for the settings popup, so the widget behind stays visible as the preview. -->
+    <color name="popup_settings_scrim">#33000000</color>
 </resources>
