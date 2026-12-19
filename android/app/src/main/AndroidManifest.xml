@@ -168,7 +168,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     
-    <!-- Biometrics (capacitor-native-biometric & androidx.biometric) -->
+    <!-- Biometrics (@capgo/capacitor-native-biometric & androidx.biometric) -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
     <uses-feature android:name="android.hardware.fingerprint" android:required="false" />

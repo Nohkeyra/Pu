@@ -10,6 +10,7 @@ import {
   isAdminBiometricsEnabledOnDevice,
   classifyBiometricError,
   isStaleCredentialError,
+  isUnreadableCredentialError,
   purgeLegacyPlaintextCredentials,
   isAdminBiometricUnlocked,
   setAdminBiometricUnlocked,
@@ -17,11 +18,11 @@ import {
   ADMIN_BIOMETRIC_PREF_KEY,
   CUSTOMER_BIOMETRIC_PREF_KEY,
 } from './authService';
-import { NativeBiometric, BiometryType } from '@capacitor-community/native-biometric';
+import { NativeBiometric, BiometryType } from '@capgo/capacitor-native-biometric';
 import * as platform from '@/lib/platform';
 import * as preferences from '@/lib/preferences';
 
-vi.mock('@capacitor-community/native-biometric', () => ({
+vi.mock('@capgo/capacitor-native-biometric', () => ({
   NativeBiometric: {
     isAvailable: vi.fn(),
     verifyIdentity: vi.fn(),
@@ -149,6 +150,39 @@ describe('role separation and state', () => {
 
     vi.mocked(preferences.getSecureItem).mockResolvedValue(null);
     expect(await isAdminBiometricsEnabledOnDevice()).toBe(false);
+  });
+
+  it('unreadable credentials after a plugin upgrade are wiped so manual login takes over', async () => {
+    nativeWithBiometrics();
+    vi.mocked(preferences.getSecureItem).mockResolvedValue('true');
+    vi.mocked(NativeBiometric.getCredentials).mockRejectedValue(new Error('Failed to get credentials'));
+
+    expect(await getAdminBiometricCredentials()).toBeNull();
+    expect(NativeBiometric.deleteCredentials).toHaveBeenCalledTimes(1);
+    expect(preferences.removeSecureItem).toHaveBeenCalledWith(ADMIN_BIOMETRIC_PREF_KEY);
+
+    // The wipe failing must not throw: the caller still gets null and shows manual login.
+    vi.mocked(NativeBiometric.deleteCredentials).mockRejectedValue(new Error('Failed to delete'));
+    vi.mocked(preferences.removeSecureItem).mockRejectedValue(new Error('prefs down'));
+    await expect(isCustomerBiometricsEnabledOnDevice()).resolves.toBe(false);
+  });
+
+  it('"no credentials" and passing errors never wipe stored data', async () => {
+    nativeWithBiometrics();
+    vi.mocked(NativeBiometric.getCredentials).mockRejectedValue(new Error('No credentials found'));
+    expect(await getCustomerBiometricCredentials()).toBeNull();
+    vi.mocked(NativeBiometric.getCredentials).mockRejectedValue(new Error('keystore busy'));
+    expect(await getAdminBiometricCredentials()).toBeNull();
+    expect(NativeBiometric.deleteCredentials).not.toHaveBeenCalled();
+    expect(preferences.removeSecureItem).not.toHaveBeenCalled();
+  });
+
+  it('isUnreadableCredentialError matches only the plugin decrypt failure', () => {
+    expect(isUnreadableCredentialError(new Error('Failed to get credentials'))).toBe(true);
+    expect(isUnreadableCredentialError({ message: 'failed to get credentials' })).toBe(true);
+    expect(isUnreadableCredentialError(new Error('No credentials found'))).toBe(false);
+    expect(isUnreadableCredentialError(undefined)).toBe(false);
+    expect(isUnreadableCredentialError('Failed to get credentials')).toBe(false);
   });
 
   it('disabling really removes keystore credentials and the flag', async () => {

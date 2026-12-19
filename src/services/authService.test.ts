@@ -15,12 +15,12 @@ import {
   ADMIN_TOKEN_KEY,
   ADMIN_BIOMETRIC_PREF_KEY,
 } from './authService';
-import { NativeBiometric, BiometryType } from '@capacitor-community/native-biometric';
+import { NativeBiometric, BiometryType } from '@capgo/capacitor-native-biometric';
 import * as platform from '@/lib/platform';
 import * as preferences from '@/lib/preferences';
 
 // Mock dependencies
-vi.mock('@capacitor-community/native-biometric', () => ({
+vi.mock('@capgo/capacitor-native-biometric', () => ({
   NativeBiometric: {
     isAvailable: vi.fn(),
     verifyIdentity: vi.fn(),

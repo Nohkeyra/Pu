@@ -69,10 +69,10 @@ test('Android Gradle configuration avoids Gradle 9.0 deprecated APIs', () => {
   assert.doesNotMatch(gradleProps, /android\.enableJetifier\s*=\s*true/);
 });
 
-test('patch-capacitor script removes jcenter() and deprecated AGP DSL from capacitor-native-biometric', () => {
+test('patch-capacitor script removes jcenter() and deprecated AGP DSL from @capgo/capacitor-native-biometric', () => {
   const patchResult = spawnSync(process.execPath, [path.join(root, 'scripts/patch-capacitor.js')], { cwd: root, encoding: 'utf8' });
   assert.equal(patchResult.status, 0, patchResult.stderr);
-  const biometricGradlePath = path.join(root, 'node_modules/capacitor-native-biometric/android/build.gradle');
+  const biometricGradlePath = path.join(root, 'node_modules/@capgo/capacitor-native-biometric/android/build.gradle');
   if (fs.existsSync(biometricGradlePath)) {
     const biometricGradle = fs.readFileSync(biometricGradlePath, 'utf8');
     assert.doesNotMatch(biometricGradle, /\bjcenter\s*\(/);

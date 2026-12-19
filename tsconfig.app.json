@@ -17,8 +17,7 @@
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "@capacitor-community/native-biometric": ["./node_modules/capacitor-native-biometric"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src"],

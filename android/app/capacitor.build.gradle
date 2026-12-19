@@ -31,8 +31,8 @@ dependencies {
     implementation project(':capacitor-splash-screen')
     implementation project(':capacitor-status-bar')
     implementation project(':capacitor-toast')
+    implementation project(':capgo-capacitor-native-biometric')
     implementation project(':capgo-capacitor-updater')
-    implementation project(':capacitor-native-biometric')
     implementation project(':capacitor-plugin-safe-area')
 
 }
