@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-vi.mock('@capacitor-community/native-biometric', () => ({
+vi.mock('@capgo/capacitor-native-biometric', () => ({
   NativeBiometric: {
     isAvailable: vi.fn(),
     verifyIdentity: vi.fn(),

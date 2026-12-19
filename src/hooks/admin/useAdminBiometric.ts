@@ -25,7 +25,7 @@ import {
   type AdminAuthResult,
   type AdminBiometricAuthOptions,
 } from '@/services/authService';
-import { BiometryType } from '@capacitor-community/native-biometric';
+import { BiometryType } from '@capgo/capacitor-native-biometric';
 
 export interface UseAdminBiometricOptions {
   autoRehydrate?: boolean;

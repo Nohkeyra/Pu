@@ -17,7 +17,7 @@ const UPDATER_FILE = path.join(
 const BIOMETRIC_GRADLE_FILE = path.join(
   __dirname,
   '..',
-  'node_modules/capacitor-native-biometric/android/build.gradle'
+  'node_modules/@capgo/capacitor-native-biometric/android/build.gradle'
 );
 
 function patchCapacitorUpdater() {
@@ -50,7 +50,7 @@ function patchCapacitorUpdater() {
 
 function patchNativeBiometricGradle() {
   if (!fs.existsSync(BIOMETRIC_GRADLE_FILE)) {
-    console.warn('⚠️  capacitor-native-biometric build.gradle not found, skipping patch');
+    console.warn('⚠️  @capgo/capacitor-native-biometric build.gradle not found, skipping patch');
     return;
   }
 
@@ -74,12 +74,12 @@ function patchNativeBiometricGradle() {
 
     if (content !== originalContent) {
       fs.writeFileSync(BIOMETRIC_GRADLE_FILE, content, 'utf8');
-      console.log('✅ capacitor-native-biometric Gradle config patched successfully');
+      console.log('✅ @capgo/capacitor-native-biometric Gradle config patched successfully');
     } else {
-      console.log('ℹ️  capacitor-native-biometric Gradle config already patched or not applicable');
+      console.log('ℹ️  @capgo/capacitor-native-biometric Gradle config already patched or not applicable');
     }
   } catch (error) {
-    console.error('❌ Failed to patch capacitor-native-biometric Gradle config:', error.message);
+    console.error('❌ Failed to patch @capgo/capacitor-native-biometric Gradle config:', error.message);
     process.exit(1);
   }
 }

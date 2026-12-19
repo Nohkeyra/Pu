@@ -1,4 +1,4 @@
-import { NativeBiometric, BiometryType } from '@capacitor-community/native-biometric';
+import { NativeBiometric, BiometryType } from '@capgo/capacitor-native-biometric';
 import { isAndroidApk } from '@/lib/platform';
 import { setSecureItem, getSecureItem, removeSecureItem } from '@/lib/preferences';
 import { getApiUrl } from '@/lib/api';
@@ -59,7 +59,7 @@ export function setAdminBiometricUnlocked(value: boolean): void {
 
 /**
  * Classifies a NativeBiometric rejection using the plugin's own
- * BiometricAuthError codes (capacitor-native-biometric 4.x):
+ * BiometricAuthError codes (@capgo/capacitor-native-biometric 8.x, same as 4.x):
  * 11 APP_CANCEL, 15 SYSTEM_CANCEL, 16 USER_CANCEL, 17 USER_FALLBACK = dismissed;
  * 2 USER_LOCKOUT, 4 USER_TEMPORARY_LOCKOUT = locked out.
  */
@@ -424,8 +424,24 @@ async function readBiometricCredentials(
       : null;
   } catch (error) {
     console.warn(`[AuthService] Failed to read ${role} biometric credentials:`, error);
+    if (isUnreadableCredentialError(error)) {
+      // Stored data exists but can no longer be decrypted (for example a Keystore key
+      // lost after a plugin upgrade or a screen-lock change). Keeping it would make
+      // every biometric login fail, so remove it and let the person sign in manually.
+      await deleteBiometricCredentials(role).catch(() => undefined);
+    }
     return null;
   }
+}
+
+/**
+ * The plugin rejects getCredentials with this exact message when stored credentials
+ * exist but cannot be decrypted (NativeBiometric.java getCredentials). "No credentials
+ * found" and other errors are left alone so a passing problem never wipes good data.
+ */
+export function isUnreadableCredentialError(error: unknown): boolean {
+  const message = (error as { message?: unknown } | undefined)?.message;
+  return typeof message === 'string' && /failed to get credentials/i.test(message);
 }
 
 async function isBiometricEnabledOnDevice(role: BiometricRole): Promise<boolean> {
