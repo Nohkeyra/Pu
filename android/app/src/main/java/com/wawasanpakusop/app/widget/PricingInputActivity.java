@@ -1,6 +1,7 @@
 package com.wawasanpakusop.app.widget;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.text.Editable;
@@ -46,7 +47,9 @@ public class PricingInputActivity extends Activity {
     private String orderId;
     private int quantity;
     private String mealsLabel;
+    private String companyName;
     private boolean isBilled;
+    private boolean isConsolidated;
 
     private LinearLayout rowBreakfast, rowLunch, rowHitea;
     private EditText inputBreakfast, inputLunch, inputHitea;
@@ -61,11 +64,12 @@ public class PricingInputActivity extends Activity {
         setContentView(R.layout.activity_pricing_input);
 
         orderId = getIntent().getStringExtra("order_id");
-        String companyName = getIntent().getStringExtra("company_name");
+        companyName = getIntent().getStringExtra("company_name");
         String menu = getIntent().getStringExtra("menu");
         quantity = getIntent().getIntExtra("quantity", 0);
         mealsLabel = getIntent().getStringExtra("meals_label");
         isBilled = getIntent().getBooleanExtra("is_billed", false);
+        isConsolidated = getIntent().getBooleanExtra("is_consolidated", false);
 
         bindViews();
 
@@ -117,7 +121,7 @@ public class PricingInputActivity extends Activity {
         inputHitea.addTextChangedListener(recalc);
 
         cancelBtn.setOnClickListener(v -> finish());
-        submitBtn.setOnClickListener(v -> submitPricing());
+        submitBtn.setOnClickListener(v -> confirmThenSubmit());
 
         updateTotalPreview();
     }
@@ -160,6 +164,46 @@ public class PricingInputActivity extends Activity {
         totalPreview.setText(String.format("RM %.2f", total));
     }
 
+    /**
+     * Setting a price bills the order and emails the invoice to the customer in
+     * one step, so show what will be sent and ask once before doing it.
+     */
+    private void confirmThenSubmit() {
+        double breakfastPrice = hasBreakfast ? parseOrZero(inputBreakfast) : 0;
+        double lunchPrice = hasLunch ? parseOrZero(inputLunch) : 0;
+        double hiteaPrice = hasHitea ? parseOrZero(inputHitea) : 0;
+        if (breakfastPrice <= 0 && lunchPrice <= 0 && hiteaPrice <= 0) {
+            Toast.makeText(this, "Sila isi sekurang-kurangnya satu harga.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        StringBuilder msg = new StringBuilder();
+        if (companyName != null && !companyName.trim().isEmpty()) {
+            msg.append(companyName.trim()).append("\n\n");
+        }
+        double total = 0;
+        if (breakfastPrice > 0) { msg.append(priceLine("Sarapan", breakfastPrice)); total += breakfastPrice * quantity; }
+        if (lunchPrice > 0) { msg.append(priceLine("Tengahari", lunchPrice)); total += lunchPrice * quantity; }
+        if (hiteaPrice > 0) { msg.append(priceLine("Hi-Tea", hiteaPrice)); total += hiteaPrice * quantity; }
+        msg.append(String.format(java.util.Locale.ROOT, "\nJumlah makanan: RM %.2f\n", total));
+        msg.append("Caj penghantaran dan servis (jika ada) ditambah oleh sistem.\n\n");
+        msg.append(isConsolidated
+            ? "Harga disimpan untuk invois gabungan. Tiada emel dihantar sekarang."
+            : "Invois akan dihantar ke emel pelanggan.");
+
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(isConsolidated ? "Sahkan harga?" : "Sahkan harga dan hantar invois?")
+            .setMessage(msg.toString())
+            .setNegativeButton("Kembali", null)
+            .setPositiveButton(isConsolidated ? "Sahkan" : "Sahkan & hantar", (dialog, which) -> submitPricing())
+            .show();
+    }
+
+    private String priceLine(String meal, double pricePerPax) {
+        return String.format(java.util.Locale.ROOT, "%s: RM %.2f × %d pax = RM %.2f\n",
+            meal, pricePerPax, quantity, pricePerPax * quantity);
+    }
+
     private void submitPricing() {
         double breakfastPrice = hasBreakfast ? parseOrZero(inputBreakfast) : 0;
         double lunchPrice = hasLunch ? parseOrZero(inputLunch) : 0;
@@ -182,7 +226,7 @@ public class PricingInputActivity extends Activity {
         // Offline resilience check
         if (!OfflinePricingQueue.INSTANCE.isOnline(this)) {
             OfflinePricingQueue.INSTANCE.enqueue(this, orderId, pricesMap);
-            Toast.makeText(this, "✓ Disimpan di luar talian (Pending Sync). Akan dihantar apabila dalam talian.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "✓ Disimpan di luar talian (menunggu sync). Akan dihantar apabila dalam talian.", Toast.LENGTH_LONG).show();
             PricingWidgetUpdater.refresh(getApplicationContext());
             finish();
             return;
@@ -254,7 +298,7 @@ public class PricingInputActivity extends Activity {
                 if (code == 401 || code == 403) {
                     com.wawasanpakusop.app.security.SecureStorage.setWidgetAuthExpired(PricingInputActivity.this, true);
                     com.wawasanpakusop.app.widgets.WidgetTokenRefreshWorker.triggerImmediate(getApplicationContext());
-                    return new TaskResult(false, "Session expired. Open app to refresh.", null, false, true);
+                    return new TaskResult(false, "Sesi tamat. Buka aplikasi untuk log masuk semula.", null, false, true);
                 }
                 boolean success = json.optBoolean("success", false);
                 String message = json.optString(success ? "message" : "error", success ? "Berjaya." : "Ralat tidak diketahui.");
@@ -264,7 +308,7 @@ public class PricingInputActivity extends Activity {
             } catch (IOException e) {
                 // Network disconnect or timeout: queue locally
                 OfflinePricingQueue.INSTANCE.enqueue(PricingInputActivity.this, orderId, fallbackPrices);
-                return new TaskResult(true, "Rangkaian terputus. Disimpan ke luar talian (Pending Sync).", null, true, false);
+                return new TaskResult(true, "Rangkaian terputus. Disimpan di luar talian (menunggu sync).", null, true, false);
             } catch (JSONException e) {
                 com.wawasanpakusop.app.telemetry.NativeCrashReporter.INSTANCE.recordException(e, java.util.Collections.singletonMap("orderId", orderId));
                 return new TaskResult(false, "Format jawapan pelayan tidak sah: " + e.getMessage(), null, false, false);
@@ -282,8 +326,9 @@ public class PricingInputActivity extends Activity {
                         "⏳ " + result.message,
                         Toast.LENGTH_LONG).show();
                 } else {
+                    // The server says what really happened: emailed, no email on file, or held for a consolidated invoice.
                     Toast.makeText(PricingInputActivity.this,
-                        "✓ Invois " + (result.invoiceNo != null ? result.invoiceNo : "") + " diproses dan dihantar!",
+                        "✓ " + result.message,
                         Toast.LENGTH_LONG).show();
                 }
                 PricingWidgetUpdater.refresh(getApplicationContext());

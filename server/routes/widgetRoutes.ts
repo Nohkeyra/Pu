@@ -108,7 +108,8 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
     // Only use the normalized date index after the existing verified migration.
     // Legacy fallback remains complete until that operational gate is enabled.
     const indexed = process.env.FIRESTORE_CALENDAR_INDEX_READY === 'true';
-    const excludedStatuses = new Set(['cancelled', 'rejected', 'cancel_requested']);
+    // Delivered and completed orders are done: the widget lists only orders still to come.
+    const excludedStatuses = new Set(['cancelled', 'rejected', 'cancel_requested', 'delivered', 'completed']);
 
     const mapOrders = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => docs
       .map(doc => {
@@ -150,7 +151,10 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
         };
       })
       .filter((o): o is NonNullable<typeof o> => o !== null)
-      .sort((a, b) => String(a.eventDate || '').localeCompare(String(b.eventDate || '')) || a.id.localeCompare(b.id));
+      .sort((a, b) =>
+        String(a.eventDate || '').localeCompare(String(b.eventDate || '')) ||
+        String(a.time || '').localeCompare(String(b.time || '')) ||
+        a.id.localeCompare(b.id));
 
     let orders: ReturnType<typeof mapOrders> = [];
     if (!indexed) {
@@ -244,6 +248,8 @@ router.get(['/widget/today-pricing-orders', '/widget/unpriced-orders'], widgetPr
           dateCategory: isPast ? 'past' : (isToday ? 'today' : 'upcoming'),
           prices: d.prices || {},
           totalAmount: d.totalAmount || null,
+          // Lets the widget's confirm step say whether an invoice email goes out.
+          billingMode: orderBillingMode(d),
           invoiceNo: d.invoiceNo || null,
         };
       })

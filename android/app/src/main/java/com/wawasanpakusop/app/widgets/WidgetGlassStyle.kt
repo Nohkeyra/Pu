@@ -2,6 +2,7 @@ package com.wawasanpakusop.app.widgets
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
@@ -17,6 +18,7 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
@@ -27,80 +29,138 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.wawasanpakusop.app.R
 
-// Match the Bold Heritage palette in tokens/colors.css (.dark).
-// Android home-screen widgets render outside the WebView, so this visual palette
-// is intentionally fixed rather than depending on the launcher/device theme.
+// Bold Heritage palette from tokens/colors.css (.dark), fixed for the home screen.
+// Type scale for both widgets: 16 / 14 / 12 sp (11 sp only for the date label).
 internal val widgetText = ColorProvider(Color(0xFFFFF8EC))
 internal val widgetMuted = ColorProvider(Color(0xFFC1B7B1))
 internal val widgetGold = ColorProvider(Color(0xFFFFB02E))
+internal val widgetLate = ColorProvider(Color(0xFFFF7A5C))
 internal val widgetAmberText = ColorProvider(Color(0xFF211A19))
 
+/** Widgets narrower than this use the 2x2 layout. */
+internal val COMPACT_WIDTH: Dp = 200.dp
+
+internal val HEADER_HEIGHT: Dp = 48.dp
+
+// Header colours: gold bar with espresso text (Noh's pick, Dec 2026).
+private val headerInk = ColorProvider(Color(0xFF211A19))
+private val headerSubInk = ColorProvider(Color(0xFF5A3E1E))
+
+/**
+ * Gold header with the restaurant badge, the title and the refresh button.
+ * The line under the title only appears when something needs attention
+ * (loading, old data, never synced, signed out); a fresh widget shows the title alone.
+ */
 @Composable
 internal fun GlassWidgetHeader(
     title: String,
-    compactTitle: String,
-    count: Int,
     lastSuccessAt: Long,
     refresh: Action,
-    isAuthExpired: Boolean = false
+    isAuthExpired: Boolean = false,
+    isRefreshing: Boolean = false
 ) {
-    val compact = LocalSize.current.width < 260.dp
-    // Keep the original header height on short, resized home-screen widgets.
-    val hasRoomForFreshness = LocalSize.current.height >= 145.dp
+    val width = LocalSize.current.width
+    val compact = width < COMPACT_WIDTH
     val freshness = WidgetFreshness.from(lastSuccessAt)
+    val subtitle: String? = when {
+        isRefreshing -> "Memuat…"
+        isAuthExpired -> "Sesi tamat"
+        !freshness.hasSuccessfulSync || freshness.isStale -> freshness.compactLabel
+        else -> null
+    }
+    val headerWidth = width - 24.dp
+    val patternWidth = if (headerWidth < 200.dp) headerWidth else 200.dp
+
     Column(modifier = GlanceModifier.fillMaxWidth()) {
         Box(
-            modifier = GlanceModifier.fillMaxWidth()
-                .background(ImageProvider(R.drawable.widget_batik_header_background))
-                .padding(horizontal = 7.dp, vertical = 4.dp)
+            modifier = GlanceModifier.fillMaxWidth().height(HEADER_HEIGHT)
+                .background(ImageProvider(R.drawable.widget_header_background)),
+            contentAlignment = Alignment.CenterEnd
         ) {
+            // Batik pattern in a darker gold, faded on the reading side (baked into the image).
+            Image(
+                provider = ImageProvider(R.drawable.widget_header_batik),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = GlanceModifier.width(patternWidth).height(HEADER_HEIGHT)
+            )
             Row(
-                modifier = GlanceModifier.fillMaxWidth(),
+                modifier = GlanceModifier.fillMaxSize().padding(start = 6.dp, end = 6.dp),
                 verticalAlignment = Alignment.Vertical.CenterVertically
             ) {
                 Image(
-                    provider = ImageProvider(R.drawable.widget_neon_logo),
+                    provider = ImageProvider(R.drawable.widget_header_logo),
                     contentDescription = "Restoran Wawasan",
                     contentScale = ContentScale.Fit,
-                    modifier = GlanceModifier.width(if (compact) 58.dp else 78.dp).height(42.dp)
+                    modifier = GlanceModifier.width(40.dp).height(40.dp)
                 )
-                Spacer(modifier = GlanceModifier.width(8.dp))
-                Column(modifier = GlanceModifier.defaultWeight()) {
+                Spacer(modifier = GlanceModifier.width(6.dp))
+                Column(
+                    modifier = GlanceModifier.defaultWeight(),
+                    verticalAlignment = Alignment.Vertical.CenterVertically
+                ) {
                     Text(
-                        text = if (compact) compactTitle else title,
+                        text = title,
                         maxLines = 1,
-                        style = TextStyle(color = widgetGold, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                        style = TextStyle(
+                            color = headerInk,
+                            fontSize = if (compact || subtitle != null) 14.sp else 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     )
-                    Text(
-                        text = count.toString().padStart(2, '0'),
-                        maxLines = 1,
-                        style = TextStyle(color = widgetText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    )
-                    if (hasRoomForFreshness) {
+                    if (subtitle != null) {
                         Text(
-                            text = when {
-                                isAuthExpired -> if (compact) "Session expired" else "Session expired · open app"
-                                compact -> freshness.compactLabel
-                                else -> freshness.label
-                            },
+                            text = subtitle,
                             maxLines = 1,
-                            style = TextStyle(
-                                color = if (isAuthExpired || freshness.isStale) widgetGold else widgetMuted,
-                                fontSize = 9.sp
-                            )
+                            style = TextStyle(color = headerSubInk, fontSize = 12.sp)
                         )
                     }
                 }
                 Box(
-                    modifier = GlanceModifier.width(44.dp).height(44.dp)
-                        .background(ImageProvider(R.drawable.widget_glass_card))
+                    modifier = GlanceModifier.width(36.dp).height(36.dp)
+                        .background(ImageProvider(R.drawable.widget_refresh_circle))
                         .clickable(refresh),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("↻", style = TextStyle(color = widgetGold, fontSize = 24.sp))
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_widget_refresh),
+                        contentDescription = "Segar semula",
+                        modifier = GlanceModifier.width(18.dp).height(18.dp)
+                    )
                 }
             }
         }
         Spacer(modifier = GlanceModifier.height(8.dp))
+    }
+}
+
+/** Thin divider between rows; [inset] lines it up with the text after the date column. */
+@Composable
+internal fun WidgetDivider(inset: Dp) {
+    Box(modifier = GlanceModifier.fillMaxWidth().padding(start = inset, end = 12.dp)) {
+        Box(
+            modifier = GlanceModifier.fillMaxWidth().height(1.dp)
+                .background(ImageProvider(R.drawable.widget_divider))
+        ) {}
+    }
+}
+
+/** Centered message for empty, logged-out and expired states. */
+@Composable
+internal fun WidgetMessage(title: String, detail: String?, onTap: Action) {
+    Box(
+        modifier = GlanceModifier.fillMaxSize()
+            .background(ImageProvider(R.drawable.widget_panel_background))
+            .clickable(onTap)
+            .padding(12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.Horizontal.CenterHorizontally) {
+            Text(title, maxLines = 2, style = TextStyle(color = widgetText, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+            if (!detail.isNullOrEmpty()) {
+                Spacer(modifier = GlanceModifier.height(4.dp))
+                Text(detail, maxLines = 2, style = TextStyle(color = widgetMuted, fontSize = 12.sp))
+            }
+        }
     }
 }

@@ -11,4 +11,11 @@
     <color name="widget_dark_terracotta">#E83D20</color>
     <color name="widget_dark_header_start">#3B2D26</color>
     <color name="widget_dark_header_end">#29211F</color>
+    <color name="widget_dark_divider">#3E3634</color>
+    <color name="widget_dark_late">#FF7A5C</color>
+    <!-- Gold header with espresso text. -->
+    <color name="widget_header_gold_start">#FFB02E</color>
+    <color name="widget_header_gold_end">#F2A11F</color>
+    <color name="widget_header_button">#DE9A2B</color>
+    <color name="widget_header_ink">#211A19</color>
 </resources>

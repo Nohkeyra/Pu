@@ -130,6 +130,7 @@ public class PricingWidgetFetchService {
     }
 
     private static void applyUpdate(Context context, int[] appWidgetIds, boolean fetchSucceeded, String errorReason) {
+        com.wawasanpakusop.app.widgets.WidgetRefreshState.clear(context, com.wawasanpakusop.app.widgets.WidgetRefreshState.PRICING);
         com.wawasanpakusop.app.widgets.PricingWidgetUpdater.refresh(context);
     }
 }

@@ -130,11 +130,11 @@
                 android:inputType="numberDecimal"
                 android:hint="0.00"
                 android:textColor="@color/wawasan_text"
-                android:textColorHint="@color/wawasan_text"
+                android:textColorHint="@color/wawasan_hint"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:gravity="end|center_vertical"
-                android:background="@color/wawasan_surface"
+                android:background="@drawable/pricing_input_field"
                 android:padding="8dp"
                 android:imeOptions="actionNext" />
         </LinearLayout>
@@ -174,11 +174,11 @@
                 android:inputType="numberDecimal"
                 android:hint="0.00"
                 android:textColor="@color/wawasan_text"
-                android:textColorHint="@color/wawasan_text"
+                android:textColorHint="@color/wawasan_hint"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:gravity="end|center_vertical"
-                android:background="@color/wawasan_surface"
+                android:background="@drawable/pricing_input_field"
                 android:padding="8dp"
                 android:imeOptions="actionNext" />
         </LinearLayout>
@@ -218,11 +218,11 @@
                 android:inputType="numberDecimal"
                 android:hint="0.00"
                 android:textColor="@color/wawasan_text"
-                android:textColorHint="@color/wawasan_text"
+                android:textColorHint="@color/wawasan_hint"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:gravity="end|center_vertical"
-                android:background="@color/wawasan_surface"
+                android:background="@drawable/pricing_input_field"
                 android:padding="8dp"
                 android:imeOptions="actionDone" />
         </LinearLayout>
@@ -292,7 +292,7 @@
                 android:layout_height="48dp"
                 android:layout_weight="2"
                 android:text="Simpan Harga →"
-                android:textColor="@color/wawasan_text"
+                android:textColor="@color/wawasan_on_yellow"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:backgroundTint="@color/wawasan_yellow" />

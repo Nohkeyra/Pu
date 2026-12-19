@@ -172,6 +172,24 @@ describe('Widget Routes Authorization & Pricing Security', () => {
       expect(activeOrder.location).toBe('Kuala Lumpur');
       expect(activeOrder.locationDetails).toBe('Blok C, Aras 5, Bilik Cempaka');
     });
+
+    it('leaves out delivered and completed orders and lists the rest by date, then time', async () => {
+      const adminToken = signAdminJwt({ uid: 'admin_1', email: 'admin@wawasan.test', admin: true });
+      const db = getFirestore();
+      const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
+      const base = { to: 'PJH', eventDate: todayStr, meals: ['breakfast'], quantity: 25 };
+      await db.collection('orders').doc('w_late').set({ ...base, time: '10:30', status: 'billed' });
+      await db.collection('orders').doc('w_early').set({ ...base, time: '09:30', status: 'pending' });
+      await db.collection('orders').doc('w_delivered').set({ ...base, time: '08:00', status: 'delivered' });
+      await db.collection('orders').doc('w_completed').set({ ...base, time: '08:30', status: 'completed' });
+
+      const res = await fetch(`${baseUrl}/api/widget/upcoming-orders`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const json = await res.json();
+      const ids = json.orders.map((o: any) => o.id).filter((id: string) => id.startsWith('w_'));
+      expect(ids).toEqual(['w_early', 'w_late']);
+    });
   });
 
   it('indexed upcoming query skips past records and paginates same-day excluded records', async () => {
@@ -229,6 +247,27 @@ describe('Widget Routes Authorization & Pricing Security', () => {
       const ids = json.orders.map((o: any) => o.id);
       expect(ids).toContain('unpriced_ord_1');
       expect(ids).not.toContain('already_billed_ord');
+    });
+
+    it('tells the widget which orders are held for a consolidated invoice', async () => {
+      const adminToken = signAdminJwt({ uid: 'admin_1', email: 'admin@wawasan.test', admin: true });
+      const db = getFirestore();
+      await db.collection('orders').doc('own_invoice_ord').set({
+        to: 'Own Invoice Corp', meals: ['lunch'], quantity: 20, status: 'pending', eventDate: '2026-11-02',
+      });
+      await db.collection('orders').doc('consolidated_ord').set({
+        to: 'Monthly Corp', meals: ['lunch'], quantity: 20, status: 'pending', eventDate: '2026-11-02',
+        billingMode: 'consolidated',
+      });
+
+      const res = await fetch(`${baseUrl}/api/widget/today-pricing-orders`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      expect(res.status).toBe(200);
+      const json = await res.json();
+      const byId = Object.fromEntries(json.orders.map((o: any) => [o.id, o.billingMode]));
+      expect(byId.own_invoice_ord).toBe('individual');
+      expect(byId.consolidated_ord).toBe('consolidated');
     });
   });
 

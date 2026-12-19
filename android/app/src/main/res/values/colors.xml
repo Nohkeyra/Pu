@@ -8,6 +8,7 @@
     <color name="wawasan_surface">#FFF8EC</color>
     <color name="wawasan_border">#268A38</color>
     <color name="wawasan_scrim">#99268A38</color>
+    <color name="wawasan_hint">#80196124</color>
     <color name="wawasan_on_yellow">#196124</color>
     <color name="colorPrimary">@color/wawasan_green</color>
     <color name="colorPrimaryDark">@color/wawasan_green</color>

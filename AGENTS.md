@@ -281,6 +281,8 @@ For current enforcement, inspect `firestore.rules` and `server/adminAuth.ts`. Ne
 
 Admin sessions (2026-12-18): the home-screen widget renews its own token, but only for 30 days after the admin last signed in (`sessionStartedAt`, `WIDGET_SESSION_MAX_SECONDS`); signing in again in the app starts a new period. `POST /api/admin/logout-all` (Settings > Sign out of all devices) ends every admin sign-in for that account, widgets included, through `admin_revocations/admin_{uid}.revokedBefore`. Widget tokens cannot call it.
 
+Home-screen widgets (2026-12-19, "Satu Panel"): both widgets fetch on the system's 30-minute update and right after admin sign-in, not only on the refresh button (`*WidgetReceiver.onUpdate`, `AdminTokenBridgePlugin.saveToken`). `GET /api/widget/upcoming-orders` leaves out delivered and completed orders and sorts by date, then time; billed and in-transit orders stay because they still need delivery. The pricing popup asks for confirmation before `POST /api/widget/set-pricing`, because that call bills the order and queues the invoice email (consolidated orders: prices only); the pricing list sends `billingMode` so the popup says which. Text rules live in `widgets/WidgetFormat.kt` (tested by `WidgetFormatTest`).
+
 ---
 
 ## Validation

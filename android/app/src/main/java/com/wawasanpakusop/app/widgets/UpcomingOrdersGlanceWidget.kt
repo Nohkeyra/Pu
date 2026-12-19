@@ -7,18 +7,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
-import androidx.glance.ImageProvider
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
+import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -29,8 +32,10 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.wawasanpakusop.app.MainActivity
 import com.wawasanpakusop.app.R
@@ -40,13 +45,10 @@ import com.wawasanpakusop.app.widget.WidgetUpdateService
 import org.json.JSONArray
 
 class RefreshUpcomingOrdersGlanceActionCallback : ActionCallback {
-    override suspend fun onAction(
-        context: Context,
-        glanceId: GlanceId,
-        parameters: ActionParameters
-    ) {
-        // The service refreshes Glance after the network/cache update completes.
-        // Refreshing immediately here just paints the old cache a second time.
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        // Show "Memuat…" now; the service repaints with fresh data when the fetch ends.
+        WidgetRefreshState.mark(context, WidgetRefreshState.UPCOMING)
+        UpcomingOrdersGlanceWidget().updateAll(context)
         WidgetUpdateService.fetchAndUpdate(context, IntArray(0), null)
     }
 }
@@ -56,13 +58,18 @@ data class UpcomingOrderItem(
     val company: String,
     val menu: String,
     val quantity: Int,
-    val dateLabel: String,
-    val timeLabel: String,
+    val date: String,
+    val time: String,
     val status: String,
     val mealType: String = "",
     val location: String = "",
     val locationDetails: String = ""
-)
+) {
+    val dayColumn: String get() = WidgetFormat.dayColumn(date)
+    val timeLabel: String get() = WidgetFormat.time(time)
+    val headline: String get() = WidgetFormat.mealAndPax(mealType, quantity)
+    val place: String get() = WidgetFormat.place(locationDetails, location)
+}
 
 class UpcomingOrdersGlanceWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
@@ -80,10 +87,11 @@ class UpcomingOrdersGlanceWidget : GlanceAppWidget() {
         } catch (e: Exception) {
             false
         }
+        val isRefreshing = WidgetRefreshState.isRefreshing(context, WidgetRefreshState.UPCOMING)
 
         provideContent {
             GlanceTheme {
-                UpcomingOrdersScreen(context, orders, lastSuccessAt, isAuthExpired)
+                UpcomingOrdersScreen(context, orders, lastSuccessAt, isAuthExpired, isRefreshing)
             }
         }
     }
@@ -96,111 +104,187 @@ class UpcomingOrdersGlanceWidget : GlanceAppWidget() {
         val arr = JSONArray(rawJson)
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
-            val id = o.optString("id", o.optString("orderId", ""))
-            var company = o.optString("to", "Pelanggan")
-            if (company.isEmpty() || company == "N/A") company = o.optString("name", "Pelanggan")
-            val date = o.optString("date", o.optString("eventDate", ""))
-            val time = o.optString("time", "00:00")
-            val menu = o.optString("menu", o.optString("mealType", "Tempahan"))
-            val qty = o.optInt("quantity", 0)
-            val status = o.optString("status", "pending")
-            val mealType = o.optString("mealType", "")
-            val location = o.optString("location", "")
-            // Block / floor / room typed by the customer; rider-only, may be absent on older orders.
-            val locationDetails = o.optString("locationDetails", "")
-
-            list.add(UpcomingOrderItem(id, company, menu, qty, date, time, status, mealType, location, locationDetails))
+            // optString turns a JSON null into the text "null", so read nullable fields this way.
+            fun str(key: String): String = if (o.isNull(key)) "" else o.optString(key, "")
+            val id = str("id").ifEmpty { str("orderId") }
+            var company = str("to")
+            if (company.isEmpty() || company == "N/A") company = str("name")
+            list.add(
+                UpcomingOrderItem(
+                    id = id,
+                    company = company,
+                    menu = str("menu"),
+                    quantity = o.optInt("quantity", 0),
+                    date = str("date").ifEmpty { str("eventDate") },
+                    time = str("time"),
+                    status = str("status").ifEmpty { "pending" },
+                    mealType = str("mealType"),
+                    location = str("location"),
+                    // Block / floor / room typed by the customer; may be absent on older orders.
+                    locationDetails = str("locationDetails")
+                )
+            )
         }
         return list
     }
 }
+
+private fun detailIntent(context: Context, order: UpcomingOrderItem): Intent =
+    Intent(context, OrderDetailActivity::class.java).apply {
+        data = Uri.parse("wawasan-widget://upcoming/${Uri.encode(order.id)}")
+        putExtra("order_id", order.id)
+        putExtra("orderId", order.id)
+        putExtra("client_name", order.company)
+        putExtra("pax", order.quantity)
+        putExtra("menu", order.menu)
+        putExtra("meal_type", order.mealType)
+        putExtra("location", order.location)
+        putExtra("location_details", order.locationDetails)
+        val dateText = listOf(WidgetFormat.dayMonth(order.date), order.timeLabel).filter { it.isNotEmpty() }.joinToString(", ")
+        putExtra("date_time", dateText)
+        putExtra("status", order.status)
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
 
 @Composable
 fun UpcomingOrdersScreen(
     context: Context,
     orders: List<UpcomingOrderItem>,
     lastSuccessAt: Long,
-    isAuthExpired: Boolean = false
+    isAuthExpired: Boolean = false,
+    isRefreshing: Boolean = false
 ) {
+    val compact = LocalSize.current.width < COMPACT_WIDTH
     val freshness = WidgetFreshness.from(lastSuccessAt)
     val openAdminIntent = Intent(context, MainActivity::class.java).apply {
         putExtra("open_admin_panel", true)
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
+    val openApp = actionStartActivity(openAdminIntent)
     Column(
         modifier = GlanceModifier.fillMaxSize()
             .background(ImageProvider(R.drawable.widget_glass_background))
-            .padding(10.dp)
+            .padding(12.dp)
     ) {
         GlassWidgetHeader(
-            title = "TEMPAHAN AKAN DATANG",
-            compactTitle = "TEMPAHAN",
-            count = orders.size,
+            title = if (compact) "Order!" else "Order! Order!",
             lastSuccessAt = lastSuccessAt,
             refresh = actionRunCallback<RefreshUpcomingOrdersGlanceActionCallback>(),
-            isAuthExpired = isAuthExpired
+            isAuthExpired = isAuthExpired,
+            isRefreshing = isRefreshing
         )
-        if (isAuthExpired) {
-            Box(
-                modifier = GlanceModifier.fillMaxSize()
-                    .background(ImageProvider(R.drawable.widget_glass_card))
-                    .clickable(actionStartActivity(openAdminIntent))
-                    .padding(12.dp),
-                contentAlignment = Alignment.Center
-            ) {
+        when {
+            isAuthExpired -> WidgetMessage("Sesi tamat", "Tekan untuk log masuk semula", openApp)
+            orders.isEmpty() -> when {
+                !freshness.hasSuccessfulSync -> WidgetMessage("Belum ada data", "Tekan ↻ untuk muat", openApp)
+                freshness.isStale -> WidgetMessage("Data lama", "Tekan ↻ untuk segar semula", openApp)
+                else -> WidgetMessage("Tiada tempahan akan datang", null, openApp)
+            }
+            compact -> CompactUpcoming(context, orders, openApp)
+            else -> UpcomingPanel(context, orders)
+        }
+    }
+}
+
+/** 4x2 and larger: one glass panel, date and time on the left, rows split by thin lines. */
+@Composable
+private fun UpcomingPanel(context: Context, orders: List<UpcomingOrderItem>) {
+    Box(
+        modifier = GlanceModifier.fillMaxSize()
+            .background(ImageProvider(R.drawable.widget_panel_background))
+    ) {
+        LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
+            items(orders.size) { index ->
+                val order = orders[index]
+                val sameDayAsAbove = index > 0 && orders[index - 1].date == order.date
+                Column(modifier = GlanceModifier.fillMaxWidth()) {
+                    if (index > 0) WidgetDivider(inset = if (sameDayAsAbove) 62.dp else 12.dp)
+                    UpcomingRow(context, order, showDate = !sameDayAsAbove, highlight = index == 0)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpcomingRow(context: Context, order: UpcomingOrderItem, showDate: Boolean, highlight: Boolean) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth().height(52.dp)
+            .clickable(actionStartActivity(detailIntent(context, order)))
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.Vertical.CenterVertically
+    ) {
+        // Date column: "SEL 22" above, the time below. A second order on the same day shows only its time.
+        Column(
+            modifier = GlanceModifier.width(44.dp),
+            horizontalAlignment = Alignment.Horizontal.CenterHorizontally
+        ) {
+            if (showDate && order.dayColumn.isNotEmpty()) {
                 Text(
-                    text = "Session expired. Open app to refresh.",
-                    style = TextStyle(color = widgetGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    order.dayColumn,
+                    maxLines = 1,
+                    style = TextStyle(
+                        color = if (highlight) widgetGold else widgetMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
                 )
             }
-        } else if (orders.isEmpty()) {
-            Box(
-                modifier = GlanceModifier.fillMaxSize()
-                    .background(ImageProvider(R.drawable.widget_glass_card))
-                    .clickable(actionStartActivity(openAdminIntent)).padding(10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                val message = when {
-                    !freshness.hasSuccessfulSync -> "Belum ada data — buka aplikasi"
-                    freshness.isStale -> "Data lama — tekan segar semula"
-                    else -> "Tiada tempahan akan datang"
-                }
-                Text(message, style = TextStyle(color = widgetMuted, fontSize = 12.sp))
+            if (order.timeLabel.isNotEmpty()) {
+                Text(
+                    order.timeLabel,
+                    maxLines = 1,
+                    style = TextStyle(color = widgetText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                )
             }
-        } else {
-            LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                items(orders.size) { index ->
-                    val order = orders[index]
-                    val detailIntent = Intent(context, OrderDetailActivity::class.java).apply {
-                        data = Uri.parse("wawasan-widget://upcoming/${Uri.encode(order.id)}")
-                        putExtra("order_id", order.id)
-                        putExtra("orderId", order.id)
-                        putExtra("client_name", order.company)
-                        putExtra("pax", order.quantity)
-                        putExtra("menu", order.menu)
-                        putExtra("meal_type", order.mealType)
-                        putExtra("location", order.location)
-                        putExtra("location_details", order.locationDetails)
-                        putExtra("date_time", "${order.dateLabel} • ${order.timeLabel}")
-                        putExtra("status", order.status)
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    }
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth().padding(bottom = 6.dp)
-                            .background(ImageProvider(R.drawable.widget_glass_card))
-                            .clickable(actionStartActivity(detailIntent)).padding(10.dp),
-                        verticalAlignment = Alignment.Vertical.CenterVertically
-                    ) {
-                        Column(modifier = GlanceModifier.defaultWeight()) {
-                            Text(order.company, maxLines = 1, style = TextStyle(color = widgetText, fontSize = 13.sp, fontWeight = FontWeight.Bold))
-                            Spacer(modifier = GlanceModifier.height(3.dp))
-                            Text("${order.dateLabel}  •  ${order.timeLabel}", maxLines = 1, style = TextStyle(color = widgetMuted, fontSize = 11.sp))
-                            Text("${order.quantity} orang", maxLines = 1, style = TextStyle(color = widgetMuted, fontSize = 10.sp))
-                        }
-                        Text("›", style = TextStyle(color = widgetText, fontSize = 22.sp))
-                    }
-                }
+        }
+        Spacer(modifier = GlanceModifier.width(6.dp))
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            Text(
+                order.headline.ifEmpty { "Tempahan" },
+                maxLines = 1,
+                style = TextStyle(color = widgetText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            )
+            if (order.place.isNotEmpty()) {
+                Text(order.place, maxLines = 1, style = TextStyle(color = widgetMuted, fontSize = 12.sp))
             }
+        }
+        Text("›", style = TextStyle(color = widgetMuted, fontSize = 16.sp))
+    }
+}
+
+/** 2x2: the next order in full, then a quiet "+N lagi" that opens the app. */
+@Composable
+private fun CompactUpcoming(context: Context, orders: List<UpcomingOrderItem>, openApp: Action) {
+    val first = orders.first()
+    Column(modifier = GlanceModifier.fillMaxSize()) {
+        Column(
+            modifier = GlanceModifier.fillMaxWidth()
+                .background(ImageProvider(R.drawable.widget_panel_background))
+                .clickable(actionStartActivity(detailIntent(context, first)))
+                .padding(12.dp)
+        ) {
+            Text(
+                first.headline.ifEmpty { "Tempahan" },
+                maxLines = 2,
+                style = TextStyle(color = widgetText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            )
+            if (first.place.isNotEmpty()) {
+                Text(first.place, maxLines = 1, style = TextStyle(color = widgetMuted, fontSize = 12.sp))
+            }
+            val whenText = listOf(WidgetFormat.dayMonth(first.date), first.timeLabel).filter { it.isNotEmpty() }.joinToString(" · ")
+            if (whenText.isNotEmpty()) {
+                Text(whenText, maxLines = 1, style = TextStyle(color = widgetGold, fontSize = 12.sp))
+            }
+        }
+        if (orders.size > 1) {
+            Spacer(modifier = GlanceModifier.height(8.dp))
+            Text(
+                "+${orders.size - 1} lagi",
+                modifier = GlanceModifier.padding(start = 4.dp).clickable(openApp),
+                style = TextStyle(color = widgetGold, fontSize = 12.sp)
+            )
         }
     }
 }
