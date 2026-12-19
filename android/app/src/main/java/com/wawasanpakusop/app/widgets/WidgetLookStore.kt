@@ -28,7 +28,8 @@ object WidgetLookStore {
         val look = WidgetLook(
             opacity = WidgetLook.coerceOpacity(p.getInt(key(appWidgetId, "opacity"), d.opacity)),
             secondLine = SecondLine.fromKey(p.getString(key(appWidgetId, "line"), null)) ?: d.secondLine,
-            showTime = p.getBoolean(key(appWidgetId, "time"), d.showTime)
+            showTime = p.getBoolean(key(appWidgetId, "time"), d.showTime),
+            style = WidgetStyle.fromKey(p.getString(key(appWidgetId, "style"), null)) ?: d.style
         )
         return if (WidgetLook.hasLineOptions(kind)) look else look.copy(secondLine = d.secondLine, showTime = d.showTime)
     }
@@ -39,6 +40,7 @@ object WidgetLookStore {
             .putInt(key(appWidgetId, "opacity"), WidgetLook.coerceOpacity(look.opacity))
             .putString(key(appWidgetId, "line"), look.secondLine.key)
             .putBoolean(key(appWidgetId, "time"), look.showTime)
+            .putString(key(appWidgetId, "style"), look.style.key)
             .apply()
     }
 
@@ -46,7 +48,7 @@ object WidgetLookStore {
     fun delete(context: Context, appWidgetIds: IntArray) {
         val e = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         for (id in appWidgetIds) {
-            e.remove(key(id, "opacity")).remove(key(id, "line")).remove(key(id, "time"))
+            e.remove(key(id, "opacity")).remove(key(id, "line")).remove(key(id, "time")).remove(key(id, "style"))
         }
         e.apply()
     }

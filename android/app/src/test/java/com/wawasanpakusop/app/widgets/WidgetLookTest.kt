@@ -55,4 +55,19 @@ class WidgetLookTest {
         assertNull(SecondLine.fromKey("time"))
         assertNull(SecondLine.fromKey(null))
     }
+
+    @Test fun styleDefaultsToSolidAndGlassIsOptIn() {
+        for (kind in WidgetKind.values()) {
+            assertEquals(WidgetStyle.SOLID, WidgetLook.defaults(kind).style)
+            assertFalse(WidgetLook.defaults(kind).isGlass)
+        }
+        assertTrue(WidgetLook(100, SecondLine.PLACE, true, WidgetStyle.GLASS).isGlass)
+    }
+
+    @Test fun unknownStyleKeyIsIgnored() {
+        assertEquals(WidgetStyle.GLASS, WidgetStyle.fromKey("glass"))
+        assertEquals(WidgetStyle.SOLID, WidgetStyle.fromKey("solid"))
+        assertNull(WidgetStyle.fromKey("blur"))
+        assertNull(WidgetStyle.fromKey(null))
+    }
 }

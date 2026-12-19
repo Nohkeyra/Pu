@@ -11,6 +11,11 @@
     <color name="widget_dark_surface_a85">#9C2E2726</color>
     <color name="widget_dark_raised_a85">#9C393231</color>
     <color name="widget_dark_canvas_a70">#73211A19</color>
+    <!-- "Kaca" style (fixed see-through level, values from the approved mockup). -->
+    <color name="widget_glass_tint">#9614100F</color>
+    <color name="widget_glass_panel_tint">#6E282221</color>
+    <color name="widget_glass_rim">#5AFFFFFF</color>
+    <color name="widget_glass_divider">#28FFFFFF</color>
     <color name="widget_dark_surface_a70">#732E2726</color>
     <color name="widget_dark_raised_a70">#73393231</color>
     <color name="widget_dark_ink">#FFF8EC</color>

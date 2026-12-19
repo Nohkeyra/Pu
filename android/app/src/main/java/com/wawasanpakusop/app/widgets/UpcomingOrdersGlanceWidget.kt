@@ -172,7 +172,7 @@ fun UpcomingOrdersScreen(
     val openApp = actionStartActivity(openAdminIntent)
     Column(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(shellBackground(LocalWidgetLook.current)))
+            .widgetShell(LocalWidgetLook.current)
             .padding(12.dp)
     ) {
         GlassWidgetHeader(
@@ -200,7 +200,7 @@ fun UpcomingOrdersScreen(
 private fun UpcomingPanel(context: Context, orders: List<UpcomingOrderItem>) {
     Box(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(panelBackground(LocalWidgetLook.current)))
+            .widgetPanel(LocalWidgetLook.current)
     ) {
         LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
             items(orders.size) { index ->
@@ -292,7 +292,7 @@ private fun CompactUpcoming(context: Context, orders: List<UpcomingOrderItem>, o
     Column(modifier = GlanceModifier.fillMaxSize()) {
         Column(
             modifier = GlanceModifier.fillMaxWidth()
-                .background(ImageProvider(panelBackground(look)))
+                .widgetPanel(look)
                 .clickable(actionStartActivity(detailIntent(context, first)))
                 .padding(12.dp)
         ) {

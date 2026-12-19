@@ -22,16 +22,33 @@ enum class SecondLine(val key: String) {
     }
 }
 
+/** Widget body style. GLASS = see-through tint, fine dot texture and a thin white rim (Noh's pick). */
+enum class WidgetStyle(val key: String) {
+    SOLID("solid"),
+    GLASS("glass");
+
+    companion object {
+        fun fromKey(key: String?): WidgetStyle? = values().firstOrNull { it.key == key }
+    }
+}
+
 /**
  * One widget's own look, picked from Android's "Customize" (long-press, pencil).
  * Each widget on the home screen keeps its own copy (see WidgetLookStore).
- * Opacity changes the widget body only; the gold header always stays solid.
+ * Opacity and style change the widget body only; the gold header always stays solid.
+ * GLASS has its own fixed see-through level, so opacity only applies to SOLID.
+ * Home-screen widgets cannot blur the wallpaper behind them (no blur for RemoteViews),
+ * so the glass is a tint plus a baked texture, not a live blur.
  */
 data class WidgetLook(
     val opacity: Int,
     val secondLine: SecondLine,
-    val showTime: Boolean
+    val showTime: Boolean,
+    val style: WidgetStyle = WidgetStyle.SOLID
 ) {
+    /** Opacity that actually applies: GLASS ignores the opacity steps. */
+    val isGlass: Boolean get() = style == WidgetStyle.GLASS
+
     companion object {
         /** Only these steps: below 70% the grey second line fights a busy wallpaper. */
         val OPACITY_STEPS = listOf(100, 85, 70)

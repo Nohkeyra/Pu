@@ -15,6 +15,7 @@ import com.wawasanpakusop.app.widgets.SecondLine
 import com.wawasanpakusop.app.widgets.WidgetKind
 import com.wawasanpakusop.app.widgets.WidgetLook
 import com.wawasanpakusop.app.widgets.WidgetLookStore
+import com.wawasanpakusop.app.widgets.WidgetStyle
 
 /**
  * Settings for one home-screen widget, opened from Android's "Customize"
@@ -34,6 +35,7 @@ class WidgetSettingsActivity : Activity() {
 
     private lateinit var opacityViews: Map<Int, TextView>
     private lateinit var lineViews: Map<SecondLine, TextView>
+    private lateinit var styleViews: Map<WidgetStyle, TextView>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,6 +73,11 @@ class WidgetSettingsActivity : Activity() {
             SecondLine.MENU to findViewById<TextView>(R.id.line_menu),
             SecondLine.COMPANY to findViewById<TextView>(R.id.line_company)
         )
+        styleViews = mapOf(
+            WidgetStyle.SOLID to findViewById<TextView>(R.id.style_solid),
+            WidgetStyle.GLASS to findViewById<TextView>(R.id.style_glass)
+        )
+        styleViews.forEach { (style, view) -> view.setOnClickListener { change(look.copy(style = style)) } }
         opacityViews.forEach { (value, view) -> view.setOnClickListener { change(look.copy(opacity = value)) } }
         lineViews.forEach { (line, view) -> view.setOnClickListener { change(look.copy(secondLine = line)) } }
 
@@ -110,17 +117,19 @@ class WidgetSettingsActivity : Activity() {
         val opacity = WidgetLook.coerceOpacity(look.opacity)
         opacityViews.forEach { (value, view) -> view.isSelected = value == opacity }
         lineViews.forEach { (line, view) -> view.isSelected = line == look.secondLine }
+        styleViews.forEach { (style, view) -> view.isSelected = style == look.style }
+        findViewById<View>(R.id.opacity_section).visibility = if (look.isGlass) View.GONE else View.VISIBLE
     }
 
     private fun save() {
         WidgetLookStore.save(this, appWidgetId, look)
         WidgetLookStore.repaint(this, appWidgetId, kind)
         if (findViewById<CheckBox>(R.id.apply_all).isChecked) {
-            // Same opacity on every placed widget; their other choices stay their own.
+            // Same style and opacity on every placed widget; their other choices stay their own.
             for ((id, otherKind) in WidgetLookStore.allWidgets(this)) {
                 if (id == appWidgetId) continue
                 val other = WidgetLookStore.get(this, id, otherKind)
-                WidgetLookStore.save(this, id, other.copy(opacity = look.opacity))
+                WidgetLookStore.save(this, id, other.copy(opacity = look.opacity, style = look.style))
                 WidgetLookStore.repaint(this, id, otherKind)
             }
         }
