@@ -422,8 +422,8 @@ describe('Admin Authentication & Security', () => {
         body: JSON.stringify({ password: 'test-secure-admin-password-123' }),
       });
       expect(loginRes.status).toBe(200);
-      const passwordToken = (await loginRes.json()).token as string;
-      expect(verifyAdminJwt(passwordToken)?.uid).toBe(sharedPasswordAdminUid());
+      const sharedLoginToken = (await loginRes.json()).token as string;
+      expect(verifyAdminJwt(sharedLoginToken)?.uid).toBe(sharedPasswordAdminUid());
 
       // The owner signs out everywhere from their own account (a different uid).
       const owner = signAdminJwt({ uid: 'owner_firebase_uid', email: 'admin@wawasan.test' });
@@ -434,7 +434,7 @@ describe('Admin Authentication & Security', () => {
       expect(res.status).toBe(200);
 
       const check = await fetch(`${baseUrl}/api/admin/protected-action`, {
-        method: 'POST', headers: { Authorization: `Bearer ${passwordToken}` },
+        method: 'POST', headers: { Authorization: `Bearer ${sharedLoginToken}` },
       });
       expect(check.status).toBe(401);
     });
