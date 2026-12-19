@@ -1,12 +1,42 @@
 import path from "path"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { defineConfig, loadEnv, type Plugin } from "vite"
 
 import tailwindcss from "@tailwindcss/vite"
+import { contentSecurityPolicyMeta, findInlineScripts, firebaseAuthDomains } from "./server/contentSecurityPolicy.ts"
+
+/** Production builds carry the Content-Security-Policy as a <meta> right after the charset in
+ *  <head>, so Vercel and the APK (which send no page header) enforce the same
+ *  policy as Render. Not applied to `npm run dev`. */
+function contentSecurityPolicyMetaPlugin(env: Record<string, string | undefined>): Plugin {
+  return {
+    name: 'wawasan-csp-meta',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const inline = findInlineScripts(html);
+        if (inline.length > 0) {
+          throw new Error(
+            `index.html has an inline script, which the Content-Security-Policy blocks. Move it into a file under public/.\n${inline.join('\n')}`
+          );
+        }
+        // Right after <meta charset>: the charset must stay in the first 1024 bytes,
+        // and the policy must come before every script and stylesheet.
+        const charset = /<meta charset="UTF-8"\s*\/?>/i;
+        if (!charset.test(html)) throw new Error('index.html needs <meta charset="UTF-8" /> for the CSP meta tag');
+        const policy = contentSecurityPolicyMeta(firebaseAuthDomains(env)).replace(/'/g, '&#39;');
+        return html.replace(charset, (tag) => `${tag}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
+      },
+    },
+  };
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const isProd = mode === 'production' || process.env.NODE_ENV === 'production';
+  // The same VITE_FIREBASE_* values src/firebaseConfig.ts is built with.
+  const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env };
 
   return {
     base: '/',
@@ -15,6 +45,7 @@ export default defineConfig(({ mode }) => {
       jsxRuntime: 'automatic'
     }),
     tailwindcss(),
+    contentSecurityPolicyMetaPlugin(env),
   ],
   publicDir: 'public',
   server: {

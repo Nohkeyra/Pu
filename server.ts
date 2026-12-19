@@ -32,7 +32,7 @@ import { startBookingOutboxWorker } from './server/services/bookingOutbox.js';
 import { startOwnerExceptionWorker } from './server/services/ownerExceptionAlerts.js';
 import { invoiceQueue } from './server/services/invoiceQueue.js';
 import { mountAssetLinks } from './server/assetLinks.js';
-import { contentSecurityPolicyDirectives } from './server/contentSecurityPolicy.js';
+import { firebaseAuthDomains, helmetContentSecurityPolicy } from './server/contentSecurityPolicy.js';
 
 dotenv.config();
 
@@ -126,7 +126,11 @@ async function startServer() {
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
-      contentSecurityPolicy: { directives: contentSecurityPolicyDirectives },
+      // Production: no inline script, no eval (server/contentSecurityPolicy.ts).
+      contentSecurityPolicy: helmetContentSecurityPolicy({
+        production: process.env.NODE_ENV === 'production',
+        authDomains: firebaseAuthDomains(process.env),
+      }),
       xFrameOptions: false,
     })
   );
@@ -278,7 +282,7 @@ async function startServer() {
       maxAge: '1y',
       immutable: true,
       setHeaders: (res: any, filePath: string) => {
-        if (filePath.endsWith('.html') || ['sw.js', 'manifest.webmanifest'].includes(path.basename(filePath))) {
+        if (filePath.endsWith('.html') || ['sw.js', 'manifest.webmanifest', 'theme-boot.js'].includes(path.basename(filePath))) {
           res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
         }
       }

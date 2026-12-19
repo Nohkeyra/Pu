@@ -3,6 +3,13 @@
   "outputDirectory": "dist",
   "routes": [
     {
+      "src": "/(.*)",
+      "headers": {
+        "Content-Security-Policy": "frame-ancestors 'self'"
+      },
+      "continue": true
+    },
+    {
       "src": "/api/(.*)",
       "dest": "https://restoran-wawasan-bio.onrender.com/api/$1",
       "transforms": [
