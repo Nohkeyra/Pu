@@ -124,6 +124,19 @@
             android:exported="false"
         />
 
+        <!-- Widget settings (Customize). Exported because the launcher starts it; it only acts on
+             widget ids that belong to this app (WidgetLookStore.kindOf) and changes display choices only. -->
+        <activity
+            android:name=".widget.WidgetSettingsActivity"
+            android:theme="@style/AppTheme.Transparent"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".widget.OrderDetailActivity"
             android:theme="@style/AppTheme.Transparent"

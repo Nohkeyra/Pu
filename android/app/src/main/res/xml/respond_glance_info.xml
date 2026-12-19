@@ -10,6 +10,8 @@
     android:initialLayout="@layout/glance_default_loading_layout"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
+    android:configure="com.wawasanpakusop.app.widget.WidgetSettingsActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:targetCellWidth="5"
     android:targetCellHeight="3">
 </appwidget-provider>

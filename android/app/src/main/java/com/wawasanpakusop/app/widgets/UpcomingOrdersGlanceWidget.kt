@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -66,9 +67,14 @@ data class UpcomingOrderItem(
     val locationDetails: String = ""
 ) {
     val dayColumn: String get() = WidgetFormat.dayColumn(date)
+    val dayNumber: String get() = WidgetFormat.dayNumber(date)
+    val month: String get() = WidgetFormat.monthUpper(date)
     val timeLabel: String get() = WidgetFormat.time(time)
     val headline: String get() = WidgetFormat.mealAndPax(mealType, quantity)
     val place: String get() = WidgetFormat.place(locationDetails, location)
+
+    /** The grey line under the headline, as picked in the widget's settings. */
+    fun secondLine(look: WidgetLook): String = WidgetLook.secondLineText(look.secondLine, place, menu, company)
 }
 
 class UpcomingOrdersGlanceWidget : GlanceAppWidget() {
@@ -88,10 +94,13 @@ class UpcomingOrdersGlanceWidget : GlanceAppWidget() {
             false
         }
         val isRefreshing = WidgetRefreshState.isRefreshing(context, WidgetRefreshState.UPCOMING)
+        val look = WidgetLookStore.lookFor(context, id, WidgetKind.UPCOMING)
 
         provideContent {
             GlanceTheme {
-                UpcomingOrdersScreen(context, orders, lastSuccessAt, isAuthExpired, isRefreshing)
+                CompositionLocalProvider(LocalWidgetLook provides look) {
+                    UpcomingOrdersScreen(context, orders, lastSuccessAt, isAuthExpired, isRefreshing)
+                }
             }
         }
     }
@@ -163,7 +172,7 @@ fun UpcomingOrdersScreen(
     val openApp = actionStartActivity(openAdminIntent)
     Column(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_glass_background))
+            .background(ImageProvider(shellBackground(LocalWidgetLook.current)))
             .padding(12.dp)
     ) {
         GlassWidgetHeader(
@@ -191,7 +200,7 @@ fun UpcomingOrdersScreen(
 private fun UpcomingPanel(context: Context, orders: List<UpcomingOrderItem>) {
     Box(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_panel_background))
+            .background(ImageProvider(panelBackground(LocalWidgetLook.current)))
     ) {
         LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
             items(orders.size) { index ->
@@ -214,28 +223,48 @@ private fun UpcomingRow(context: Context, order: UpcomingOrderItem, showDate: Bo
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.Vertical.CenterVertically
     ) {
-        // Date column: "SEL 22" above, the time below. A second order on the same day shows only its time.
+        // Date column: "SEL 22" above, the time below; a second order on the same day shows only its time.
+        // With the time hidden (widget settings) it is the day number over the month, as on Respond.
+        val look = LocalWidgetLook.current
         Column(
             modifier = GlanceModifier.width(44.dp),
             horizontalAlignment = Alignment.Horizontal.CenterHorizontally
         ) {
-            if (showDate && order.dayColumn.isNotEmpty()) {
+            if (look.showTime) {
+                if (showDate && order.dayColumn.isNotEmpty()) {
+                    Text(
+                        order.dayColumn,
+                        maxLines = 1,
+                        style = TextStyle(
+                            color = if (highlight) widgetGold else widgetMuted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    )
+                }
+                if (order.timeLabel.isNotEmpty()) {
+                    Text(
+                        order.timeLabel,
+                        maxLines = 1,
+                        style = TextStyle(color = widgetText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    )
+                }
+            } else if (showDate && order.dayNumber.isNotEmpty()) {
                 Text(
-                    order.dayColumn,
+                    order.dayNumber,
                     maxLines = 1,
                     style = TextStyle(
-                        color = if (highlight) widgetGold else widgetMuted,
-                        fontSize = 11.sp,
+                        color = if (highlight) widgetGold else widgetText,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
                 )
-            }
-            if (order.timeLabel.isNotEmpty()) {
                 Text(
-                    order.timeLabel,
+                    order.month,
                     maxLines = 1,
-                    style = TextStyle(color = widgetText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    style = TextStyle(color = widgetMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 )
             }
         }
@@ -246,8 +275,9 @@ private fun UpcomingRow(context: Context, order: UpcomingOrderItem, showDate: Bo
                 maxLines = 1,
                 style = TextStyle(color = widgetText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             )
-            if (order.place.isNotEmpty()) {
-                Text(order.place, maxLines = 1, style = TextStyle(color = widgetMuted, fontSize = 12.sp))
+            val line = order.secondLine(look)
+            if (line.isNotEmpty()) {
+                Text(line, maxLines = 1, style = TextStyle(color = widgetMuted, fontSize = 12.sp))
             }
         }
         Text("›", style = TextStyle(color = widgetMuted, fontSize = 16.sp))
@@ -258,10 +288,11 @@ private fun UpcomingRow(context: Context, order: UpcomingOrderItem, showDate: Bo
 @Composable
 private fun CompactUpcoming(context: Context, orders: List<UpcomingOrderItem>, openApp: Action) {
     val first = orders.first()
+    val look = LocalWidgetLook.current
     Column(modifier = GlanceModifier.fillMaxSize()) {
         Column(
             modifier = GlanceModifier.fillMaxWidth()
-                .background(ImageProvider(R.drawable.widget_panel_background))
+                .background(ImageProvider(panelBackground(look)))
                 .clickable(actionStartActivity(detailIntent(context, first)))
                 .padding(12.dp)
         ) {
@@ -270,10 +301,12 @@ private fun CompactUpcoming(context: Context, orders: List<UpcomingOrderItem>, o
                 maxLines = 2,
                 style = TextStyle(color = widgetText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             )
-            if (first.place.isNotEmpty()) {
-                Text(first.place, maxLines = 1, style = TextStyle(color = widgetMuted, fontSize = 12.sp))
+            val line = first.secondLine(look)
+            if (line.isNotEmpty()) {
+                Text(line, maxLines = 1, style = TextStyle(color = widgetMuted, fontSize = 12.sp))
             }
-            val whenText = listOf(WidgetFormat.dayMonth(first.date), first.timeLabel).filter { it.isNotEmpty() }.joinToString(" · ")
+            val timePart = if (look.showTime) first.timeLabel else ""
+            val whenText = listOf(WidgetFormat.dayMonth(first.date), timePart).filter { it.isNotEmpty() }.joinToString(" · ")
             if (whenText.isNotEmpty()) {
                 Text(whenText, maxLines = 1, style = TextStyle(color = widgetGold, fontSize = 12.sp))
             }

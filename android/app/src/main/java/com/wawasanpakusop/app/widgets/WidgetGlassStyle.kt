@@ -1,6 +1,8 @@
 package com.wawasanpakusop.app.widgets
 
+import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,25 @@ internal val COMPACT_WIDTH: Dp = 200.dp
 internal val SHORT_TITLE_WIDTH: Dp = 260.dp
 
 internal val HEADER_HEIGHT: Dp = 48.dp
+
+/** The look of the widget being drawn; each widget provides its own from WidgetLookStore. */
+internal val LocalWidgetLook = staticCompositionLocalOf { WidgetLook.defaults(WidgetKind.UPCOMING) }
+
+/** Outer shell for the chosen opacity (the header on top of it always stays solid). */
+@DrawableRes
+internal fun shellBackground(look: WidgetLook): Int = when (WidgetLook.coerceOpacity(look.opacity)) {
+    85 -> R.drawable.widget_glass_background_85
+    70 -> R.drawable.widget_glass_background_70
+    else -> R.drawable.widget_glass_background
+}
+
+/** List panel for the chosen opacity; [late] edges it in the late colour. */
+@DrawableRes
+internal fun panelBackground(look: WidgetLook, late: Boolean = false): Int = when (WidgetLook.coerceOpacity(look.opacity)) {
+    85 -> if (late) R.drawable.widget_panel_background_late_85 else R.drawable.widget_panel_background_85
+    70 -> if (late) R.drawable.widget_panel_background_late_70 else R.drawable.widget_panel_background_70
+    else -> if (late) R.drawable.widget_panel_background_late else R.drawable.widget_panel_background
+}
 
 // Header colours: gold bar with espresso text (Noh's pick, Dec 2026).
 private val headerInk = ColorProvider(Color(0xFF211A19))
@@ -175,7 +196,7 @@ internal fun WidgetDivider(inset: Dp) {
 internal fun WidgetMessage(title: String, detail: String?, onTap: Action) {
     Box(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_panel_background))
+            .background(ImageProvider(panelBackground(LocalWidgetLook.current)))
             .clickable(onTap)
             .padding(12.dp),
         contentAlignment = Alignment.Center
