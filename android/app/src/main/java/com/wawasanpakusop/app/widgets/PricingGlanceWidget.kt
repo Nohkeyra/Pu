@@ -164,6 +164,10 @@ private fun pricingIntent(context: Context, order: GlanceOrderItem): Intent =
         putExtra("meals_label", order.mealsLabel)
         putExtra("is_billed", order.isBilled)
         putExtra("is_consolidated", order.isConsolidated)
+        // "16 Dis · Rab" for the popup's date chip.
+        val day = WidgetFormat.dayShort(order.date).lowercase().replaceFirstChar { it.uppercase() }
+        putExtra("date_label", listOf(WidgetFormat.dayMonth(order.date), day).filter { it.isNotEmpty() }.joinToString(" · "))
+        putExtra("is_past", order.isPast)
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
 
@@ -198,7 +202,7 @@ fun PricingGlanceScreen(
             .padding(12.dp)
     ) {
         GlassWidgetHeader(
-            title = if (LocalSize.current.width < SHORT_TITLE_WIDTH) "Harga" else "Harga tertunggak",
+            title = if (LocalSize.current.width < COMPACT_WIDTH) "Price" else "Set Price",
             lastSuccessAt = lastSuccessAt,
             refresh = actionRunCallback<RefreshGlanceActionCallback>(),
             isAuthExpired = isAuthExpired,

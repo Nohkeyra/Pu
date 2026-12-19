@@ -10,7 +10,6 @@
     <color name="wawasan_scrim">#99211A19</color>
     <!-- Approve button fill; white text stays above 4.5:1 in both modes. -->
     <color name="wawasan_approve">#186B45</color>
-    <color name="wawasan_hint">#80FFB02E</color>
     <color name="wawasan_on_yellow">#211A19</color>
     <color name="colorPrimary">@color/wawasan_canvas</color>
     <color name="colorPrimaryDark">@color/wawasan_canvas</color>

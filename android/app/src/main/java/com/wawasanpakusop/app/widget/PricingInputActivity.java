@@ -54,6 +54,9 @@ public class PricingInputActivity extends FragmentActivity {
     private LinearLayout rowBreakfast, rowLunch, rowHitea;
     private EditText inputBreakfast, inputLunch, inputHitea;
     private TextView totalPreview, orderSummaryText, menuPreviewText;
+    private TextView dateChip, paxChip, mealsChip;
+    private TextView lineBreakfast, lineLunch, lineHitea;
+    private View fieldBreakfast, fieldLunch, fieldHitea, dividerLunch, dividerHitea;
     private Button submitBtn, cancelBtn;
 
     private boolean hasBreakfast, hasLunch, hasHitea;
@@ -93,8 +96,21 @@ public class PricingInputActivity extends FragmentActivity {
             return;
         }
 
-        orderSummaryText.setText(quantity + " pax  •  " + (mealsLabel != null ? mealsLabel : ""));
+        orderSummaryText.setText(companyName != null && !companyName.trim().isEmpty() ? companyName.trim() : "Pelanggan");
+        String dateLabel = getIntent().getStringExtra("date_label");
+        if (dateLabel != null && !dateLabel.isEmpty()) {
+            dateChip.setText(dateLabel);
+            if (getIntent().getBooleanExtra("is_past", false)) {
+                dateChip.setBackgroundResource(R.drawable.pricing_chip_late);
+                dateChip.setTextColor(getResources().getColor(R.color.widget_dark_late, getTheme()));
+            }
+        } else {
+            dateChip.setVisibility(View.GONE);
+        }
+        paxChip.setText(quantity + " pax");
+        if (mealsLabel != null && !mealsLabel.isEmpty()) mealsChip.setText(mealsLabel); else mealsChip.setVisibility(View.GONE);
         menuPreviewText.setText(menu != null && !menu.isEmpty() ? "Menu: " + menu : "");
+        menuPreviewText.setVisibility(menu != null && !menu.isEmpty() ? View.VISIBLE : View.GONE);
 
         // Show only the meal-type rows actually present in this order.
         String meals = mealsLabel != null ? mealsLabel : "";
@@ -110,6 +126,12 @@ public class PricingInputActivity extends FragmentActivity {
         rowBreakfast.setVisibility(hasBreakfast ? View.VISIBLE : View.GONE);
         rowLunch.setVisibility(hasLunch ? View.VISIBLE : View.GONE);
         rowHitea.setVisibility(hasHitea ? View.VISIBLE : View.GONE);
+        // A line between rows only where two rows meet.
+        dividerLunch.setVisibility(hasLunch && hasBreakfast ? View.VISIBLE : View.GONE);
+        dividerHitea.setVisibility(hasHitea && (hasBreakfast || hasLunch) ? View.VISIBLE : View.GONE);
+        highlightWhenTyping(inputBreakfast, fieldBreakfast);
+        highlightWhenTyping(inputLunch, fieldLunch);
+        highlightWhenTyping(inputHitea, fieldHitea);
 
         TextWatcher recalc = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -138,6 +160,27 @@ public class PricingInputActivity extends FragmentActivity {
         menuPreviewText = findViewById(R.id.price_input_menu_preview);
         submitBtn = findViewById(R.id.price_input_submit_btn);
         cancelBtn = findViewById(R.id.price_input_cancel_btn);
+        dateChip = findViewById(R.id.price_input_date_chip);
+        paxChip = findViewById(R.id.price_input_pax_chip);
+        mealsChip = findViewById(R.id.price_input_meals_chip);
+        lineBreakfast = findViewById(R.id.price_line_breakfast);
+        lineLunch = findViewById(R.id.price_line_lunch);
+        lineHitea = findViewById(R.id.price_line_hitea);
+        fieldBreakfast = findViewById(R.id.price_field_breakfast);
+        fieldLunch = findViewById(R.id.price_field_lunch);
+        fieldHitea = findViewById(R.id.price_field_hitea);
+        dividerLunch = findViewById(R.id.price_divider_lunch);
+        dividerHitea = findViewById(R.id.price_divider_hitea);
+    }
+
+    /** Gold outline on the price box being typed in. */
+    private void highlightWhenTyping(EditText input, View field) {
+        input.setOnFocusChangeListener((v, hasFocus) -> field.setBackgroundResource(
+            hasFocus ? R.drawable.pricing_input_field_focused : R.drawable.pricing_input_field));
+    }
+
+    private static String rm(double amount) {
+        return String.format(java.util.Locale.ROOT, "RM %,.2f", amount);
     }
 
     private double parseOrZero(EditText field) {
@@ -151,17 +194,13 @@ public class PricingInputActivity extends FragmentActivity {
     }
 
     private void updateTotalPreview() {
-        double perPaxSum = 0;
-        if (hasBreakfast) perPaxSum += parseOrZero(inputBreakfast);
-        if (hasLunch) perPaxSum += parseOrZero(inputLunch);
-        if (hasHitea) perPaxSum += parseOrZero(inputHitea);
-
-        double total = 0;
-        if (hasBreakfast) total += parseOrZero(inputBreakfast) * quantity;
-        if (hasLunch) total += parseOrZero(inputLunch) * quantity;
-        if (hasHitea) total += parseOrZero(inputHitea) * quantity;
-
-        totalPreview.setText(String.format("RM %.2f", total));
+        double breakfast = hasBreakfast ? parseOrZero(inputBreakfast) : 0;
+        double lunch = hasLunch ? parseOrZero(inputLunch) : 0;
+        double hitea = hasHitea ? parseOrZero(inputHitea) : 0;
+        lineBreakfast.setText("× " + quantity + " pax = " + rm(breakfast * quantity));
+        lineLunch.setText("× " + quantity + " pax = " + rm(lunch * quantity));
+        lineHitea.setText("× " + quantity + " pax = " + rm(hitea * quantity));
+        totalPreview.setText(rm((breakfast + lunch + hitea) * quantity));
     }
 
     /**
@@ -182,7 +221,7 @@ public class PricingInputActivity extends FragmentActivity {
         if (breakfastPrice > 0) { msg.append(priceLine("Sarapan", breakfastPrice)); total += breakfastPrice * quantity; }
         if (lunchPrice > 0) { msg.append(priceLine("Tengahari", lunchPrice)); total += lunchPrice * quantity; }
         if (hiteaPrice > 0) { msg.append(priceLine("Hi-Tea", hiteaPrice)); total += hiteaPrice * quantity; }
-        msg.append(String.format(java.util.Locale.ROOT, "Jumlah makanan: RM %.2f\n", total));
+        msg.append("Jumlah makanan: ").append(rm(total)).append("\n");
         msg.append("Caj penghantaran dan servis (jika ada) ditambah oleh sistem.\n");
         msg.append(isConsolidated
             ? "Harga disimpan untuk invois gabungan. Tiada emel dihantar sekarang."
@@ -199,8 +238,7 @@ public class PricingInputActivity extends FragmentActivity {
     }
 
     private String priceLine(String meal, double pricePerPax) {
-        return String.format(java.util.Locale.ROOT, "%s: RM %.2f × %d pax = RM %.2f\n",
-            meal, pricePerPax, quantity, pricePerPax * quantity);
+        return meal + ": " + rm(pricePerPax) + " × " + quantity + " pax = " + rm(pricePerPax * quantity) + "\n";
     }
 
     private void submitPricing() {
@@ -245,7 +283,7 @@ public class PricingInputActivity extends FragmentActivity {
         } catch (JSONException e) {
             Toast.makeText(this, "Ralat membina permintaan.", Toast.LENGTH_SHORT).show();
             submitBtn.setEnabled(true);
-            submitBtn.setText("Simpan Harga →");
+            submitBtn.setText("Simpan harga");
         }
     }
 
@@ -317,7 +355,7 @@ public class PricingInputActivity extends FragmentActivity {
         @Override
         protected void onPostExecute(TaskResult result) {
             submitBtn.setEnabled(true);
-            submitBtn.setText("Simpan Harga →");
+            submitBtn.setText("Simpan harga");
 
             if (result.success) {
                 if (result.isOfflineQueued) {

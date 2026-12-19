@@ -18,4 +18,7 @@
     <color name="widget_header_gold_end">#F2A11F</color>
     <color name="widget_header_button">#DE9A2B</color>
     <color name="widget_header_ink">#211A19</color>
+    <!-- Set Price popup -->
+    <color name="pricing_header_sub">#4A3520</color>
+    <color name="pricing_hint">#6E625C</color>
 </resources>

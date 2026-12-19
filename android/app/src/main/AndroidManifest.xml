@@ -92,6 +92,7 @@
         <activity
             android:name=".widget.PricingInputActivity"
             android:theme="@style/AppTheme.Transparent"
+            android:windowSoftInputMode="adjustResize"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:exported="false"

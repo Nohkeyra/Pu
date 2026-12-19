@@ -31,4 +31,18 @@
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
     </style>
+
+    <!-- Info chip in the Set Price popup (date, pax, meals). -->
+    <style name="PricingChip">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">32dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:background">@drawable/pricing_chip</item>
+        <item name="android:textColor">@color/widget_dark_muted</item>
+        <item name="android:textSize">13sp</item>
+    </style>
 </resources>
