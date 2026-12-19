@@ -38,6 +38,20 @@ function matchesWebhookSecret(provided: string, configured: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
+/** Runs before the body is read, so an unauthenticated caller cannot make the
+ *  server parse a large body (audit M11). The route checks the secret again. */
+export function requirePaymentWebhookSecret(req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) {
+  const configuredSecret = process.env.PAYMENT_WEBHOOK_SECRET;
+  const providedSecret = req.header('x-payment-webhook-secret') || '';
+  if (!configuredSecret) {
+    return res.status(503).json({ success: false, error: 'Payment advice webhook is not configured.' });
+  }
+  if (!providedSecret || !matchesWebhookSecret(providedSecret, configuredSecret)) {
+    return res.status(401).json({ success: false, error: 'Unauthorized webhook request.' });
+  }
+  return next();
+}
+
 function adminActor(req: unknown): string {
   const payload = (req as { adminPayload?: { uid?: unknown; email?: unknown } }).adminPayload;
   const actor = typeof payload?.email === 'string' ? payload.email : typeof payload?.uid === 'string' ? payload.uid : '';
@@ -185,7 +199,8 @@ router.post('/payments/inbound-advice', async (req, res) => {
       : outcome.matchedInvoices.length > 0
         ? `Payment Advice: ${outcome.matchedInvoices.join(', ')} ditanda dibayar, selebihnya perlu semakan`
         : 'Payment Advice perlu semakan';
-    void sendNotificationToTopic('new_orders', title, subject.slice(0, 120), {
+    // The email subject can name the client: keep it out of a topic push (audit M13).
+    void sendNotificationToTopic('new_orders', title, 'Buka app untuk semak Payment Advice.', {
       type: 'payment_advice',
       adviceId: id,
     }).catch((error) => {

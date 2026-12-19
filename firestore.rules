@@ -2,13 +2,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ---------------------------------------------------------------
-    // F-04 (audit): authorisation no longer relies on a hard-coded
-    // email whitelist. The `admin` custom claim is minted server-side
-    // by /api/admin/login after password verification, then accepted
-    // here as the single, revocable source of administrative authority.
-    // ---------------------------------------------------------------
-
     // Admin role (2026-12-19): ADMIN_EMAILS on the server is the only source. The server
     // copies it onto the admin's own Firebase account as the `admin` custom claim (only
     // for a verified e-mail) and removes it, ending every session, when the e-mail is
@@ -73,11 +66,11 @@ service cloud.firestore {
       allow write: if false; // Admin SDK only
     }
 
+    // The app never writes presets from the client; only the Admin SDK (account
+    // deletion) touches this collection. Client writes stay closed (audit L7).
     match /company_presets/{presetId} {
       allow read: if isAuthenticated() && (isAdmin() || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAuthenticated() && (isAdmin() || (resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid));
-      allow delete: if isAuthenticated() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow write: if false;
     }
 
     match /audit_logs/{logId} {
@@ -131,6 +124,12 @@ service cloud.firestore {
           && request.resource.data.uid == userId
           && request.resource.data.email is string
           && request.resource.data.email.size() <= 320
+          // The profile email must be the signed-in account's own (audit L8): the server
+          // looks customer devices up by it. Empty is allowed for accounts without one.
+          && (request.resource.data.email == ''
+              || ('email' in request.auth.token
+                  && request.auth.token.email is string
+                  && request.resource.data.email.lower() == request.auth.token.email.lower()))
           && request.resource.data.name is string
           && validProfileFields(request.resource.data, request.resource.data.keys().toSet().difference(['uid', 'email'].toSet()));
       allow update: if isSelf(userId)
@@ -138,11 +137,12 @@ service cloud.firestore {
       allow delete: if false; // Account deletion goes through the authenticated server endpoint.
     }
 
+    // Notes are written through /api/calendar-notes, which checks the fields and sets
+    // the author server-side. A direct write could forge userName "Admin" in the admin
+    // calendar (audit L7).
     match /calendar_notes/{noteId} {
       allow read: if isAuthenticated() && (isAdmin() || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && (isAdmin() || request.resource.data.userId == request.auth.uid);
-      allow update: if isAuthenticated() && (isAdmin() || (resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid));
-      allow delete: if isAuthenticated() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow write: if false;
     }
 
     // S-8 review: app_config is intentionally public-readable.

@@ -36,9 +36,10 @@ test('frontend-only hosting does not redundantly bundle the backend', () => {
 
 test('Nginx invoice preview limit matches the dedicated Express JSON parser', () => {
   const nginx = read('nginx/nginx.conf');
-  const server = read('server.ts');
+  const parsers = read('server/bodyParsers.ts');
   const proxyLimit = nginx.match(/location\s+=\s+\/api\/admin\/invoice-email-preview\s*\{[^}]*client_max_body_size\s+(\d+)m;/s)?.[1];
-  const parserLimit = server.match(/app\.use\('\/api\/admin\/invoice-email-preview',\s*express\.json\(\{\s*limit:\s*'(\d+)mb'/)?.[1];
+  // The admin session is checked before this parser reads the body (audit M11).
+  const parserLimit = parsers.match(/app\.post\('\/api\/admin\/invoice-email-preview',\s*verifyAdminToken,\s*express\.json\(\{\s*limit:\s*'(\d+)mb'/)?.[1];
   assert.ok(proxyLimit && parserLimit, 'Missing dedicated invoice preview limit');
   assert.equal(Number(proxyLimit), Number(parserLimit));
 });
@@ -65,5 +66,11 @@ test('Vercel sends frame-ancestors for every page, the one CSP part a <meta> tag
   assert.equal(headerRoute.continue, true, 'The header route must fall through to the API proxy and the files');
   assert.equal(headerRoute.dest, undefined);
   // Kept in step with VERCEL_FRAME_ANCESTORS_HEADER in server/contentSecurityPolicy.ts.
-  assert.deepEqual(headerRoute.headers, { 'Content-Security-Policy': "frame-ancestors 'self'" });
+  assert.deepEqual(headerRoute.headers, {
+    'Content-Security-Policy': "frame-ancestors 'self'",
+    // Same values Render sends (PERMISSIONS_POLICY, REFERRER_POLICY in that file; audit L11).
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), payment=(), usb=(), geolocation=(self)',
+    'X-Content-Type-Options': 'nosniff',
+  });
 });

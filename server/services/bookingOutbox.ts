@@ -35,10 +35,12 @@ async function deliver(kind: Kind, order: OrderData & { id: string }): Promise<s
     return 'synced';
   }
   if (kind === 'admin_push') {
+    // Anyone holding the app's public Firebase config can subscribe to a topic, so a
+    // topic push carries no customer name or contact (audit M13). The app shows the rest.
     const sent = await sendNotificationToTopic(
       'new_orders', '🍽️ Tempahan Baharu Diterima!',
-      `Tempahan daripada ${order.name || 'Pelanggan'} (${order.quantity} pax) untuk ${order.eventDate}. No. Invois: ${order.quoteNo || order.invoiceNo}`,
-      { type: 'new_order', orderId: order.id, invoiceNo: String(order.quoteNo || order.invoiceNo || ''), customerName: String(order.name || '') }
+      `${order.quantity} pax untuk ${order.eventDate}. Rujukan: ${order.quoteNo || order.invoiceNo}. Buka app untuk butiran.`,
+      { type: 'new_order', orderId: order.id, invoiceNo: String(order.quoteNo || order.invoiceNo || '') }
     );
     if (!sent) throw new Error('Admin push not confirmed by provider');
     // A shown notification does not wake the app in the background; this silent one does,

@@ -31,6 +31,67 @@ function normalizeIssuer(value: string): string {
   return value.replace(/\/$/, '');
 }
 
+/**
+ * Hosts allowed to identify an MCP client with a Client ID Metadata Document.
+ * Without this list anyone could publish metadata naming itself "Claude", send the
+ * owner a real Wawasan sign-in link, and receive the admin's authorization code at
+ * its own callback (audit H5). claude.ai hosts the metadata for Claude's apps and
+ * Claude Code. MCP_TRUSTED_CLIENT_HOSTS (comma-separated host names) replaces the list.
+ */
+export const DEFAULT_TRUSTED_CLIENT_HOSTS = ['claude.ai', 'claude.com'] as const;
+const HOST_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+
+export function trustedClientHosts(env: Record<string, string | undefined> = process.env): string[] {
+  const configured = (env.MCP_TRUSTED_CLIENT_HOSTS || '')
+    .split(',')
+    .map(host => host.trim().toLowerCase())
+    .filter(host => HOST_NAME.test(host));
+  return configured.length ? [...new Set(configured)] : [...DEFAULT_TRUSTED_CLIENT_HOSTS];
+}
+
+/** A metadata-document client_id must be a plain https URL on a trusted host. */
+export function isTrustedClientMetadataUrl(clientId: string, env: Record<string, string | undefined> = process.env): boolean {
+  try {
+    const url = new URL(clientId);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
+    return trustedClientHosts(env).includes(url.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+/** Clients this server may still serve: registered ones, and metadata documents on a trusted host. */
+function isClientStillAllowed(clientId: unknown): boolean {
+  if (typeof clientId !== 'string' || !clientId) return false;
+  if (clientId.startsWith('https://')) return isTrustedClientMetadataUrl(clientId);
+  return true;
+}
+
+function loopbackHost(url: URL): string | null {
+  if (url.protocol !== 'http:') return null;
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1' ? host : null;
+}
+
+/** True when the requested callback is one the client registered. Loopback
+ *  callbacks match on any port (RFC 8252 7.3): Claude Code registers
+ *  http://localhost/callback and listens on a different port each session. */
+export function redirectUriRegistered(registered: readonly string[], requested: string): boolean {
+  if (registered.includes(requested)) return true;
+  let want: URL;
+  try { want = new URL(requested); } catch { return false; }
+  const wantHost = loopbackHost(want);
+  if (!wantHost) return false;
+  return registered.some(uri => {
+    try {
+      const have = new URL(uri);
+      return loopbackHost(have) === wantHost && have.pathname === want.pathname && have.search === want.search;
+    } catch {
+      return false;
+    }
+  });
+}
+
 function safeRedirectUri(value: string): boolean {
   try {
     const u = new URL(value);
@@ -234,7 +295,12 @@ export function createMcpOAuthHelpers(
   }
 
   async function resolveClient(clientId: string): Promise<ClientMetadata> {
-    if (clientId.startsWith('https://')) return fetchClientMetadata(clientId);
+    if (clientId.startsWith('https://')) {
+      if (!isTrustedClientMetadataUrl(clientId)) {
+        throw new Error('This MCP client is not allowed to connect to Wawasan.');
+      }
+      return fetchClientMetadata(clientId);
+    }
 
     const snap = await getDb().collection('mcp_oauth_clients').doc(sha256(clientId)).get();
     if (!snap.exists) throw new Error('Unknown OAuth client.');
@@ -255,7 +321,7 @@ export function createMcpOAuthHelpers(
   async function validateClient(clientId: string, redirectUri: string): Promise<ClientMetadata> {
     if (!safeRedirectUri(redirectUri)) throw new Error('Invalid redirect_uri.');
     const metadata = await resolveClient(clientId);
-    if (!metadata.redirect_uris.includes(redirectUri)) throw new Error('redirect_uri is not registered for this client.');
+    if (!redirectUriRegistered(metadata.redirect_uris, redirectUri)) throw new Error('redirect_uri is not registered for this client.');
     return metadata;
   }
 
@@ -287,7 +353,7 @@ export function createMcpOAuthHelpers(
       createdAt: new Date(),
       expiresAt: new Date(now() + OAUTH_TRANSACTION_TTL_MS),
     });
-    return { id, clientName: client.client_name || 'MCP client', scope, redirectUri: params.redirectUri };
+    return { id, clientId: params.clientId, clientName: client.client_name || 'MCP client', scope, redirectUri: params.redirectUri };
   }
 
   async function consumeAuthorizationTransaction(id: string) {
@@ -403,7 +469,8 @@ export function createMcpOAuthHelpers(
       if (!snap.exists) throw new Error('Invalid refresh token.');
       const data = snap.data()!;
       const expiresAt = data.expiresAt?.toMillis?.() ?? new Date(data.expiresAt).getTime();
-      if (!Number.isFinite(expiresAt) || expiresAt <= now() || data.clientId !== clientId || data.resource !== expectedResource) {
+      if (!Number.isFinite(expiresAt) || expiresAt <= now() || data.clientId !== clientId || data.resource !== expectedResource ||
+          !isClientStillAllowed(data.clientId)) {
         throw new Error('Invalid refresh token.');
       }
       if (!await isActiveAdminSession(data, async revocation => (await tx.get(revocation)).exists)) {
@@ -424,6 +491,8 @@ export function createMcpOAuthHelpers(
     if (!Number.isFinite(expiresAt) || expiresAt < now()) return null;
     if (data.resource !== expectedResource) return null;
     if (!isAllowedScope(String(data.scope || ''))) return null;
+    // Tokens issued to a metadata client before the trusted-host list stop working.
+    if (!isClientStillAllowed(data.clientId)) return null;
     if (!await isActiveAdminSession(data, async revocation => (await revocation.get()).exists)) return null;
     return data;
   }
@@ -467,6 +536,53 @@ export function createMcpOAuthHelpers(
   return { createAuthorizationTransaction, consumeAuthorizationTransaction, issueAuthorizationCode, completeAuthorization, exchangeCode, refresh, verifyAccessToken, revoke, registerClient, firebasePasswordLogin, verifyAdminIdToken };
 }
 
+/** What the sign-in page may say about a failure: only messages this server wrote. */
+export function signInFailureMessage(err: unknown): string {
+  const message = err instanceof Error ? err.message : '';
+  if (message === 'Authorization session expired.') return message;
+  return 'Sign-in failed. Check the email and password of an admin account.';
+}
+
+/** The host a client is identified by: its metadata URL's host, or "registered client". */
+function describeClientSource(clientId: string): string {
+  if (!clientId.startsWith('https://')) return 'a client registered on this server';
+  try { return new URL(clientId).hostname; } catch { return 'unknown'; }
+}
+
+/** Where the authorization code goes after sign-in. The spec asks the consent
+ *  screen to show it, because that is who receives access. */
+function describeRedirect(redirectUri: string): { host: string; loopback: boolean } {
+  const url = new URL(redirectUri);
+  return { host: url.host, loopback: loopbackHost(url) !== null };
+}
+
+// The sign-in page's only script, served from this server so the strict
+// production CSP (script-src 'self', no inline script) lets it run (audit L12).
+export const AUTHORIZE_PAGE_SCRIPT =
+  "document.querySelector('form').addEventListener('submit',function(e){var b=e.target.querySelector('button');" +
+  "if(b.disabled){e.preventDefault();return;}b.disabled=true;b.textContent='Signing in\\u2026';});";
+
+export function renderAuthorizePage(
+  tx: { id: string; clientId?: string; clientName?: string; redirectUri: string },
+  scope: string,
+): string {
+  const clientName = tx.clientName || 'MCP client';
+  const redirect = describeRedirect(tx.redirectUri);
+  const source = describeClientSource(tx.clientId || '');
+  const loopbackWarning = redirect.loopback
+    ? '<p class="warn">Access goes to a program running on this device. Continue only if you just started the connection from Claude Code or another tool you trust on this device.</p>'
+    : '';
+  return `<!doctype html>
+<html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Wawasan MCP sign in</title>
+<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:440px;margin:0 auto;padding:32px 20px;background:#f7f7f5;color:#1d1d1b}main{background:#fff;border:1px solid #ddd;border-radius:16px;padding:24px;box-shadow:0 8px 30px rgba(0,0,0,.06)}h1{font-size:22px;margin:0 0 8px}p{line-height:1.5;color:#555}dl{margin:12px 0;padding:12px;background:#f7f7f5;border-radius:10px;font-size:14px}dt{font-weight:600;color:#1d1d1b}dd{margin:0 0 8px;word-break:break-all}.warn{color:#8a4b00;background:#fff4e0;border-radius:10px;padding:10px}label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}input,button{width:100%;padding:12px;border-radius:10px;box-sizing:border-box;font:inherit}input{border:1px solid #bbb}button{margin-top:18px;border:0;background:#1d1d1b;color:#fff;font-weight:700;cursor:pointer}small{color:#777}</style></head>
+<body><main><h1>Sign in to Wawasan</h1><p><strong>${htmlEscape(clientName)}</strong> is requesting ${htmlEscape(describeScope(scope))}.</p>
+<dl><dt>Access will be sent to</dt><dd>${htmlEscape(redirect.host)}</dd><dt>Client identified by</dt><dd>${htmlEscape(source)}</dd></dl>
+${loopbackWarning}<p>If you did not just add Wawasan as a connector yourself, close this page.</p>
+<form method="post" action="/oauth/authorize/login"><input type="hidden" name="tx" value="${htmlEscape(tx.id)}"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in and authorize</button></form>
+<script src="/oauth/authorize.js" defer></script>
+<p><small>Your password is sent over HTTPS to Firebase Authentication and is not stored by Wawasan.</small></p></main></body></html>`;
+}
+
 export function createMcpOAuthLoginLimiter() {
   return createDistributedRateLimiter({
     prefix: 'mcp_oauth_login',
@@ -507,6 +623,11 @@ export function mountMcpOAuth(
     }
   });
 
+  app.get('/oauth/authorize.js', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.type('application/javascript').send(AUTHORIZE_PAGE_SCRIPT);
+  });
+
   app.get('/oauth/authorize', async (req, res) => {
     try {
       const issuer = getMcpIssuer(req);
@@ -522,15 +643,8 @@ export function mountMcpOAuth(
       if (responseType !== 'code' || method !== 'S256') return res.status(400).send('OAuth requires response_type=code and PKCE S256.');
 
       const tx = await helpers.createAuthorizationTransaction({ clientId, redirectUri, codeChallenge, state, scope, resource, issuer });
-      const clientName = tx.clientName || 'MCP client';
       allowOAuthCallbackFormAction(res, tx.redirectUri);
-      return res.type('html').send(`<!doctype html>
-<html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Wawasan MCP sign in</title>
-<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:440px;margin:0 auto;padding:32px 20px;background:#f7f7f5;color:#1d1d1b}main{background:#fff;border:1px solid #ddd;border-radius:16px;padding:24px;box-shadow:0 8px 30px rgba(0,0,0,.06)}h1{font-size:22px;margin:0 0 8px}p{line-height:1.5;color:#555}label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}input,button{width:100%;padding:12px;border-radius:10px;box-sizing:border-box;font:inherit}input{border:1px solid #bbb}button{margin-top:18px;border:0;background:#1d1d1b;color:#fff;font-weight:700;cursor:pointer}small{color:#777}</style></head>
-<body><main><h1>Sign in to Wawasan</h1><p><strong>${htmlEscape(clientName)}</strong> is requesting ${htmlEscape(describeScope(scope))}.</p>
-<form method="post" action="/oauth/authorize/login"><input type="hidden" name="tx" value="${htmlEscape(tx.id)}"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in and authorize</button></form>
-<script>document.querySelector('form').addEventListener('submit',function(e){var b=e.target.querySelector('button');if(b.disabled){e.preventDefault();return;}b.disabled=true;b.textContent='Signing in…';});</script>
-<p><small>Your password is sent over HTTPS to Firebase Authentication and is not stored by Wawasan.</small></p></main></body></html>`);
+      return res.type('html').send(renderAuthorizePage(tx, scope));
     } catch (err) {
       return res.status(400).send(htmlEscape(err instanceof Error ? err.message : 'OAuth authorization request failed.'));
     }
@@ -558,7 +672,9 @@ export function mountMcpOAuth(
       url.searchParams.set('iss', getMcpIssuer(req));
       return res.redirect(url.toString());
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Authentication failed.';
+      // Firebase's own codes (EMAIL_NOT_FOUND, INVALID_PASSWORD, ...) would tell a
+      // stranger which emails have accounts and when a password is right (audit L13).
+      const message = signInFailureMessage(err);
       return res.status(401).type('html').send(`<h2>Wawasan sign-in failed</h2><p>${htmlEscape(message)}</p><p>Return to your MCP client and start the connection again (each sign-in link can be used once and expires after 10 minutes).</p>`);
     }
   });

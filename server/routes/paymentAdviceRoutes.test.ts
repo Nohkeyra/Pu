@@ -161,7 +161,7 @@ describe('payment advice routes', () => {
       expect.objectContaining({ action: 'payment_advice_marked_paid', orderId: 'order-1', invoiceNo: 'RW260012' }),
     ]);
     expect(state.sendNotificationMock).toHaveBeenCalledWith(
-      'new_orders', expect.stringContaining('RW260012'), payload.subject, expect.objectContaining({ type: 'payment_advice' }),
+      'new_orders', expect.stringContaining('RW260012'), 'Buka app untuk semak Payment Advice.', expect.objectContaining({ type: 'payment_advice' }),
     );
   });
 
@@ -220,7 +220,8 @@ describe('payment advice routes', () => {
     const response = await postAdvice({ ...payload, from: 'someone@spoof.example.test' });
     expect(await response.json()).toMatchObject({ status: 'needs_review', reviewReason: 'sender_not_allowed', matchedOrderIds: [] });
     expect(state.table('orders').get('order-1')).not.toHaveProperty('paymentStatus');
-    expect(state.sendNotificationMock).toHaveBeenCalledWith('new_orders', 'Payment Advice perlu semakan', payload.subject, expect.any(Object));
+    // The email subject can name the client, so it stays out of the topic push (audit M13).
+    expect(state.sendNotificationMock).toHaveBeenCalledWith('new_orders', 'Payment Advice perlu semakan', 'Buka app untuk semak Payment Advice.', expect.any(Object));
   });
 
   it('trusts no sender when the allow-list is not configured', async () => {

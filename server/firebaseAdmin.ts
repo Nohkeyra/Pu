@@ -619,6 +619,8 @@ export interface OrderData {
   collectorSubmittedAt?: string;
   name?: string;
   email?: string;
+  /** The signed-in customer's verified email when the order was placed. */
+  accountEmail?: string;
   status?: string;
   date?: string;
   eventDate?: string;

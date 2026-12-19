@@ -216,15 +216,32 @@ export function buildStatusEmailHtml(copy: StatusCopy, lang: NotifyLang): string
 </html>`;
 }
 
+/** Statuses a customer can cause without anyone at the restaurant acting. */
+const CUSTOMER_TRIGGERED_STATUSES = new Set(['cancel_requested']);
+
+/**
+ * Who gets a status email. The order's email is typed by the customer, so an email
+ * the customer can trigger alone goes only to the signed-in account's verified
+ * address; otherwise anyone could make the restaurant email a stranger (audit M12).
+ * Emails that follow an admin action go to the order's email, which the admin saw.
+ */
+export function statusEmailRecipient(
+  order: { email?: string; accountEmail?: string },
+  newStatus: string,
+): string {
+  if (CUSTOMER_TRIGGERED_STATUSES.has(newStatus)) return (order.accountEmail || '').trim();
+  return (order.email || '').trim();
+}
+
 export async function sendOrderStatusEmail(
   transporter: Transporter,
-  order: Partial<OrderData> & { email?: string; name?: string; invoiceNo?: string; lang?: string; rejectionReason?: string },
+  order: Partial<OrderData> & { email?: string; accountEmail?: string; name?: string; invoiceNo?: string; lang?: string; rejectionReason?: string },
   newStatus: string,
   senderEmail: string,
   smtpUser?: string,
   smtpPass?: string
 ): Promise<boolean> {
-  const to = order.email;
+  const to = statusEmailRecipient(order, newStatus);
   if (!to) {
     console.warn("[StatusNotify] No customer email on order; skipping status email.");
     return false;
@@ -262,7 +279,10 @@ export async function resolveCustomerFcmToken(order: Partial<OrderData> & { uid?
         return token.trim();
       }
     }
-    if (order.email) {
+    // The order's email is typed by the customer and users.email by the device, so
+    // look a device up by email only for an order with no owner: otherwise another
+    // account could receive this customer's order updates.
+    if (order.email && !customerUid) {
       const q = await db.collection("users").where("email", "==", order.email.trim()).limit(1).get();
       if (!q.empty) {
         const token = q.docs[0].data()?.fcmToken as string | undefined;

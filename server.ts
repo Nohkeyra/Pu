@@ -15,6 +15,7 @@ import { createCachedReadinessCheck } from './server/services/readiness.js';
 import { getFirestore, reconcileAdminClaims } from './server/firebaseAdmin.js';
 
 import authRoutes from './server/routes/authRoutes.js';
+import { mountBodyParsers } from './server/bodyParsers.js';
 import orderRoutes from './server/routes/orderRoutes.js';
 import menuRoutes from './server/routes/menuRoutes.js';
 import updateRoutes from './server/routes/updateRoutes.js';
@@ -32,7 +33,7 @@ import { startBookingOutboxWorker } from './server/services/bookingOutbox.js';
 import { startOwnerExceptionWorker } from './server/services/ownerExceptionAlerts.js';
 import { invoiceQueue } from './server/services/invoiceQueue.js';
 import { mountAssetLinks } from './server/assetLinks.js';
-import { firebaseAuthDomains, helmetContentSecurityPolicy } from './server/contentSecurityPolicy.js';
+import { firebaseAuthDomains, helmetContentSecurityPolicy, PERMISSIONS_POLICY, REFERRER_POLICY } from './server/contentSecurityPolicy.js';
 
 dotenv.config();
 
@@ -130,10 +131,16 @@ async function startServer() {
       contentSecurityPolicy: helmetContentSecurityPolicy({
         production: process.env.NODE_ENV === 'production',
         authDomains: firebaseAuthDomains(process.env),
+        aiStudioPreview: Boolean(process.env.APPLET_ID),
       }),
+      referrerPolicy: { policy: REFERRER_POLICY },
       xFrameOptions: false,
     })
   );
+  app.use((_req: express.Request, res: express.Response, next: express.NextFunction) => {
+    res.setHeader('Permissions-Policy', PERMISSIONS_POLICY);
+    next();
+  });
 
   app.use(
     cors({
@@ -154,24 +161,8 @@ async function startServer() {
   });
   app.use('/api/', apiLimiter);
 
-  const authLimiter = rateLimit({
-    windowMs: 15 * 60_000,
-    max: 20,
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: rateLimitKeyGenerator,
-  });
-  app.use(['/api/auth', '/api/admin/login'], authLimiter);
 
-  // Allow up to 20MB base64 PDF supporting attachments for PETRONAS collector previews.
-  app.use('/api/admin/invoice-email-preview', express.json({ limit: '30mb' }));
-  // Booking metadata carries text and meal selections only. Preserve the
-  // larger parser for routes with different request contracts.
-  app.post('/api/orders', express.json({ limit: '128kb' }));
-  // SECURITY FIX: Reduced from 50mb to 5mb general limit.
-  app.use(express.json({ limit: '5mb' }));
-  // OAuth token requests from MCP clients use application/x-www-form-urlencoded.
-  app.use(express.urlencoded({ extended: false, limit: '50kb' }));
+  mountBodyParsers(app);
 
   const mcpLimiter = rateLimit({
     windowMs: 60_000,

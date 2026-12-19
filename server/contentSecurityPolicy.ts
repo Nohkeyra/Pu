@@ -65,7 +65,15 @@ export function firebaseAuthDomains(env: Record<string, string | undefined>): Ar
 export interface PolicyOptions {
   production: boolean;
   authDomains: ReadonlyArray<string | undefined>;
+  /** True only when this server itself runs inside a Google AI Studio preview
+   *  (APPLET_ID set). Production never lets AI Studio frame the app (audit L11). */
+  aiStudioPreview?: boolean;
 }
+
+/** Browser features the web app may use. It needs location (delivery address and
+ *  rider tracking) and nothing below. Render and Vercel send the same value. */
+export const PERMISSIONS_POLICY = 'camera=(), microphone=(), payment=(), usb=(), geolocation=(self)';
+export const REFERRER_POLICY = 'strict-origin-when-cross-origin';
 
 /** The policy shared by the Render header and the build's meta tag (everything
  *  except the header-only frame-ancestors). */
@@ -80,8 +88,11 @@ export function baseDirectives(options: PolicyOptions): Record<string, string[]>
     // above are what stop an injected script.
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
-    'img-src': ["'self'", 'data:', 'blob:', 'https:', 'http:'],
-    'connect-src': ["'self'", 'https:', 'wss:', 'ws:'],
+    // Production: no plain http images and no unencrypted ws: sockets (audit L11). The
+    // dev server keeps ws: for Vite's live reload. upgrade-insecure-requests below turns
+    // any http image URL into https before this list is checked.
+    'img-src': options.production ? ["'self'", 'data:', 'blob:', 'https:'] : ["'self'", 'data:', 'blob:', 'https:', 'http:'],
+    'connect-src': options.production ? ["'self'", 'https:', 'wss:'] : ["'self'", 'https:', 'wss:', 'ws:'],
     'frame-src': [...new Set([...FRAME_SOURCES, ...authDomainFrameSources(options.authDomains)])],
     'worker-src': ["'self'"],
     'object-src': ["'none'"],
@@ -101,6 +112,7 @@ export function helmetContentSecurityPolicy(options: PolicyOptions) {
   }
   directives.frameAncestors = [
     (req: IncomingMessage) =>
+      options.aiStudioPreview &&
       (req as IncomingMessage & { detectedPlatform?: string }).detectedPlatform === 'google_ai_studio_preview'
         ? AI_STUDIO_FRAME_ANCESTORS
         : "'self'",

@@ -174,6 +174,7 @@ router.post(
     try {
       const rawBody = req.body || {};
       const callerUid: string = res.locals.verifiedCustomerUid;
+      const verifiedAccountEmail: string = res.locals.verifiedCustomerEmail || '';
       const db = getFirestore();
 
       const key = rawBody.idempotencyKey;
@@ -279,12 +280,15 @@ router.post(
                 : typeof rawBody.phone === 'string'
                   ? rawBody.phone.slice(0, 50)
                   : '',
+          // The invoice address may differ from the sign-in (a company inbox). Emails the
+          // customer can trigger alone go only to accountEmail (audit M12).
           email:
-            typeof rawBody.email === 'string'
-              ? rawBody.email.slice(0, 150)
-              : typeof rawBody.customerEmail === 'string'
-                ? rawBody.customerEmail.slice(0, 150)
-                : '',
+            (typeof rawBody.email === 'string' && rawBody.email.trim()
+              ? rawBody.email.trim().slice(0, 150)
+              : typeof rawBody.customerEmail === 'string' && rawBody.customerEmail.trim()
+                ? rawBody.customerEmail.trim().slice(0, 150)
+                : '') || verifiedAccountEmail,
+          accountEmail: verifiedAccountEmail,
           date: derivedDate,
           eventDate: derivedDate,
           calendarDateKey: derivedDate,
@@ -634,12 +638,12 @@ router.post('/orders/cancel', customerOrderActionLimiter, async (req, res) => {
     sendNotificationToTopic(
       'new_orders',
       '⚠️ Permintaan Pembatalan Tempahan',
-      `Pelanggan ${mergedOrderData.name || 'Pelanggan'} memohon pembatalan tempahan ${mergedOrderData.invoiceNo || orderId}.`,
+      // No customer name in a topic push (audit M13).
+      `Pelanggan memohon pembatalan tempahan ${mergedOrderData.invoiceNo || orderId}. Buka app untuk butiran.`,
       {
         type: 'cancel_requested',
         orderId: String(orderId),
         invoiceNo: String(mergedOrderData.invoiceNo || ''),
-        customerName: String(mergedOrderData.name || ''),
       }
     ).catch((err) =>
       console.error('[FCM] Failed to send cancel request push to admin topic:', err)

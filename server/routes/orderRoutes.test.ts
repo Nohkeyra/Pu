@@ -81,6 +81,26 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     }
   });
 
+  it('records the verified sign-in email beside the typed one, and fills a blank one (audit M12)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T09:00:00+08:00'));
+    const submit = (email: string) => fetch(`${baseUrl}/api/orders`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
+      body: JSON.stringify({ name: 'Audit Customer', contact: '0100000000', email,
+        eventDate: '2026-12-15', time: '08:30', quantity: 10, meals: ['breakfast'] }),
+    });
+    const typed = await submit('  finance@company.example ');
+    expect(typed.status).toBe(200);
+    const typedOrder = (await getFirestore().collection('orders').doc((await typed.json()).id).get()).data();
+    expect(typedOrder?.email).toBe('finance@company.example');
+    expect(typedOrder?.accountEmail).toBe('customer@example.com');
+
+    const blank = await submit('');
+    expect(blank.status).toBe(200);
+    const blankOrder = (await getFirestore().collection('orders').doc((await blank.json()).id).get()).data();
+    expect(blankOrder?.email).toBe('customer@example.com');
+  });
+
   it('stores the selected Malaysian event time and corporate details, ignoring a conflicting client timestamp', async () => {
     // These fixtures book 2026-12-15; pin the clock so they never expire into past bookings.
     vi.useFakeTimers({ toFake: ['Date'] });
