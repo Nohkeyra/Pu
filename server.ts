@@ -31,6 +31,7 @@ import { startOtwWorker } from './server/services/otwOrders.js';
 import { startBookingOutboxWorker } from './server/services/bookingOutbox.js';
 import { startOwnerExceptionWorker } from './server/services/ownerExceptionAlerts.js';
 import { invoiceQueue } from './server/services/invoiceQueue.js';
+import { mountAssetLinks } from './server/assetLinks.js';
 
 dotenv.config();
 
@@ -228,27 +229,7 @@ async function startServer() {
     });
   });
 
-  // Digital Asset Links for Android App Links & Deep Linking verification
-  app.get(['/.well-known/assetlinks.json', '/api/.well-known/assetlinks.json'], (_req: express.Request, res: express.Response) => {
-    res.setHeader('Content-Type', 'application/json');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    const assetLinksPath = path.join(process.cwd(), 'public', '.well-known', 'assetlinks.json');
-    if (fs.existsSync(assetLinksPath)) {
-      return res.sendFile(assetLinksPath);
-    }
-    return res.json([
-      {
-        relation: ['delegate_permission/common.handle_all_urls'],
-        target: {
-          namespace: 'android_app',
-          package_name: 'com.wawasanpakusop.app',
-          sha256_cert_fingerprints: [
-            '13:05:69:B4:30:45:41:FB:78:1C:10:F5:CB:C8:18:93:72:3B:38:B4:98:CD:64:6E:6E:FC:2C:88:75:EC:8E:7E',
-          ],
-        },
-      },
-    ]);
-  });
+  mountAssetLinks(app);
 
   app.get('/', (_req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (process.env.NODE_ENV === 'production') {
