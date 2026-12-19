@@ -8,7 +8,7 @@ const css = readFileSync(path.join(process.cwd(), 'src/components/brand/NativeWe
 
 describe('parseNeonFlow', () => {
   const flow = parseNeonFlow(svg);
-  it('reads every traced tube', () => expect(flow).toHaveLength(174));
+  it('reads every traced tube', () => expect(flow).toHaveLength(167));
   it('lights the leaves first and the outer border last', () => {
     expect(flow[0].delay).toBe(0);
     const last = flow[flow.length - 1];

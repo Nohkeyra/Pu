@@ -98,7 +98,8 @@ stays as the source of the APK welcome screen's neon ignition only.
 Welcome and splash sign (owner choice 2026-12-20, "Neon baru"): `assets/onboarding-sign-night.webp` is the owner's
 photographed neon sign (inside the rim unchanged; outside it the wire grid, frame and cord are replaced by the light the
 sign throws on a dark wall from a 2 cm standoff; framed like the previous plate, 91.6% of the width; the leaves recoloured
-to the old sign's lime green and the geometric panel dimmed and softened at the owner's request, 2026-12-20); `assets/onboarding-sign-day.webp` is its unlit version, derived from that photo (no unlit photo
+to the old sign's lime green the geometric panel dimmed and softened, and the coconut's tubes
+redrawn along the old sign's coconut strokes (shell and four stripes from the old neon_paths.svg), at the owner's request, 2026-12-20); `assets/onboarding-sign-day.webp` is its unlit version, derived from that photo (no unlit photo
 exists; replace it with one if the owner supplies a matching day photo). Both are hash-pinned in
 `scripts/launcher-assets.test.cjs`; every welcome plate, mask and spill comes from them via `node scripts/regenerate-icons.cjs`.
 `neon_paths.svg` is traced from the lit plate in its own 960×960 coordinates (`NEON_FLOW_TRANSFORM` is the identity).
