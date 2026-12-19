@@ -272,6 +272,64 @@ describe('Widget Routes Authorization & Pricing Security', () => {
     });
   });
 
+  describe('GET /api/widget/pending-orders', () => {
+    it('requires admin credentials', async () => {
+      const res = await fetch(`${baseUrl}/api/widget/pending-orders`);
+      expect(res.status).toBe(401);
+    });
+
+    it('lists only pending orders, oldest date first, past ones flagged', async () => {
+      const adminToken = signAdminJwt({ uid: 'admin_1', email: 'admin@wawasan.test', admin: true });
+      const db = getFirestore();
+      await db.collection('orders').doc('respond_future').set({
+        to: 'Future Corp', meals: ['lunch'], quantity: 120, status: 'pending', eventDate: '2099-01-20',
+        time: '12:30', menu: 'Nasi beriyani ayam, Dalca, Acar', locationDetails: 'Aras 3',
+      });
+      await db.collection('orders').doc('respond_past').set({
+        to: 'Past Corp', meals: ['breakfast'], quantity: 60, status: 'pending', eventDate: '2000-01-16',
+      });
+      await db.collection('orders').doc('respond_approved').set({
+        to: 'Approved Corp', meals: ['lunch'], quantity: 10, status: 'approved', eventDate: '2099-01-21',
+      });
+      await db.collection('orders').doc('respond_deleted').set({
+        to: 'Deleted Corp', meals: ['lunch'], quantity: 10, status: 'pending', eventDate: '2099-01-22', deletedByAdmin: true,
+      });
+
+      const res = await fetch(`${baseUrl}/api/widget/pending-orders`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      expect(res.status).toBe(200);
+      const json = await res.json();
+      expect(json.success).toBe(true);
+      const ids: string[] = json.orders.map((o: any) => o.id);
+      expect(ids).toContain('respond_future');
+      expect(ids).toContain('respond_past');
+      expect(ids).not.toContain('respond_approved');
+      expect(ids).not.toContain('respond_deleted');
+      expect(ids.indexOf('respond_past')).toBeLessThan(ids.indexOf('respond_future'));
+      expect(json.orders.every((o: any) => o.status === 'pending')).toBe(true);
+
+      const past = json.orders.find((o: any) => o.id === 'respond_past');
+      const future = json.orders.find((o: any) => o.id === 'respond_future');
+      expect(past.isPast).toBe(true);
+      expect(past.mealType).toBe('Sarapan');
+      expect(future).toMatchObject({
+        isPast: false, quantity: 120, to: 'Future Corp', time: '12:30',
+        menu: 'Nasi beriyani ayam, Dalca, Acar', locationDetails: 'Aras 3', mealType: 'Tengahari',
+      });
+      expect(json.count).toBe(json.orders.length);
+    });
+
+    it('accepts the widget token', async () => {
+      const token = signAdminJwt({
+        uid: 'admin_1', email: 'admin@wawasan.test', admin: true, purpose: 'widget',
+        parentRevocationId: 'jti_0123456789abcdef0123456789abcdef',
+      });
+      const res = await fetch(`${baseUrl}/api/widget/pending-orders`, { headers: { Authorization: `Bearer ${token}` } });
+      expect(res.status).toBe(200);
+    });
+  });
+
   describe('POST /api/widget/order-decision', () => {
     const widgetToken = () => signAdminJwt({
       uid: 'admin_1', email: 'admin@wawasan.test', admin: true, purpose: 'widget',

@@ -370,6 +370,8 @@ public class PricingInputActivity extends FragmentActivity {
                         Toast.LENGTH_LONG).show();
                 }
                 PricingWidgetUpdater.refresh(getApplicationContext());
+                // A pending order that was just priced is billed, so it leaves Respond.
+                RespondFetchService.fetchAndUpdate(getApplicationContext(), new int[0], null);
                 finish();
             } else {
                 if (result.shouldRefreshWidgets) {

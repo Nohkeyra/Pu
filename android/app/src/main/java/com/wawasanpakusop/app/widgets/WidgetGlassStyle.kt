@@ -60,7 +60,8 @@ internal fun GlassWidgetHeader(
     lastSuccessAt: Long,
     refresh: Action,
     isAuthExpired: Boolean = false,
-    isRefreshing: Boolean = false
+    isRefreshing: Boolean = false,
+    count: Int? = null
 ) {
     val width = LocalSize.current.width
     val compact = width < COMPACT_WIDTH
@@ -105,15 +106,33 @@ internal fun GlassWidgetHeader(
                     modifier = GlanceModifier.defaultWeight(),
                     verticalAlignment = Alignment.Vertical.CenterVertically
                 ) {
-                    Text(
-                        text = title,
-                        maxLines = 1,
-                        style = TextStyle(
-                            color = headerInk,
-                            fontSize = if (compact || subtitle != null) 14.sp else 16.sp,
-                            fontWeight = FontWeight.Bold
+                    Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
+                        Text(
+                            text = title,
+                            maxLines = 1,
+                            style = TextStyle(
+                                color = headerInk,
+                                fontSize = if (compact || subtitle != null) 14.sp else 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         )
-                    )
+                        // Respond only: how many orders wait. No room for it on a 2-cell widget.
+                        if (count != null && count > 0 && !compact) {
+                            Spacer(modifier = GlanceModifier.width(6.dp))
+                            Box(
+                                modifier = GlanceModifier.height(20.dp)
+                                    .background(ImageProvider(R.drawable.widget_count_pill))
+                                    .padding(horizontal = 7.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (count > 99) "99+" else count.toString(),
+                                    maxLines = 1,
+                                    style = TextStyle(color = widgetGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                )
+                            }
+                        }
+                    }
                     if (subtitle != null) {
                         Text(
                             text = subtitle,

@@ -281,6 +281,64 @@ router.get(['/widget/today-pricing-orders', '/widget/unpriced-orders'], widgetPr
   }
 });
 
+// ─── 3. Orders waiting for the owner's approve / reject decision ("Respond" widget) ──
+// Only status 'pending', at any date: an order whose date has passed still waits for an
+// answer, so it stays listed (flagged isPast) until it is approved or rejected.
+const widgetRespondLimiter = createDistributedRateLimiter({
+  prefix: 'widget_respond',
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  message: { success: false, error: 'Too many widget requests. Please try again later.' },
+});
+
+router.get('/widget/pending-orders', widgetRespondLimiter, async (req, res) => {
+  if (!(await verifyAdminAuth(req, res, true))) return;
+
+  try {
+    const db = getFirestore();
+    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
+    const limitNum = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
+
+    // Single-field equality: served by Firestore's automatic index, no composite index needed.
+    const snapshot = await db.collection('orders').where('status', '==', 'pending').get();
+
+    const orders = snapshot.docs
+      .map(doc => {
+        const d = doc.data();
+        if (d.deletedByAdmin) return null;
+        const eventDate = getOrderEventDate(d) || '';
+        const mealsArr = Array.isArray(d.meals) ? d.meals : (d.meals ? [d.meals] : []);
+        return {
+          id: doc.id,
+          to: d.to || d.company || d.name || 'Pelanggan',
+          mealType: formatMealTypeBM(mealsArr),
+          quantity: Number(d.quantity || d.guests || d.pax || 0),
+          menu: typeof d.menu === 'string' ? d.menu : '',
+          time: typeof d.time === 'string' ? d.time : '',
+          location: d.location || d.deliveryLocation || d.address || '',
+          locationDetails: normalizeLocationDetails(d.locationDetails),
+          eventDate,
+          date: eventDate,
+          status: 'pending',
+          isPast: Boolean(eventDate && eventDate < todayStr),
+        };
+      })
+      .filter((o): o is NonNullable<typeof o> => o !== null)
+      // Nearest date first, so an order whose date has passed sits on top. Undated orders go last.
+      .sort((a, b) =>
+        (a.eventDate ? 0 : 1) - (b.eventDate ? 0 : 1) ||
+        a.eventDate.localeCompare(b.eventDate) ||
+        a.time.localeCompare(b.time) ||
+        a.id.localeCompare(b.id));
+
+    const total = orders.length;
+    return res.json({ success: true, orders: orders.slice(0, limitNum), date: todayStr, count: total });
+  } catch (err) {
+    console.error('[Widget pending-orders Error]:', err);
+    return res.status(500).json({ success: false, error: 'Unable to load pending orders.' });
+  }
+});
+
 function parseTimestampMs(value: unknown): number | null {
   if (typeof value === 'number') {
     return Number.isFinite(value) && value > 0 ? value : null;
