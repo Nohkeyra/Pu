@@ -143,6 +143,9 @@ dependencies {
     // Add the dependencies for Firebase products you want to use
     implementation 'com.google.firebase:firebase-analytics'
     implementation 'com.google.firebase:firebase-crashlytics'
+    // Already in the APK through @capacitor/push-notifications; listed here so widget/WidgetPushService
+    // can extend the plugin's messaging service (the plugin keeps it off the app's compile classpath).
+    implementation 'com.google.firebase:firebase-messaging'
 
     // Firebase BoM 34.15.0 transitively pulls androidx.browser:browser:1.9.0 and okhttp-android:5.4.0,
     // which requires compileSdk 36+ / AGP 8.9.1+.

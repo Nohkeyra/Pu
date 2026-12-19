@@ -190,6 +190,13 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       expect(validateAdminOrderUpdate({ 'prices.lunch': 0 })).toContain('Unsupported');
     });
 
+    it('takes a rejection reason only as a known code on a rejection', () => {
+      expect(validateAdminOrderUpdate({ status: 'rejected', rejectionReasonCode: 'full' })).toBeNull();
+      expect(validateAdminOrderUpdate({ status: 'rejected', rejectionReasonCode: 'free text' })).toContain('rejection reason');
+      expect(validateAdminOrderUpdate({ status: 'approved', rejectionReasonCode: 'full' })).toContain('rejection reason');
+      expect(validateAdminOrderUpdate({ rejectionReasonCode: 'full' })).toContain('rejection reason');
+    });
+
     it('accepts existing admin billing payloads, rejects nonfinite prices and totals', () => {
       expect(validateAdminOrderUpdate({
         status: 'billed', prices: { lunch: 14.5 }, totalAmount: 145,

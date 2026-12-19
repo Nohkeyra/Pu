@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { getFirestore, sendNotificationToTopic, type OrderData } from '../firebaseAdmin.js';
+import { getFirestore, sendNotificationToTopic, sendDataToTopic, type OrderData } from '../firebaseAdmin.js';
 import { sendOrderStatusPush } from '../emailService.js';
 import { syncGoogleCalendarEvent } from '../calendarService.js';
 import { firestoreQuota } from './firestoreQuota.js';
@@ -41,6 +41,10 @@ async function deliver(kind: Kind, order: OrderData & { id: string }): Promise<s
       { type: 'new_order', orderId: order.id, invoiceNo: String(order.quoteNo || order.invoiceNo || ''), customerName: String(order.name || '') }
     );
     if (!sent) throw new Error('Admin push not confirmed by provider');
+    // A shown notification does not wake the app in the background; this silent one does,
+    // so the Respond widget lists the new order within seconds. Best effort only.
+    void sendDataToTopic('new_orders', { type: 'widget_refresh', orderId: order.id })
+      .catch(err => console.error('[Push] Widget refresh failed:', err));
     return 'provider_accepted';
   }
   // The existing customer push helper returns false for both absent token and failed send.

@@ -142,6 +142,72 @@
 
         </LinearLayout>
 
+        <!-- Reject reasons: shown after "Tolak". One pick, or none. The customer reads the full sentence in the email. -->
+        <LinearLayout
+            android:id="@+id/detail_reason_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/PopupLabel"
+                android:text="Sebab ditolak (pilihan, pelanggan nampak dalam emel)" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+            <TextView
+                android:id="@+id/detail_reason_full"
+                style="@style/PopupChip"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="Slot penuh" />
+            <TextView
+                android:id="@+id/detail_reason_date"
+                style="@style/PopupChip"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="Tarikh / masa" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+            <TextView
+                android:id="@+id/detail_reason_pax"
+                style="@style/PopupChip"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="Bilangan pax" />
+            <TextView
+                android:id="@+id/detail_reason_area"
+                style="@style/PopupChip"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="Luar kawasan" />
+            </LinearLayout>
+        </LinearLayout>
+
         <!-- Approve / reject, shown only for a pending order. Each asks for the phone's fingerprint or screen lock. -->
         <LinearLayout
             android:id="@+id/detail_decision_row"

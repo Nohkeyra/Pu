@@ -572,6 +572,25 @@ export async function sendNotificationToTopic(
   }
 }
 
+/**
+ * Data-only, high-priority message to a topic: nothing is shown on the phone,
+ * but the app's messaging service wakes and refreshes its home-screen widgets.
+ */
+export async function sendDataToTopic(topic: string, data: Record<string, string>) {
+  if (!hasAdminCredentials()) return null;
+  try {
+    const cleanTopic = (topic || 'new_orders').trim();
+    return await getMessaging(getAdminApp()).send({
+      data: { topic: cleanTopic, timestamp: new Date().toISOString(), ...data },
+      android: { priority: 'high' as const },
+      topic: cleanTopic,
+    });
+  } catch (error) {
+    console.error('[FCM] Error sending data message to topic %s:', topic, error);
+    return null;
+  }
+}
+
 export async function runWithRetry<T>(
   fn: () => Promise<T>,
   retries = 3,
