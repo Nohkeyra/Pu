@@ -1,20 +1,148 @@
+import express from 'express';
+import helmet from 'helmet';
+import { readFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MAPS_EMBED_URL } from '../src/constants/maps';
-import { FRAME_SOURCES, contentSecurityPolicyDirectives } from './contentSecurityPolicy';
+import firebaseAppletConfig from '../firebase-applet-config.json';
+import {
+  FRAME_SOURCES,
+  VERCEL_FRAME_ANCESTORS_HEADER,
+  authDomainFrameSources,
+  baseDirectives,
+  contentSecurityPolicyMeta,
+  findInlineScripts,
+  firebaseAuthDomains,
+  helmetContentSecurityPolicy,
+} from './contentSecurityPolicy';
+
+const root = resolve(__dirname, '..');
+const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
+const authDomains = firebaseAuthDomains({});
+
+function directive(policy: string, name: string): string[] {
+  const part = policy.split(';').map((p) => p.trim()).find((p) => p.split(/\s+/)[0] === name);
+  return part ? part.split(/\s+/).slice(1) : [];
+}
+
+async function renderHeader(production: boolean, detectedPlatform?: string): Promise<string> {
+  const app = express();
+  app.use((req, _res, next) => {
+    (req as typeof req & { detectedPlatform?: string }).detectedPlatform = detectedPlatform;
+    next();
+  });
+  app.use(helmet({ contentSecurityPolicy: helmetContentSecurityPolicy({ production, authDomains }) }));
+  app.get('/', (_req, res) => res.send('ok'));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((done) => server.once('listening', done));
+  try {
+    const { port } = server.address() as AddressInfo;
+    const res = await fetch(`http://127.0.0.1:${port}/`);
+    return res.headers.get('content-security-policy') || '';
+  } finally {
+    await new Promise<void>((done) => server.close(() => done()));
+  }
+}
 
 describe('content security policy', () => {
+  it('allows no inline script and no eval in production (Render header)', async () => {
+    const header = await renderHeader(true);
+    const scriptSrc = directive(header, 'script-src');
+    expect(scriptSrc).toContain("'self'");
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(scriptSrc).not.toContain("'unsafe-eval'");
+    expect(directive(header, 'script-src-attr')).toEqual(["'none'"]);
+    expect(directive(header, 'object-src')).toEqual(["'none'"]);
+    expect(directive(header, 'base-uri')).toEqual(["'self'"]);
+  });
+
+  it('allows no inline script and no eval in the build meta tag (Vercel and APK)', () => {
+    const meta = contentSecurityPolicyMeta(authDomains);
+    expect(meta).not.toContain('unsafe-eval');
+    expect(directive(meta, 'script-src')).not.toContain("'unsafe-inline'");
+    expect(directive(meta, 'script-src-attr')).toEqual(["'none'"]);
+    // frame-ancestors is ignored in a <meta> policy; Render and Vercel send it as a header.
+    expect(directive(meta, 'frame-ancestors')).toEqual([]);
+  });
+
+  it('keeps the header and the meta tag the same policy', async () => {
+    const header = await renderHeader(true);
+    const meta = contentSecurityPolicyMeta(authDomains);
+    for (const name of Object.keys(baseDirectives({ production: true, authDomains }))) {
+      expect(directive(header, name), name).toEqual(directive(meta, name));
+    }
+  });
+
+  it('relaxes scripts only for the Vite dev server', async () => {
+    const scriptSrc = directive(await renderHeader(false), 'script-src');
+    expect(scriptSrc).toContain("'unsafe-inline'");
+    expect(scriptSrc).toContain("'unsafe-eval'");
+  });
+
   it('allows the Visit section map iframe', () => {
     const origin = new URL(MAPS_EMBED_URL).origin;
-    expect(contentSecurityPolicyDirectives.frameSrc).toContain(origin);
+    expect(baseDirectives({ production: true, authDomains })['frame-src']).toContain(origin);
   });
 
-  it('keeps frame-src narrow', () => {
+  it('keeps frame-src narrow: the map plus the Firebase sign-in frame', () => {
     expect(FRAME_SOURCES).toEqual(["'self'", 'https://www.google.com']);
+    expect(baseDirectives({ production: true, authDomains })['frame-src']).toEqual([
+      "'self'",
+      'https://www.google.com',
+      `https://${firebaseAppletConfig.authDomain}`,
+    ]);
   });
 
-  it('only lets AI Studio frame the app in its preview', () => {
-    const [ancestors] = contentSecurityPolicyDirectives.frameAncestors;
-    expect(ancestors({ detectedPlatform: 'google_ai_studio_preview' } as never)).toContain('https://aistudio.google.com');
-    expect(ancestors({} as never)).toBe("'self'");
+  it('only accepts plain host names as auth domains', () => {
+    expect(
+      authDomainFrameSources([
+        'Restoran-Wawasan.firebaseapp.com ',
+        'restoran-wawasan.firebaseapp.com',
+        "evil.example; script-src 'unsafe-inline'",
+        '*.example.com',
+        'https://x.example.com',
+        'localhost',
+        undefined,
+        '',
+      ])
+    ).toEqual(['https://restoran-wawasan.firebaseapp.com']);
+  });
+
+  it('only lets AI Studio frame the app in its preview', async () => {
+    expect(directive(await renderHeader(true, 'google_ai_studio_preview'), 'frame-ancestors')).toContain(
+      'https://aistudio.google.com'
+    );
+    expect(directive(await renderHeader(true), 'frame-ancestors')).toEqual(["'self'"]);
+  });
+
+  it('keeps Vercel frame-ancestors in step', () => {
+    const vercel = JSON.parse(read('vercel.json'));
+    expect(vercel.routes[0].headers['Content-Security-Policy']).toBe(VERCEL_FRAME_ANCESTORS_HEADER);
+  });
+});
+
+describe('index.html has no inline script', () => {
+  const html = read('index.html');
+
+  it('finds none in the source page', () => {
+    expect(findInlineScripts(html)).toEqual([]);
+  });
+
+  it('loads the startup guard as a file before the app bundle', () => {
+    const boot = html.indexOf('<script src="/theme-boot.js"></script>');
+    expect(boot).toBeGreaterThan(-1);
+    expect(boot).toBeLessThan(html.indexOf('<script type="module"'));
+    expect(read('public/theme-boot.js')).toContain("localStorage.getItem('app_theme')");
+  });
+
+  it('detects inline scripts but ignores files and JSON data blocks', () => {
+    expect(findInlineScripts('<script>alert(1)</script>')).toHaveLength(1);
+    expect(findInlineScripts('<script type="module">import "x"</script>')).toHaveLength(1);
+    expect(findInlineScripts('<SCRIPT type=text/javascript>x()</SCRIPT>')).toHaveLength(1);
+    expect(findInlineScripts('<script >x()</script >')).toHaveLength(1);
+    expect(findInlineScripts('<script>x()')).toHaveLength(1);
+    expect(findInlineScripts('<script src="/a.js"></script>')).toEqual([]);
+    expect(findInlineScripts('<script type="application/ld+json">{}</script>')).toEqual([]);
   });
 });

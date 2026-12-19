@@ -54,6 +54,16 @@ test('Vercel API proxy sends the shared secret from an env var, never a literal'
     { type: 'request.headers', op: 'set', args: '$WEB_PROXY_SECRET', env: ['WEB_PROXY_SECRET'] },
   );
   const routeOrder = vercel.routes.map((route) => route.handle ?? route.src);
-  assert.deepEqual(routeOrder, ['/api/(.*)', 'filesystem', '/(.*)']);
+  assert.deepEqual(routeOrder, ['/(.*)', '/api/(.*)', 'filesystem', '/(.*)']);
   assert.equal(vercel.routes.at(-1).dest, '/index.html');
+});
+
+test('Vercel sends frame-ancestors for every page, the one CSP part a <meta> tag cannot carry', () => {
+  const vercel = JSON.parse(read('vercel.json'));
+  const [headerRoute] = vercel.routes;
+  assert.equal(headerRoute.src, '/(.*)');
+  assert.equal(headerRoute.continue, true, 'The header route must fall through to the API proxy and the files');
+  assert.equal(headerRoute.dest, undefined);
+  // Kept in step with VERCEL_FRAME_ANCESTORS_HEADER in server/contentSecurityPolicy.ts.
+  assert.deepEqual(headerRoute.headers, { 'Content-Security-Policy': "frame-ancestors 'self'" });
 });
