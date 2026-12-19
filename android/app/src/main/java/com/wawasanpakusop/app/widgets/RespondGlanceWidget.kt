@@ -193,7 +193,7 @@ fun RespondScreen(
     val openApp = actionStartActivity(openAdminIntent)
     Column(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(shellBackground(LocalWidgetLook.current)))
+            .widgetShell(LocalWidgetLook.current)
             .padding(12.dp)
     ) {
         GlassWidgetHeader(
@@ -223,7 +223,7 @@ private fun RespondPanel(context: Context, orders: List<RespondOrderItem>) {
     val narrow = LocalSize.current.width < SHORT_TITLE_WIDTH
     Box(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(panelBackground(LocalWidgetLook.current)))
+            .widgetPanel(LocalWidgetLook.current)
     ) {
         LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
             items(orders.size) { index ->
@@ -334,7 +334,7 @@ private fun CompactRespond(context: Context, orders: List<RespondOrderItem>, cou
     Column(modifier = GlanceModifier.fillMaxSize()) {
         Column(
             modifier = GlanceModifier.fillMaxWidth()
-                .background(ImageProvider(panelBackground(look)))
+                .widgetPanel(look)
                 .clickable(actionStartActivity(respondDetailIntent(context, first)))
                 .padding(12.dp)
         ) {

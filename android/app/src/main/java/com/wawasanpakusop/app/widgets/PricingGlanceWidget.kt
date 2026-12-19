@@ -202,7 +202,7 @@ fun PricingGlanceScreen(
     val openApp = actionStartActivity(openAdminIntent)
     Column(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(shellBackground(LocalWidgetLook.current)))
+            .widgetShell(LocalWidgetLook.current)
             .padding(12.dp)
     ) {
         GlassWidgetHeader(
@@ -230,7 +230,7 @@ fun PricingGlanceScreen(
 private fun PricingPanel(context: Context, orders: List<GlanceOrderItem>) {
     Box(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(panelBackground(LocalWidgetLook.current)))
+            .widgetPanel(LocalWidgetLook.current)
     ) {
         LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
             items(orders.size) { index ->
@@ -298,7 +298,7 @@ private fun CompactPricing(context: Context, orders: List<GlanceOrderItem>, open
     Column(modifier = GlanceModifier.fillMaxSize()) {
         Column(
             modifier = GlanceModifier.fillMaxWidth()
-                .background(ImageProvider(panelBackground(LocalWidgetLook.current, late = first.isPast)))
+                .widgetPanel(LocalWidgetLook.current, late = first.isPast)
                 .clickable(actionStartActivity(pricingIntent(context, first)))
                 .padding(12.dp)
         ) {

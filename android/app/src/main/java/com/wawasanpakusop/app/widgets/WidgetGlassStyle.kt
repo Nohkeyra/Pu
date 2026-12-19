@@ -13,6 +13,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -52,7 +53,7 @@ internal val LocalWidgetLook = staticCompositionLocalOf { WidgetLook.defaults(Wi
 
 /** Outer shell for the chosen opacity (the header on top of it always stays solid). */
 @DrawableRes
-internal fun shellBackground(look: WidgetLook): Int = when (WidgetLook.coerceOpacity(look.opacity)) {
+internal fun shellBackground(look: WidgetLook): Int = if (look.isGlass) R.drawable.widget_glass_style_shell else when (WidgetLook.coerceOpacity(look.opacity)) {
     85 -> R.drawable.widget_glass_background_85
     70 -> R.drawable.widget_glass_background_70
     else -> R.drawable.widget_glass_background
@@ -60,11 +61,24 @@ internal fun shellBackground(look: WidgetLook): Int = when (WidgetLook.coerceOpa
 
 /** List panel for the chosen opacity; [late] edges it in the late colour. */
 @DrawableRes
-internal fun panelBackground(look: WidgetLook, late: Boolean = false): Int = when (WidgetLook.coerceOpacity(look.opacity)) {
+internal fun panelBackground(look: WidgetLook, late: Boolean = false): Int = if (look.isGlass) {
+    if (late) R.drawable.widget_glass_style_panel_late else R.drawable.widget_glass_style_panel
+} else when (WidgetLook.coerceOpacity(look.opacity)) {
     85 -> if (late) R.drawable.widget_panel_background_late_85 else R.drawable.widget_panel_background_85
     70 -> if (late) R.drawable.widget_panel_background_late_70 else R.drawable.widget_panel_background_70
     else -> if (late) R.drawable.widget_panel_background_late else R.drawable.widget_panel_background
 }
+
+/**
+ * Outer shell. The glass texture is a tiled image, which does not follow rounded corners by itself,
+ * so the shell is clipped to its corners (Android 12 and later; older phones show square texture corners).
+ */
+internal fun GlanceModifier.widgetShell(look: WidgetLook): GlanceModifier =
+    this.background(ImageProvider(shellBackground(look))).cornerRadius(24.dp)
+
+/** List panel, clipped like the shell; [late] edges it in the late colour. */
+internal fun GlanceModifier.widgetPanel(look: WidgetLook, late: Boolean = false): GlanceModifier =
+    this.background(ImageProvider(panelBackground(look, late))).cornerRadius(12.dp)
 
 // Header colours: gold bar with espresso text (Noh's pick, Dec 2026).
 private val headerInk = ColorProvider(Color(0xFF211A19))
@@ -186,7 +200,7 @@ internal fun WidgetDivider(inset: Dp) {
     Box(modifier = GlanceModifier.fillMaxWidth().padding(start = inset, end = 12.dp)) {
         Box(
             modifier = GlanceModifier.fillMaxWidth().height(1.dp)
-                .background(ImageProvider(R.drawable.widget_divider))
+                .background(ImageProvider(if (LocalWidgetLook.current.isGlass) R.drawable.widget_divider_glass else R.drawable.widget_divider))
         ) {}
     }
 }
@@ -196,7 +210,7 @@ internal fun WidgetDivider(inset: Dp) {
 internal fun WidgetMessage(title: String, detail: String?, onTap: Action) {
     Box(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ImageProvider(panelBackground(LocalWidgetLook.current)))
+            .widgetPanel(LocalWidgetLook.current)
             .clickable(onTap)
             .padding(12.dp),
         contentAlignment = Alignment.Center
