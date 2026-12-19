@@ -197,7 +197,6 @@ describe('Firebase session revocation at API boundaries', () => {
 
   it('rejects Admin JWTs without a valid allowlisted payload.email and allows valid verified admins', async () => {
     vi.stubEnv('ADMIN_JWT_SECRET', 'test-jwt-email-policy-secret');
-    vi.stubEnv('ADMIN_PASSWORD', 'valid-admin-password-123');
     vi.stubEnv('ADMIN_EMAILS', 'admin@wawasan.test');
     const { signAdminJwt, verifyAdminJwtWithRevocation } = await import('./adminAuth.js');
     const { verifyAdminAuth } = await import('./routes/widgetRoutes.js');
@@ -224,7 +223,8 @@ describe('Firebase session revocation at API boundaries', () => {
       expect(widgetRes.status).toHaveBeenCalledWith(401);
     }
 
-    // Valid allowlisted admin login -> verify endpoint -> protected widget endpoint
+    // A valid allow-listed admin JWT passes the verify endpoint; the removed shared-password
+    // login no longer exists.
     const app = express();
     app.use(express.json());
     app.use('/api', authRoutes);
@@ -235,15 +235,16 @@ describe('Firebase session revocation at API boundaries', () => {
       const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: 'valid-admin-password-123' }),
+        body: JSON.stringify({ password: 'any-password' }),
       });
-      expect(loginRes.status).toBe(200);
-      const { token } = await loginRes.json();
+      expect(loginRes.status).toBe(404);
 
+      const token = signAdminJwt({ uid: 'valid_admin', email: 'admin@wawasan.test' });
       const verifyRes = await fetch(`${baseUrl}/api/admin/verify`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       expect(verifyRes.status).toBe(200);
+      expect((await verifyRes.json()).firebaseCustomToken).toBeUndefined();
     } finally {
       await new Promise<void>(resolve => server.close(() => resolve()));
     }

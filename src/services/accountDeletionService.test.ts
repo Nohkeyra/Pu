@@ -102,6 +102,22 @@ describe('deleteCustomerAccountAndData', () => {
       )
     ).rejects.toMatchObject({ code: 'ADMIN_ACCOUNT_PROTECTED' });
 
+    // The server-set admin claim protects the admin's own account, whatever its e-mail.
+    await expect(
+      deleteCustomerAccountAndData(
+        {
+          password: 'secret',
+          authInstance: {
+            currentUser: {
+              uid: 'noh_real_uid', email: 'owner@example.com',
+              getIdTokenResult: async () => ({ claims: { admin: true } }),
+            },
+          } as never,
+        },
+        deps
+      )
+    ).rejects.toMatchObject({ code: 'ADMIN_ACCOUNT_PROTECTED' });
+
     expect(deps.deleteAccountOnServer).not.toHaveBeenCalled();
 
   });

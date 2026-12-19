@@ -2,8 +2,6 @@ import { NativeBiometric, BiometryType } from '@capacitor-community/native-biome
 import { isAndroidApk } from '@/lib/platform';
 import { setSecureItem, getSecureItem, removeSecureItem } from '@/lib/preferences';
 import { getApiUrl } from '@/lib/api';
-import { auth } from '@/firebaseConfig';
-import { signInWithCustomToken } from 'firebase/auth';
 import { registerPlugin, Capacitor } from '@capacitor/core';
 
 /**
@@ -160,7 +158,6 @@ export interface AdminBiometricAuthOptions {
 
 export interface AdminAuthOptions {
   allowMockFallback?: boolean;
-  fallbackPassword?: string;
   promptOptions?: AdminBiometricAuthOptions;
 }
 
@@ -293,49 +290,11 @@ export async function authenticateAdminWithBiometrics(
 }
 
 /**
- * Mock Fallback Authentication for non-biometric devices, web browsers, or preview environments.
- * Allows simulated biometric pass in development/preview or verifies password against the backend.
+ * Fallback for non-biometric devices and the web: an admin session counts only when the
+ * server confirms the stored token. There is no password path any more: the shared admin
+ * password login was removed (2026-12-19); admins sign in with their own Firebase account.
  */
-export async function verifyAdminMockFallback(fallbackPassword?: string): Promise<AdminAuthResult> {
-  console.info('[AuthService] Executing mock fallback authentication for non-biometric environment.');
-
-  // If a password was provided, perform actual server verification
-  if (fallbackPassword && fallbackPassword.trim().length > 0) {
-    try {
-      const response = await fetch(getApiUrl('/api/admin/login'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: fallbackPassword }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if (response.ok && data?.success && data?.token) {
-        await saveAdminToken(data.token);
-        return {
-          success: true,
-          method: 'mock_fallback',
-          token: data.token,
-        };
-      }
-
-      return {
-        success: false,
-        method: 'mock_fallback',
-        error: data?.error || 'Kata laluan tidak sah.',
-        errorCode: 'INVALID_CREDENTIALS',
-      };
-    } catch (err) {
-      console.warn('[AuthService] Server authentication request failed in mock fallback:', err);
-      return {
-        success: false,
-        method: 'mock_fallback',
-        error: err instanceof Error ? err.message : 'Ralat sambungan pelayan.',
-        errorCode: 'NETWORK_ERROR',
-      };
-    }
-  }
-
-  // If an existing token is already stored, it only counts when the server confirms it.
+export async function verifyAdminMockFallback(): Promise<AdminAuthResult> {
   const storedToken = await getStoredAdminToken();
   if (storedToken && typeof fetch === 'function') {
     try {
@@ -343,14 +302,6 @@ export async function verifyAdminMockFallback(fallbackPassword?: string): Promis
         headers: { Authorization: `Bearer ${storedToken}` }
       });
       if (verifyRes && verifyRes.ok === true) {
-        const verifyData = await verifyRes.json().catch(() => ({}));
-        if (verifyData?.firebaseCustomToken) {
-          try {
-            await signInWithCustomToken(auth, verifyData.firebaseCustomToken);
-          } catch (fbErr) {
-            console.warn('[Auth] Firebase Auth sync warning:', fbErr);
-          }
-        }
         return {
           success: true,
           method: 'mock_fallback',
@@ -365,8 +316,8 @@ export async function verifyAdminMockFallback(fallbackPassword?: string): Promis
   return {
     success: false,
     method: 'mock_fallback',
-    error: 'Log masuk dengan kata laluan admin diperlukan.',
-    errorCode: 'FALLBACK_PASSWORD_REQUIRED',
+    error: 'Log masuk dengan akaun admin diperlukan.',
+    errorCode: 'SIGN_IN_REQUIRED',
   };
 }
 
@@ -377,7 +328,7 @@ export async function verifyAdminMockFallback(fallbackPassword?: string): Promis
  * - Falls back to mock fallback on web, non-biometric devices, or when requested.
  */
 export async function authenticateAdmin(options: AdminAuthOptions = {}): Promise<AdminAuthResult> {
-  const { allowMockFallback = true, fallbackPassword, promptOptions } = options;
+  const { allowMockFallback = true, promptOptions } = options;
   const availability = await checkBiometricAvailability();
 
   if (availability.isAvailable) {
@@ -399,7 +350,7 @@ export async function authenticateAdmin(options: AdminAuthOptions = {}): Promise
 
   // Fallback path
   if (allowMockFallback) {
-    return await verifyAdminMockFallback(fallbackPassword);
+    return await verifyAdminMockFallback();
   }
 
   return {

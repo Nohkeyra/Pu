@@ -188,7 +188,7 @@ describe('authService', () => {
 
       const result = await verifyAdminMockFallback();
       expect(result.success).toBe(false);
-      expect(result.errorCode).toBe('FALLBACK_PASSWORD_REQUIRED');
+      expect(result.errorCode).toBe('SIGN_IN_REQUIRED');
     });
 
     it('rejects a stored token when the server cannot be reached', async () => {
@@ -199,32 +199,6 @@ describe('authService', () => {
       expect(result.success).toBe(false);
     });
 
-    it('authenticates with fallback password via server API', async () => {
-      vi.mocked(preferences.getSecureItem).mockResolvedValue(null);
-      vi.mocked(fetch).mockResolvedValue({
-        ok: true,
-        json: async () => ({ success: true, token: 'new_server_token_456' }),
-      } as Response);
-
-      const result = await verifyAdminMockFallback('correct_password');
-      expect(result.success).toBe(true);
-      expect(result.method).toBe('mock_fallback');
-      expect(result.token).toBe('new_server_token_456');
-      expect(preferences.setSecureItem).toHaveBeenCalledWith(ADMIN_TOKEN_KEY, 'new_server_token_456');
-    });
-
-    it('returns error when server rejects fallback password', async () => {
-      vi.mocked(preferences.getSecureItem).mockResolvedValue(null);
-      vi.mocked(fetch).mockResolvedValue({
-        ok: false,
-        json: async () => ({ success: false, error: 'Password incorrect' }),
-      } as Response);
-
-      const result = await verifyAdminMockFallback('wrong_password');
-      expect(result.success).toBe(false);
-      expect(result.errorCode).toBe('INVALID_CREDENTIALS');
-      expect(result.error).toBe('Password incorrect');
-    });
   });
 
   describe('authenticateAdmin', () => {

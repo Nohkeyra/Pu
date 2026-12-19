@@ -3,7 +3,6 @@ import {
   onAuthStateChanged, 
   signOut, 
   signInWithEmailAndPassword, 
-  signInWithCustomToken,
   type User 
 } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
@@ -106,15 +105,19 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
   }, []);
 
   /**
-   * Server-verifies the admin claim for a Firebase user. Returns the fresh ID
-   * token, or null when the account is not an admin. Throws on network errors.
+   * Server-verifies the admin role for a Firebase user (ADMIN_EMAILS decides). Returns the
+   * ID token to use, or null when the account is not an admin. Throws on network errors.
+   * When the server has just copied the role onto the account, the token is refreshed so
+   * it carries the `admin` claim that Firestore rules read.
    */
   const verifyAdminUser = useCallback(async (fbUser: User): Promise<string | null> => {
     const idToken = await fbUser.getIdToken(true);
     const res = await fetch(getApiUrl('/api/admin/verify'), {
       headers: { Authorization: `Bearer ${idToken}` },
     });
-    return res.ok ? idToken : null;
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => ({})) as { claimsUpdated?: unknown };
+    return data.claimsUpdated === true ? fbUser.getIdToken(true) : idToken;
   }, []);
 
   /**
@@ -190,14 +193,6 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
           });
 
           if (res.ok) {
-            const data = await res.json().catch(() => ({}));
-            if (data?.firebaseCustomToken) {
-              try {
-                await signInWithCustomToken(auth, data.firebaseCustomToken);
-              } catch (customTokErr) {
-                console.warn('[useAdminBiometric] signInWithCustomToken warning:', customTokErr);
-              }
-            }
             setAdminToken(storedToken);
             setIsAuthenticated(true);
             setError('');

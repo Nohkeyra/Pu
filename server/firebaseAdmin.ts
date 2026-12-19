@@ -1,5 +1,5 @@
 import type express from 'express';
-import { scryptSync } from 'node:crypto';
+import { createHash, scryptSync } from 'node:crypto';
 import { initializeApp, cert, getApps, type App } from 'firebase-admin/app';
 import {
   getFirestore as getFirestoreModular,
@@ -350,6 +350,107 @@ export function isFirebaseAdminIdentity(identity: { admin?: boolean; email?: str
   return getAllowedAdminEmails().includes(email);
 }
 
+// ─── Admin role: ADMIN_EMAILS is the only source ─────────────────────────────
+// The server decides who is an admin from ADMIN_EMAILS and a verified e-mail
+// (isFirebaseAdminIdentity). The Firebase custom claim `admin: true` is only a copy of
+// that decision, so Firestore rules can read it without a lookup. The API keeps
+// checking ADMIN_EMAILS itself; the claim never grants API access on its own.
+// https://firebase.google.com/docs/auth/admin/custom-claims
+
+/** Old shared-password logins signed in as `admin_<12 hex>`. No code issues these any more. */
+export const LEGACY_SHARED_ADMIN_UID_RE = /^admin_[0-9a-f]{12}$/;
+
+function isAllowListedAccount(user: { email?: string; emailVerified?: boolean }): boolean {
+  return isFirebaseAdminIdentity({ email: user.email, email_verified: user.emailVerified === true });
+}
+
+async function writeAccountRevocation(uid: string, reason: string): Promise<void> {
+  // Firestore rules compare a token's auth_time with revokedBefore, so every session
+  // of this account that started before now loses admin access at once.
+  await getFirestore().collection('admin_revocations').doc(`admin_${uid}`).set({
+    uid,
+    revokedBefore: Math.floor(Date.now() / 1000) * 1000,
+    revokedAt: new Date(),
+    reason,
+  });
+}
+
+/**
+ * Copies the admin role onto an allow-listed account with a verified e-mail.
+ * Keeps any other claims. Returns true when the claim was added, so the app can
+ * fetch a fresh ID token that carries it.
+ */
+export async function grantAdminClaim(uid: string): Promise<boolean> {
+  const auth = getAuth(getAdminApp());
+  const user = await auth.getUser(uid);
+  if (!isAllowListedAccount(user)) return false;
+  const claims = user.customClaims || {};
+  if (claims.admin === true) return false;
+  await auth.setCustomUserClaims(uid, { ...claims, admin: true });
+  return true;
+}
+
+/**
+ * Removes the admin role from an account ADMIN_EMAILS no longer allows, and ends every
+ * session of it (API, widget and Firestore) at once. Decides from the account record,
+ * never from a token. Returns false, changing nothing, when the account is still an admin.
+ */
+export async function revokeAdminClaim(uid: string): Promise<boolean> {
+  const auth = getAuth(getAdminApp());
+  let user: Awaited<ReturnType<typeof auth.getUser>> | null = null;
+  try {
+    user = await auth.getUser(uid);
+  } catch {
+    user = null; // Deleted account: its tokens are already dead; still record the revocation.
+  }
+  if (user && isAllowListedAccount(user)) return false;
+  if (user) {
+    const rest = { ...(user.customClaims || {}) };
+    delete rest.admin;
+    await auth.setCustomUserClaims(uid, Object.keys(rest).length ? rest : null);
+    await auth.revokeRefreshTokens(uid);
+  }
+  await writeAccountRevocation(uid, 'admin_role_removed');
+  return true;
+}
+
+/**
+ * Brings every Firebase account in line with ADMIN_EMAILS. Runs when the server starts,
+ * which on Render is also every time ADMIN_EMAILS is changed (a change redeploys).
+ * Also ends the sessions left over from the removed shared-password login.
+ */
+export async function reconcileAdminClaims(): Promise<{ granted: number; revoked: number; legacyEnded: number }> {
+  const result = { granted: 0, revoked: 0, legacyEnded: 0 };
+  if (!hasAdminCredentials()) return result;
+  const auth = getAuth(getAdminApp());
+  let pageToken: string | undefined;
+  do {
+    const page = await auth.listUsers(1000, pageToken);
+    for (const user of page.users) {
+      if (LEGACY_SHARED_ADMIN_UID_RE.test(user.uid)) {
+        // Firebase accounts created by the old shared-password login's custom tokens.
+        await auth.revokeRefreshTokens(user.uid);
+        await writeAccountRevocation(user.uid, 'shared_password_login_removed');
+        result.legacyEnded++;
+        continue;
+      }
+      const hasClaim = user.customClaims?.admin === true;
+      if (isAllowListedAccount(user)) {
+        if (!hasClaim && (await grantAdminClaim(user.uid))) result.granted++;
+      } else if (hasClaim && (await revokeAdminClaim(user.uid))) {
+        result.revoked++;
+      }
+    }
+    pageToken = page.pageToken;
+  } while (pageToken);
+  // Server JWTs from the old shared-password login (valid up to 24 hours) end now too.
+  // Same derivation the old /api/admin/login used (first entry, trimmed, not lower-cased).
+  const firstEmail = (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '').split(',')[0].trim();
+  const sharedUid = 'admin_' + createHash('sha256').update(firstEmail || 'admin@wawasan.local').digest('hex').slice(0, 12);
+  await writeAccountRevocation(sharedUid, 'shared_password_login_removed');
+  return result;
+}
+
 export function firebaseTokenRevocationId(token: string): string {
   return `firebase_${scryptSync(token, 'firebase-token-revocation-id:v1', 32).toString('hex')}`;
 }
@@ -372,6 +473,15 @@ export async function verifyFirebaseIdToken(
 
   try {
     const decoded = await getAuth(getAdminApp()).verifyIdToken(idToken, true);
+    if (decoded.admin === true && !isFirebaseAdminIdentity(decoded)) {
+      // The token still carries the admin role, but ADMIN_EMAILS no longer grants it.
+      // revokeAdminClaim re-checks the account itself, so a token that merely lacks
+      // fields never demotes a real admin; a removed admin is signed out everywhere.
+      if (await revokeAdminClaim(decoded.uid).catch((err) => {
+        console.error('[Auth] Could not remove a stale admin role:', err instanceof Error ? err.message : err);
+        return true;
+      })) return null;
+    }
     if (checkSessionRevocation && isFirebaseAdminIdentity(decoded) &&
         (await getFirestore().collection('admin_revocations').doc(firebaseSessionRevocationId(decoded) || firebaseTokenRevocationId(idToken)).get()).exists) {
       return null;

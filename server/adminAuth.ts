@@ -1,7 +1,6 @@
 import type express from "express";
 import { createHmac, timingSafeEqual, randomBytes } from "crypto";
 import { hasAdminCredentials, getFirestore, firebaseSessionRevocationId, isFirebaseAdminIdentity, verifyFirebaseIdToken } from "./firebaseAdmin.js";
-import { createDistributedRateLimiter } from "./distributedRateLimit.js";
 
 export interface AdminJwtPayload {
   uid: string;
@@ -160,16 +159,6 @@ export async function verifyAdminJwtWithRevocation(token: string, allowWidget = 
   return payload;
 }
 
-export const adminLoginLimiter = createDistributedRateLimiter({
-  prefix: "admin_login",
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { success: false, error: "Too many login attempts. Please try again later." },
-  skipSuccessfulRequests: true,
-});
-
 export function verifyAdminToken(req: express.Request, res: express.Response, next: express.NextFunction) {
   return verifyAdminRequest(req, res, next, false);
 }
@@ -195,6 +184,7 @@ async function verifyAdminRequest(req: express.Request, res: express.Response, n
   if (jwtPayload && jwtPayload.admin === true) {
     (req as any).user = jwtPayload;
     (req as any).adminPayload = jwtPayload;
+    (req as any).adminAuthSource = 'jwt';
     return next();
   }
 
@@ -210,6 +200,7 @@ async function verifyAdminRequest(req: express.Request, res: express.Response, n
 
       (req as any).user = decodedToken;
       (req as any).adminPayload = decodedToken;
+      (req as any).adminAuthSource = 'firebase';
       return next();
     } catch (err) {
       console.warn('[Admin Auth] Firebase verifyIdToken failed:', err);

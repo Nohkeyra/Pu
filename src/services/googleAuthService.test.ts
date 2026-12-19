@@ -70,22 +70,20 @@ describe('Google authentication and manual linking', () => {
   });
 
   it('establishes an admin session only after the backend verifies the Google identity', async () => {
+    // The server copies the admin role onto this same account; a fresh token carries it.
     const googleUser = {
       ...existingUser,
-      email: 'madnor.noisy@gmail.com',
+      email: 'admin@example.com',
       emailVerified: true,
-      getIdToken: vi.fn().mockResolvedValue('google-id-token'),
-    };
-    const adminUser = {
-      ...googleUser,
-      getIdToken: vi.fn().mockResolvedValue('admin-claim-id-token'),
+      getIdToken: vi.fn()
+        .mockResolvedValueOnce('google-id-token')
+        .mockResolvedValueOnce('admin-claim-id-token'),
     };
     vi.mocked(signInWithPopup).mockResolvedValue({ user: googleUser } as never);
-    vi.mocked(signInWithCustomToken).mockResolvedValue({ user: adminUser } as never);
     vi.mocked(getDoc).mockResolvedValue({ exists: () => true } as never);
     vi.mocked(fetch).mockResolvedValue({
       ok: true,
-      json: async () => ({ firebaseCustomToken: 'server-minted-admin-custom-token' }),
+      json: async () => ({ claimsUpdated: true }),
     } as Response);
 
     const result = await signInWithGoogle();
@@ -93,7 +91,8 @@ describe('Google authentication and manual linking', () => {
     expect(fetch).toHaveBeenCalledWith('/api/admin/verify', {
       headers: { Authorization: 'Bearer google-id-token' },
     });
-    expect(signInWithCustomToken).toHaveBeenCalledWith(auth, 'server-minted-admin-custom-token');
+    expect(signInWithCustomToken).not.toHaveBeenCalled();
+    expect(result.user.uid).toBe(existingUser.uid);
     const { saveAdminToken } = await import('@/services/authService');
     expect(saveAdminToken).toHaveBeenCalledWith('admin-claim-id-token');
     expect(result.isAdmin).toBe(true);

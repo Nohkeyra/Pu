@@ -3,7 +3,6 @@ import {
   linkWithCredential,
   linkWithPopup,
   signInWithCredential,
-  signInWithCustomToken,
   signInWithPopup,
   type AuthCredential,
   type User,
@@ -54,6 +53,8 @@ export async function getNativeGoogleCredential(): Promise<AuthCredential> {
  * Ask the trusted backend whether this Google identity is an authorized admin.
  * The server verifies the Firebase ID token, verified email and configured
  * ADMIN_EMAILS allowlist. Client-side email matching is never used to grant access.
+ * The server copies the role onto this same account as the `admin` claim; when it has
+ * just done so, a fresh ID token carries it. No custom token or second session is used.
  */
 async function establishGoogleAdminSession(user: User): Promise<{ user: User; isAdmin: boolean }> {
   try {
@@ -63,19 +64,8 @@ async function establishGoogleAdminSession(user: User): Promise<{ user: User; is
     });
     if (!response.ok) return { user, isAdmin: false };
 
-    const data = await response.json().catch(() => ({})) as { firebaseCustomToken?: unknown };
-    if (typeof data.firebaseCustomToken === 'string' && data.firebaseCustomToken.length > 0) {
-      try {
-        user = (await signInWithCustomToken(auth, data.firebaseCustomToken)).user;
-      } catch (error) {
-        // The original Google ID token was already accepted by the server's
-        // verified-email allowlist; retain it for server API access if the
-        // optional Firestore custom-token exchange is unavailable.
-        console.warn('[Google Auth] Admin custom-token exchange was unavailable:', error);
-      }
-    }
-
-    await saveAdminToken(await user.getIdToken(true));
+    const data = await response.json().catch(() => ({})) as { claimsUpdated?: unknown };
+    await saveAdminToken(data.claimsUpdated === true ? await user.getIdToken(true) : idToken);
     return { user, isAdmin: true };
   } catch (error) {
     // A backend/network problem must never create a client-side admin session.

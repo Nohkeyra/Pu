@@ -10,7 +10,7 @@ import {
 } from 'firebase/auth';
 import { auth, isNative } from '@/firebaseConfig';
 import { getNativeGoogleCredential } from '@/services/googleAuthService';
-import { isUserAdmin } from '@/constants/auth';
+import { readAdminClaim } from '@/lib/adminClaim';
 import { getApiUrl, invalidateFetchCache } from '@/lib/api';
 import { clearPendingOrders } from '@/lib/pendingOrdersQueue';
 import { deleteCustomerBiometricCredentials } from '@/services/authService';
@@ -180,7 +180,7 @@ export async function deleteCustomerAccountAndData(
     throw new AccountDeletionError('ACCOUNT_NOT_SIGNED_IN', 'No signed-in customer account found.');
   }
 
-  if (options.isAdminSession || user.uid === 'admin' || isUserAdmin(user.email)) {
+  if (options.isAdminSession || user.uid === 'admin' || (await readAdminClaim(user))) {
     throw new AccountDeletionError(
       'ADMIN_ACCOUNT_PROTECTED',
       'Administrator accounts cannot be deleted from customer settings.'

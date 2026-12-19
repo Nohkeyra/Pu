@@ -12,7 +12,7 @@ import { FirestoreDistributedStore, markTrustedWebProxy, rateLimitKeyGenerator }
 import { accountOrIpRateLimitKey } from './server/accountRateLimitKey.js';
 import { platformOptimizerMiddleware } from './server/platformDetector.js';
 import { createCachedReadinessCheck } from './server/services/readiness.js';
-import { getFirestore } from './server/firebaseAdmin.js';
+import { getFirestore, reconcileAdminClaims } from './server/firebaseAdmin.js';
 
 import authRoutes from './server/routes/authRoutes.js';
 import orderRoutes from './server/routes/orderRoutes.js';
@@ -327,6 +327,11 @@ async function startServer() {
 
   invoiceQueue.service.startBackgroundWorker();
   FirestoreDistributedStore.startPeriodicCleanup();
+  // ADMIN_EMAILS is the only source of the admin role. Copy it onto the Firebase accounts
+  // (and take it off removed ones) on every start; on Render an env change redeploys.
+  void reconcileAdminClaims()
+    .then((result) => console.log('[Admin Roles] Reconciled with ADMIN_EMAILS:', result))
+    .catch((err) => telemetry.captureException(err, { metadata: { source: 'reconcileAdminClaims' } }));
   const stopOtwWorker = startOtwWorker();
   const stopBookingWorker = startBookingOutboxWorker();
   const stopOwnerAlerts = startOwnerExceptionWorker();

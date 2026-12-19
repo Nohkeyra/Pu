@@ -64,7 +64,7 @@ import { AdminUpdatesTab } from '@/components/admin/AdminUpdatesTab';
 import { DeviceNotificationRows } from '@/components/system/DeviceNotificationRows';
 import { SettingsRow } from '@/components/ui/SettingsRow';
 import InAppUpdateModal from '@/components/system/InAppUpdateModal';
-import { isUserAdmin } from '@/constants/auth';
+import { useAdminClaim } from '@/hooks/admin/useAdminClaim';
 
 import { RESTORAN_CONTACT } from '@/constants/contact';
 
@@ -149,6 +149,7 @@ export default function SettingsPage() {
 
   // Authentication state
   const [currentUser, setCurrentUser] = useState<User | null>(() => auth.currentUser);
+  const isAdminAccount = useAdminClaim(currentUser);
   const [googleLinked, setGoogleLinked] = useState(() => isGoogleLinked(auth.currentUser));
   const [googleLinking, setGoogleLinking] = useState(false);
 
@@ -306,7 +307,7 @@ export default function SettingsPage() {
   const [usageAnalytics, setUsageAnalytics] = useState(isAnalyticsEnabled);
 
   const hasCustomerAccount = Boolean(currentUser && !isAdmin &&
-    currentUser.uid !== 'admin' && !isUserAdmin(currentUser.email));
+    currentUser.uid !== 'admin' && !isAdminAccount);
 
   const handleSignOutAll = async () => {
     await triggerMediumImpact();
@@ -849,7 +850,7 @@ export default function SettingsPage() {
 
           {/* SECTION 1: ACCOUNT & SECURITY */}
           <SettingsSection id="settings-account" title={language === 'bm' ? 'Akaun & Keselamatan' : 'Account & Security'}>
-            {isAdmin || currentUser?.uid === 'admin' || isUserAdmin(currentUser?.email) ? (
+            {isAdmin || currentUser?.uid === 'admin' || isAdminAccount ? (
               <>
                 <div className="p-4 sm:p-5 flex items-center justify-between gap-3 border-b border-secondary/70 dark:border-foreground/5 bg-stone-50/50 dark:bg-white/[0.02]">
                   <div className="flex items-center gap-3 min-w-0">
@@ -1597,7 +1598,7 @@ export default function SettingsPage() {
           )}
 
           {/* ADMIN MANAGEMENT CARD (If Logged In) */}
-          {(isAdmin || currentUser?.uid === 'admin' || isUserAdmin(currentUser?.email)) && (
+          {(isAdmin || currentUser?.uid === 'admin' || isAdminAccount) && (
             <div className="border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -2082,7 +2083,7 @@ export default function SettingsPage() {
           onOpenChange={setDeleteAccountModalOpen}
           userEmail={currentUser?.email ?? ''}
           providerIds={currentUser?.providerData?.map((p) => p.providerId)}
-          isAdminSession={isAdmin || currentUser?.uid === 'admin' || isUserAdmin(currentUser?.email)}
+          isAdminSession={isAdmin || currentUser?.uid === 'admin' || isAdminAccount}
           onCleanupLocalCache={async () => {
             await calculateCacheSize();
             setOfflinePendingCount(getPendingOrdersCount());

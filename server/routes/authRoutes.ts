@@ -3,8 +3,8 @@ import { createHash, timingSafeEqual } from 'crypto';
 import { getAuth } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 import { FieldValue } from 'firebase-admin/firestore';
-import { getFirestore, getAdminApp, verifyFirebaseIdToken, hasAdminCredentials, isFirebaseAdminIdentity, firebaseTokenRevocationId, firebaseSessionRevocationId } from '../firebaseAdmin.js';
-import { verifyAdminToken, verifyWidgetRefreshToken, getWidgetParentRevocationId, adminLoginLimiter, signAdminJwt, verifyAdminJwt, WIDGET_SESSION_MAX_SECONDS } from '../adminAuth.js';
+import { getFirestore, getAdminApp, verifyFirebaseIdToken, hasAdminCredentials, isFirebaseAdminIdentity, firebaseTokenRevocationId, firebaseSessionRevocationId, grantAdminClaim } from '../firebaseAdmin.js';
+import { verifyAdminToken, verifyWidgetRefreshToken, getWidgetParentRevocationId, signAdminJwt, verifyAdminJwt, WIDGET_SESSION_MAX_SECONDS } from '../adminAuth.js';
 import { createDistributedRateLimiter } from '../distributedRateLimit.js';
 import { deleteCustomerData } from '../services/accountDeletion.js';
 
@@ -19,16 +19,6 @@ export function secureCompare(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
-/** The shared-password admin login is not tied to a person: it signs in as the first allow-listed e-mail. */
-function sharedPasswordAdminEmail(): string {
-  return (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '').split(',')[0].trim();
-}
-
-/** Fixed uid of every session issued by the shared-password admin login. */
-export function sharedPasswordAdminUid(): string {
-  return 'admin_' + createHash('sha256').update(sharedPasswordAdminEmail() || 'admin@wawasan.local').digest('hex').slice(0, 12);
-}
-
 const fcmTokenLimiter = createDistributedRateLimiter({
   prefix: 'fcm_token',
   limit: 20,
@@ -38,74 +28,22 @@ const fcmTokenLimiter = createDistributedRateLimiter({
   message: { success: false, error: 'Too many FCM token registration requests.' },
 });
 
-// Admin Login Endpoint (Rate-limited, Constant-time verification, Custom Claims)
-router.post('/admin/login', adminLoginLimiter, async (req, res) => {
-  try {
-    const { password } = req.body || {};
-    if (!password || typeof password !== 'string') {
-      return res.status(400).json({ success: false, error: 'Kata laluan diperlukan.' });
-    }
+// The shared-password admin login (POST /api/admin/login, ADMIN_PASSWORD) was removed on
+// 2026-12-19: it was a second admin identity tied to no person. Admins sign in with their
+// own Firebase account; ADMIN_EMAILS decides who is an admin (see firebaseAdmin.ts).
 
-    const expectedPassword = process.env.ADMIN_PASSWORD;
-    if (!expectedPassword || !expectedPassword.trim()) {
-      // Require an explicitly configured password on every deployment.
-      console.error('[Admin Auth] ADMIN_PASSWORD is not configured. Refusing admin login.');
-      return res.status(503).json({ success: false, error: 'Log masuk pentadbir tidak dikonfigurasi pada pelayan ini.' });
-    }
-    if (!secureCompare(password.trim(), expectedPassword.trim())) {
-      return res.status(401).json({ success: false, error: 'Kata laluan pentadbir tidak sah.' });
-    }
-
-    const adminEmail = sharedPasswordAdminEmail();
-    const adminUid = sharedPasswordAdminUid();
-
-    let firebaseCustomToken: string | undefined;
-    if (hasAdminCredentials()) {
-      try {
-        const app = getAdminApp();
-        const auth = getAuth(app);
-        firebaseCustomToken = await auth.createCustomToken(adminUid, { admin: true, email: adminEmail });
-      } catch (fbErr) {
-        console.warn('[Admin Auth] Firebase createCustomToken failed:', fbErr);
-      }
-    }
-
-    const token = signAdminJwt({ uid: adminUid, email: adminEmail, admin: true });
-
-    return res.json({
-      success: true,
-      token,
-      ...(firebaseCustomToken ? { firebaseCustomToken } : {}),
-      customClaims: { admin: true },
-      admin: true,
-    });
-  } catch (err) {
-    console.error('[Admin Auth] Login error:', err);
-    return res.status(500).json({ success: false, error: 'Ralat pelayan semasa log masuk pentadbir.' });
-  }
-});
-
-// Admin Verify Token Endpoint
+// Admin Verify Token Endpoint. For a Firebase admin it also copies the role onto the
+// account as the `admin` custom claim (for Firestore rules); claimsUpdated tells the app
+// to fetch a fresh ID token that carries it. No custom tokens are minted any more.
 router.get('/admin/verify', verifyAdminToken, async (req, res) => {
   const userPayload = (req as any).adminPayload || (req as any).user;
-  const adminEmail =
-    userPayload?.email ||
-    (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '').split(',')[0].trim();
-  const adminUid =
-    userPayload?.uid ||
-    'admin_' + createHash('sha256').update(adminEmail || 'admin@wawasan.local').digest('hex').slice(0, 12);
-
-  let firebaseCustomToken: string | undefined;
-  if (hasAdminCredentials()) {
+  let claimsUpdated = false;
+  if ((req as any).adminAuthSource === 'firebase' && userPayload?.admin !== true && hasAdminCredentials()) {
     try {
-      const app = getAdminApp();
-      const auth = getAuth(app);
-      firebaseCustomToken = await auth.createCustomToken(adminUid, {
-        admin: true,
-        ...(adminEmail ? { email: adminEmail } : {}),
-      });
-    } catch (fbErr) {
-      console.warn('[Admin Auth] Firebase createCustomToken on verify failed:', fbErr);
+      claimsUpdated = await grantAdminClaim(userPayload.uid);
+    } catch (err) {
+      // The API still accepts this admin (ADMIN_EMAILS decides); only live Firestore reads wait.
+      console.warn('[Admin Auth] Could not copy the admin role to the account:', err);
     }
   }
 
@@ -114,7 +52,7 @@ router.get('/admin/verify', verifyAdminToken, async (req, res) => {
     verified: true,
     admin: true,
     user: userPayload,
-    ...(firebaseCustomToken ? { firebaseCustomToken } : {}),
+    ...(claimsUpdated ? { claimsUpdated: true } : {}),
   });
 });
 
@@ -218,20 +156,11 @@ router.post('/admin/logout-all', verifyAdminToken, async (req, res) => {
   }
   try {
     const revokedBefore = Math.floor(Date.now() / 1000) * 1000;
-    // The shared-password login (/admin/login) issues tokens under its own fixed uid, not
-    // the admin's Firebase uid. "Every device" must end those sessions too, or anyone who
-    // knows the shared password keeps admin access after the owner signs out everywhere.
-    const uids = Array.from(new Set([uid, sharedPasswordAdminUid()]));
-    const db = getFirestore();
-    const batch = db.batch();
-    for (const target of uids) {
-      batch.set(db.collection('admin_revocations').doc(`admin_${target}`), {
-        uid: target,
-        revokedBefore,
-        revokedAt: FieldValue.serverTimestamp(),
-      });
-    }
-    await batch.commit();
+    await getFirestore().collection('admin_revocations').doc(`admin_${uid}`).set({
+      uid,
+      revokedBefore,
+      revokedAt: FieldValue.serverTimestamp(),
+    });
     if (hasAdminCredentials()) {
       // Firebase admin sessions (the admin's own e-mail/Google account) are only ended by
       // revoking their refresh tokens: the admin_<uid> record above covers server JWTs.
