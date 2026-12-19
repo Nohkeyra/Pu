@@ -3,10 +3,7 @@ import { ArrowUpRight, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { RESTORAN_CONTACT } from '@/constants/contact';
-
-const MAPS_DIRECTIONS_URL = 'https://maps.app.goo.gl/F1aswiA657kzhf298';
-const MAPS_EMBED_URL =
-  'https://maps.google.com/maps?q=Unit%203,%20Level%20B3,%20Restoran%20Wawasan%20Pak%20Usop,%20Menara%20PjH,%20Jalan%20P2a,%20Presint%202,%2062100%20Putrajaya&t=&z=16&ie=UTF8&iwloc=&output=embed';
+import { MAPS_DIRECTIONS_URL, MAPS_EMBED_URL } from '@/constants/maps';
 
 /** Visit Us (AIDesigner reference): an info card with directions beside the
  *  exterior photo and the live Google map. Photo captions sit below the photo. */
