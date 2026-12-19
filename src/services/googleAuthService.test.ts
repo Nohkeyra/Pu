@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDoc, setDoc } from 'firebase/firestore';
-import { linkWithPopup, signInWithCustomToken, signInWithPopup } from 'firebase/auth';
+import { linkWithPopup, signInWithCustomToken, signInWithPopup, signOut } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
 import {
   googleAuthErrorMessage,
@@ -20,6 +20,7 @@ vi.mock('firebase/auth', () => ({
   signInWithCredential: vi.fn(),
   signInWithCustomToken: vi.fn(),
   linkWithCredential: vi.fn(),
+  signOut: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn((_db, collection, uid) => `${collection}/${uid}`),
@@ -96,6 +97,36 @@ describe('Google authentication and manual linking', () => {
     const { saveAdminToken } = await import('@/services/authService');
     expect(saveAdminToken).toHaveBeenCalledWith('admin-claim-id-token');
     expect(result.isAdmin).toBe(true);
+  });
+
+  it('admin gate: signs a non-admin Google account straight out with no customer profile', async () => {
+    vi.mocked(signInWithPopup).mockResolvedValue({ user: existingUser } as never);
+    vi.mocked(getDoc).mockResolvedValue({ exists: () => false } as never);
+    vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
+
+    await expect(signInWithGoogle({ requireAdmin: true })).rejects.toMatchObject({ code: 'auth/not-admin' });
+    expect(signOut).toHaveBeenCalledWith(auth);
+    expect(setDoc).not.toHaveBeenCalled();
+    const { saveAdminToken } = await import('@/services/authService');
+    expect(saveAdminToken).not.toHaveBeenCalled();
+    expect(googleAuthErrorMessage({ code: 'auth/not-admin' }, 'bm', 'admin')).toContain('tiada akses pentadbir');
+  });
+
+  it('admin gate: keeps a server-verified admin signed in', async () => {
+    const adminUser = { ...existingUser, email: 'admin@example.com', getIdToken: vi.fn().mockResolvedValue('admin-id-token') };
+    vi.mocked(signInWithPopup).mockResolvedValue({ user: adminUser } as never);
+    vi.mocked(getDoc).mockResolvedValue({ exists: () => true } as never);
+    vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({}) } as Response);
+
+    const result = await signInWithGoogle({ requireAdmin: true });
+    expect(result.isAdmin).toBe(true);
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('admin gate: tells a signed-in customer to sign out first', () => {
+    const message = googleAuthErrorMessage({ code: 'auth/already-authenticated' }, 'bm', 'admin');
+    expect(message).toContain('Log keluar dahulu');
+    expect(message).not.toContain('Tetapan');
   });
 
   it('does not overwrite the existing Firestore customer profile', async () => {

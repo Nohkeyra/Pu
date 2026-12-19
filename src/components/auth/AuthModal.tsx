@@ -44,6 +44,7 @@ import {
   isAdminBiometricsEnabledOnDevice,
   isCustomerBiometricsEnabledOnDevice,
   isStaleCredentialError,
+  setAdminBiometricUnlocked,
 } from '@/services/authService';
 
 interface AuthModalProps {
@@ -297,8 +298,45 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
     }
   };
 
+  // Admin gate: the server decides (ADMIN_EMAILS). A fresh Google sign-in counts as a
+  // fresh login for the biometric lock, exactly like a password login, so the flag is
+  // set before the auth state changes and taken back if the account is refused.
+  const handleAdminGoogleSignIn = async () => {
+    setIsLoading(true);
+    setAdminBiometricUnlocked(true);
+    try {
+      await signInWithGoogle({ requireAdmin: true });
+      triggerNotification(NotificationType.Success);
+      toast({
+        title: t('Signed in with Google', 'Log Masuk Google Berjaya'),
+        description: t('Administrator access verified.', 'Akses pentadbir telah disahkan.'),
+        variant: 'success',
+      });
+      resetForm();
+      onSuccess?.();
+      onClose();
+    } catch (error) {
+      setAdminBiometricUnlocked(false);
+      if (!isGooglePopupDismissed(error)) {
+        triggerNotification(NotificationType.Error);
+        toast({
+          title: t('Google Sign-In Failed', 'Log Masuk Google Gagal'),
+          description: googleAuthErrorMessage(error, language, 'admin'),
+          variant: 'error',
+          duration: 7000,
+        });
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleGoogleSignIn = async () => {
-    if (isLoading || isAdminAuth) return;
+    if (isLoading) return;
+    if (isAdminAuth) {
+      await handleAdminGoogleSignIn();
+      return;
+    }
     setIsLoading(true);
     try {
       const { profileReady, isAdmin } = await signInWithGoogle();
@@ -517,7 +555,9 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                 {mode === 'forgot' && t('Reset Password', 'Set Semula Kata Laluan')}
               </h2>
               <p className="text-sm leading-relaxed text-muted-foreground mt-2 font-sans">
-                {mode === 'signin' && t('Access your saved profile & catering invoice history', 'Akses profil & sejarah invois katering anda')}
+                {mode === 'signin' && (isAdminAuth
+                  ? t('Use an administrator email or Google account', 'Guna e-mel atau akaun Google pentadbir')
+                  : t('Access your saved profile & catering invoice history', 'Akses profil & sejarah invois katering anda'))}
                 {mode === 'signup' && t('Create a profile for instant billing auto-population', 'Daftar profil untuk automasi maklumat bil tempahan')}
                 {mode === 'forgot' && t('Enter your registered email to receive reset instructions', 'Masukkan e-mel anda untuk menerima arahan set semula')}
               </p>
@@ -784,7 +824,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                 </Button>
               )}
 
-              {mode === 'signin' && !isAdminAuth && (
+              {mode === 'signin' && (
                 <div className="mt-4 space-y-3">
                   <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
                     <span className="h-px flex-1 bg-border" />
@@ -801,7 +841,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
               {/* Toggle modes */}
               <div className="text-center mt-6 pt-4 border-t border-border text-xs">
-                {mode === 'signin' && (
+                {mode === 'signin' && !isAdminAuth && (
                   <p className="text-muted-foreground">
                     {t("First time booking?", "Pertama kali menempah?")}{' '}
                     <button

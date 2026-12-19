@@ -4,6 +4,7 @@ import {
   linkWithPopup,
   signInWithCredential,
   signInWithPopup,
+  signOut,
   type AuthCredential,
   type User,
 } from 'firebase/auth';
@@ -13,7 +14,7 @@ import { getApiUrl } from '@/lib/api';
 import { saveAdminToken } from '@/services/authService';
 
 type Language = 'bm' | 'en';
-type GoogleAction = 'signin' | 'link';
+type GoogleAction = 'signin' | 'link' | 'admin';
 
 const googleProvider = () => {
   const provider = new GoogleAuthProvider();
@@ -74,8 +75,20 @@ async function establishGoogleAdminSession(user: User): Promise<{ user: User; is
   }
 }
 
+export interface GoogleSignInOptions {
+  /**
+   * Admin gate: the Google account must pass the server's ADMIN_EMAILS check.
+   * A non-admin account is signed straight out again and gets no customer profile,
+   * so trying the admin door with a personal Google account leaves nothing behind
+   * but the Firebase Auth record Google sign-in always creates.
+   */
+  requireAdmin?: boolean;
+}
+
 /** Sign in via web popup or native Android picker; never merge accounts by email. */
-export async function signInWithGoogle(): Promise<{ user: User; profileReady: boolean; isAdmin: boolean }> {
+export async function signInWithGoogle(
+  options: GoogleSignInOptions = {}
+): Promise<{ user: User; profileReady: boolean; isAdmin: boolean }> {
   if (auth.currentUser) {
     // A signed-in password user must link Google, never replace their session.
     throw authError('auth/already-authenticated', 'Link Google from Settings while signed in.');
@@ -98,6 +111,11 @@ export async function signInWithGoogle(): Promise<{ user: User; profileReady: bo
   // email/password user's profile, orders, or history.
   const adminSession = await establishGoogleAdminSession(user);
   user = adminSession.user;
+
+  if (options.requireAdmin && !adminSession.isAdmin) {
+    await signOut(auth).catch((error) => console.warn('[Google Auth] Sign-out after admin refusal failed:', error));
+    throw authError('auth/not-admin', 'This Google account does not have administrator access.');
+  }
 
   let profileReady = true;
   try {
@@ -183,7 +201,16 @@ export function googleAuthErrorMessage(error: unknown, language: Language, actio
         : 'This Google account belongs to another account. Choose a different Google account; accounts will not be merged automatically.';
     case 'auth/provider-already-linked':
       return bm ? 'Akaun Google sudah dihubungkan.' : 'Google is already connected.';
+    case 'auth/not-admin':
+      return bm
+        ? 'Akaun Google ini tiada akses pentadbir. Pilih akaun Google admin, atau log masuk dengan e-mel admin.'
+        : 'This Google account has no administrator access. Choose the admin Google account, or sign in with the admin email.';
     case 'auth/already-authenticated':
+      if (action === 'admin') {
+        return bm
+          ? 'Anda sedang log masuk dengan akaun lain. Log keluar dahulu, kemudian log masuk dengan akaun Google admin.'
+          : 'You are signed in with another account. Sign out first, then sign in with the admin Google account.';
+      }
       return bm ? 'Anda sudah log masuk. Hubungkan Google melalui Tetapan akaun, bukan melalui log masuk baharu.' : 'You are already signed in. Connect Google from Account Settings instead of starting a new sign-in.';
     case 'auth/requires-login':
       return bm ? 'Sila log masuk dengan e-mel dan kata laluan terlebih dahulu.' : 'Please sign in with email and password first.';

@@ -1269,6 +1269,27 @@ test('Android administrator can open Settings and return without signing out', a
   await expect(adminNavigation).toBeVisible();
 });
 
+for (const language of ['en', 'bm'] as const) {
+  test(`${language}: admin gate offers email and Google sign-in, without customer registration`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupCommonRoutes(page, { simulateCustomer: true, startSignedOut: true });
+    await seedAppStorage(page, { language, theme: 'dark' });
+    await page.goto('/#/login');
+    const bm = language === 'bm';
+    await page.getByRole('button', { name: bm ? 'Akses Pentadbir' : 'Admin Access' }).click();
+    await expect(page.getByRole('heading', { name: bm ? 'Akses Pentadbir Terhad' : 'Admin Access Restricted' })).toBeVisible();
+    await expect(page.getByText(bm ? 'Log masuk dengan e-mel atau akaun Google pentadbir.' : 'Sign in with an administrator email or Google account.')).toBeVisible();
+    await expect(page.getByRole('button', { name: bm ? 'Log Masuk dengan Kata Laluan' : 'Log In with Password' })).toHaveCount(0);
+    await page.getByRole('button', { name: bm ? 'Log Masuk' : 'Sign In', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText(bm ? 'Guna e-mel atau akaun Google pentadbir' : 'Use an administrator email or Google account')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: bm ? 'Log masuk dengan Google' : 'Sign in with Google' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: bm ? 'Daftar akaun' : 'Register account', exact: true })).toHaveCount(0);
+    await expect(dialog.locator('#remember-biometrics')).toHaveCount(0); // no biometric hardware in the browser
+    await page.screenshot({ path: `test-results/admin-gate-signin-${language}.png` });
+  });
+}
+
 test('returning Android administrator cannot restore a rejected stored token', async ({ page }) => {
   await setupCommonRoutes(page, { simulateCustomer: true, startSignedOut: true, adminVerified: false });
   await seedAppStorage(page, { language: 'en', isAdmin: true });

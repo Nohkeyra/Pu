@@ -101,7 +101,15 @@ export default function AdminPage() {
               <p className="text-red-600 dark:text-red-400 font-medium text-sm">{error}</p>
             ) : (
               <p className="text-muted-foreground text-sm">
-                {t('You must be logged in as an authorized administrator.', 'Anda perlu log masuk sebagai pentadbir yang diberi kuasa.')}
+                {t(
+                  'Sign in with an administrator email or Google account.',
+                  'Log masuk dengan e-mel atau akaun Google pentadbir.'
+                )}
+              </p>
+            )}
+            {user?.email && (
+              <p className="text-muted-foreground text-xs" data-testid="admin-gate-current-account">
+                {t('Signed in as', 'Log masuk sebagai')} <span className="font-semibold break-all">{user.email}</span>
               </p>
             )}
           </div>
@@ -129,7 +137,7 @@ export default function AdminPage() {
               onClick={() => setAuthOpen(true)} 
               className="w-full bg-[var(--color-sunshine-cta)] text-[var(--ui-on-action)] hover:opacity-90 font-medium h-11"
             >
-              {t('Log In with Password', 'Log Masuk dengan Kata Laluan')}
+              {t('Sign In', 'Log Masuk')}
             </Button>
             {user && (
               <Button onClick={logout} variant="outline" className="w-full h-11">
