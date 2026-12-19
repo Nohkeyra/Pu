@@ -134,9 +134,10 @@ test('the leaf circuit lights before the lettering, and the wall reflection foll
   // The physical top rim sits at about 9% of the square plate. Sample the
   // nearby wall just above that arc, not beyond the image's empty right margin.
   const clip = { x: Math.ceil(sign.x + sign.width * .42), y: Math.ceil(sign.y + sign.height * .035), width: Math.floor(sign.width * .16), height: Math.floor(sign.height * .035) };
+  // The 2026-12-20 sign's lower edge sits at 79–82% of the plate between 38% and 62% across.
   const belowSign = {
     left: Math.ceil(sign.x + sign.width * .38),
-    top: Math.ceil(sign.y + sign.height * .88),
+    top: Math.ceil(sign.y + sign.height * .83),
     width: Math.floor(sign.width * .24),
     height: Math.floor(sign.height * .03),
   };
