@@ -1,0 +1,126 @@
+import { expect, test } from '@playwright/test';
+import { CUSTOMER_EMAIL, OTHER_CUSTOMER_EMAIL, ADMIN_EMAIL } from './support/stackEnv';
+import { bearer, orderPayload, paymentAdvice, readOrder, verifiedUser } from './support/realStack';
+
+/**
+ * The money path on the real server and a real Firestore (emulator): a customer
+ * books, the admin approves and bills, the customer downloads the invoice PDF,
+ * and the bank's payment advice marks it paid. Nothing is mocked. Audit H8.
+ */
+test.describe.configure({ mode: 'serial' });
+
+const runId = Date.now().toString(36);
+
+test('refuses an order from a signed-out visitor', async ({ request }) => {
+  const res = await request.post('/api/orders', { data: { name: 'Tetamu', quantity: 60 } });
+  expect(res.status()).toBe(401);
+});
+
+test('books, bills, serves the invoice PDF and records the payment', async ({ request }) => {
+  const customer = await verifiedUser(request, CUSTOMER_EMAIL);
+  const otherCustomer = await verifiedUser(request, OTHER_CUSTOMER_EMAIL);
+  const admin = await verifiedUser(request, ADMIN_EMAIL);
+
+  // 1. The customer books.
+  const created = await request.post('/api/orders', {
+    headers: bearer(customer),
+    data: orderPayload(customer, 'Pelanggan Ujian', runId),
+  });
+  expect(created.status(), await created.text()).toBe(200);
+  const booking = await created.json() as { id: string; invoiceNo: string; totalAmount: number };
+  expect(booking.id).toMatch(/^[A-Za-z0-9_-]+$/);
+  expect(booking.invoiceNo).toMatch(/^QT /);
+  expect(booking.totalAmount).toBe(0);
+
+  const stored = await readOrder(request, booking.id);
+  expect(stored.status).toBe('pending');
+  expect(stored.userId).toBe(customer.uid);
+  expect(stored.totalAmount).toBe(0);
+
+  // The same submission again (a retry) must not make a second order.
+  const retried = await request.post('/api/orders', {
+    headers: bearer(customer),
+    data: orderPayload(customer, 'Pelanggan Ujian', runId),
+  });
+  expect(retried.status()).toBe(200);
+  expect((await retried.json()).id).toBe(booking.id);
+
+  // 2. Only an allow-listed admin gets past the admin gate.
+  const notAdmin = await request.post('/api/admin/orders', {
+    headers: bearer(customer),
+    data: { action: 'update', orderId: booking.id, data: { status: 'approved' } },
+  });
+  expect(notAdmin.status()).toBe(401);
+
+  const verify = await request.get('/api/admin/verify', { headers: bearer(admin) });
+  expect(verify.status()).toBe(200);
+  expect((await verify.json()).admin).toBe(true);
+
+  // 3. Approve, then bill 60 pax at RM 12.50 = RM 750.00.
+  const approved = await request.patch(`/api/admin/orders/${booking.id}/status`, {
+    headers: bearer(admin),
+    data: { status: 'approved' },
+  });
+  expect(approved.status()).toBe(200);
+
+  const wrongTotal = await request.post('/api/admin/orders', {
+    headers: bearer(admin),
+    data: { action: 'update', orderId: booking.id, data: { status: 'billed', prices: { lunch: 12.5 }, totalAmount: 1 } },
+  });
+  expect(wrongTotal.status(), 'a total that does not match pax x price is refused').toBeGreaterThanOrEqual(400);
+
+  const billed = await request.post('/api/admin/orders', {
+    headers: bearer(admin),
+    data: { action: 'update', orderId: booking.id, data: { status: 'billed', prices: { lunch: 12.5 }, totalAmount: 750 } },
+  });
+  expect(billed.status()).toBe(200);
+  const { invoiceNo } = await billed.json() as { invoiceNo: string };
+  expect(invoiceNo).toMatch(/^RW\d+$/);
+
+  const afterBilling = await readOrder(request, booking.id);
+  expect(afterBilling.status).toBe('billed');
+  expect(afterBilling.invoiceNo).toBe(invoiceNo);
+  expect(afterBilling.totalAmount).toBe(750);
+
+  // 4. The owner downloads the PDF the server renders; another customer cannot.
+  const pdf = await request.get(`/api/invoice/${booking.id}/pdf`, { headers: bearer(customer) });
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()['content-type']).toContain('application/pdf');
+  const bytes = await pdf.body();
+  expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+  expect(bytes.length).toBeGreaterThan(10_000);
+
+  const stranger = await request.get(`/api/invoice/${booking.id}/pdf`, { headers: bearer(otherCustomer) });
+  expect([403, 404]).toContain(stranger.status());
+  const anonymous = await request.get(`/api/invoice/${booking.id}/pdf`);
+  expect(anonymous.status()).toBe(401);
+
+  // 5. Payment advice: a wrong amount goes to review, the right one marks it paid.
+  const wrongAmount = await request.post('/api/payments/inbound-advice', paymentAdvice(`${runId}-wrong`, invoiceNo, '700.00'));
+  expect(wrongAmount.status()).toBe(200);
+  const wrongResult = await wrongAmount.json() as { status: string; matchedOrderIds: string[] };
+  expect(wrongResult.status).not.toBe('matched');
+  expect(wrongResult.matchedOrderIds).toEqual([]);
+  expect((await readOrder(request, booking.id)).paymentStatus).not.toBe('paid');
+
+  const advice = paymentAdvice(`${runId}-paid`, invoiceNo, '750.00');
+  const matched = await request.post('/api/payments/inbound-advice', advice);
+  expect(matched.status()).toBe(200);
+  const matchedResult = await matched.json() as { status: string; matchedOrderIds: string[]; matchedInvoices: string[] };
+  expect(matchedResult.status).toBe('matched');
+  expect(matchedResult.matchedOrderIds).toEqual([booking.id]);
+  expect(matchedResult.matchedInvoices).toEqual([invoiceNo]);
+
+  const paid = await readOrder(request, booking.id);
+  expect(paid.paymentStatus).toBe('paid');
+  expect(paid.status).toBe('billed');
+
+  // The bank's script may send the same e-mail twice; it is recorded once.
+  const replay = await request.post('/api/payments/inbound-advice', advice);
+  expect(replay.status()).toBe(200);
+  expect((await replay.json()).duplicate).toBe(true);
+
+  // A webhook call without the shared secret is refused before the body is read.
+  const forged = await request.post('/api/payments/inbound-advice', { data: advice.data });
+  expect(forged.status()).toBe(401);
+});

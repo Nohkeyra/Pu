@@ -17,6 +17,8 @@ import {
   findInlineScripts,
   firebaseAuthDomains,
   helmetContentSecurityPolicy,
+  localFirebaseEmulatorBuild,
+  LOCAL_FIREBASE_EMULATOR_ORIGINS,
 } from './contentSecurityPolicy';
 
 const root = resolve(__dirname, '..');
@@ -127,6 +129,27 @@ describe('content security policy', () => {
       expect(directive(policy, 'connect-src')).toContain('wss:');
     }
     expect(directive(await renderHeader(false), 'connect-src')).toContain('ws:');
+  });
+
+  it('adds the local emulators only for the real-stack test build, never by default', () => {
+    const prod = contentSecurityPolicyMeta(authDomains);
+    for (const origin of LOCAL_FIREBASE_EMULATOR_ORIGINS) expect(prod).not.toContain(origin);
+    expect(prod).toContain('upgrade-insecure-requests');
+
+    const local = contentSecurityPolicyMeta(authDomains, true);
+    expect(directive(local, 'connect-src')).toEqual(["'self'", 'https:', 'wss:', ...LOCAL_FIREBASE_EMULATOR_ORIGINS]);
+    expect(local).not.toContain('upgrade-insecure-requests');
+    // Scripts stay exactly as strict as production.
+    expect(directive(local, 'script-src')).toEqual(directive(prod, 'script-src'));
+    expect(directive(local, 'script-src-attr')).toEqual(["'none'"]);
+    expect(baseDirectives({ production: true, authDomains })['connect-src']).not.toContain('http://127.0.0.1:8080');
+  });
+
+  it('only builds the emulator policy when the build is also a preview build', () => {
+    expect(localFirebaseEmulatorBuild({})).toBe(false);
+    expect(localFirebaseEmulatorBuild({ VITE_FIREBASE_PREVIEW: 'true' })).toBe(false);
+    expect(localFirebaseEmulatorBuild({ VITE_FIREBASE_PREVIEW: 'true', VITE_LOCAL_FIREBASE_EMULATORS: 'true' })).toBe(true);
+    expect(() => localFirebaseEmulatorBuild({ VITE_LOCAL_FIREBASE_EMULATORS: 'true' })).toThrow(/VITE_FIREBASE_PREVIEW/);
   });
 
   it('keeps Vercel frame-ancestors and browser-feature headers in step with Render', () => {

@@ -68,6 +68,24 @@ export interface PolicyOptions {
   /** True only when this server itself runs inside a Google AI Studio preview
    *  (APPLET_ID set). Production never lets AI Studio frame the app (audit L11). */
   aiStudioPreview?: boolean;
+  /** True only for the real-stack browser test: a preview build and server that talk
+   *  to the Firebase emulators on this machine (see `localFirebaseEmulatorBuild`). Adds
+   *  the two emulator origins to connect-src and drops upgrade-insecure-requests,
+   *  which would turn their http:// URLs into https://. script-src stays the same. */
+  localFirebaseEmulators?: boolean;
+}
+
+/** Firestore and Auth emulator origins, as firebase.json and src/firebaseConfig.ts set them. */
+export const LOCAL_FIREBASE_EMULATOR_ORIGINS = ['http://127.0.0.1:8080', 'http://127.0.0.1:9099'] as const;
+
+/** Whether a Vite build is the real-stack test build. It needs both flags, so no
+ *  production build (which never sets VITE_FIREBASE_PREVIEW) can carry the wider policy. */
+export function localFirebaseEmulatorBuild(env: Record<string, string | undefined>): boolean {
+  if (env.VITE_LOCAL_FIREBASE_EMULATORS !== 'true') return false;
+  if (env.VITE_FIREBASE_PREVIEW !== 'true') {
+    throw new Error('VITE_LOCAL_FIREBASE_EMULATORS=true needs VITE_FIREBASE_PREVIEW=true: only a preview build may talk to the local emulators.');
+  }
+  return true;
 }
 
 /** Browser features the web app may use. It needs location (delivery address and
@@ -78,7 +96,8 @@ export const REFERRER_POLICY = 'strict-origin-when-cross-origin';
 /** The policy shared by the Render header and the build's meta tag (everything
  *  except the header-only frame-ancestors). */
 export function baseDirectives(options: PolicyOptions): Record<string, string[]> {
-  return {
+  const emulatorOrigins = options.localFirebaseEmulators ? [...LOCAL_FIREBASE_EMULATOR_ORIGINS] : [];
+  const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': options.production ? [...SCRIPT_SOURCES] : [...SCRIPT_SOURCES, ...DEV_ONLY_SCRIPT_SOURCES],
     // Inline event-handler attributes (onclick="...") are never allowed.
@@ -92,7 +111,9 @@ export function baseDirectives(options: PolicyOptions): Record<string, string[]>
     // dev server keeps ws: for Vite's live reload. upgrade-insecure-requests below turns
     // any http image URL into https before this list is checked.
     'img-src': options.production ? ["'self'", 'data:', 'blob:', 'https:'] : ["'self'", 'data:', 'blob:', 'https:', 'http:'],
-    'connect-src': options.production ? ["'self'", 'https:', 'wss:'] : ["'self'", 'https:', 'wss:', 'ws:'],
+    'connect-src': options.production
+      ? ["'self'", 'https:', 'wss:', ...emulatorOrigins]
+      : ["'self'", 'https:', 'wss:', 'ws:', ...emulatorOrigins],
     'frame-src': [...new Set([...FRAME_SOURCES, ...authDomainFrameSources(options.authDomains)])],
     'worker-src': ["'self'"],
     'object-src': ["'none'"],
@@ -100,6 +121,8 @@ export function baseDirectives(options: PolicyOptions): Record<string, string[]>
     'form-action': ["'self'"],
     'upgrade-insecure-requests': [],
   };
+  if (options.localFirebaseEmulators) delete directives['upgrade-insecure-requests'];
+  return directives;
 }
 
 const camelCase = (name: string) => name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
@@ -121,8 +144,11 @@ export function helmetContentSecurityPolicy(options: PolicyOptions) {
 }
 
 /** The production policy as a <meta http-equiv="Content-Security-Policy"> value. */
-export function contentSecurityPolicyMeta(authDomains: ReadonlyArray<string | undefined>): string {
-  return Object.entries(baseDirectives({ production: true, authDomains }))
+export function contentSecurityPolicyMeta(
+  authDomains: ReadonlyArray<string | undefined>,
+  localFirebaseEmulators = false,
+): string {
+  return Object.entries(baseDirectives({ production: true, authDomains, localFirebaseEmulators }))
     .map(([name, values]) => [name, ...values].join(' '))
     .join('; ');
 }

@@ -16,6 +16,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "build:e2e-real": "VITE_FIREBASE_PREVIEW=true VITE_LOCAL_FIREBASE_EMULATORS=true npm run build",
+    "test:e2e:real": "playwright test -c playwright.real.config.ts",
     "test:migrations": "node --test scripts/*.test.cjs",
     "firestore:prelaunch": "tsx scripts/firestore-prelaunch.ts",
     "test:rules": "npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project demo-local-audit \"FIRESTORE_RULES_TEST_HOST=127.0.0.1:8080 node scripts/verify-firestore-session-rules.cjs\""
