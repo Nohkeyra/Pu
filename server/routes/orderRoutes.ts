@@ -12,6 +12,7 @@ import {
   allocateInvoiceNumbers,
   verifyCustomerIdToken,
   verifyFirebaseIdToken,
+  isFirebaseAdminIdentity,
   sendNotificationToTopic,
 } from '../firebaseAdmin.js';
 import { verifyAdminToken, verifyAdminJwtWithRevocation } from '../adminAuth.js';
@@ -850,8 +851,14 @@ async function getCalendarNoteActor(
   if (!token) return null;
   const admin = await verifyAdminJwtWithRevocation(token);
   if (admin?.admin) return { userId: 'admin', isAdmin: true };
-  const uid = await verifyCustomerIdToken(req);
-  return uid ? { userId: uid, isAdmin: false } : null;
+  // The admin normally signs in with a Firebase account (e-mail/password or Google) whose
+  // verified e-mail is allow-listed. That same account can also be used as a customer, so
+  // it must still count as the admin here, or its notes are saved as a customer's and the
+  // other customers' notes disappear from its calendar.
+  const verified = await verifyFirebaseIdToken(token);
+  if (!verified?.uid) return null;
+  if (isFirebaseAdminIdentity(verified)) return { userId: 'admin', isAdmin: true };
+  return { userId: verified.uid, isAdmin: false };
 }
 
 // Admin sessions may use a server JWT without a Firebase client session.
