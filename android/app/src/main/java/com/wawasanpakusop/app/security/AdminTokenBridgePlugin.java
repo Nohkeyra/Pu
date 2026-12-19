@@ -24,6 +24,9 @@ public class AdminTokenBridgePlugin extends Plugin {
             WidgetTokenRefreshWorker.schedulePeriodic(getContext());
             PricingWidgetUpdater.refresh(getContext());
             UpcomingOrdersWidgetUpdater.refresh(getContext());
+            // Fetch fresh data right after sign-in so the widgets don't wait for a manual refresh.
+            com.wawasanpakusop.app.widget.WidgetUpdateService.fetchAndUpdate(getContext(), new int[0], null);
+            com.wawasanpakusop.app.widget.PricingWidgetFetchService.fetchAndUpdate(getContext(), new int[0], null);
             call.resolve();
         } catch (Exception e) {
             call.reject("Secure admin session storage is unavailable.", e);

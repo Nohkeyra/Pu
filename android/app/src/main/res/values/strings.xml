@@ -4,6 +4,8 @@
     <string name="title_activity_main">Wawasan Hub</string>
     <string name="package_name">com.wawasanpakusop.app</string>
     <string name="custom_url_scheme">com.wawasanpakusop.app</string>
-    <string name="pricing_glance_widget_name">Pricing</string>
-    <string name="upcoming_orders_glance_widget_name">Upcoming Orders</string>
+    <string name="pricing_glance_widget_name">Set Price</string>
+    <string name="pricing_glance_widget_description">Tempahan yang belum berharga. Tekan untuk tetapkan harga.</string>
+    <string name="upcoming_orders_glance_widget_name">Tempahan akan datang</string>
+    <string name="upcoming_orders_glance_widget_description">Tarikh, masa, hidangan dan tempat tempahan seterusnya.</string>
 </resources>

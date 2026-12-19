@@ -1,276 +1,192 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Bottom-sheet style overlay for Widget #1 (Upcoming Orders) detail view.
-  Displays Date & Time, Meal Type, Menu, and Location clearly over the home screen.
--->
+<!-- Order details popup, opened from the "Order! Order!" widget. Same sheet, header, chips and
+     buttons as the Set Price popup and the widget. Lulus / Tolak show only for a pending order. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/wawasan_scrim">
 
-    <!-- Bottom sheet card -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:orientation="vertical"
-        android:background="@color/wawasan_surface"
-        android:padding="20dp"
-        android:paddingBottom="28dp">
+        android:background="@drawable/popup_sheet_background"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp">
 
         <!-- Drag handle -->
         <View
-            android:layout_width="40dp"
+            android:layout_width="36dp"
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="16dp"
-            android:background="@color/wawasan_surface" />
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/popup_sheet_handle" />
 
-        <!-- Header bar with title and status badge -->
+        <include layout="@layout/widget_popup_header" />
+
+        <!-- Status, date and time, pax -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="12dp">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="BUTIRAN TEMPAHAN"
-                android:textColor="@color/wawasan_yellow"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1" />
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/detail_status_badge"
-                android:layout_width="wrap_content"
+                style="@style/PopupChip"
+                android:layout_marginEnd="8dp" />
+
+            <TextView
+                android:id="@+id/detail_date_time"
+                style="@style/PopupChip"
+                android:layout_marginEnd="8dp" />
+
+            <FrameLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="PENDING"
-                android:textColor="@color/wawasan_text"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:background="@color/wawasan_yellow"
-                android:paddingLeft="8dp"
-                android:paddingRight="8dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp" />
+                android:layout_weight="1">
+
+                <TextView
+                    android:id="@+id/detail_pax_chip"
+                    style="@style/PopupChip" />
+            </FrameLayout>
         </LinearLayout>
 
-        <!-- Pax & Client Summary -->
-        <TextView
-            android:id="@+id/detail_client_summary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Tempahan Katering"
-            android:textColor="@color/wawasan_text"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="16dp" />
-
-        <!-- Divider -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/wawasan_surface"
-            android:layout_marginBottom="16dp" />
-
-        <!-- Detail Item 1: Date & Time -->
+        <!-- Details -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="14dp">
-
-            <TextView
-                android:layout_width="32dp"
-                android:layout_height="wrap_content"
-                android:text="📅"
-                android:textSize="16sp" />
+            android:layout_marginTop="16dp"
+            android:orientation="vertical"
+            android:background="@drawable/popup_card">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="TARIKH &amp; MASA"
-                    android:textColor="@color/wawasan_text"
-                    android:textSize="9sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.08" />
-
-                <TextView
-                    android:id="@+id/detail_date_time"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Memuatkan..."
-                    android:textColor="@color/wawasan_text"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_marginTop="2dp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Detail Item 2: Meal Type -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="14dp">
-
-            <TextView
-                android:layout_width="32dp"
-                android:layout_height="wrap_content"
-                android:text="🍽️"
-                android:textSize="16sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="JENIS HIDANGAN"
-                    android:textColor="@color/wawasan_text"
-                    android:textSize="9sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.08" />
+                    style="@style/PopupLabel"
+                    android:text="🍽️  Hidangan" />
 
                 <TextView
                     android:id="@+id/detail_meal_type"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Memuatkan..."
-                    android:textColor="@color/wawasan_text"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_marginTop="2dp" />
+                    style="@style/PopupValue"
+                    android:text="Memuatkan…" />
             </LinearLayout>
-        </LinearLayout>
 
-        <!-- Detail Item 3: Menu -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="14dp">
-
-            <TextView
-                android:layout_width="32dp"
-                android:layout_height="wrap_content"
-                android:text="📜"
-                android:textSize="16sp" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:background="@color/widget_dark_divider" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="MENU"
-                    android:textColor="@color/wawasan_text"
-                    android:textSize="9sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.08" />
+                    style="@style/PopupLabel"
+                    android:text="📜  Menu" />
 
                 <TextView
                     android:id="@+id/detail_menu"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Memuatkan..."
-                    android:textColor="@color/wawasan_text"
-                    android:textSize="12sp"
-                    android:layout_marginTop="2dp" />
+                    style="@style/PopupValue"
+                    android:text="Memuatkan…" />
             </LinearLayout>
-        </LinearLayout>
 
-        <!-- Detail Item 4: Location -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="20dp">
-
-            <TextView
-                android:layout_width="32dp"
-                android:layout_height="wrap_content"
-                android:text="📍"
-                android:textSize="16sp" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:background="@color/widget_dark_divider" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="LOKASI KATERING"
-                    android:textColor="@color/wawasan_text"
-                    android:textSize="9sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.08" />
+                    style="@style/PopupLabel"
+                    android:text="📍  Lokasi" />
 
                 <TextView
                     android:id="@+id/detail_location"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Memuatkan..."
-                    android:textColor="@color/wawasan_text"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:layout_marginTop="2dp" />
+                    style="@style/PopupValue"
+                    android:text="Memuatkan…" />
 
                 <TextView
                     android:id="@+id/detail_location_details"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/wawasan_text"
-                    android:textSize="12sp"
+                    style="@style/PopupLabel"
                     android:layout_marginTop="2dp"
                     android:visibility="gone" />
             </LinearLayout>
+
         </LinearLayout>
 
-        <!-- Action buttons -->
+        <!-- Approve / reject, shown only for a pending order. Each asks for the phone's fingerprint or screen lock. -->
         <LinearLayout
+            android:id="@+id/detail_decision_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
             android:orientation="horizontal"
-            android:gravity="center">
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/detail_reject_btn"
+                style="@style/PopupButton.Secondary"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:text="Tolak"
+                android:textColor="@color/widget_dark_late" />
+
+            <Button
+                android:id="@+id/detail_approve_btn"
+                style="@style/PopupButton.Primary"
+                android:layout_weight="2"
+                android:drawableStart="@drawable/ic_fingerprint"
+                android:drawablePadding="8dp"
+                android:text="Lulus" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/detail_nav_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="horizontal">
 
             <Button
                 android:id="@+id/detail_close_btn"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
+                style="@style/PopupButton.Secondary"
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
-                android:text="Tutup"
-                android:textColor="@color/wawasan_text"
-                android:textSize="13sp"
-                android:backgroundTint="@color/wawasan_surface" />
+                android:text="Tutup" />
 
             <Button
                 android:id="@+id/detail_open_app_btn"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
+                style="@style/PopupButton.Primary"
                 android:layout_weight="2"
-                android:text="Buka Aplikasi →"
-                android:textColor="@color/wawasan_text"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:backgroundTint="@color/wawasan_yellow" />
-
+                android:text="Buka aplikasi" />
         </LinearLayout>
-
     </LinearLayout>
 </FrameLayout>

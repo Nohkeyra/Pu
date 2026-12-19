@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small "RM" mark on a pricing row; the whole 52dp row is the touch target. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#24FFB02E" />
+    <stroke android:width="1.2dp" android:color="@color/widget_dark_gold" />
+</shape>

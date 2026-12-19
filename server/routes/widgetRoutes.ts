@@ -15,6 +15,8 @@ import { telemetry } from '../telemetry.js';
 import { getOrderEventDate } from '../../src/lib/orderTimestamp.js';
 import { publicCalendar } from '../services/publicCalendar.js';
 import { enqueueCalendarRevision } from '../services/bookingOutbox.js';
+import { commitAdminOrderMutation } from '../services/orderMutations.js';
+import { announceAdminStatusChange } from '../services/adminStatusEffects.js';
 
 const router = Router();
 let upcomingFallbackRead: Promise<FirebaseFirestore.QuerySnapshot> | undefined;
@@ -108,7 +110,8 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
     // Only use the normalized date index after the existing verified migration.
     // Legacy fallback remains complete until that operational gate is enabled.
     const indexed = process.env.FIRESTORE_CALENDAR_INDEX_READY === 'true';
-    const excludedStatuses = new Set(['cancelled', 'rejected', 'cancel_requested']);
+    // Delivered and completed orders are done: the widget lists only orders still to come.
+    const excludedStatuses = new Set(['cancelled', 'rejected', 'cancel_requested', 'delivered', 'completed']);
 
     const mapOrders = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => docs
       .map(doc => {
@@ -150,7 +153,10 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
         };
       })
       .filter((o): o is NonNullable<typeof o> => o !== null)
-      .sort((a, b) => String(a.eventDate || '').localeCompare(String(b.eventDate || '')) || a.id.localeCompare(b.id));
+      .sort((a, b) =>
+        String(a.eventDate || '').localeCompare(String(b.eventDate || '')) ||
+        String(a.time || '').localeCompare(String(b.time || '')) ||
+        a.id.localeCompare(b.id));
 
     let orders: ReturnType<typeof mapOrders> = [];
     if (!indexed) {
@@ -244,6 +250,8 @@ router.get(['/widget/today-pricing-orders', '/widget/unpriced-orders'], widgetPr
           dateCategory: isPast ? 'past' : (isToday ? 'today' : 'upcoming'),
           prices: d.prices || {},
           totalAmount: d.totalAmount || null,
+          // Lets the widget's confirm step say whether an invoice email goes out.
+          billingMode: orderBillingMode(d),
           invoiceNo: d.invoiceNo || null,
         };
       })
@@ -690,6 +698,43 @@ router.post('/admin/conflicts/:id/dismiss', async (req, res) => {
   } catch (err) {
     console.error('[Widget] Error dismissing conflict notification:', err);
     return res.status(500).json({ success: false, error: 'Unable to dismiss conflict notification.' });
+  }
+});
+
+// ─── Approve or reject a pending order from the widget's order popup ──────────
+// The phone asks for its fingerprint or screen lock before calling this. The server
+// still requires an admin widget token and only moves a pending order, in one transaction,
+// then tells the customer exactly as the admin order screen does.
+router.post('/widget/order-decision', widgetPricingLimiter, async (req, res) => {
+  if (!(await verifyAdminAuth(req, res, true))) return;
+  const { orderId, decision } = (req.body || {}) as { orderId?: unknown; decision?: unknown };
+  if (typeof orderId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(orderId)) {
+    return res.status(400).json({ success: false, error: 'Valid orderId required.' });
+  }
+  if (decision !== 'approve' && decision !== 'reject') {
+    return res.status(400).json({ success: false, error: "decision must be 'approve' or 'reject'." });
+  }
+  const status = decision === 'approve' ? 'approved' : 'rejected';
+  try {
+    const orderRef = getFirestore().collection('orders').doc(orderId);
+    const result = await commitAdminOrderMutation(orderRef, { status }, {
+      requiredStatuses: ['pending'],
+      actor: (req as typeof req & { user?: { uid?: string } }).user?.uid,
+    });
+    if ('error' in result) {
+      return res.status(result.httpStatus || 400).json({ success: false, error: result.error });
+    }
+    await announceAdminStatusChange(orderId, result.oldData, result.updates);
+    publicCalendar.invalidate();
+    return res.json({
+      success: true,
+      orderId,
+      status,
+      message: status === 'approved' ? 'Tempahan diluluskan.' : 'Tempahan ditolak.',
+    });
+  } catch (err) {
+    console.error('[widgetRoutes] /widget/order-decision:', err);
+    return res.status(500).json({ success: false, error: 'Ralat pelayan. Cuba lagi.' });
   }
 });
 

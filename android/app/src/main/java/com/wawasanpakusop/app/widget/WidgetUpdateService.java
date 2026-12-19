@@ -132,6 +132,7 @@ public class WidgetUpdateService {
     }
 
     private static void applyUpdate(Context context, int[] appWidgetIds, boolean fetchSucceeded) {
+        com.wawasanpakusop.app.widgets.WidgetRefreshState.clear(context, com.wawasanpakusop.app.widgets.WidgetRefreshState.UPCOMING);
         com.wawasanpakusop.app.widgets.UpcomingOrdersWidgetUpdater.refresh(context);
     }
 }
