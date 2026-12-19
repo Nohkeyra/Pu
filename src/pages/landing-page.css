@@ -53,9 +53,12 @@ body :has(.landing-page) { overflow-x: clip; }
 .landing-page:has(> .landing-section-nav) :is(section[id], #main-content) {
   scroll-margin-top: calc(var(--customer-header-height, calc(64px + var(--sat, 0px))) + var(--landing-section-nav-height) + 16px);
 }
+/* Centred at every width. The auto margins on the first and last item take the free room when
+   the links fit and fall to zero when they don't, so an overflowing row still starts at its
+   first link and scrolls (justify-content: center would push the first links out of reach). */
 .landing-section-nav-list {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 4px;
   width: 100%;
   max-width: var(--rw-content-max);
@@ -66,6 +69,8 @@ body :has(.landing-page) { overflow-x: clip; }
   scrollbar-width: none;
 }
 .landing-section-nav-list::-webkit-scrollbar { display: none; }
+.landing-section-nav-list > li:first-child { margin-inline-start: auto; }
+.landing-section-nav-list > li:last-child { margin-inline-end: auto; }
 .landing-section-nav-link {
   display: inline-flex;
   align-items: center;
@@ -80,9 +85,6 @@ body :has(.landing-page) { overflow-x: clip; }
 }
 @media (hover: hover) {
   .landing-section-nav-link:hover { color: var(--landing-ink); background: color-mix(in srgb, var(--landing-ink) 6%, transparent); }
-}
-@media (max-width: 559px) {
-  .landing-section-nav-list { justify-content: flex-start; }
 }
 
 .landing-page .landing-hero {
