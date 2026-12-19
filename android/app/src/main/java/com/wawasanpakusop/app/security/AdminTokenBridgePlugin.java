@@ -24,9 +24,11 @@ public class AdminTokenBridgePlugin extends Plugin {
             WidgetTokenRefreshWorker.schedulePeriodic(getContext());
             PricingWidgetUpdater.refresh(getContext());
             UpcomingOrdersWidgetUpdater.refresh(getContext());
+            com.wawasanpakusop.app.widgets.RespondWidgetUpdater.refresh(getContext());
             // Fetch fresh data right after sign-in so the widgets don't wait for a manual refresh.
             com.wawasanpakusop.app.widget.WidgetUpdateService.fetchAndUpdate(getContext(), new int[0], null);
             com.wawasanpakusop.app.widget.PricingWidgetFetchService.fetchAndUpdate(getContext(), new int[0], null);
+            com.wawasanpakusop.app.widget.RespondFetchService.fetchAndUpdate(getContext(), new int[0], null);
             call.resolve();
         } catch (Exception e) {
             call.reject("Secure admin session storage is unavailable.", e);
@@ -44,8 +46,10 @@ public class AdminTokenBridgePlugin extends Plugin {
             SecureStorage.saveString(getContext(), "cached_pricing_orders_json", null);
             getContext().getSharedPreferences("wawasan_widget_prefs", android.content.Context.MODE_PRIVATE)
                 .edit().remove("cached_orders_json").remove("cached_orders_last_success_at").apply();
+            com.wawasanpakusop.app.widget.RespondFetchService.clearCache(getContext());
             PricingWidgetUpdater.refresh(getContext());
             UpcomingOrdersWidgetUpdater.refresh(getContext());
+            com.wawasanpakusop.app.widgets.RespondWidgetUpdater.refresh(getContext());
             call.resolve();
         } catch (Exception e) {
             call.reject("Could not clear native admin session securely.", e);

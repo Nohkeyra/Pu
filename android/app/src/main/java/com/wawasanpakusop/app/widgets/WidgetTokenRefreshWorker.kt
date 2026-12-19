@@ -15,6 +15,7 @@ import androidx.work.WorkerParameters
 import com.wawasanpakusop.app.BuildConfig
 import com.wawasanpakusop.app.security.SecureStorage
 import com.wawasanpakusop.app.widget.PricingWidgetFetchService
+import com.wawasanpakusop.app.widget.RespondFetchService
 import com.wawasanpakusop.app.widget.WidgetUpdateService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -105,6 +106,7 @@ class WidgetTokenRefreshWorker(
                 .remove(PricingWidgetFetchService.PREF_ORDERS_JSON)
                 .remove(PricingWidgetFetchService.PREF_LAST_SUCCESS_AT)
                 .apply()
+            RespondFetchService.clearCache(context)
             context.getSharedPreferences(WidgetUpdateService.PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .remove(WidgetUpdateService.PREF_ORDERS_JSON)
@@ -119,6 +121,7 @@ class WidgetTokenRefreshWorker(
     private fun refreshWidgets(context: Context) {
         PricingWidgetUpdater.refresh(context)
         UpcomingOrdersWidgetUpdater.refresh(context)
+        RespondWidgetUpdater.refresh(context)
     }
 
     companion object {

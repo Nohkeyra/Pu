@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 
 /**
  * Bottom-sheet style Activity that opens over the home screen when an order card
- * in Widget #1 (Upcoming Orders) is tapped.
+ * in "Order! Order!" or "Respond" is tapped.
  * Displays Date & Time, Meal Type, Menu, and Location details without leaving the home screen.
  * A pending order also gets "Lulus" and "Tolak"; each asks for the phone's fingerprint or
  * screen lock before it is sent.
@@ -73,7 +73,9 @@ public class OrderDetailActivity extends FragmentActivity {
         approveBtn = findViewById(R.id.detail_approve_btn);
         rejectBtn = findViewById(R.id.detail_reject_btn);
 
-        headerTitle.setText("Order! Order!");
+        // The Respond widget opens the same popup under its own name.
+        String popupTitle = getIntent().getStringExtra("popup_title");
+        headerTitle.setText(popupTitle != null && !popupTitle.trim().isEmpty() ? popupTitle.trim() : "Order! Order!");
 
         // Status chip, in Malay, coloured like the widget: gold while waiting, green once approved.
         String key = status != null ? status.trim().toLowerCase(java.util.Locale.ROOT) : "pending";
@@ -219,6 +221,7 @@ public class OrderDetailActivity extends FragmentActivity {
                 Toast.makeText(getApplicationContext(), (success ? "✓ " : "✗ ") + text, Toast.LENGTH_LONG).show();
                 if (success) {
                     WidgetUpdateService.fetchAndUpdate(getApplicationContext(), new int[0], null);
+                    RespondFetchService.fetchAndUpdate(getApplicationContext(), new int[0], null);
                     finish();
                 }
             });

@@ -91,4 +91,35 @@ internal object WidgetFormat {
         return c.before(today)
     }
 
+    /** "23" for the Respond date column; "" when the date is missing or invalid. */
+    fun dayNumber(iso: String?): String {
+        val c = parseDate(iso) ?: return ""
+        return c.get(Calendar.DAY_OF_MONTH).toString()
+    }
+
+    /** "DIS" under the day number in the Respond date column. */
+    fun monthUpper(iso: String?): String {
+        val c = parseDate(iso) ?: return ""
+        return MONTH_SHORT[c.get(Calendar.MONTH)].uppercase(Locale.ROOT)
+    }
+
+    /** "60 pax · Sarapan" for narrow widgets, so the pax survives when the line is cut. */
+    fun paxAndMeal(mealType: String?, quantity: Int): String {
+        val meal = mealType?.trim().orEmpty().takeUnless { it.equals("null", true) }.orEmpty()
+        val pax = if (quantity > 0) "$quantity pax" else ""
+        return listOf(pax, meal).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    /**
+     * A short taste of the menu for a widget row: the first [items] dishes, then "…"
+     * when there are more. The full menu is in the order popup.
+     */
+    fun menuBrief(menu: String?, items: Int = 2): String {
+        val raw = menu?.trim().orEmpty()
+        if (raw.isEmpty() || raw.equals("null", true)) return ""
+        val parts = raw.split(',', '\n', ';').map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.size <= items) return parts.joinToString(", ")
+        return parts.take(items).joinToString(", ") + "…"
+    }
+
 }

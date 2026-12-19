@@ -10,6 +10,7 @@ object WidgetRefreshState {
     private const val PREFS = "wawasan_widget_prefs"
     const val UPCOMING = "upcoming_refreshing_until"
     const val PRICING = "pricing_refreshing_until"
+    const val RESPOND = "respond_refreshing_until"
     private const val MAX_MS = 20_000L
 
     @JvmStatic

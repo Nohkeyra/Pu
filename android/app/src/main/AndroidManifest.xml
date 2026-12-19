@@ -89,6 +89,19 @@
                 android:resource="@xml/pricing_glance_widget_info" />
         </receiver>
 
+        <!-- ── Respond Widget: orders waiting for approve / reject (Glance) ── -->
+        <receiver
+            android:name=".widgets.RespondWidgetReceiver"
+            android:label="@string/respond_glance_widget_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/respond_glance_info" />
+        </receiver>
+
         <activity
             android:name=".widget.PricingInputActivity"
             android:theme="@style/AppTheme.Transparent"

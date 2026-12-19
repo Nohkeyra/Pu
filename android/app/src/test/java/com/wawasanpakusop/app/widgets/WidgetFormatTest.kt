@@ -48,4 +48,27 @@ class WidgetFormatTest {
         assertTrue(WidgetFormat.isPast("2026-12-18", now))
         assertFalse(WidgetFormat.isPast("2026-12-19", now))
     }
+
+    @Test fun respondDateColumnIsDayNumberAndMonth() {
+        assertEquals("23", WidgetFormat.dayNumber("2026-12-23"))
+        assertEquals("DIS", WidgetFormat.monthUpper("2026-12-23"))
+        assertEquals("8", WidgetFormat.dayNumber("2027-01-08"))
+        assertEquals("JAN", WidgetFormat.monthUpper("2027-01-08"))
+        assertEquals("", WidgetFormat.dayNumber("null"))
+        assertEquals("", WidgetFormat.monthUpper(null))
+    }
+
+    @Test fun paxComesFirstForNarrowRows() {
+        assertEquals("60 pax · Sarapan", WidgetFormat.paxAndMeal("Sarapan", 60))
+        assertEquals("Sarapan", WidgetFormat.paxAndMeal("Sarapan", 0))
+    }
+
+    @Test fun menuBriefShowsTwoDishesThenEllipsis() {
+        assertEquals("Nasi lemak, Mihun goreng…", WidgetFormat.menuBrief("Nasi lemak, Mihun goreng, Kuih muih, Teh tarik"))
+        assertEquals("Karipap, Kopi", WidgetFormat.menuBrief("Karipap,  Kopi "))
+        assertEquals("Roti jala, Kari ayam…", WidgetFormat.menuBrief("Roti jala\nKari ayam\nTeh O"))
+        assertEquals("Nasi kerabu", WidgetFormat.menuBrief("Nasi kerabu"))
+        assertEquals("", WidgetFormat.menuBrief("null"))
+        assertEquals("", WidgetFormat.menuBrief(null))
+    }
 }
