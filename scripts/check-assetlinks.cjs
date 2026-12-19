@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Fails the release build when Android App Links would not verify: the
-// assetlinks.json served by Vercel and the copy Render serves from server.ts
-// must both list exactly the SHA-256 of the key that signs the release APK.
+// assetlinks.json that Vercel serves, and that server/assetLinks.ts bundles
+// for Render, must list exactly the SHA-256 of the key that signs the release APK.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -17,16 +17,21 @@ function readServedFingerprints() {
 }
 
 function readServerFingerprints() {
-  const server = fs.readFileSync(path.join(root, 'server.ts'), 'utf8');
-  const block = server.match(/sha256_cert_fingerprints:\s*\[([^\]]*)\]/);
-  if (!block) throw new Error('server.ts has no assetlinks fallback fingerprints.');
-  return [...block[1].matchAll(/'([^']+)'/g)].map(match => match[1].toUpperCase());
+  // Render must serve the same file, not a second hand-kept copy of the key.
+  const source = fs.readFileSync(path.join(root, 'server/assetLinks.ts'), 'utf8');
+  if (!/from '\.\.\/public\/\.well-known\/assetlinks\.json'/.test(source)) {
+    throw new Error('server/assetLinks.ts must import public/.well-known/assetlinks.json.');
+  }
+  if (/sha256_cert_fingerprints|([0-9A-F]{2}:){31}[0-9A-F]{2}/i.test(source)) {
+    throw new Error('server/assetLinks.ts must not keep its own fingerprint list.');
+  }
+  return readServedFingerprints();
 }
 
 function checkAssetLinks(releaseSha256) {
   const expected = String(releaseSha256 || '').trim().toUpperCase();
   if (!FINGERPRINT.test(expected)) throw new Error('Pass the release certificate SHA-256 as AA:BB:... (32 bytes).');
-  for (const [label, fingerprints] of [['public/.well-known/assetlinks.json', readServedFingerprints()], ['server.ts fallback', readServerFingerprints()]]) {
+  for (const [label, fingerprints] of [['public/.well-known/assetlinks.json', readServedFingerprints()], ['server/assetLinks.ts', readServerFingerprints()]]) {
     if (fingerprints.length !== 1 || fingerprints[0] !== expected) {
       throw new Error(`${label} lists ${fingerprints.join(', ') || 'nothing'}, but the release APK is signed with ${expected}. App Links will not verify.`);
     }
