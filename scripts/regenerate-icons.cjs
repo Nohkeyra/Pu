@@ -121,9 +121,7 @@ async function regenerateIcons(root = ROOT) {
       const i = (y * boardSize + x) * 3;
       const low = Math.min(data[i], data[i + 1], data[i + 2]);
       const high = Math.max(data[i], data[i + 1], data[i + 2]);
-      // Night: the lit rim's luminance (2026-12-20 sign: its cream tube dims in blue, so min(rgb) breaks the loop).
-      const luma = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
-      const tube = day ? low > 90 && high - low < 40 : luma > 170;
+      const tube = day ? low > 90 && high - low < 40 : low > 175;
       if (!tube) continue;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (x + dx >= 0 && x + dx < boardSize && y + dy >= 0 && y + dy < boardSize) blocked[(y + dy) * boardSize + x + dx] = 1;

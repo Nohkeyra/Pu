@@ -86,17 +86,11 @@ test('onboarding mask preserves the closed logo body while removing its photogra
 
 // FCM's status-bar icon is checked in notification-icon.test.cjs.
 
-// 2026-12-20 (owner's pick, "Neon baru"): night = the owner's photographed sign, grid and frame
-// outside the rim replaced by the light the sign throws on a dark wall (2 cm standoff),
-// framed like the previous plate, leaves recoloured to the old sign's green and the geometric
-// panel calmed and the coconut's tubes redrawn in the old
-// sign's strokes (owner, 2026-12-20);
-// day = its unlit version derived from that photo.
 for (const [name, expected] of [
-  ['day', '5ab63c146801bd184e582e76f8e72690dc1c3c6319b95401a50d1c69db48d663'],
-  ['night', '2aa838fe11c483f236dcbe5a173cef3c4e2b794af2eeb8c8b8821de535fef88a'],
+  ['day', 'e5f23453b7a50b51bee6c1999d4835ebdb35f30ec34c289ab0c55c7a60d5df60'],
+  ['night', '11e73f32b6ffb16317967633f2e573f290f11ac191d19902daa62e80e37498b6'],
 ]) {
-  test(`welcome ${name} master is the approved 2026-12-20 sign`, () => {
+  test(`welcome ${name} master is the exact owner-supplied replacement`, () => {
     const source = fs.readFileSync(path.join(root, `assets/onboarding-sign-${name}.webp`));
     assert.equal(crypto.createHash('sha256').update(source).digest('hex'), expected);
   });

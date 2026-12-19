@@ -13,8 +13,8 @@ export interface NeonFlowPath {
   duration: number;
 }
 
-/** neon_paths.svg is traced in the 960×960 welcome sign plate's own coordinates (2026-12-20 sign), so it needs no fitting. */
-export const NEON_FLOW_TRANSFORM = 'matrix(1 0 0 1 0 0)';
+/** Maps neon_paths.svg (1088×915) onto the 960×960 welcome sign plate (fitted: 93% of tube pixels within 2 px). */
+export const NEON_FLOW_TRANSFORM = 'matrix(0.815 0 0 0.8109 41.13 84.82)';
 
 /** Group order and timing (ms): [start, end of the last tube, time per tube]. */
 const SCHEDULE: Record<string, [number, number, number]> = {
