@@ -94,4 +94,28 @@ jobs:
         uses: github/codeql-action/analyze@v4
         with:
           category: "/language:${{ matrix.language }}"
+          # java-kotlin compiles every Capacitor plugin in node_modules, and paths-ignore does
+          # not filter compiled languages, so its results are filtered before upload (below).
+          upload: ${{ matrix.language == 'java-kotlin' && 'never' || 'always' }}
+          output: sarif-results
+
+      - name: Keep the full Android SARIF (plugin findings included)
+        if: matrix.language == 'java-kotlin' && always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: codeql-java-kotlin-full-sarif
+          path: sarif-results
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Drop third-party and generated code from Android results
+        if: matrix.language == 'java-kotlin'
+        run: node scripts/filter-codeql-sarif.cjs sarif-results sarif-filtered
+
+      - name: Upload Android results (app code only)
+        if: matrix.language == 'java-kotlin'
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: sarif-filtered
+          category: "/language:java-kotlin"
           
