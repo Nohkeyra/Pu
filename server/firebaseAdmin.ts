@@ -363,7 +363,7 @@ export function firebaseSessionRevocationId(identity: { uid: string; auth_time?:
 export async function verifyFirebaseIdToken(
   idToken: string,
   { checkSessionRevocation = true, allowPendingDeletion = false }: { checkSessionRevocation?: boolean; allowPendingDeletion?: boolean } = {},
-): Promise<{ uid: string; email?: string; email_verified?: boolean; admin?: boolean; auth_time?: number } | null> {
+): Promise<{ uid: string; email?: string; email_verified?: boolean; admin?: boolean; auth_time?: number; iat?: number } | null> {
   if (!idToken || typeof idToken !== 'string') return null;
 
   if (!hasAdminCredentials()) {
@@ -386,6 +386,9 @@ export async function verifyFirebaseIdToken(
       email_verified: decoded.email_verified === true,
       admin: decoded.admin === true,
       auth_time: decoded.auth_time,
+      // When this ID token was minted. The app refreshes it about hourly while it runs,
+      // so it tells the server when the admin last had the app open on this phone.
+      iat: decoded.iat,
     };
   } catch (err) {
     console.warn(

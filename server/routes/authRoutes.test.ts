@@ -2,9 +2,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import type { Server } from 'http';
-import authRoutes, { secureCompare } from './authRoutes.js';
+import authRoutes, { secureCompare, sharedPasswordAdminUid } from './authRoutes.js';
 import { signAdminJwt, verifyAdminJwt, verifyAdminToken } from '../adminAuth.js';
 import { getFirestore } from '../firebaseAdmin.js';
+import * as firebaseAdminModule from '../firebaseAdmin.js';
 import { FirestoreDistributedStore } from '../distributedRateLimit.js';
 
 describe('Admin Authentication & Security', () => {
@@ -342,6 +343,31 @@ describe('Admin Authentication & Security', () => {
       expect(staleRes.status).toBe(401);
     });
 
+    it('counts a Firebase admin widget period from the latest app token, not the first sign-in', async () => {
+      const now = Math.floor(Date.now() / 1000);
+      vi.spyOn(firebaseAdminModule, 'hasAdminCredentials').mockReturnValue(true);
+      const identity = (iat: number) => ({
+        uid: 'noh_real_uid', email: 'admin@wawasan.test', email_verified: true, admin: false,
+        // Signed in on this phone 90 days ago and never signed out (fingerprint unlock reuses it).
+        auth_time: now - 90 * 24 * 60 * 60, iat,
+      });
+      const verify = vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue(identity(now - 60));
+      const fresh = await fetch(`${baseUrl}/api/admin/refresh-widget-token`, {
+        method: 'POST', headers: { Authorization: 'Bearer firebase-id-token' },
+      });
+      expect(fresh.status).toBe(200);
+      const widget = verifyAdminJwt((await fresh.json()).token);
+      expect(widget?.sessionStartedAt).toBe(now - 60);
+      expect(widget?.parentRevocationId).toBe(`firebase_session_noh_real_uid_${now - 90 * 24 * 60 * 60}`);
+
+      // A token the app has not refreshed for over 30 days still cannot start a new period.
+      verify.mockResolvedValue(identity(now - 31 * 24 * 60 * 60));
+      const stale = await fetch(`${baseUrl}/api/admin/refresh-widget-token`, {
+        method: 'POST', headers: { Authorization: 'Bearer old-firebase-id-token' },
+      });
+      expect(stale.status).toBe(401);
+    });
+
     it('rejects a token whose session start is after it was issued', () => {
       const token = signAdminJwt({
         uid: 'widget_cap_admin', purpose: 'widget', parentRevocationId: 'jti_x',
@@ -388,6 +414,29 @@ describe('Admin Authentication & Security', () => {
         method: 'POST', headers: { Authorization: `Bearer ${otherAdmin}` },
       });
       expect(other.status).toBe(200);
+    });
+
+    it('POST /api/admin/logout-all also ends sessions from the shared-password login', async () => {
+      const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: 'test-secure-admin-password-123' }),
+      });
+      expect(loginRes.status).toBe(200);
+      const passwordToken = (await loginRes.json()).token as string;
+      expect(verifyAdminJwt(passwordToken)?.uid).toBe(sharedPasswordAdminUid());
+
+      // The owner signs out everywhere from their own account (a different uid).
+      const owner = signAdminJwt({ uid: 'owner_firebase_uid', email: 'admin@wawasan.test' });
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      const res = await fetch(`${baseUrl}/api/admin/logout-all`, {
+        method: 'POST', headers: { Authorization: `Bearer ${owner}` },
+      });
+      expect(res.status).toBe(200);
+
+      const check = await fetch(`${baseUrl}/api/admin/protected-action`, {
+        method: 'POST', headers: { Authorization: `Bearer ${passwordToken}` },
+      });
+      expect(check.status).toBe(401);
     });
 
   });

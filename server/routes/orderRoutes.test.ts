@@ -760,7 +760,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       const path = `${baseUrl}/api/calendar-notes?month=${month}`;
       const anonymous = await fetch(path);
       expect(anonymous.status).toBe(401);
-      vi.spyOn(firebaseAdminModule, 'verifyCustomerIdToken').mockResolvedValue('member_a');
+      vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'member_a', email: 'member_a@example.com', email_verified: true, admin: false });
       const member = await fetch(path, { headers: { Authorization: 'Bearer test-member-id-token' } });
       expect(member.status).toBe(200);
       const memberIds = (await member.json()).notes.map((note: { id: string }) => note.id);
@@ -791,7 +791,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       const unauthorized = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date, note: 'Kitchen alert' }) });
       expect(unauthorized.status).toBe(401);
 
-      vi.spyOn(firebaseAdminModule, 'verifyCustomerIdToken').mockResolvedValue('customer_a');
+      vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'customer_a', email: 'customer_a@example.com', email_verified: true, admin: false });
       const saved = await fetch(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer customer-test-token' },
         body: JSON.stringify({ date, note: 'Kitchen alert' }),
@@ -800,14 +800,14 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       const savedNote = await db.collection('calendar_notes').doc(`customer_a_${date}`).get();
       expect(savedNote.data()?.userId).toBe('customer_a');
 
-      vi.spyOn(firebaseAdminModule, 'verifyCustomerIdToken').mockResolvedValue('customer_b');
+      vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'customer_b', email: 'customer_b@example.com', email_verified: true, admin: false });
       const blocked = await fetch(`${url}/customer_a_${date}`, {
         method: 'DELETE', headers: { Authorization: 'Bearer another-customer-token' },
       });
       expect(blocked.status).toBe(403);
       expect((await db.collection('calendar_notes').doc(`customer_a_${date}`).get()).exists).toBe(true);
 
-      vi.spyOn(firebaseAdminModule, 'verifyCustomerIdToken').mockResolvedValue('customer_a');
+      vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'customer_a', email: 'customer_a@example.com', email_verified: true, admin: false });
       const removed = await fetch(`${url}/customer_a_${date}`, {
         method: 'DELETE', headers: { Authorization: 'Bearer customer-test-token' },
       });
@@ -815,7 +815,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     });
 
     it('rejects invalid calendar dates and excessive notes', async () => {
-      vi.spyOn(firebaseAdminModule, 'verifyCustomerIdToken').mockResolvedValue('customer_a');
+      vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'customer_a', email: 'customer_a@example.com', email_verified: true, admin: false });
       for (const payload of [{ date: '2026-02-31', note: 'Invalid date' }, { date: '2026-11-25', note: 'a'.repeat(501) }]) {
         const result = await fetch(`${baseUrl}/api/calendar-notes`, {
           method: 'POST', headers: { Authorization: 'Bearer customer-test-token', 'Content-Type': 'application/json' },
@@ -823,6 +823,36 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
         });
         expect(result.status).toBe(400);
       }
+    });
+    it('treats the allow-listed admin Firebase account as the admin, not as a customer', async () => {
+      const db = getFirestore();
+      const month = '2027-09';
+      const date = `${month}-03`;
+      await db.collection('calendar_notes').doc('member_c_2027-09-03').set({ date, note: 'Customer note', userId: 'member_c', userName: 'Customer' });
+      // The same Firebase account the admin also uses as a customer.
+      vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({
+        uid: 'noh_real_uid', email: 'admin@wawasan.test', email_verified: true, admin: false,
+      });
+      const headers = { Authorization: 'Bearer admin-firebase-id-token', 'Content-Type': 'application/json' };
+
+      const list = await fetch(`${baseUrl}/api/calendar-notes?month=${month}`, { headers });
+      expect(list.status).toBe(200);
+      expect((await list.json()).notes.map((note: { id: string }) => note.id)).toContain('member_c_2027-09-03');
+
+      const saved = await fetch(`${baseUrl}/api/calendar-notes`, { method: 'POST', headers, body: JSON.stringify({ date, note: 'Admin note' }) });
+      expect(saved.status).toBe(200);
+      expect((await saved.json()).docId).toBe(`admin_${date}`);
+      expect((await db.collection('calendar_notes').doc(`admin_${date}`).get()).data()?.userName).toBe('Admin');
+
+      const removed = await fetch(`${baseUrl}/api/calendar-notes/admin_${date}`, { method: 'DELETE', headers });
+      expect(removed.status).toBe(200);
+
+      // An unverified e-mail on the allow-list is still only a customer.
+      vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({
+        uid: 'unverified_uid', email: 'admin@wawasan.test', email_verified: false, admin: false,
+      });
+      const customerList = await fetch(`${baseUrl}/api/calendar-notes?month=${month}`, { headers });
+      expect((await customerList.json()).notes).toEqual([]);
     });
   });
 

@@ -19,6 +19,16 @@ export function secureCompare(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
+/** The shared-password admin login is not tied to a person: it signs in as the first allow-listed e-mail. */
+function sharedPasswordAdminEmail(): string {
+  return (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '').split(',')[0].trim();
+}
+
+/** Fixed uid of every session issued by the shared-password admin login. */
+export function sharedPasswordAdminUid(): string {
+  return 'admin_' + createHash('sha256').update(sharedPasswordAdminEmail() || 'admin@wawasan.local').digest('hex').slice(0, 12);
+}
+
 const fcmTokenLimiter = createDistributedRateLimiter({
   prefix: 'fcm_token',
   limit: 20,
@@ -46,8 +56,8 @@ router.post('/admin/login', adminLoginLimiter, async (req, res) => {
       return res.status(401).json({ success: false, error: 'Kata laluan pentadbir tidak sah.' });
     }
 
-    const adminEmail = (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '').split(',')[0].trim();
-    const adminUid = 'admin_' + createHash('sha256').update(adminEmail || 'admin@wawasan.local').digest('hex').slice(0, 12);
+    const adminEmail = sharedPasswordAdminEmail();
+    const adminUid = sharedPasswordAdminUid();
 
     let firebaseCustomToken: string | undefined;
     if (hasAdminCredentials()) {
@@ -123,15 +133,19 @@ router.post('/admin/refresh-widget-token', verifyWidgetRefreshToken, async (req,
     if (!parentRevocationId) {
       return res.status(401).json({ success: false, error: 'Unable to verify the parent admin session.' });
     }
-    // A widget renews itself, but only for a limited time after the admin last signed
-    // in on the phone. Signing in again in the app starts a new period. Widget tokens
-    // issued before this rule carry no start, so their own issue time starts the period.
+    // A widget renews itself, but only for a limited time after the admin last had the
+    // app open on the phone. Widget tokens carry the start forward; widget tokens issued
+    // before this rule carry no start, so their own issue time starts the period.
+    // For a Firebase session the start is the ID token's own issue time, not auth_time:
+    // Firebase keeps auth_time from the first sign-in for as long as the phone stays signed
+    // in (months), and fingerprint unlock reuses that session, so auth_time would end the
+    // widget 30 days after the first sign-in with no way back short of a full sign-out.
     const sessionStartedAt = userPayload?.purpose === 'widget'
       ? Number(userPayload.sessionStartedAt ?? userPayload.iat)
       : Number(userPayload?.iat ?? userPayload?.auth_time);
     if (!Number.isSafeInteger(sessionStartedAt) || sessionStartedAt <= 0 ||
         Math.floor(Date.now() / 1000) - sessionStartedAt > WIDGET_SESSION_MAX_SECONDS) {
-      return res.status(401).json({ success: false, error: 'Widget session ended. Open the app and sign in again.' });
+      return res.status(401).json({ success: false, error: 'Widget session ended. Open the app to renew it.' });
     }
     const expiresInSeconds = 24 * 60 * 60;
     const token = signAdminJwt(
@@ -204,16 +218,30 @@ router.post('/admin/logout-all', verifyAdminToken, async (req, res) => {
   }
   try {
     const revokedBefore = Math.floor(Date.now() / 1000) * 1000;
-    await getFirestore().collection('admin_revocations').doc(`admin_${uid}`).set({
-      uid,
-      revokedBefore,
-      revokedAt: FieldValue.serverTimestamp(),
-    });
-    if (hasAdminCredentials()) {
-      // Firebase admin sessions are checked for revoked refresh tokens on every request.
-      await getAuth(getAdminApp()).revokeRefreshTokens(uid).catch((err) => {
-        console.warn('[Admin Logout All] Firebase refresh token revocation failed:', err);
+    // The shared-password login (/admin/login) issues tokens under its own fixed uid, not
+    // the admin's Firebase uid. "Every device" must end those sessions too, or anyone who
+    // knows the shared password keeps admin access after the owner signs out everywhere.
+    const uids = Array.from(new Set([uid, sharedPasswordAdminUid()]));
+    const db = getFirestore();
+    const batch = db.batch();
+    for (const target of uids) {
+      batch.set(db.collection('admin_revocations').doc(`admin_${target}`), {
+        uid: target,
+        revokedBefore,
+        revokedAt: FieldValue.serverTimestamp(),
       });
+    }
+    await batch.commit();
+    if (hasAdminCredentials()) {
+      // Firebase admin sessions (the admin's own e-mail/Google account) are only ended by
+      // revoking their refresh tokens: the admin_<uid> record above covers server JWTs.
+      // If this fails, other phones stay signed in, so report failure instead of success.
+      try {
+        await getAuth(getAdminApp()).revokeRefreshTokens(uid);
+      } catch (err) {
+        console.error('[Admin Logout All] Firebase refresh token revocation failed:', err);
+        return res.status(503).json({ success: false, error: 'Could not sign out other devices. Please retry.' });
+      }
     }
     return res.json({ success: true });
   } catch (err) {
