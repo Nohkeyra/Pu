@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { getMessaging } from 'firebase-admin/messaging';
-import { getAdminApp, getFirestore, hasAdminCredentials } from '../firebaseAdmin.js';
+import { getAdminApp, getFirestore, hasAdminCredentials, resolveAdminAlertUids } from '../firebaseAdmin.js';
 import { firestoreQuota } from './firestoreQuota.js';
 
 const COOLDOWN_MS = 6 * 60 * 60_000;
@@ -24,7 +24,7 @@ async function notifyOwner(uid: string): Promise<boolean> {
   return true;
 }
 
-/** Opt-in only, one configured owner UID; never broadcast to shared admin topics. */
+/** One owner UID at a time; never broadcast to shared admin topics. */
 export async function checkOwnerExceptions(
   uid = process.env.OPERATIONS_OWNER_UID?.trim() || '',
   now = Date.now(),
@@ -32,13 +32,18 @@ export async function checkOwnerExceptions(
 ): Promise<'disabled' | 'clear' | 'suppressed' | 'accepted' | 'unconfirmed'> {
   if (!uid || uid.length > 128 || uid.includes('/')) return 'disabled';
   const db = getFirestore();
+  // The signature names the failed jobs themselves, so a new failure alerts again
+  // even when an older one with the same label is still open.
   const active = await firestoreQuota.run(async () => {
     const result = await Promise.all(signals.map(async ([collection, status, label]) => {
       // A retryable invoice failure is not a terminal exception; inspect a bounded sample.
       const snap = await db.collection(collection).where('status', '==', status).limit(100).get();
-      return snap.docs.some(doc => collection !== 'invoice_outbox' || status !== 'failed' || doc.data().isPermanent === true) ? label : '';
+      return snap.docs
+        .filter(doc => collection !== 'invoice_outbox' || status !== 'failed' || doc.data().isPermanent === true)
+        .map(doc => `${label}:${doc.id}`);
     }));
-    return result.filter(Boolean).join(',');
+    const ids = result.flat().sort();
+    return ids.length ? createHash('sha256').update(ids.join('\n')).digest('hex') : '';
   });
   const ref = db.collection('meta').doc('owner_exception_' + createHash('sha256').update(uid).digest('hex'));
   const claim = randomUUID();
@@ -63,13 +68,21 @@ export async function checkOwnerExceptions(
   return accepted ? 'accepted' : 'unconfirmed';
 }
 
+/** OPERATIONS_OWNER_UID when set; otherwise the verified accounts of ADMIN_EMAILS. */
+export async function ownerAlertRecipients(resolveAdmins = resolveAdminAlertUids): Promise<string[]> {
+  const configured = process.env.OPERATIONS_OWNER_UID?.trim();
+  if (configured) return [configured];
+  return resolveAdmins();
+}
+
 export function startOwnerExceptionWorker(): () => void {
-  if (!process.env.OPERATIONS_OWNER_UID?.trim()) return () => {};
   let busy = false;
   const timer = setInterval(() => {
     if (busy) return;
     busy = true;
-    void checkOwnerExceptions().catch(() => console.error('[Operations] Exception scan failed')).finally(() => { busy = false; });
+    void (async () => {
+      for (const uid of await ownerAlertRecipients()) await checkOwnerExceptions(uid);
+    })().catch(() => console.error('[Operations] Exception scan failed')).finally(() => { busy = false; });
   }, 15 * 60_000);
   timer.unref?.();
   return () => clearInterval(timer);

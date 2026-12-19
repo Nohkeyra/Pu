@@ -58,3 +58,13 @@ it('allows an audited retry only for a failed current revision', async () => {
   expect(await retryFailedBookingEffect(job.id, 'admin', 'again')).toBe(false);
   await job.delete();
 });
+
+it('completes a customer push as skipped when the customer has no app, instead of failing it', async () => {
+  const db = getFirestore();
+  const order = db.collection('orders').doc('outbox_web_only_customer');
+  await order.set({ status: 'pending', name: 'Pelanggan Web' });
+  const job = db.collection('booking_outbox').doc(`${order.id}_customer_push`);
+  await job.set({ orderId: order.id, kind: 'customer_push', status: 'pending', attempts: 0, nextAttemptAt: 0 });
+  await processBookingEffects(Date.now() + 1000);
+  expect((await job.get()).data()).toMatchObject({ status: 'completed', outcome: 'skipped_no_token', lastError: null });
+});
