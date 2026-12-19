@@ -101,6 +101,10 @@ test('the leaf circuit lights before the lettering, and the wall reflection foll
   expect(new Set(startTimes).size).toBe(1);
   const shadow = await page.locator('.native-welcome__board').evaluate(el => getComputedStyle(el).filter);
   expect(shadow).toContain('drop-shadow');
+  // The lit sign is the room's only light, so its shadow on the wall has no offset in any direction.
+  const offsets = [...shadow.matchAll(/\) (-?[\d.]+)px (-?[\d.]+)px/g)];
+  expect(offsets.length).toBeGreaterThan(0);
+  expect(offsets.every(([, x, y]) => Number(x) === 0 && Number(y) === 0)).toBe(true);
   // In dark mode the neon flow traces the tubes first, so ignition waits for it (animation-delay).
   // The sample times below are relative to ignition, so seek past that shared delay.
   const delays = await lights.evaluateAll(elements => elements.map(element => Number(element.getAnimations()[0].effect?.getTiming().delay ?? 0)));

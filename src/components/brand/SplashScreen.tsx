@@ -74,7 +74,7 @@ export default function SplashScreen({ isLoading, onComplete }: SplashScreenProp
         .splash-welcome__stage{position:relative;flex:none;width:min(83vw,clamp(160px,calc(64dvh - 98px),490px));max-width:100%;aspect-ratio:1;pointer-events:none}
         .splash-welcome__board{position:absolute;inset:0;z-index:1;filter:drop-shadow(8px 12px 6px rgba(50,27,13,.27))}
         .splash-welcome__board img{display:block;width:100%;height:100%;object-fit:contain;mask-image:var(--splash-mask);mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-image:var(--splash-mask);-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
-        .splash-welcome--dark .splash-welcome__board{filter:drop-shadow(2px 4px 3px rgba(0,0,0,.5))}
+        .splash-welcome--dark .splash-welcome__board{filter:drop-shadow(0 0 2px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(0,0,0,.3))}
         .splash-welcome--dark .splash-welcome__board img{filter:brightness(.18)}
         .splash-welcome__glow,.splash-welcome__tubes{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
         .splash-welcome__glow{z-index:0;mix-blend-mode:screen;filter:brightness(1.3) saturate(1.15)}
