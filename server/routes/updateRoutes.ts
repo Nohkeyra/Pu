@@ -33,10 +33,10 @@ export function isAllowedApkUrl(value: string): boolean {
 const INVALID_APK_URL_MESSAGE = 'apkUrl must be an .apk asset from this repository\'s GitHub releases.';
 
 const DEFAULT_VERSION_CONFIG = {
-  latestVersion: '1.3.422',
+  latestVersion: '1.3.423',
   minVersion: '1.2.0',
-  buildNumber: 554,
-  apkUrl: 'https://github.com/Nohkeyra/Pu/releases/download/v1.3.422/app-release-signed.apk',
+  buildNumber: 555,
+  apkUrl: 'https://github.com/Nohkeyra/Pu/releases/download/v1.3.423/app-release-signed.apk',
   bundleUrl: '',
   bundleSha256: '',
   releaseNotes: [
