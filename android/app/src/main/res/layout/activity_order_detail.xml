@@ -241,6 +241,41 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Approve / reject, shown only for a pending order. Each asks for the phone's fingerprint or screen lock. -->
+        <LinearLayout
+            android:id="@+id/detail_decision_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/detail_reject_btn"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:text="Tolak"
+                android:textColor="@color/wawasan_text"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:backgroundTint="@color/wawasan_surface" />
+
+            <Button
+                android:id="@+id/detail_approve_btn"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="2"
+                android:text="Lulus"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:backgroundTint="@color/wawasan_approve" />
+
+        </LinearLayout>
+
         <!-- Action buttons -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -265,7 +300,7 @@
                 android:layout_height="48dp"
                 android:layout_weight="2"
                 android:text="Buka Aplikasi →"
-                android:textColor="@color/wawasan_text"
+                android:textColor="@color/wawasan_on_yellow"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:backgroundTint="@color/wawasan_yellow" />

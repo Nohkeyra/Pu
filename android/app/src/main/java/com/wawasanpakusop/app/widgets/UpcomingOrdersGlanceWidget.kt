@@ -167,7 +167,7 @@ fun UpcomingOrdersScreen(
             .padding(12.dp)
     ) {
         GlassWidgetHeader(
-            title = if (compact) "Order!" else "Order! Order!",
+            title = if (LocalSize.current.width < SHORT_TITLE_WIDTH) "Order!" else "Order! Order!",
             lastSuccessAt = lastSuccessAt,
             refresh = actionRunCallback<RefreshUpcomingOrdersGlanceActionCallback>(),
             isAuthExpired = isAuthExpired,

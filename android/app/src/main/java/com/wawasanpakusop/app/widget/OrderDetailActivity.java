@@ -1,22 +1,48 @@
 package com.wawasanpakusop.app.widget;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.fragment.app.FragmentActivity;
+
+import com.wawasanpakusop.app.BuildConfig;
 import com.wawasanpakusop.app.MainActivity;
 import com.wawasanpakusop.app.R;
+import com.wawasanpakusop.app.security.SecureStorage;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Bottom-sheet style Activity that opens over the home screen when an order card
  * in Widget #1 (Upcoming Orders) is tapped.
  * Displays Date & Time, Meal Type, Menu, and Location details without leaving the home screen.
+ * A pending order also gets "Lulus" and "Tolak"; each asks for the phone's fingerprint or
+ * screen lock before it is sent.
  */
-public class OrderDetailActivity extends Activity {
+public class OrderDetailActivity extends FragmentActivity {
+
+    private static final String DECISION_ENDPOINT = "/api/widget/order-decision";
+    private static final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    private Button approveBtn;
+    private Button rejectBtn;
+    private boolean sending;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,6 +68,9 @@ public class OrderDetailActivity extends Activity {
         TextView locationDetailsText = findViewById(R.id.detail_location_details);
         Button closeBtn = findViewById(R.id.detail_close_btn);
         Button openAppBtn = findViewById(R.id.detail_open_app_btn);
+        View decisionRow = findViewById(R.id.detail_decision_row);
+        approveBtn = findViewById(R.id.detail_approve_btn);
+        rejectBtn = findViewById(R.id.detail_reject_btn);
 
         // Format Status Badge
         String safeStatus = status != null ? status.toUpperCase() : "PENDING";
@@ -85,6 +114,23 @@ public class OrderDetailActivity extends Activity {
 
         closeBtn.setOnClickListener(v -> finish());
 
+        boolean isPending = status == null || status.trim().isEmpty() || "pending".equalsIgnoreCase(status.trim());
+        if (isPending && orderId != null && !orderId.isEmpty()) {
+            decisionRow.setVisibility(View.VISIBLE);
+            String who = nameStr + "  •  " + pax + " pax";
+            String when = (dateTime != null && !dateTime.trim().isEmpty()) ? dateTime.trim() : null;
+            approveBtn.setOnClickListener(v -> WidgetAuthGate.confirm(
+                this, "Luluskan tempahan?", who,
+                (when != null ? when + "\n" : "") + "Pelanggan akan dimaklumkan.",
+                () -> sendDecision(orderId, "approve")));
+            rejectBtn.setOnClickListener(v -> WidgetAuthGate.confirm(
+                this, "Tolak tempahan?", who,
+                (when != null ? when + "\n" : "") + "Pelanggan akan dimaklumkan.",
+                () -> sendDecision(orderId, "reject")));
+        } else {
+            decisionRow.setVisibility(View.GONE);
+        }
+
         openAppBtn.setOnClickListener(v -> {
             Intent appIntent = new Intent(this, MainActivity.class);
             appIntent.putExtra("open_admin_panel", true);
@@ -94,6 +140,78 @@ public class OrderDetailActivity extends Activity {
             appIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(appIntent);
             finish();
+        });
+    }
+
+    private void setSending(boolean value) {
+        sending = value;
+        approveBtn.setEnabled(!value);
+        rejectBtn.setEnabled(!value);
+        approveBtn.setText(value ? "Menghantar…" : "Lulus");
+    }
+
+    /** Sends the decision; the server only changes an order that is still pending. */
+    private void sendDecision(String orderId, String decision) {
+        if (sending) return;
+        String adminToken = SecureStorage.INSTANCE.getAdminToken(this);
+        if (adminToken == null || adminToken.isEmpty()) {
+            Toast.makeText(this, "Sila buka aplikasi dan log masuk sebagai admin dahulu.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        setSending(true);
+        executor.execute(() -> {
+            int code = 0;
+            String message;
+            boolean ok = false;
+            try {
+                JSONObject body = new JSONObject();
+                body.put("orderId", orderId);
+                body.put("decision", decision);
+                HttpURLConnection conn = (HttpURLConnection) new URL(BuildConfig.API_BASE_URL + DECISION_ENDPOINT).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                conn.setRequestProperty("Authorization", "Bearer " + adminToken);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(20000);
+                conn.setDoOutput(true);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                }
+                code = conn.getResponseCode();
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                        code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) sb.append(line);
+                }
+                conn.disconnect();
+                JSONObject json = new JSONObject(sb.length() > 0 ? sb.toString() : "{}");
+                ok = code == 200 && json.optBoolean("success", false);
+                if (ok) {
+                    message = json.optString("message", "Berjaya.");
+                } else if (code == 401 || code == 403) {
+                    SecureStorage.setWidgetAuthExpired(getApplicationContext(), true);
+                    com.wawasanpakusop.app.widgets.WidgetTokenRefreshWorker.triggerImmediate(getApplicationContext());
+                    message = "Sesi tamat. Buka aplikasi untuk log masuk semula.";
+                } else if (code == 409) {
+                    message = "Tempahan ini sudah berubah status. Segar semula widget.";
+                } else {
+                    message = json.optString("error", "Gagal dihantar. Cuba lagi.");
+                }
+            } catch (Exception e) {
+                // Not queued offline on purpose: approving or rejecting tells the customer, so it must not go out later unseen.
+                message = "Tiada sambungan. Tiada apa-apa dihantar.";
+            }
+            final boolean success = ok;
+            final String text = message;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                setSending(false);
+                Toast.makeText(getApplicationContext(), (success ? "✓ " : "✗ ") + text, Toast.LENGTH_LONG).show();
+                if (success) {
+                    WidgetUpdateService.fetchAndUpdate(getApplicationContext(), new int[0], null);
+                    finish();
+                }
+            });
         });
     }
 }

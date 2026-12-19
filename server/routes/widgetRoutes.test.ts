@@ -6,6 +6,7 @@ import { signAdminJwt } from '../adminAuth.js';
 import { getFirestore } from '../firebaseAdmin.js';
 import * as firebaseAdminModule from '../firebaseAdmin.js';
 import { invoiceQueue } from '../services/invoiceQueue.js';
+import * as emailServiceModule from '../emailService.js';
 
 describe('Widget Routes Authorization & Pricing Security', () => {
   let app: express.Express;
@@ -268,6 +269,62 @@ describe('Widget Routes Authorization & Pricing Security', () => {
       const byId = Object.fromEntries(json.orders.map((o: any) => [o.id, o.billingMode]));
       expect(byId.own_invoice_ord).toBe('individual');
       expect(byId.consolidated_ord).toBe('consolidated');
+    });
+  });
+
+  describe('POST /api/widget/order-decision', () => {
+    const widgetToken = () => signAdminJwt({
+      uid: 'admin_1', email: 'admin@wawasan.test', admin: true, purpose: 'widget',
+      parentRevocationId: 'jti_0123456789abcdef0123456789abcdef',
+    });
+    const decide = (token: string | null, body: unknown) => fetch(`${baseUrl}/api/widget/order-decision`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    });
+
+    it('requires admin credentials', async () => {
+      const res = await decide(null, { orderId: 'x', decision: 'approve' });
+      expect(res.status).toBe(401);
+    });
+
+    it('approves a pending order with a widget token and tells the customer', async () => {
+      const notify = vi.spyOn(emailServiceModule, 'notifyCustomerOfStatusChange').mockResolvedValue(undefined as any);
+      await getFirestore().collection('orders').doc('decide_pending').set({
+        to: 'Pending Corp', meals: ['lunch'], quantity: 10, status: 'pending', eventDate: '2026-12-22', email: 'c@example.com',
+      });
+      const res = await decide(widgetToken(), { orderId: 'decide_pending', decision: 'approve' });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ success: true, status: 'approved' });
+      expect((await getFirestore().collection('orders').doc('decide_pending').get()).data()?.status).toBe('approved');
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(notify.mock.calls[0][2]).toBe('approved');
+    });
+
+    it('rejects a pending order', async () => {
+      vi.spyOn(emailServiceModule, 'notifyCustomerOfStatusChange').mockResolvedValue(undefined as any);
+      await getFirestore().collection('orders').doc('decide_reject').set({
+        to: 'Reject Corp', meals: ['lunch'], quantity: 10, status: 'pending', eventDate: '2026-12-22',
+      });
+      const res = await decide(widgetToken(), { orderId: 'decide_reject', decision: 'reject' });
+      expect(res.status).toBe(200);
+      expect((await getFirestore().collection('orders').doc('decide_reject').get()).data()?.status).toBe('rejected');
+    });
+
+    it('leaves an order alone once it is no longer pending', async () => {
+      const notify = vi.spyOn(emailServiceModule, 'notifyCustomerOfStatusChange').mockResolvedValue(undefined as any);
+      await getFirestore().collection('orders').doc('decide_billed').set({
+        to: 'Billed Corp', meals: ['lunch'], quantity: 10, status: 'billed', invoiceNo: 'RW 1', eventDate: '2026-12-22',
+      });
+      const res = await decide(widgetToken(), { orderId: 'decide_billed', decision: 'reject' });
+      expect(res.status).toBe(409);
+      expect((await getFirestore().collection('orders').doc('decide_billed').get()).data()?.status).toBe('billed');
+      expect(notify).not.toHaveBeenCalled();
+    });
+
+    it('accepts only approve or reject', async () => {
+      const res = await decide(widgetToken(), { orderId: 'decide_pending', decision: 'billed' });
+      expect(res.status).toBe(400);
     });
   });
 

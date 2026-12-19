@@ -1,7 +1,5 @@
 package com.wawasanpakusop.app.widget;
 
-import android.app.Activity;
-import android.app.AlertDialog;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.text.Editable;
@@ -12,6 +10,8 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.fragment.app.FragmentActivity;
 
 import com.wawasanpakusop.app.BuildConfig;
 import com.wawasanpakusop.app.R;
@@ -42,7 +42,7 @@ import java.nio.charset.StandardCharsets;
  * across Android versions, so this is the standard, stable pattern for
  * "quick input from a widget" on Android.
  */
-public class PricingInputActivity extends Activity {
+public class PricingInputActivity extends FragmentActivity {
 
     private String orderId;
     private int quantity;
@@ -166,7 +166,7 @@ public class PricingInputActivity extends Activity {
 
     /**
      * Setting a price bills the order and emails the invoice to the customer in
-     * one step, so show what will be sent and ask once before doing it.
+     * one step, so the phone's fingerprint or screen lock confirms it first.
      */
     private void confirmThenSubmit() {
         double breakfastPrice = hasBreakfast ? parseOrZero(inputBreakfast) : 0;
@@ -178,25 +178,24 @@ public class PricingInputActivity extends Activity {
         }
 
         StringBuilder msg = new StringBuilder();
-        if (companyName != null && !companyName.trim().isEmpty()) {
-            msg.append(companyName.trim()).append("\n\n");
-        }
         double total = 0;
         if (breakfastPrice > 0) { msg.append(priceLine("Sarapan", breakfastPrice)); total += breakfastPrice * quantity; }
         if (lunchPrice > 0) { msg.append(priceLine("Tengahari", lunchPrice)); total += lunchPrice * quantity; }
         if (hiteaPrice > 0) { msg.append(priceLine("Hi-Tea", hiteaPrice)); total += hiteaPrice * quantity; }
-        msg.append(String.format(java.util.Locale.ROOT, "\nJumlah makanan: RM %.2f\n", total));
-        msg.append("Caj penghantaran dan servis (jika ada) ditambah oleh sistem.\n\n");
+        msg.append(String.format(java.util.Locale.ROOT, "Jumlah makanan: RM %.2f\n", total));
+        msg.append("Caj penghantaran dan servis (jika ada) ditambah oleh sistem.\n");
         msg.append(isConsolidated
             ? "Harga disimpan untuk invois gabungan. Tiada emel dihantar sekarang."
             : "Invois akan dihantar ke emel pelanggan.");
 
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(isConsolidated ? "Sahkan harga?" : "Sahkan harga dan hantar invois?")
-            .setMessage(msg.toString())
-            .setNegativeButton("Kembali", null)
-            .setPositiveButton(isConsolidated ? "Sahkan" : "Sahkan & hantar", (dialog, which) -> submitPricing())
-            .show();
+        // The phone's fingerprint or screen lock is the confirmation; the summary shows inside the prompt.
+        WidgetAuthGate.confirm(
+            this,
+            isConsolidated ? "Sahkan harga" : "Sahkan harga dan hantar invois",
+            companyName != null && !companyName.trim().isEmpty() ? companyName.trim() : null,
+            msg.toString().trim(),
+            this::submitPricing
+        );
     }
 
     private String priceLine(String meal, double pricePerPax) {

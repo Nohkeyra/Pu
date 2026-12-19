@@ -198,7 +198,7 @@ fun PricingGlanceScreen(
             .padding(12.dp)
     ) {
         GlassWidgetHeader(
-            title = if (compact) "Harga" else "Harga tertunggak",
+            title = if (LocalSize.current.width < SHORT_TITLE_WIDTH) "Harga" else "Harga tertunggak",
             lastSuccessAt = lastSuccessAt,
             refresh = actionRunCallback<RefreshGlanceActionCallback>(),
             isAuthExpired = isAuthExpired,

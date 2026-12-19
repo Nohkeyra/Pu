@@ -40,6 +40,9 @@ internal val widgetAmberText = ColorProvider(Color(0xFF211A19))
 /** Widgets narrower than this use the 2x2 layout. */
 internal val COMPACT_WIDTH: Dp = 200.dp
 
+/** Below this width the header uses the short title ("Order!", "Harga"). 3 cells on a 5-column grid is about 220dp. */
+internal val SHORT_TITLE_WIDTH: Dp = 260.dp
+
 internal val HEADER_HEIGHT: Dp = 48.dp
 
 // Header colours: gold bar with espresso text (Noh's pick, Dec 2026).
@@ -88,12 +91,15 @@ internal fun GlassWidgetHeader(
                 modifier = GlanceModifier.fillMaxSize().padding(start = 6.dp, end = 6.dp),
                 verticalAlignment = Alignment.Vertical.CenterVertically
             ) {
-                Image(
-                    provider = ImageProvider(R.drawable.widget_header_logo),
-                    contentDescription = "Restoran Wawasan",
-                    contentScale = ContentScale.Fit,
-                    modifier = GlanceModifier.width(40.dp).height(40.dp)
-                )
+                // On a 2-cell widget there is no room for the badge next to the title and refresh button.
+                if (!compact) {
+                    Image(
+                        provider = ImageProvider(R.drawable.widget_header_logo),
+                        contentDescription = "Restoran Wawasan",
+                        contentScale = ContentScale.Fit,
+                        modifier = GlanceModifier.width(40.dp).height(40.dp)
+                    )
+                }
                 Spacer(modifier = GlanceModifier.width(6.dp))
                 Column(
                     modifier = GlanceModifier.defaultWeight(),

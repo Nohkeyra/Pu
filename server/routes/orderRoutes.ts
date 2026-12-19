@@ -17,7 +17,6 @@ import {
 import { verifyAdminToken, verifyAdminJwtWithRevocation } from '../adminAuth.js';
 import {
   notifyCustomerOfStatusChange,
-  sendOrderStatusPush,
   createBrevoTransporter,
 } from '../emailService.js';
 import { enqueueBookingEffects, enqueueCalendarRevision } from '../services/bookingOutbox.js';
@@ -38,6 +37,7 @@ import { publicCalendar } from '../services/publicCalendar.js';
 import { activeAdminOrders, readIndexedAdminPage } from '../services/orderVisibility.js';
 import { firestoreQuota, FirestoreQuotaPausedError, isFirestoreQuotaError } from '../services/firestoreQuota.js';
 import { commitAdminOrderMutation, validateAdminOrderUpdate } from '../services/orderMutations.js';
+import { announceAdminStatusChange } from '../services/adminStatusEffects.js';
 export { validateAdminOrderUpdate } from '../services/orderMutations.js';
 
 const router = Router();
@@ -433,21 +433,7 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
         return res.status(result.httpStatus || 400).json({ error: result.error });
       const { oldData, updates } = result;
 
-      if (updates.status === 'billed' && updates.invoiceDeliveryStatus === 'queued') {
-        // The durable invoice email includes the PDF. Retain the existing status push without a second email.
-        void sendOrderStatusPush({ ...oldData, ...updates, id: orderId }, 'billed').catch(err => console.error('[Push] Status notification failed:', err));
-      } else if (updates.status && updates.status !== oldData.status) {
-        const transporter = createBrevoTransporter();
-        const senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER || '';
-        await notifyCustomerOfStatusChange(
-          transporter,
-          { ...oldData, ...updates, id: orderId },
-          updates.status,
-          senderEmail,
-          process.env.SMTP_USER,
-          process.env.SMTP_PASS
-        ).catch((err) => console.error('[Email] Failed to notify status change:', err));
-      }
+      await announceAdminStatusChange(orderId, oldData, updates);
 
       invalidateCalendarSessionsCache();
 
@@ -516,21 +502,7 @@ router.patch('/admin/orders/:orderId/status', verifyAdminToken, async (req, res)
       return res.status(result.httpStatus || 400).json({ error: result.error });
     const { oldData, updates } = result;
 
-    if (updates.status === 'billed' && updates.invoiceDeliveryStatus === 'queued') {
-        // The durable invoice email includes the PDF. Retain the existing status push without a second email.
-        void sendOrderStatusPush({ ...oldData, ...updates, id: orderId }, 'billed').catch(err => console.error('[Push] Status notification failed:', err));
-      } else if (updates.status && updates.status !== oldData.status) {
-      const transporter = createBrevoTransporter();
-      const senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER || '';
-      await notifyCustomerOfStatusChange(
-        transporter,
-        { ...oldData, ...updates, id: orderId },
-        updates.status,
-        senderEmail,
-        process.env.SMTP_USER,
-        process.env.SMTP_PASS
-      ).catch((err) => console.error('[Email] Failed to notify status change:', err));
-    }
+    await announceAdminStatusChange(orderId, oldData, updates);
 
     invalidateCalendarSessionsCache();
 

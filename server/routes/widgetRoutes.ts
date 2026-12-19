@@ -15,6 +15,8 @@ import { telemetry } from '../telemetry.js';
 import { getOrderEventDate } from '../../src/lib/orderTimestamp.js';
 import { publicCalendar } from '../services/publicCalendar.js';
 import { enqueueCalendarRevision } from '../services/bookingOutbox.js';
+import { commitAdminOrderMutation } from '../services/orderMutations.js';
+import { announceAdminStatusChange } from '../services/adminStatusEffects.js';
 
 const router = Router();
 let upcomingFallbackRead: Promise<FirebaseFirestore.QuerySnapshot> | undefined;
@@ -696,6 +698,43 @@ router.post('/admin/conflicts/:id/dismiss', async (req, res) => {
   } catch (err) {
     console.error('[Widget] Error dismissing conflict notification:', err);
     return res.status(500).json({ success: false, error: 'Unable to dismiss conflict notification.' });
+  }
+});
+
+// ─── Approve or reject a pending order from the widget's order popup ──────────
+// The phone asks for its fingerprint or screen lock before calling this. The server
+// still requires an admin widget token and only moves a pending order, in one transaction,
+// then tells the customer exactly as the admin order screen does.
+router.post('/widget/order-decision', widgetPricingLimiter, async (req, res) => {
+  if (!(await verifyAdminAuth(req, res, true))) return;
+  const { orderId, decision } = (req.body || {}) as { orderId?: unknown; decision?: unknown };
+  if (typeof orderId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(orderId)) {
+    return res.status(400).json({ success: false, error: 'Valid orderId required.' });
+  }
+  if (decision !== 'approve' && decision !== 'reject') {
+    return res.status(400).json({ success: false, error: "decision must be 'approve' or 'reject'." });
+  }
+  const status = decision === 'approve' ? 'approved' : 'rejected';
+  try {
+    const orderRef = getFirestore().collection('orders').doc(orderId);
+    const result = await commitAdminOrderMutation(orderRef, { status }, {
+      requiredStatuses: ['pending'],
+      actor: (req as typeof req & { user?: { uid?: string } }).user?.uid,
+    });
+    if ('error' in result) {
+      return res.status(result.httpStatus || 400).json({ success: false, error: result.error });
+    }
+    await announceAdminStatusChange(orderId, result.oldData, result.updates);
+    publicCalendar.invalidate();
+    return res.json({
+      success: true,
+      orderId,
+      status,
+      message: status === 'approved' ? 'Tempahan diluluskan.' : 'Tempahan ditolak.',
+    });
+  } catch (err) {
+    console.error('[widgetRoutes] /widget/order-decision:', err);
+    return res.status(500).json({ success: false, error: 'Ralat pelayan. Cuba lagi.' });
   }
 });
 
