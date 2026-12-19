@@ -1,0 +1,52 @@
+# Weekly npm updates (added 2026-12-20 at Noh's request, after CodeQL showed an
+# unmaintained biometric plugin). Each merge to main builds and ships a new APK,
+# so updates are grouped and capped to keep the number of PRs small.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Kuala_Lumpur
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      # Native plugins move together and must stay on the installed Capacitor major.
+      capacitor:
+        patterns:
+          - "@capacitor/*"
+          - "@capacitor-community/*"
+          - "@capacitor-firebase/*"
+          - "@capgo/*"
+          - "capacitor-*"
+        update-types:
+          - minor
+          - patch
+      dev-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      production:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # A new major of a Capacitor plugin follows a new Capacitor major (for example
+      # @capgo/capacitor-native-biometric 9.x needs Capacitor 9). Upgrade those by hand.
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@capacitor-community/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@capacitor-firebase/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@capgo/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "capacitor-*"
+        update-types: ["version-update:semver-major"]
