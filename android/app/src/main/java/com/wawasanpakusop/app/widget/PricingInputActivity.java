@@ -349,7 +349,8 @@ public class PricingInputActivity extends FragmentActivity {
                 return new TaskResult(true, "Rangkaian terputus. Disimpan di luar talian (menunggu sync).", null, true, false);
             } catch (JSONException e) {
                 com.wawasanpakusop.app.telemetry.NativeCrashReporter.INSTANCE.recordException(e, java.util.Collections.singletonMap("orderId", orderId));
-                return new TaskResult(false, "Format jawapan pelayan tidak sah: " + e.getMessage(), null, false, false);
+                // The parser's detail is already in Crashlytics above; the popup shows plain text only.
+                return new TaskResult(false, "Format jawapan pelayan tidak sah.", null, false, false);
             }
         }
 
