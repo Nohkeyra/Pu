@@ -88,10 +88,11 @@ test('onboarding mask preserves the closed logo body while removing its photogra
 
 // 2026-12-20 (owner's pick, "Neon baru"): night = the owner's photographed sign, grid and frame
 // outside the rim replaced by the light the sign throws on a dark wall (2 cm standoff),
-// framed like the previous plate; day = its unlit version derived from that photo.
+// framed like the previous plate, leaves recoloured to the old sign's green (owner, 2026-12-20);
+// day = its unlit version derived from that photo.
 for (const [name, expected] of [
-  ['day', '4a487e934dcea33c1a3e6df3df052d6da78ec1a26a4326ea4ee398482a457d3b'],
-  ['night', '071778c834c3bc8e7cdea7193c1d23d9c1aa40c9ce7a28e4d90cf8380c0f741a'],
+  ['day', '249aa4bd5fe24be55065c20a2fe30ce196603f8bccc6caa76cbd174f078ad735'],
+  ['night', '86fa500767f4ea07380e649f99a3e88c8ee025e2070ee0b4d63cac9de7922ce2'],
 ]) {
   test(`welcome ${name} master is the approved 2026-12-20 sign`, () => {
     const source = fs.readFileSync(path.join(root, `assets/onboarding-sign-${name}.webp`));
