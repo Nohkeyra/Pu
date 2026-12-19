@@ -1,6 +1,8 @@
 # Weekly npm updates (added 2026-12-20 at Noh's request, after CodeQL showed an
 # unmaintained biometric plugin). Each merge to main builds and ships a new APK,
-# so updates are grouped and capped to keep the number of PRs small.
+# so every minor and patch update comes in ONE grouped PR, and major versions are
+# never proposed: those are upgraded by hand, one at a time, with tests.
+# (The first version of this file opened five PRs at once, three of them majors.)
 version: 2
 updates:
   - package-ecosystem: npm
@@ -10,43 +12,26 @@ updates:
       day: monday
       time: "09:00"
       timezone: Asia/Kuala_Lumpur
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
     labels:
       - dependencies
     commit-message:
       prefix: "chore(deps)"
     groups:
-      # Native plugins move together and must stay on the installed Capacitor major.
-      capacitor:
+      # Capacitor's core, cli and android packages must stay on the same version,
+      # so everything moves together in one PR.
+      minor-and-patch:
         patterns:
-          - "@capacitor/*"
-          - "@capacitor-community/*"
-          - "@capacitor-firebase/*"
-          - "@capgo/*"
-          - "capacitor-*"
-        update-types:
-          - minor
-          - patch
-      dev-dependencies:
-        dependency-type: development
-        update-types:
-          - minor
-          - patch
-      production:
-        dependency-type: production
+          - "*"
         update-types:
           - minor
           - patch
     ignore:
-      # A new major of a Capacitor plugin follows a new Capacitor major (for example
-      # @capgo/capacitor-native-biometric 9.x needs Capacitor 9). Upgrade those by hand.
-      - dependency-name: "@capacitor/*"
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      - dependency-name: "@capacitor-community/*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@capacitor-firebase/*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@capgo/*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "capacitor-*"
-        update-types: ["version-update:semver-major"]
+      # three is pre-1.0: every "minor" release can break the API (0.170 -> 0.187
+      # broke the typecheck in CateringTableScene). Upgrade it by hand.
+      - dependency-name: "three"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@types/three"
+        update-types: ["version-update:semver-minor"]
