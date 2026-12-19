@@ -24,6 +24,8 @@ export const REJECTION_REASONS = {
 
 export type RejectionReasonCode = keyof typeof REJECTION_REASONS;
 
+export const REJECTION_REASON_CODES = Object.keys(REJECTION_REASONS) as RejectionReasonCode[];
+
 export function isRejectionReasonCode(value: unknown): value is RejectionReasonCode {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(REJECTION_REASONS, value);
 }

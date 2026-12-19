@@ -79,7 +79,7 @@ export default function Footer() {
           </div>
 
           <div className="space-y-6">
-            <h4 className="microcopy-12-upper font-semibold tracking-[0.18em] text-[var(--ui-yellow)]">{bm ? 'Terokai' : 'Explore'}</h4>
+            <h2 className="microcopy-12-upper font-semibold tracking-[0.18em] text-[var(--ui-yellow)]">{bm ? 'Terokai' : 'Explore'}</h2>
             <ul className="space-y-3">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>

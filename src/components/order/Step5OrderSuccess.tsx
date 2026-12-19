@@ -268,7 +268,7 @@ export function Step5OrderSuccess({
           className="w-full bg-[var(--ui-ink)] hover:brightness-110 text-[var(--ui-canvas)] h-13 rounded-2xl font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-[0.96]"
         >
           <MessageCircle className="w-5 h-5 text-current" />
-          <span>{tText('Forward Order to WhatsApp (017-3157731)', 'Hantar Tempahan ke WhatsApp (017-3157731)')}</span>
+          <span>{tText(`Forward Order to WhatsApp (${RESTORAN_CONTACT.whatsappFormatted})`, `Hantar Tempahan ke WhatsApp (${RESTORAN_CONTACT.whatsappFormatted})`)}</span>
         </Button>
 
         <Button

@@ -21,7 +21,7 @@ export default function OrderPage() {
   const { shareOrder } = useShareOrderLink();
   const location = useLocation();
   const navigate = useNavigate();
-  const { initialData, bookingDate } = resolveOrderEntry(location.state);
+  const { initialData, bookingDate } = resolveOrderEntry(location.state, location.search);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);

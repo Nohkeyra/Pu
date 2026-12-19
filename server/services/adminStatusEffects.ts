@@ -1,5 +1,5 @@
 import type { OrderData } from '../firebaseAdmin.js';
-import { notifyCustomerOfStatusChange, sendOrderStatusPush, createBrevoTransporter } from '../emailService.js';
+import { customerWantsStatusUpdate, notifyCustomerOfStatusChange, sendOrderStatusPush, createBrevoTransporter } from '../emailService.js';
 import { sendDataToTopic } from '../firebaseAdmin.js';
 import { rejectionReasonText } from '../../src/lib/rejectionReasons.js';
 
@@ -19,7 +19,10 @@ export async function announceAdminStatusChange(
       .catch(err => console.error('[Push] Widget refresh failed:', err));
   }
   if (updates.status === 'billed' && updates.invoiceDeliveryStatus === 'queued') {
-    void sendOrderStatusPush({ ...oldData, ...updates, id: orderId }, 'billed')
+    // The invoice email itself is always sent; only this push follows the customer's switch.
+    const order = { ...oldData, ...updates, id: orderId };
+    void customerWantsStatusUpdate(order, 'billed', oldData.status)
+      .then(wanted => (wanted ? sendOrderStatusPush(order, 'billed') : false))
       .catch(err => console.error('[Push] Status notification failed:', err));
     return;
   }
@@ -41,6 +44,7 @@ export async function announceAdminStatusChange(
       senderEmail,
       process.env.SMTP_USER,
       process.env.SMTP_PASS,
+      oldData.status,
     ).catch((err) => console.error('[Email] Failed to notify status change:', err));
   }
 }

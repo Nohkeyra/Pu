@@ -357,16 +357,56 @@ export async function sendOrderStatusPush(
   }
 }
 
+/** The profile switch (users/{uid}) that covers a status change, or null when the
+ *  customer must always hear it (a rejection, or a cancellation the restaurant made). */
+export function statusPreferenceKey(
+  newStatus: string,
+  previousStatus?: string,
+): 'notifyOrderStatus' | 'notifyBilledUpdates' | 'notifyCancelApproval' | null {
+  if (previousStatus === 'cancel_requested' && newStatus !== 'cancel_requested') return 'notifyCancelApproval';
+  if (newStatus === 'billed') return 'notifyBilledUpdates';
+  if (newStatus === 'rejected' || newStatus === 'cancelled') return null;
+  return 'notifyOrderStatus';
+}
+
+/**
+ * Whether the customer still wants this status email and push, from the switches on
+ * their Profile (audit H6). A missing profile or switch means yes. If the profile
+ * cannot be read the update goes out: a missed order update costs more than an
+ * unwanted one. The invoice PDF email is not a status update and ignores these.
+ */
+export async function customerWantsStatusUpdate(
+  order: { userId?: string | null; uid?: string },
+  newStatus: string,
+  previousStatus?: string,
+): Promise<boolean> {
+  const key = statusPreferenceKey(newStatus, previousStatus);
+  const uid = order.userId || order.uid;
+  if (!key || !uid) return true;
+  try {
+    const snap = await getFirestore().collection("users").doc(uid).get();
+    return snap.exists ? snap.data()?.[key] !== false : true;
+  } catch (err) {
+    console.warn("[StatusNotify] Could not read notification preferences:", err);
+    return true;
+  }
+}
+
 export async function notifyCustomerOfStatusChange(
   transporter: Transporter,
   order: Partial<OrderData> & { id?: string; uid?: string; email?: string; name?: string; invoiceNo?: string; lang?: string },
   newStatus: string,
   senderEmail: string,
   smtpUser?: string,
-  smtpPass?: string
+  smtpPass?: string,
+  previousStatus?: string,
 ): Promise<void> {
   if (!ENABLE_ORDER_STATUS_NOTIFICATIONS) {
     console.log("[StatusNotify] Disabled via ENABLE_ORDER_STATUS_NOTIFICATIONS=false; skipping.");
+    return;
+  }
+  if (!(await customerWantsStatusUpdate(order, newStatus, previousStatus))) {
+    console.log("[StatusNotify] Customer turned off %s updates; skipping.", newStatus);
     return;
   }
   await Promise.allSettled([

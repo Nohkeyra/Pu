@@ -158,6 +158,8 @@ export interface Order {
     | 'delivered'
     | 'completed';
   rejectionReason?: string;
+  /** Code picked when the owner rejected the order (src/lib/rejectionReasons.ts). */
+  rejectionReasonCode?: string;
   riderLocation?: RiderLocation;
   riderTrackingSession?: RiderSession;
   /** Rider progress, kept apart from the billing `status`. */

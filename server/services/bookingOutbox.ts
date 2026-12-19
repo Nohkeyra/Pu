@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { getFirestore, sendNotificationToTopic, sendDataToTopic, type OrderData } from '../firebaseAdmin.js';
-import { resolveCustomerFcmToken, sendOrderStatusPush } from '../emailService.js';
+import { customerWantsStatusUpdate, resolveCustomerFcmToken, sendOrderStatusPush } from '../emailService.js';
 import { syncGoogleCalendarEvent } from '../calendarService.js';
 import { firestoreQuota } from './firestoreQuota.js';
 
@@ -54,6 +54,8 @@ async function deliver(kind: Kind, order: OrderData & { id: string }): Promise<s
   if (order.status && order.status !== 'pending') return 'superseded';
   // A web-only customer has no app to push to: that is not a failure to report.
   if (!(await resolveCustomerFcmToken(order))) return 'skipped_no_token';
+  // The customer turned order updates off on their Profile (audit H6).
+  if (!(await customerWantsStatusUpdate(order, 'pending'))) return 'skipped_by_customer';
   if (!(await sendOrderStatusPush({ ...order, invoiceNo: order.quoteNo || order.invoiceNo }, 'pending')))
     throw new Error('Customer push not confirmed (token unavailable or send failed)');
   return 'provider_accepted';

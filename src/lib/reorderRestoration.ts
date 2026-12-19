@@ -156,9 +156,13 @@ export function restoreReorderState(order: Record<string, unknown>, catalog: rea
   };
 }
 
-/** Calendar carries only the chosen date; accept old date-only navigation state too. */
-export function resolveOrderEntry(state: unknown): { initialData?: Record<string, unknown>; bookingDate?: string } {
-  if (!state || typeof state !== 'object') return {};
+/** Calendar carries only the chosen date; accept old date-only navigation state too.
+ *  A shared /order?date=YYYY-MM-DD link also opens a dated draft (audit M22). */
+export function resolveOrderEntry(state: unknown, search = ''): { initialData?: Record<string, unknown>; bookingDate?: string } {
+  if (!state || typeof state !== 'object') {
+    const queryDate = toISODateString(new URLSearchParams(search).get('date') ?? undefined);
+    return queryDate ? { bookingDate: queryDate } : {};
+  }
   const input = state as Record<string, unknown>;
   const bookingDate = toISODateString(input.bookingDate);
   if (bookingDate) return { bookingDate };

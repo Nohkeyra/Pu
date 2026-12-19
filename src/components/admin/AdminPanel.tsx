@@ -493,6 +493,7 @@ export default function AdminPanel({
   return (
     <div className="wawasan-admin-shell">
       <motion.div
+        aria-hidden={!(pullDistance > 10 || isRefreshing)}
         className="fixed top-0 left-0 right-0 z-[60] flex justify-center pointer-events-none pt-[calc(var(--sat)+1rem)]"
         animate={{
           y: reduceMotion ? 0 : isRefreshing ? 20 : Math.max(0, Math.min(pullDistance - 40, 20)),
@@ -844,8 +845,8 @@ export default function AdminPanel({
               handleApprove={(id: string) => {
                 handleApprove(id);
               }}
-              handleRejectOrder={(id: string) => {
-                handleUpdateOrderStatus(id, { status: 'rejected' }, 'Order rejected');
+              handleRejectOrder={(id, reasonCode) => {
+                handleUpdateOrderStatus(id, { status: 'rejected', ...(reasonCode ? { rejectionReasonCode: reasonCode } : {}) }, 'Order rejected');
               }}
               handleDeleteOrder={(id: string) => {
                 handleDeleteOrder(id);

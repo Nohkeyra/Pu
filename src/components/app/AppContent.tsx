@@ -308,6 +308,8 @@ export default function AppContent() {
       <ScrollToTopButton />
 
       <motion.div 
+        // Hidden until the person pulls: screen readers must not read "Pull down to refresh" on every page (audit L21).
+        aria-hidden={!(pullDistance > 10 || isRefreshing)}
         className="fixed top-0 left-0 right-0 z-[60] flex items-center justify-center pointer-events-none pt-[calc(var(--sat)+1rem)]"
         initial={reduceMotion ? false : { opacity: 0, y: -20, scale: 0.8 }}
         animate={reduceMotion
