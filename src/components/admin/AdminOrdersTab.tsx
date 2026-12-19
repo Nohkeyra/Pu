@@ -282,12 +282,12 @@ export function AdminOrdersTab({
                   {searchedOrders.every((o) => o.id && selectedOrderIds.has(o.id)) ? (
                     <>
                       <Check className="w-4 h-4 mr-1.5 text-[var(--ui-yellow)]" />
-                      {t('deselect_all') || 'Deselect'}
+                      {t('deselect_all')}
                     </>
                   ) : (
                     <>
                       <Check className="w-4 h-4 mr-1.5 opacity-40" />
-                      {t('select_all_orders') || 'Select All'}
+                      {t('select_all_orders')}
                     </>
                   )}
                 </Button>

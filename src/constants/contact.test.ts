@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RESTORAN_CONTACT } from './contact';
 
@@ -40,5 +40,31 @@ describe('index.html search metadata matches the contact constants', () => {
     expect(description.length).toBeGreaterThan(50);
     expect(description.length).toBeLessThanOrEqual(160);
     expect(description).not.toMatch(/dashboard|web application|PDF/i);
+  });
+});
+
+// Audit H7: the order form once sent customers to 017-315 7731 while every other
+// screen used 017-315 7721 (the right one, owner 2026-12-20).
+describe('one restaurant WhatsApp number across the web app', () => {
+  const files = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) return files(path);
+      return /\.(tsx?|jsx?)$/.test(name) && !/\.test\./.test(name) ? [path] : [];
+    });
+
+  it('keeps 017-315 7721 as the number', () => {
+    expect(RESTORAN_CONTACT.whatsappRaw).toBe('60173157721');
+    expect(RESTORAN_CONTACT.whatsappFormatted.replace(/\D/g, '')).toBe('0173157721');
+  });
+
+  it('writes no other restaurant number anywhere in src', () => {
+    const wrong: string[] = [];
+    for (const file of files(resolve(__dirname, '..'))) {
+      const text = readFileSync(file, 'utf8');
+      if (/7731/.test(text.replace(/\s|-/g, ''))) wrong.push(file);
+      if (!file.endsWith('contact.ts') && /wa\.me\/60\d/.test(text)) wrong.push(`${file} (hard-coded wa.me number)`);
+    }
+    expect(wrong).toEqual([]);
   });
 });

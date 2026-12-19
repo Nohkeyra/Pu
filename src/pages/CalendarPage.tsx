@@ -1541,7 +1541,7 @@ export default function CalendarPage() {
                     onClick={() => {
                       const dateStr = format(selectedDay, 'yyyy-MM-dd');
                       setQuickActionEvent(null);
-                      navigate(`/order?date=${dateStr}`);
+                      navigate('/order', { state: { bookingDate: dateStr } });
                     }}
                   >
                     <CalendarPlus className="w-4 h-4 mr-3 text-amber-600" />

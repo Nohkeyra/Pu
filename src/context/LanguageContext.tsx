@@ -474,6 +474,13 @@ const translations: Translation = {
   admin_invoice_email_uncertain: { en: 'It is not known whether the invoice email reached the customer.', bm: 'Tidak pasti sama ada emel invois sampai kepada pelanggan.' },
   admin_invoice_revised: { en: 'This invoice was corrected after it was sent. The customer still has the old total.', bm: 'Invois ini dibetulkan selepas dihantar. Pelanggan masih memegang jumlah lama.' },
   admin_invoice_revised_hint: { en: 'Press Send Invoice to send the corrected invoice to the customer.', bm: 'Tekan Hantar Invois untuk hantar invois yang dibetulkan kepada pelanggan.' },
+  // Admin buttons that used to show their raw key (audit M21).
+  reject: { en: 'Reject', bm: 'Tolak' },
+  select_all_orders: { en: 'Select all', bm: 'Pilih semua' },
+  deselect_all: { en: 'Deselect all', bm: 'Nyahpilih semua' },
+  approve_cancellation: { en: 'Approve Cancellation', bm: 'Luluskan Pembatalan' },
+  reject_cancellation: { en: 'Reject Cancellation', bm: 'Tolak Pembatalan' },
+  send_invoice: { en: 'Send Invoice', bm: 'Hantar Invois' },
   admin_invoice_email_failed_hint: { en: 'Check the email address, then press Send Invoice to send it again.', bm: 'Semak alamat emel, kemudian tekan Hantar Invois untuk hantar semula.' },
   admin_invoice_email_uncertain_hint: { en: 'Ask the customer before sending again, so they do not get it twice.', bm: 'Tanya pelanggan dahulu sebelum hantar semula, supaya mereka tidak terima dua kali.' },
   admin_invoice_email_reason: { en: 'Reason', bm: 'Sebab' },

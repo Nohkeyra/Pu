@@ -70,6 +70,10 @@ describe('reorder restoration', () => {
 
   it('keeps calendar navigation separate from prior-order restoration including legacy date-only state', () => {
     expect(resolveOrderEntry({ bookingDate: '2026-12-06' })).toEqual({ bookingDate: '2026-12-06' });
+    // Audit M22: a dated link from the admin calendar used to open an undated form.
+    expect(resolveOrderEntry(null, '?date=2026-12-06')).toEqual({ bookingDate: '2026-12-06' });
+    expect(resolveOrderEntry(null, '?date=not-a-date')).toEqual({});
+    expect(resolveOrderEntry(null, '')).toEqual({});
     expect(resolveOrderEntry({ reorderData: { date: '2026-12-06' } })).toEqual({ bookingDate: '2026-12-06' });
     expect(resolveOrderEntry({ bookingDate: '2026-02-31' })).toEqual({});
     const record = { date: '2026-12-06', menu: 'Minuman: Milo' };

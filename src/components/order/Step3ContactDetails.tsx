@@ -155,7 +155,7 @@ export function Step3ContactDetails({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="order-billing-address">
+              <Label htmlFor="order-billing-address" className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
                 {tText('Company billing address', 'Alamat bil syarikat')}
               </Label>
               <Input

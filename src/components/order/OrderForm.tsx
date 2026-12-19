@@ -17,6 +17,7 @@ import { OrderFormTip } from '@/components/order/OrderFormTip';
 import { Step1EventMeal } from './Step1EventMeal';
 import { Step2DishSelection } from './Step2DishSelection';
 import { Step3ContactDetails } from './Step3ContactDetails';
+import { RESTORAN_CONTACT } from '@/constants/contact';
 import { Step4ReviewSubmit } from './Step4ReviewSubmit';
 import { Step5OrderSuccess } from './Step5OrderSuccess';
 import { OrderPreviewProgress } from './OrderPreviewProgress';
@@ -1393,7 +1394,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
             {/* Fast Contact & Support Button */}
             <div className="pt-2">
               <a
-                href="https://wa.me/60173157731?text=Hai%20Pak%20Usop%20%2F%20Restoran%20Wawasan,%20saya%20hendak%20bertanya%20mengenai%20tempahan%20katering"
+                href={`https://wa.me/${RESTORAN_CONTACT.whatsappRaw}?text=${encodeURIComponent('Hai Pak Usop / Restoran Wawasan, saya hendak bertanya mengenai tempahan katering')}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="customer-whatsapp-inquiry w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"

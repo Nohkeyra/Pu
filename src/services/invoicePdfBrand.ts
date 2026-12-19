@@ -1,8 +1,10 @@
 import { INVOICE_BUSINESS } from '../constants/invoiceBusiness';
+import { RESTORAN_CONTACT } from '../constants/contact';
 import type { jsPDF } from 'jspdf';
 export const INVOICE_CONTACT = {
-  phone: '017 315 7721',
-  whatsapp: 'https://wa.me/60173157721',
+  // Printed as "017 315 7721": same number as the rest of the app (audit H7).
+  phone: RESTORAN_CONTACT.whatsappFormatted.replace(/^(\d{3})-?(\d{3})(\d{4})$/, '$1 $2 $3'),
+  whatsapp: `https://wa.me/${RESTORAN_CONTACT.whatsappRaw}`,
   email: 'wawasan.orders@gmail.com',
   address: INVOICE_BUSINESS.address,
   maps: 'https://www.google.com/maps/search/?api=1&query=Restoran%20Wawasan%20Menara%20PjH%20Putrajaya',

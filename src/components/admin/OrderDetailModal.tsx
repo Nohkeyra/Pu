@@ -20,6 +20,8 @@ import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
 import { BillingModeField } from './BillingModeField';
 import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
 import { OrderStatusTracker } from '@/components/order/OrderStatusTracker';
+import { RejectionReasonNote } from '@/components/order/RejectionReasonNote';
+import { REJECTION_REASON_CODES, rejectionReasonText, type RejectionReasonCode } from '@/lib/rejectionReasons';
 import { PaidStamp } from '@/components/order/PaidStamp';
 import { InvoiceNumberReveal } from '@/components/order/InvoiceNumberReveal';
 import { useInvoiceJustIssued } from '@/hooks/ui/useInvoiceJustIssued';
@@ -42,7 +44,7 @@ interface OrderDetailModalProps {
   handleCancelOrderAdmin: (id: string) => Promise<void> | void;
   handleRejectCancellation: (id: string) => Promise<void> | void;
   handleApprove: (id: string) => Promise<void> | void;
-  handleRejectOrder: (id: string) => Promise<void> | void;
+  handleRejectOrder: (id: string, reasonCode?: RejectionReasonCode) => Promise<void> | void;
   handleUpdateDeliveryStage?: (id: string, stage: DeliveryStage) => Promise<boolean> | void;
   openSendDialog: (order: Order) => void;
   handleTrack?: (order: Order) => void;
@@ -179,6 +181,9 @@ export function OrderDetailModal({
   const modalRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false);
+  const [pickingRejectReason, setPickingRejectReason] = useState(false);
+  // A reason picked for one order never carries over to the next one opened.
+  useEffect(() => { setPickingRejectReason(false); }, [selectedOrder?.id]);
 
   useOverlayAccessibility({ isOpen, onClose, containerRef: modalRef });
 
@@ -436,6 +441,7 @@ export function OrderDetailModal({
                     {getStatusBadge(selectedOrder.status)}
                   </div>
                   <OrderStatusTracker key={selectedOrder.id} order={selectedOrder} language={language === 'bm' ? 'bm' : 'en'} />
+                  <RejectionReasonNote order={selectedOrder} language={language === 'bm' ? 'bm' : 'en'} />
                   {handleUpdateDeliveryStage &&
                     selectedOrder.id &&
                     ['approved', 'billed', 'in_transit'].includes(
@@ -659,7 +665,7 @@ export function OrderDetailModal({
                     ) : (
                       <CheckCircle className="w-4 h-4 mr-2" />
                     )}
-                    {t('approve_cancellation') || 'Approve Cancellation'}
+                    {t('approve_cancellation')}
                   </Button>
                   <Button
                     id="btn-reject-cancellation"
@@ -669,7 +675,7 @@ export function OrderDetailModal({
                     className="border-rose-300 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl px-5 h-11 font-bold transition-all active:scale-[0.96] text-sm"
                   >
                     <XCircle className="w-4 h-4 mr-2" />
-                    {t('reject_cancellation') || 'Reject Cancellation'}
+                    {t('reject_cancellation')}
                   </Button>
                 </>
               ) : selectedOrder?.status === 'pending' ? (
@@ -689,14 +695,42 @@ export function OrderDetailModal({
                   </Button>
                   <Button
                     id="btn-reject-pending"
-                    onClick={() => selectedOrder?.id && handleRejectOrder(selectedOrder.id)}
+                    onClick={() => setPickingRejectReason((open) => !open)}
+                    aria-expanded={pickingRejectReason}
+                    aria-controls="reject-reason-picker"
                     disabled={isApproving}
                     variant="outline"
                     className="border-rose-300 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl px-5 h-11 font-bold transition-all active:scale-[0.96] text-sm"
                   >
                     <XCircle className="w-4 h-4 mr-2" />
-                    {t('reject_order') || 'Reject Order'}
+                    {t('reject_order')}
                   </Button>
+                  {pickingRejectReason && (
+                    // Same reasons as the widget, so the customer reads one in the app and the email (audit M25).
+                    <div id="reject-reason-picker" role="group" aria-label={language === 'bm' ? 'Sebab tolak' : 'Reason for rejecting'} className="w-full flex flex-wrap gap-2 pt-1">
+                      {REJECTION_REASON_CODES.map((code) => (
+                        <Button
+                          key={code}
+                          type="button"
+                          variant="outline"
+                          disabled={isApproving}
+                          onClick={() => { setPickingRejectReason(false); if (selectedOrder?.id) void handleRejectOrder(selectedOrder.id, code); }}
+                          className="rounded-xl h-11 px-4 text-sm border-rose-200 dark:border-rose-900/60"
+                        >
+                          {rejectionReasonText(code, language === 'bm' ? 'bm' : 'en')}
+                        </Button>
+                      ))}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={isApproving}
+                        onClick={() => { setPickingRejectReason(false); if (selectedOrder?.id) void handleRejectOrder(selectedOrder.id); }}
+                        className="rounded-xl h-11 px-4 text-sm"
+                      >
+                        {language === 'bm' ? 'Tolak tanpa sebab' : 'Reject without a reason'}
+                      </Button>
+                    </div>
+                  )}
                 </>
               ) : selectedOrder?.status === 'approved' || selectedOrder?.status === 'billed' ? (
                 <>
@@ -720,7 +754,7 @@ export function OrderDetailModal({
                     className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-5 h-11 font-bold shadow-sm transition-all active:scale-[0.96] text-sm"
                   >
                     <Send className="w-4 h-4 mr-2" />
-                    {t('send_invoice') || 'Send Invoice'}
+                    {t('send_invoice')}
                   </Button>
                   <Button
                     id="btn-cancel-order"
