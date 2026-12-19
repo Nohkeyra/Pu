@@ -615,3 +615,61 @@ it('shows the outcome of an admin email send on the order itself', async () => {
   expect(failed.invoiceDeliveryStatus).toBe('failed');
   expect(failed.invoiceDeliveryError).toMatch(/550/);
 }, 30_000);
+
+describe('Issued invoice integrity', () => {
+  it('refuses to reprice an issued invoice that is already paid', async () => {
+    const ref = db.collection('orders').doc('integrity_paid');
+    await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'QT 900101' });
+    expect(await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 252.5 })).not.toHaveProperty('error');
+    await ref.update({ paymentStatus: 'paid' });
+    const before = (await ref.get()).data()!;
+    const repriced = await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 12 }, totalAmount: 300 });
+    expect(repriced).toMatchObject({ httpStatus: 409 });
+    const after = (await ref.get()).data()!;
+    expect(after.totalAmount).toBe(252.5);
+    expect(after.invoiceDocumentId).toBe(before.invoiceDocumentId);
+  }, 30_000);
+
+  it('flags a corrected invoice the customer already received, and only when the total changed', async () => {
+    const ref = db.collection('orders').doc('integrity_revised');
+    await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'QT 900102' });
+    expect(await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 252.5 })).not.toHaveProperty('error');
+    await ref.update({ invoiceDeliveryStatus: 'delivered' });
+    // Same total re-saved: nothing for the customer to correct.
+    expect(await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 252.5 })).not.toHaveProperty('error');
+    expect((await ref.get()).data()?.invoiceDeliveryStatus).toBe('delivered');
+    const before = (await ref.get()).data()!;
+    expect(await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 12 }, totalAmount: 300 })).not.toHaveProperty('error');
+    const after = (await ref.get()).data()!;
+    expect(after).toMatchObject({ invoiceDeliveryStatus: 'revised', totalAmount: 300, invoiceNo: before.invoiceNo });
+    expect(typeof after.invoiceRevisedAt).toBe('string');
+  }, 30_000);
+
+  it('never accepts an invoice number from the client', async () => {
+    const ref = db.collection('orders').doc('integrity_client_number');
+    await ref.set({ ...fixture(ref.id), status: 'pending', invoiceNo: 'QT 900103' });
+    const forged = await commitAdminOrderMutation(ref, { status: 'approved', invoiceNo: 'RW 900103' });
+    expect(forged).toMatchObject({ httpStatus: 400 });
+    expect((await ref.get()).data()?.invoiceNo).toBe('QT 900103');
+  });
+
+  it('records who cancelled an order that has its own issued invoice and keeps its number', async () => {
+    const ref = db.collection('orders').doc('integrity_cancelled');
+    await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'QT 900104' });
+    expect(await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 252.5 })).not.toHaveProperty('error');
+    const issuedNo = (await ref.get()).data()!.invoiceNo;
+    expect(await commitAdminOrderMutation(ref, { status: 'cancelled' }, { actor: 'feature-admin' })).not.toHaveProperty('error');
+    const cancelled = (await ref.get()).data()!;
+    expect(cancelled).toMatchObject({ status: 'cancelled', invoiceNo: issuedNo, invoiceCancelledBy: 'feature-admin' });
+    expect(typeof cancelled.invoiceCancelledAt).toBe('string');
+  }, 30_000);
+
+  it('keeps an approved order billable: no rider status before an invoice', async () => {
+    const ref = db.collection('orders').doc('integrity_rider_before_bill');
+    await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'QT 900105' });
+    for (const status of ['in_transit', 'delivered']) {
+      expect(await commitAdminOrderMutation(ref, { status })).toMatchObject({ httpStatus: 400 });
+    }
+    expect((await ref.get()).data()?.status).toBe('approved');
+  });
+});

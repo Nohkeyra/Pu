@@ -200,8 +200,12 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     it('accepts existing admin billing payloads, rejects nonfinite prices and totals', () => {
       expect(validateAdminOrderUpdate({
         status: 'billed', prices: { lunch: 14.5 }, totalAmount: 145,
-        invoiceNo: 'RW 2026-00001', approvedAt: new Date().toISOString(),
+        approvedAt: new Date().toISOString(),
       })).toBeNull();
+      // Invoice numbers are server-managed: a client-supplied one is never accepted.
+      expect(validateAdminOrderUpdate({
+        status: 'billed', prices: { lunch: 14.5 }, totalAmount: 145, invoiceNo: 'RW 2026-00001',
+      })).toContain('Unsupported');
       expect(validateAdminOrderUpdate({ prices: { lunch: Infinity } })).toBeTruthy();
       expect(validateAdminOrderUpdate({ totalAmount: NaN })).toBeTruthy();
     });

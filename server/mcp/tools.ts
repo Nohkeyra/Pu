@@ -3,9 +3,11 @@ import { calculateOrderPricing } from '../../src/lib/orderCharges.js';
 import { z } from 'zod';
 import { getFirestore } from '../firebaseAdmin.js';
 import { createBrevoTransporter } from '../emailService.js';
-import { generatePersistedConsolidatedInvoicePdf, generateServerInvoicePdf } from '../services/serverPdfService.js';
+import { generatePersistedConsolidatedInvoicePdf } from '../services/serverPdfService.js';
 import { readInvoiceBatch } from '../services/consolidatedInvoices.js';
 import { commitAdminOrderMutation } from '../services/orderMutations.js';
+import { invoiceQueue } from '../services/invoiceQueue.js';
+import { announceAdminStatusChange } from '../services/adminStatusEffects.js';
 import { toJSDate } from '../../src/lib/dateUtils.js';
 import { getOrderEventDate, isOrderDateInRange, sortOrdersByCreatedAt } from '../../src/lib/orderTimestamp.js';
 
@@ -55,6 +57,11 @@ function result(data: unknown): ToolResult {
 
 function errorResult(message: string): ToolResult {
   return { isError: true, content: [{ type: 'text', text: JSON.stringify({ error: message }) }] };
+}
+
+/** Who made a change through the connector, for invoice evidence and resend audit. */
+function mcpActor(authInfo?: McpAuthInfo): string {
+  return `mcp:${authInfo?.clientId || 'unknown-client'}`;
 }
 
 function hasWriteAccess(authInfo?: McpAuthInfo): boolean {
@@ -107,7 +114,7 @@ export const MCP_TOOLS = [
   { name: 'get_calendar_events', title: 'Get calendar events', description: 'List orders/events scheduled for a specific date in Asia/Kuala_Lumpur.', inputSchema: calendarSchema, readOnly: true },
   { name: 'update_order_status', title: 'Update order status', description: 'Admin action: change an order status using the same validated status-transition rules as the Wawasan admin panel.', inputSchema: statusSchema, readOnly: false },
   { name: 'bill_order', title: 'Bill order', description: 'Admin action: set meal pricing, calculate the total, generate the official invoice number, mark the order billed, and optionally queue the final invoice PDF email durably to the customer. Only call after the user explicitly asks to bill the order.', inputSchema: billSchema, readOnly: false },
-  { name: 'send_invoice_email', title: 'Send invoice email', description: 'Admin action: generate the final invoice PDF for an order and email it to the order email address or the supplied address.', inputSchema: sendInvoiceSchema, readOnly: false },
+  { name: 'send_invoice_email', title: 'Send invoice email', description: 'Admin action: queue the issued invoice PDF to be emailed to the address already on the order. Sending to any other address is done from the admin panel.', inputSchema: sendInvoiceSchema, readOnly: false },
 ] as const;
 
 async function getOrder(orderId: string) {
@@ -226,8 +233,11 @@ export async function executeMcpTool(name: string, rawArgs: unknown, authInfo?: 
       }
       case 'update_order_status': {
         const args = statusSchema.parse(rawArgs);
-        const outcome = await commitAdminOrderMutation(db.collection('orders').doc(args.orderId), { status: args.status });
+        const outcome = await commitAdminOrderMutation(db.collection('orders').doc(args.orderId), { status: args.status },
+          { autoQueueInvoice: true, actor: mcpActor(authInfo) });
         if ('error' in outcome) return errorResult(outcome.error || 'Order mutation failed.');
+        // Same customer notice and widget refresh as a status change in the admin panel.
+        await announceAdminStatusChange(args.orderId, outcome.oldData, outcome.updates);
         return result({ success: true, orderId: args.orderId, previousStatus: outcome.oldData.status || 'pending',
           status: outcome.updates.status, invoiceNo: outcome.updates.invoiceNo || outcome.oldData.invoiceNo || null });
       }
@@ -241,8 +251,9 @@ export async function executeMcpTool(name: string, rawArgs: unknown, authInfo?: 
         const outcome = await commitAdminOrderMutation(orderRef, {
           status: 'billed', prices: pricing.finalPrices, totalAmount: pricing.totalAmount,
         }, { requiredStatuses: ['pending', 'approved'], expectedQuantity: pricing.quantity,
-          expectedMeals: order.meals || [], queueInvoice: args.sendInvoiceEmail });
+          expectedMeals: order.meals || [], queueInvoice: args.sendInvoiceEmail, actor: mcpActor(authInfo) });
         if ('error' in outcome) return errorResult(outcome.error || 'Order mutation failed.');
+        await announceAdminStatusChange(args.orderId, outcome.oldData, outcome.updates);
         return result({ success: true, orderId: args.orderId,
           invoiceNo: outcome.updates.invoiceNo || outcome.oldData.invoiceNo,
           status: 'billed', quantity: pricing.quantity, prices: pricing.finalPrices,
@@ -256,18 +267,33 @@ export async function executeMcpTool(name: string, rawArgs: unknown, authInfo?: 
         if (!['billed','in_transit','delivered','completed'].includes(String(order.status))) return errorResult('A final billed invoice is required.');
         const invoiceNo = String(order.invoiceBatchNo || order.invoiceNo || '');
         if (!invoiceNo || !hasIssuedInvoice(order)) return errorResult('Order has no official invoice number. Bill the order first.');
+        // An invoice goes only to the address already on the order (or its saved
+        // consolidated invoice). Sending elsewhere is done from the admin panel, where
+        // the admin reviews the email and the PDF first.
+        const requested = args.email?.trim().toLowerCase();
         if (order.invoiceBatchNo) {
           const batch = await readInvoiceBatch(order.invoiceBatchNo);
           const pdfBuffer = await generatePersistedConsolidatedInvoicePdf(batch);
           const total = batch.pages?.reduce((sum:number,page:{totalCents:number})=>sum+page.totalCents/100,0)
             ?? batch.orders.reduce((sum:number,item:{totalAmount?:number})=>sum+Number(item.totalAmount||0),0);
           if (!Number.isFinite(total)) return errorResult('Saved batch total is invalid.');
-          const emailedTo = await sendFinalInvoiceEmail({...order,to:batch.recipient?.company||order.to,email:batch.recipient?.email||order.email,lang:batch.lang},invoiceNo,total,pdfBuffer,args.email);
+          const batchEmail = String(batch.recipient?.email || order.email || '').trim().toLowerCase();
+          if (requested && requested !== batchEmail) return errorResult('Invoices are sent only to the email on the order. Use the admin panel to send to another address.');
+          const emailedTo = await sendFinalInvoiceEmail({...order,to:batch.recipient?.company||order.to,email:batch.recipient?.email||order.email,lang:batch.lang},invoiceNo,total,pdfBuffer);
           return result({success:true,orderId:args.orderId,invoiceNo,emailedTo});
         }
-        const pdfBuffer = await generateServerInvoicePdf(order, true);
-        const emailedTo = await sendFinalInvoiceEmail(order, invoiceNo, Number(order.totalAmount || 0), pdfBuffer, args.email);
-        return result({ success: true, orderId: args.orderId, invoiceNo, emailedTo });
+        const recipientEmail = String(order.email || order.customerEmail || '').trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) return errorResult('Order has no valid customer email.');
+        if (requested && requested !== recipientEmail.toLowerCase()) return errorResult('Invoices are sent only to the email on the order. Use the admin panel to send to another address.');
+        // Through the durable outbox: retried, audited as a resend with who asked, its
+        // outcome shown on the order, and the PDF taken from the issued invoice evidence.
+        const jobId = await invoiceQueue.service.enqueueResend({
+          orderId: args.orderId, orderForPdf: { ...order, id: args.orderId }, invoiceNo, recipientEmail,
+          totalAmount: Number(order.totalAmount || 0), companyName: order.to || order.company || 'Pelanggan',
+          lang: order.lang === 'en' ? 'en' : 'bm',
+        }, { requestedBy: mcpActor(authInfo), reason: 'Sent from the Claude connector (send_invoice_email)' });
+        await db.collection('orders').doc(args.orderId).update({ invoiceDeliveryStatus: 'queued', invoiceDeliveryError: null });
+        return result({ success: true, orderId: args.orderId, invoiceNo, queuedFor: recipientEmail, jobId });
       }
       default:
         return errorResult(`Unknown MCP tool: ${name}`);

@@ -27,9 +27,12 @@ const statuses: Record<OrderStatusKey, { en: string; bm: string; tone: keyof typ
   unknown: { en: 'Status unavailable', bm: 'Status belum tersedia', tone: 'neutral' },
 };
 
+// Rider progress (in_transit, delivered) comes only after billing: an order sent on
+// its way before it has an invoice could never be billed (in_transit and delivered
+// cannot go back to billed). Rider tracking before billing uses deliveryStage only.
 export const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
   pending: ['approved', 'billed', 'rejected', 'cancelled', 'cancel_requested'],
-  approved: ['billed', 'in_transit', 'delivered', 'cancelled', 'cancel_requested'],
+  approved: ['billed', 'cancelled', 'cancel_requested'],
   billed: ['approved', 'in_transit', 'delivered', 'completed', 'cancelled', 'cancel_requested'],
   in_transit: ['delivered', 'completed', 'cancelled'],
   delivered: ['completed'],

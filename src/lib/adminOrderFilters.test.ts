@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Order } from '@/types';
 import {
   filterAdminOrders, getAdminAgenda, getAdminEventDate, getAdminEventTime,
-  getAdminOfficialInvoiceNo, matchesAdminOrderFilter,
+  getAdminOfficialInvoiceNo, hasInvoiceEmailProblem, invoiceEmailProblemKeys, matchesAdminOrderFilter,
 } from './adminOrderFilters';
 
 const today = '2026-11-28';
@@ -92,5 +92,13 @@ describe('admin agenda and order filters', () => {
     for (const invoiceDeliveryStatus of ['queued', 'delivered', 'skipped_no_email', undefined])
       expect(matchesAdminOrderFilter(order({ status: 'billed', invoiceDeliveryStatus }), 'email_failed', today)).toBe(false);
     expect(matchesAdminOrderFilter(order({ status: 'billed', invoiceDeliveryStatus: 'failed', deletedByAdmin: true }), 'email_failed', today)).toBe(false);
+  });
+
+  it('treats an invoice corrected after sending as an email problem with its own notice', () => {
+    expect(hasInvoiceEmailProblem({ invoiceDeliveryStatus: 'revised' })).toBe(true);
+    expect(hasInvoiceEmailProblem({ invoiceDeliveryStatus: 'delivered' })).toBe(false);
+    expect(invoiceEmailProblemKeys('revised')).toEqual({ title: 'admin_invoice_revised', hint: 'admin_invoice_revised_hint' });
+    expect(invoiceEmailProblemKeys('uncertain').title).toBe('admin_invoice_email_uncertain');
+    expect(invoiceEmailProblemKeys('failed').title).toBe('admin_invoice_email_failed');
   });
 });

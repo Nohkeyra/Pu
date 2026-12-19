@@ -18,6 +18,7 @@ import { enqueueCalendarRevision } from '../services/bookingOutbox.js';
 import { commitAdminOrderMutation } from '../services/orderMutations.js';
 import { announceAdminStatusChange } from '../services/adminStatusEffects.js';
 import { isRejectionReasonCode } from '../../src/lib/rejectionReasons.js';
+import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
 
 const router = Router();
 let upcomingFallbackRead: Promise<FirebaseFirestore.QuerySnapshot> | undefined;
@@ -635,8 +636,15 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
         invoiceGeneratedAt,
         invoiceDeliveryStatus: deliveryStatus,
         updatedAt: FieldValue.serverTimestamp(),
-      };
-      const evidence = await prepareIndividualEvidence({ ...freshOrder, ...updates, id: orderId });
+      } as Record<string, unknown>;
+      // Same rule as web billing: a new invoice carries a PETRONAS code only on an
+      // exact legal-name match, and a stale code is cleared.
+      if (!hasExistingInvoice) {
+        const { companyCode: verifiedCode } = resolveVerifiedPetronasCode(String(freshOrder.to || freshOrder.company || ''));
+        if (verifiedCode) updates.companyCode = verifiedCode;
+        else if (freshOrder.companyCode) updates.companyCode = '';
+      }
+      const evidence = await prepareIndividualEvidence({ ...freshOrder, ...updates, id: orderId }, (req as typeof req & { user?: { uid?: string } }).user?.uid);
       if (evidence) Object.assign(updates, { invoiceDocumentId: evidence.document.id, invoiceDocumentFingerprint: evidence.fingerprint });
       if (deliveryStatus === 'queued') {
         await invoiceQueue.service.enqueueInTransaction(tx, {
