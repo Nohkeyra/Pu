@@ -1,7 +1,6 @@
 package com.wawasanpakusop.app.widget;
 
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -60,8 +59,10 @@ public class OrderDetailActivity extends FragmentActivity {
         String status = getIntent().getStringExtra("status");
 
         TextView statusBadge = findViewById(R.id.detail_status_badge);
-        TextView clientSummary = findViewById(R.id.detail_client_summary);
+        TextView headerTitle = findViewById(R.id.popup_header_title);
+        TextView clientSummary = findViewById(R.id.popup_header_subtitle);
         TextView dateTimeText = findViewById(R.id.detail_date_time);
+        TextView paxChip = findViewById(R.id.detail_pax_chip);
         TextView mealTypeText = findViewById(R.id.detail_meal_type);
         TextView menuText = findViewById(R.id.detail_menu);
         TextView locationText = findViewById(R.id.detail_location);
@@ -72,28 +73,28 @@ public class OrderDetailActivity extends FragmentActivity {
         approveBtn = findViewById(R.id.detail_approve_btn);
         rejectBtn = findViewById(R.id.detail_reject_btn);
 
-        // Format Status Badge
-        String safeStatus = status != null ? status.toUpperCase() : "PENDING";
-        statusBadge.setText(safeStatus);
-        if ("APPROVED".equalsIgnoreCase(safeStatus) || "DISAHKAN".equalsIgnoreCase(safeStatus)) {
-            statusBadge.setBackgroundColor(Color.parseColor("#10B981")); // Green
-            statusBadge.setTextColor(Color.parseColor("#000000"));
-        } else if ("BILLED".equalsIgnoreCase(safeStatus) || "SELESAI".equalsIgnoreCase(safeStatus)) {
-            statusBadge.setBackgroundColor(Color.parseColor("#38BDF8")); // Blue
-            statusBadge.setTextColor(Color.parseColor("#000000"));
-        } else {
-            statusBadge.setBackgroundColor(Color.parseColor("#F59E0B")); // Amber
-            statusBadge.setTextColor(Color.parseColor("#000000"));
+        headerTitle.setText("Order! Order!");
+
+        // Status chip, in Malay, coloured like the widget: gold while waiting, green once approved.
+        String key = status != null ? status.trim().toLowerCase(java.util.Locale.ROOT) : "pending";
+        if (key.isEmpty()) key = "pending";
+        statusBadge.setText(statusLabel(key));
+        if ("pending".equals(key)) {
+            statusBadge.setBackgroundResource(R.drawable.popup_chip_gold);
+            statusBadge.setTextColor(getResources().getColor(R.color.widget_dark_gold, getTheme()));
+        } else if ("approved".equals(key)) {
+            statusBadge.setBackgroundResource(R.drawable.popup_chip_green);
+            statusBadge.setTextColor(getResources().getColor(R.color.popup_green_text, getTheme()));
         }
 
-        // Summary Line
         String nameStr = (clientName != null && !clientName.trim().isEmpty() && !"N/A".equalsIgnoreCase(clientName))
-            ? clientName
-            : "Tempahan Katering";
-        clientSummary.setText(nameStr + "  •  " + pax + " pax");
+            ? clientName.trim()
+            : "Tempahan katering";
+        clientSummary.setText(nameStr);
+        paxChip.setText(pax + " pax");
 
         // 1. Date & Time
-        dateTimeText.setText((dateTime != null && !dateTime.trim().isEmpty()) ? dateTime : "Tarikh tidak dinyatakan");
+        dateTimeText.setText((dateTime != null && !dateTime.trim().isEmpty()) ? dateTime : "Tarikh belum ditetapkan");
 
         // 2. Meal Type
         mealTypeText.setText((mealType != null && !mealType.trim().isEmpty()) ? mealType : "Katering Utama");
@@ -117,6 +118,15 @@ public class OrderDetailActivity extends FragmentActivity {
         boolean isPending = status == null || status.trim().isEmpty() || "pending".equalsIgnoreCase(status.trim());
         if (isPending && orderId != null && !orderId.isEmpty()) {
             decisionRow.setVisibility(View.VISIBLE);
+            // One gold button per sheet: while Lulus is shown, "Buka aplikasi" steps back.
+            openAppBtn.setBackgroundResource(R.drawable.popup_button_secondary);
+            openAppBtn.setTextColor(getResources().getColor(R.color.widget_dark_ink, getTheme()));
+            openAppBtn.setTypeface(null, android.graphics.Typeface.NORMAL);
+            // Keep the two button rows close together, as one group.
+            View navRow = findViewById(R.id.detail_nav_row);
+            android.view.ViewGroup.MarginLayoutParams lp = (android.view.ViewGroup.MarginLayoutParams) navRow.getLayoutParams();
+            lp.topMargin = Math.round(8 * getResources().getDisplayMetrics().density);
+            navRow.setLayoutParams(lp);
             String who = nameStr + "  •  " + pax + " pax";
             String when = (dateTime != null && !dateTime.trim().isEmpty()) ? dateTime.trim() : null;
             approveBtn.setOnClickListener(v -> WidgetAuthGate.confirm(
@@ -213,5 +223,16 @@ public class OrderDetailActivity extends FragmentActivity {
                 }
             });
         });
+    }
+
+    private static String statusLabel(String key) {
+        switch (key) {
+            case "pending": return "Menunggu";
+            case "approved": return "Diluluskan";
+            case "billed": return "Dibil";
+            case "in_transit": return "Dalam perjalanan";
+            case "cancel_requested": return "Minta batal";
+            default: return key.isEmpty() ? "Menunggu" : Character.toUpperCase(key.charAt(0)) + key.substring(1).replace('_', ' ');
+        }
     }
 }

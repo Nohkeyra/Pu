@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Set Price popup, opened from the Set Price widget. Same palette and header as the widget
+<!-- Set Price popup, opened from the Set Price widget. Same sheet, header, chips and buttons as
+     the order details popup and the widget
      (fixed dark, gold header). Saving asks for the phone's fingerprint or screen lock. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -11,7 +12,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:orientation="vertical"
-        android:background="@drawable/pricing_sheet_background"
+        android:background="@drawable/popup_sheet_background"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:paddingTop="12dp"
@@ -23,63 +24,10 @@
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="12dp"
-            android:background="@drawable/pricing_sheet_handle" />
+            android:background="@drawable/popup_sheet_handle" />
 
         <!-- Gold header, as on the widget -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:background="@drawable/widget_header_background">
-
-            <ImageView
-                android:layout_width="200dp"
-                android:layout_height="match_parent"
-                android:layout_gravity="end"
-                android:importantForAccessibility="no"
-                android:scaleType="centerCrop"
-                android:src="@drawable/widget_header_batik" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingStart="10dp"
-                android:paddingEnd="12dp">
-
-                <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:contentDescription="Restoran Wawasan"
-                    android:src="@drawable/widget_header_logo" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="8dp"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Set Price"
-                        android:textColor="@color/widget_header_ink"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/price_input_order_summary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Memuatkan…"
-                        android:textColor="@color/pricing_header_sub"
-                        android:textSize="13sp" />
-                </LinearLayout>
-            </LinearLayout>
-        </FrameLayout>
+        <include layout="@layout/widget_popup_header" />
 
         <!-- Date, pax and meals -->
         <LinearLayout
@@ -90,12 +38,12 @@
 
             <TextView
                 android:id="@+id/price_input_date_chip"
-                style="@style/PricingChip"
+                style="@style/PopupChip"
                 android:layout_marginEnd="8dp" />
 
             <TextView
                 android:id="@+id/price_input_pax_chip"
-                style="@style/PricingChip"
+                style="@style/PopupChip"
                 android:layout_marginEnd="8dp" />
 
             <!-- Frame takes the rest of the row so a long meal list ends in "…" instead of being cut off. -->
@@ -106,7 +54,7 @@
 
                 <TextView
                     android:id="@+id/price_input_meals_chip"
-                    style="@style/PricingChip" />
+                    style="@style/PopupChip" />
             </FrameLayout>
         </LinearLayout>
 
@@ -135,7 +83,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@drawable/pricing_rows_card">
+            android:background="@drawable/popup_card">
 
             <LinearLayout
                 android:id="@+id/price_row_breakfast"
@@ -410,33 +358,18 @@
 
             <Button
                 android:id="@+id/price_input_cancel_btn"
-                android:layout_width="0dp"
-                android:layout_height="52dp"
+                style="@style/PopupButton.Secondary"
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
-                android:background="@drawable/pricing_button_secondary"
-                android:stateListAnimator="@null"
-                android:text="Batal"
-                android:textAllCaps="false"
-                android:textColor="@color/widget_dark_ink"
-                android:textSize="16sp" />
+                android:text="Batal" />
 
             <Button
                 android:id="@+id/price_input_submit_btn"
-                android:layout_width="0dp"
-                android:layout_height="52dp"
+                style="@style/PopupButton.Primary"
                 android:layout_weight="2"
-                android:background="@drawable/pricing_button_primary"
                 android:drawableStart="@drawable/ic_fingerprint"
                 android:drawablePadding="8dp"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
-                android:stateListAnimator="@null"
-                android:text="Simpan harga"
-                android:textAllCaps="false"
-                android:textColor="@color/widget_header_ink"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:text="Simpan harga" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

@@ -101,7 +101,7 @@ public class PricingInputActivity extends FragmentActivity {
         if (dateLabel != null && !dateLabel.isEmpty()) {
             dateChip.setText(dateLabel);
             if (getIntent().getBooleanExtra("is_past", false)) {
-                dateChip.setBackgroundResource(R.drawable.pricing_chip_late);
+                dateChip.setBackgroundResource(R.drawable.popup_chip_late);
                 dateChip.setTextColor(getResources().getColor(R.color.widget_dark_late, getTheme()));
             }
         } else {
@@ -156,7 +156,8 @@ public class PricingInputActivity extends FragmentActivity {
         inputLunch = findViewById(R.id.price_input_lunch);
         inputHitea = findViewById(R.id.price_input_hitea);
         totalPreview = findViewById(R.id.price_input_total_preview);
-        orderSummaryText = findViewById(R.id.price_input_order_summary);
+        orderSummaryText = findViewById(R.id.popup_header_subtitle);
+        ((TextView) findViewById(R.id.popup_header_title)).setText("Set Price");
         menuPreviewText = findViewById(R.id.price_input_menu_preview);
         submitBtn = findViewById(R.id.price_input_submit_btn);
         cancelBtn = findViewById(R.id.price_input_cancel_btn);

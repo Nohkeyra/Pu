@@ -18,7 +18,9 @@
     <color name="widget_header_gold_end">#F2A11F</color>
     <color name="widget_header_button">#DE9A2B</color>
     <color name="widget_header_ink">#211A19</color>
-    <!-- Set Price popup -->
-    <color name="pricing_header_sub">#4A3520</color>
+    <!-- Widget popups (Set Price, order details) -->
+    <color name="popup_header_sub">#4A3520</color>
     <color name="pricing_hint">#6E625C</color>
+    <color name="popup_green_text">#8FD5A6</color>
+    <color name="popup_green_line">#3E8E5E</color>
 </resources>
