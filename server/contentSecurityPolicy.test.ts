@@ -9,6 +9,8 @@ import firebaseAppletConfig from '../firebase-applet-config.json';
 import {
   FRAME_SOURCES,
   VERCEL_FRAME_ANCESTORS_HEADER,
+  PERMISSIONS_POLICY,
+  REFERRER_POLICY,
   authDomainFrameSources,
   baseDirectives,
   contentSecurityPolicyMeta,
@@ -26,13 +28,13 @@ function directive(policy: string, name: string): string[] {
   return part ? part.split(/\s+/).slice(1) : [];
 }
 
-async function renderHeader(production: boolean, detectedPlatform?: string): Promise<string> {
+async function renderHeader(production: boolean, detectedPlatform?: string, aiStudioPreview = false): Promise<string> {
   const app = express();
   app.use((req, _res, next) => {
     (req as typeof req & { detectedPlatform?: string }).detectedPlatform = detectedPlatform;
     next();
   });
-  app.use(helmet({ contentSecurityPolicy: helmetContentSecurityPolicy({ production, authDomains }) }));
+  app.use(helmet({ contentSecurityPolicy: helmetContentSecurityPolicy({ production, authDomains, aiStudioPreview }) }));
   app.get('/', (_req, res) => res.send('ok'));
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((done) => server.once('listening', done));
@@ -109,16 +111,31 @@ describe('content security policy', () => {
     ).toEqual(['https://restoran-wawasan.firebaseapp.com']);
   });
 
-  it('only lets AI Studio frame the app in its preview', async () => {
-    expect(directive(await renderHeader(true, 'google_ai_studio_preview'), 'frame-ancestors')).toContain(
+  it('only lets AI Studio frame the app when this server runs inside its preview', async () => {
+    expect(directive(await renderHeader(true, 'google_ai_studio_preview', true), 'frame-ancestors')).toContain(
       'https://aistudio.google.com'
     );
+    // Audit L11: on Render (no APPLET_ID) a request that looks like AI Studio gets no framing.
+    expect(directive(await renderHeader(true, 'google_ai_studio_preview'), 'frame-ancestors')).toEqual(["'self'"]);
     expect(directive(await renderHeader(true), 'frame-ancestors')).toEqual(["'self'"]);
   });
 
-  it('keeps Vercel frame-ancestors in step', () => {
+  it('allows no plain http images or ws: sockets in production (audit L11)', async () => {
+    for (const policy of [await renderHeader(true), contentSecurityPolicyMeta(authDomains)]) {
+      expect(directive(policy, 'img-src')).not.toContain('http:');
+      expect(directive(policy, 'connect-src')).not.toContain('ws:');
+      expect(directive(policy, 'connect-src')).toContain('wss:');
+    }
+    expect(directive(await renderHeader(false), 'connect-src')).toContain('ws:');
+  });
+
+  it('keeps Vercel frame-ancestors and browser-feature headers in step with Render', () => {
     const vercel = JSON.parse(read('vercel.json'));
-    expect(vercel.routes[0].headers['Content-Security-Policy']).toBe(VERCEL_FRAME_ANCESTORS_HEADER);
+    const headers = vercel.routes[0].headers;
+    expect(headers['Content-Security-Policy']).toBe(VERCEL_FRAME_ANCESTORS_HEADER);
+    expect(headers['Permissions-Policy']).toBe(PERMISSIONS_POLICY);
+    expect(headers['Referrer-Policy']).toBe(REFERRER_POLICY);
+    expect(headers['X-Content-Type-Options']).toBe('nosniff');
   });
 });
 

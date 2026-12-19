@@ -417,7 +417,8 @@ async function recordPricingConflictNotification(params: {
     void sendNotificationToTopic(
       'new_orders',
       'Konflik Penyegerakan Harga Luar Talian',
-      `Perubahan luar talian untuk ${customerName}${invoiceNo ? ` (${invoiceNo})` : ''} ditolak kerana rekod pelayan lebih baharu.`,
+      // No customer name in a topic push (audit M13); the conflict record keeps it.
+      `Perubahan luar talian untuk ${invoiceNo || 'satu tempahan'} ditolak kerana rekod pelayan lebih baharu.`,
       {
         type: 'pricing_conflict',
         orderId,

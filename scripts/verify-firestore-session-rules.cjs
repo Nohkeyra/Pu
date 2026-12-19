@@ -16,17 +16,19 @@ const ownOrder = 'orders/session-rules-admin-owned';
 const customerUid = 'session-rules-profile-owner';
 const customerProfile = `users/${customerUid}`;
 const accountRecord = `admin_revocations/admin_${uid}`;
-const paths = [record, order, settings, profile, ownOrder, customerProfile, accountRecord];
+const note = 'calendar_notes/session-rules-forged-note';
+const preset = 'company_presets/session-rules-forged-preset';
+const paths = [record, order, settings, profile, ownOrder, customerProfile, accountRecord, note, preset];
 let checks = 0;
 
-function token(userId, admin = null, session = authTime) {
+function token(userId, admin = null, session = authTime, claims = {}) {
   const now = Math.floor(Date.now() / 1000);
   const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
   // Unsigned identities are accepted by the emulator only.
   return `${encode({ alg: 'none', typ: 'JWT' })}.${encode({
     iss: `https://securetoken.google.com/${project}`, aud: project,
     sub: userId, user_id: userId, iat: now, exp: now + 3600,
-    auth_time: session, ...(admin === null ? {} : { admin }), firebase: { identities: {}, sign_in_provider: 'custom' },
+    auth_time: session, ...(admin === null ? {} : { admin }), ...claims, firebase: { identities: {}, sign_in_provider: 'custom' },
   })}.`;
 }
 
@@ -63,7 +65,24 @@ async function main() {
     await expectStatus(order, token('session-rules-owner'), 403, 'PATCH', { totalAmount: { integerValue: '1' } });
     await expectStatus(settings, token(uid, true), 200, 'PATCH', { value: { stringValue: 'before-logout' } });
 
-    const customer = token(customerUid);
+    const customer = token(customerUid, null, authTime, { email: 'Customer@Example.invalid', email_verified: true });
+    // Audit L8: a profile may only carry the signed-in account's own email.
+    await expectStatus(customerProfile, customer, 403, 'PATCH', {
+      uid: { stringValue: customerUid }, name: { stringValue: 'Synthetic customer' },
+      email: { stringValue: 'victim@example.invalid' },
+    });
+    await expectStatus(customerProfile, token(customerUid), 403, 'PATCH', {
+      uid: { stringValue: customerUid }, name: { stringValue: 'Synthetic customer' },
+      email: { stringValue: 'customer@example.invalid' },
+    });
+    // Audit L7: notes and presets are written only through the API.
+    await expectStatus(note, customer, 403, 'PATCH', {
+      userId: { stringValue: customerUid }, userName: { stringValue: 'Admin' }, text: { stringValue: 'forged' },
+    });
+    await expectStatus(preset, customer, 403, 'PATCH', { userId: { stringValue: customerUid } });
+    await expectStatus(note, 'owner', 200, 'PATCH', { userId: { stringValue: customerUid }, text: { stringValue: 'server note' } });
+    await expectStatus(note, customer, 200);
+    await expectStatus(note, customer, 403, 'DELETE');
     const profileFields = {
       uid: { stringValue: customerUid },
       name: { stringValue: 'Synthetic customer' },

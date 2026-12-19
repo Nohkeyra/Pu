@@ -25,7 +25,9 @@ const EPHEMERAL_DEV_JWT_SECRET = randomBytes(32).toString("hex");
 let warnedMissingSecretInProduction = false;
 
 export function getJwtSecret(): string {
-  const configured = process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET;
+  // Only ADMIN_JWT_SECRET: a generic JWT_SECRET left over from another tool must not
+  // become the key that signs widget sessions (audit L15).
+  const configured = process.env.ADMIN_JWT_SECRET;
   if (configured && configured.trim()) {
     return configured.trim();
   }
@@ -34,12 +36,12 @@ export function getJwtSecret(): string {
     if (!warnedMissingSecretInProduction) {
       warnedMissingSecretInProduction = true;
       console.error(
-        "[Admin Auth] FATAL: ADMIN_JWT_SECRET (or JWT_SECRET) is not set in production. " +
+        "[Admin Auth] FATAL: ADMIN_JWT_SECRET is not set in production. " +
         "All admin authentication will fail until this is configured."
       );
     }
     throw new Error(
-      "[Admin Auth] ADMIN_JWT_SECRET (or JWT_SECRET) must be set in production. " +
+      "[Admin Auth] ADMIN_JWT_SECRET must be set in production. " +
       "Refusing to sign or verify admin tokens with an unconfigured secret."
     );
   }
