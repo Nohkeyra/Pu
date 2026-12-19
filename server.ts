@@ -32,6 +32,7 @@ import { startBookingOutboxWorker } from './server/services/bookingOutbox.js';
 import { startOwnerExceptionWorker } from './server/services/ownerExceptionAlerts.js';
 import { invoiceQueue } from './server/services/invoiceQueue.js';
 import { mountAssetLinks } from './server/assetLinks.js';
+import { contentSecurityPolicyDirectives } from './server/contentSecurityPolicy.js';
 
 dotenv.config();
 
@@ -125,24 +126,7 @@ async function startServer() {
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
-      contentSecurityPolicy: {
-        directives: {
-          defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://apis.google.com'],
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-          imgSrc: ["'self'", 'data:', 'blob:', 'https:', 'http:'],
-          connectSrc: ["'self'", 'https:', 'wss:', 'ws:'],
-          objectSrc: ["'none'"],
-          frameAncestors: [
-            (req) =>
-              (req as any).detectedPlatform === 'google_ai_studio_preview'
-                ? "'self' https://aistudio.google.com https://*.aistudio.google.com https://ai.studio https://*.ai.studio https://*.googleusercontent.com https://*.scf.usercontent.goog"
-                : "'self'",
-          ],
-          upgradeInsecureRequests: [],
-        },
-      },
+      contentSecurityPolicy: { directives: contentSecurityPolicyDirectives },
       xFrameOptions: false,
     })
   );
