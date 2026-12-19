@@ -37,6 +37,13 @@ async function openOrder(page: Page, theme: string, native = true, entry?: { sta
 async function scrollPastScene(page: Page) {
   const anchor = page.locator('.customer-order-preview-anchor');
   const progress = page.locator('.customer-order-progress');
+  // Phones hide the scene on the form steps (3-4): the bar is docked from the start (audit M27).
+  const formStep = await page.locator('.customer-order-form').evaluate(form => ['3', '4'].includes(form.getAttribute('data-step') || ''));
+  if (formStep && (page.viewportSize()?.width ?? 1024) < 1024) {
+    await expect(anchor).toBeHidden();
+    await expect(progress).toHaveAttribute('data-preview-docked', 'true', { timeout: 15_000 });
+    return;
+  }
   await expect(anchor).toBeVisible();
   await page.evaluate(async () => { await document.fonts.ready; });
   // Docking and sticky positioning are separate: crossing the anchor is not
