@@ -396,7 +396,6 @@ export default function AdminPanel({
         serviceChargeRate: charges.serviceChargeRate,
         serviceChargeAmount: charges.serviceChargeAmount,
         totalAmount: charges.totalAmount,
-        ...(existingNonQtInvoiceNo ? { invoiceNo: existingNonQtInvoiceNo } : {}),
         // Held for a consolidated invoice: prices only, the RW number comes from the invoice page.
         ...(order.invoiceBatchNo ? {} : { billingMode: heldForConsolidation ? 'consolidated' : 'individual' }),
         status: 'billed',

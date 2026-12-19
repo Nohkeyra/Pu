@@ -12,9 +12,18 @@ export const adminOrderFilterOptions = [
   'conflict', 'email_failed', 'in_transit', 'invoiced', 'billed', 'delivered', 'completed', 'cancelled', 'rejected',
 ] as const;
 
-/** The invoice email did not go out, or nobody can tell whether it did. */
+/** The invoice email did not go out, nobody can tell whether it did, or the
+ * invoice was corrected after it went out and the customer still holds the old total. */
 export function hasInvoiceEmailProblem(order: Pick<Order, 'invoiceDeliveryStatus'>): boolean {
-  return order.invoiceDeliveryStatus === 'failed' || order.invoiceDeliveryStatus === 'uncertain';
+  return order.invoiceDeliveryStatus === 'failed' || order.invoiceDeliveryStatus === 'uncertain'
+    || order.invoiceDeliveryStatus === 'revised';
+}
+
+/** i18n keys for the admin notice that explains an invoice email problem. */
+export function invoiceEmailProblemKeys(status: string | undefined): { title: string; hint: string } {
+  if (status === 'uncertain') return { title: 'admin_invoice_email_uncertain', hint: 'admin_invoice_email_uncertain_hint' };
+  if (status === 'revised') return { title: 'admin_invoice_revised', hint: 'admin_invoice_revised_hint' };
+  return { title: 'admin_invoice_email_failed', hint: 'admin_invoice_email_failed_hint' };
 }
 
 export const adminSessions = ['breakfast', 'lunch', 'hi_tea', 'dinner'] as const;

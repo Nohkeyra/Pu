@@ -76,6 +76,12 @@ class MemoryFirestore {
             col.set(docId, { ...resolved });
           }
         },
+        // Like Firestore's create(): fails when the document exists (code 6).
+        create: async (data: any) => {
+          if (col.has(docId))
+            throw Object.assign(new Error(`ALREADY_EXISTS: Document ${name}/${docId} already exists`), { code: 6 });
+          col.set(docId, { ...resolveData(data) });
+        },
         update: async (data: any) => {
           if (!col.has(docId))
             throw new Error(`NOT_FOUND: Document ${name}/${docId} does not exist`);
@@ -598,6 +604,13 @@ export interface OrderData {
   pax?: number;
   guests?: number;
   invoiceDeliveryStatus?: string;
+  invoiceDeliveryError?: string | null;
+  /** Set when an issued invoice's total was corrected after it went to the customer. */
+  invoiceRevisedAt?: string;
+  /** Set when an order with its own issued invoice is cancelled; the number stays retired. */
+  invoiceCancelledAt?: string;
+  invoiceCancelledBy?: string | null;
+  paymentStatus?: string;
   meals?: string | string[];
   location?: string;
   locationDetails?: string;

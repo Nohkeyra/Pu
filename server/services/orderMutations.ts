@@ -14,9 +14,10 @@ import { enqueueCalendarRevision } from './bookingOutbox.js';
 
 // The admin UI updates status and billing fields only. Never spread arbitrary
 // request keys into Firestore: that permits changes to ownership, deletion flags,
-// creation timestamps, and other server-owned invariants.
+// creation timestamps, and other server-owned invariants. Invoice numbers are
+// server-managed only: a client-supplied invoiceNo could pass as an issued RW number.
 const ADMIN_ORDER_MUTABLE_FIELDS = new Set([
-  'status', 'prices', 'totalAmount', 'approvedAt', 'billedAt', 'invoiceNo', 'deliveryCharge', 'serviceChargeRate', 'serviceChargeAmount',
+  'status', 'prices', 'totalAmount', 'approvedAt', 'billedAt', 'deliveryCharge', 'serviceChargeRate', 'serviceChargeAmount',
   'billingMode', 'rejectionReasonCode',
 ]);
 
@@ -43,9 +44,6 @@ export function validateAdminOrderUpdate(data: unknown): string | null {
       (!isRejectionReasonCode(value) || (data as Record<string, unknown>).status !== 'rejected')) {
       return 'Invalid rejection reason';
     }
-    if (key === 'invoiceNo' && (typeof value !== 'string' || !/^(?:(?:QT|RW)\s+[\w-]+|RW\d{6})$/.test(value))) {
-      return 'Invalid invoice number';
-    }
   }
   const rec = data as Record<string, unknown>;
   const changesPricing = ['prices', 'totalAmount', 'deliveryCharge', 'serviceChargeRate', 'serviceChargeAmount'].some(key => key in rec);
@@ -54,9 +52,6 @@ export function validateAdminOrderUpdate(data: unknown): string | null {
   }
   if (rec.billingMode !== undefined && rec.status !== 'billed') {
     return 'Billing mode is set together with billed status';
-  }
-  if (rec.invoiceNo !== undefined && rec.status !== 'billed' && rec.status !== 'approved') {
-    return 'Invoice number is server-managed';
   }
   if (rec.status === 'billed') {
     if (rec.prices !== undefined) {
@@ -135,12 +130,11 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
     const numberPlan = issuing ? await planOfficialInvoiceNumbers(tx, 1) : null;
     const reservedInvoiceNo = numberPlan?.numbers[0];
 
-    if (data.invoiceNo !== undefined) {
-      const currentInvoice = oldData.invoiceNo;
-      const expectedInvoice = currentInvoice?.replace(/^QT\s*/i, 'RW ');
-      if (!currentInvoice || (data.invoiceNo !== currentInvoice && data.invoiceNo !== expectedInvoice)) {
-        return { error: 'Invoice number is server-managed and cannot be replaced', httpStatus: 400 } as const;
-      }
+    // An issued invoice that the customer has paid is a closed record: changing its
+    // prices would leave the paid flag and the customer's PDF disagreeing with it.
+    const invoiceIssued = hasIndividualInvoice(oldData);
+    if (data.prices !== undefined && invoiceIssued && oldData.paymentStatus === 'paid') {
+      return { error: 'This invoice is already paid and cannot be repriced. Mark it unpaid first if the payment was recorded by mistake.', httpStatus: 409 } as const;
     }
 
     if (data.status === 'billed' && !data.prices && oldData.status !== 'billed') {
@@ -187,6 +181,21 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
       } else if (oldData.companyCode) {
         updates.companyCode = '';
       }
+    }
+
+    // A correction to an invoice the customer may already hold is flagged so the admin
+    // sends the revised PDF; nothing is emailed automatically.
+    if (data.prices !== undefined && invoiceIssued && !issuing
+      && updates.totalAmount !== undefined && Math.round(Number(updates.totalAmount) * 100) !== Math.round(Number(oldData.totalAmount ?? 0) * 100)
+      && oldData.invoiceDeliveryStatus && oldData.invoiceDeliveryStatus !== 'skipped_no_email') {
+      updates.invoiceDeliveryStatus = 'revised';
+      updates.invoiceDeliveryError = null;
+      updates.invoiceRevisedAt = new Date().toISOString();
+    }
+    // Cancelling an issued invoice keeps its number (never reused) and records who and when.
+    if (data.status === 'cancelled' && oldData.status !== 'cancelled' && invoiceIssued) {
+      updates.invoiceCancelledAt = new Date().toISOString();
+      updates.invoiceCancelledBy = options.actor || null;
     }
 
     if (data.status === 'approved' && !oldData.approvedAt) updates.approvedAt = new Date().toISOString();

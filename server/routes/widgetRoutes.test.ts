@@ -568,6 +568,30 @@ describe('Widget Routes Authorization & Pricing Security', () => {
       );
     });
 
+    it('applies the exact-match PETRONAS code, clears a stale one and records who billed', async () => {
+      const db = getFirestore();
+      await db.collection('orders').doc('ord_widget_petronas').set({
+        to: 'PETRONAS DAGANGAN BERHAD', email: 'client@example.com', meals: ['lunch'], quantity: 20, status: 'pending',
+      });
+      await db.collection('orders').doc('ord_widget_stale_code').set({
+        to: 'Agensi Bukan Petronas', companyCode: '0002', email: 'client@example.com', meals: ['lunch'], quantity: 20, status: 'pending',
+      });
+      for (const orderId of ['ord_widget_petronas', 'ord_widget_stale_code']) {
+        const res = await fetch(`${baseUrl}/api/widget/set-pricing`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId, prices: { lunch: 12.5 } }),
+        });
+        expect(res.status).toBe(200);
+      }
+      const petronas = (await db.collection('orders').doc('ord_widget_petronas').get()).data()!;
+      expect(petronas.companyCode).toBe('0002');
+      const stale = (await db.collection('orders').doc('ord_widget_stale_code').get()).data()!;
+      expect(stale.companyCode).toBe('');
+      const evidence = (await db.collection('invoice_documents').doc(petronas.invoiceDocumentId).get()).data()!;
+      expect(evidence.actor).toBe('admin_1');
+    });
+
     it('rejects stale offline pricing submission with 409 and records an admin conflict notification', async () => {
       const db = getFirestore();
       const serverUpdatedAt = '2026-11-15T10:00:00.000Z';

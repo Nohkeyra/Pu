@@ -12,8 +12,6 @@ describe('Order Validator & Status State Machine', () => {
     expect(isValidStatusTransition('pending', 'cancel_requested')).toBe(true);
 
     expect(isValidStatusTransition('approved', 'billed')).toBe(true);
-    expect(isValidStatusTransition('approved', 'in_transit')).toBe(true);
-    expect(isValidStatusTransition('approved', 'delivered')).toBe(true);
     expect(isValidStatusTransition('approved', 'cancel_requested')).toBe(true);
 
     expect(isValidStatusTransition('billed', 'in_transit')).toBe(true);
@@ -32,6 +30,13 @@ describe('Order Validator & Status State Machine', () => {
     expect(isValidStatusTransition('cancel_requested', 'approved')).toBe(true);
     expect(isValidStatusTransition('cancel_requested', 'billed')).toBe(true);
     expect(isValidStatusTransition('cancel_requested', 'rejected')).toBe(true);
+  });
+
+  it('keeps an unbilled order billable: rider statuses only after billing', () => {
+    expect(isValidStatusTransition('approved', 'in_transit')).toBe(false);
+    expect(isValidStatusTransition('approved', 'delivered')).toBe(false);
+    expect(isValidStatusTransition('pending', 'in_transit')).toBe(false);
+    expect(isValidStatusTransition('pending', 'delivered')).toBe(false);
   });
 
   it('allows same-status transitions for valid known statuses', () => {
