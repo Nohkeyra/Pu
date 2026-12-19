@@ -147,8 +147,8 @@ it through the tokens and shared patterns below.
   `useNativeBackButton`. The theme control lives in the header only, never again in a menu.
   One header (owner decision K1, 2026-12-15): every web page, the landing included, renders
   `CustomerPageHeader` with one breakpoint at 1024px. The landing's section links (Menu, Story,
-  Experience, Reviews, Visit) are an in-page row under it (`LandingSectionNav`), not primary
-  navigation; Sign in sits in the header's page actions (⋯). The wordmark is the logo: it stays
+  Experience, Reviews, Visit) are an in-page row under it (`LandingSectionNav`), centred at
+  every width (owner, 2026-12-20), not primary navigation; Sign in sits in the header's page actions (⋯). The wordmark is the logo: it stays
   start-aligned (right after ☰, ← or the logo mark; owner, 2026-12-16) and on one line at every width and is exempt from the Uncial ≥20px rule (K2); below 360px the
   "Pak Usop" caption is hidden, and below 400px the small logo mark gives way when a 44px menu
   or ← already sits at the header start (D1). Header icons, customer and admin, show the icon

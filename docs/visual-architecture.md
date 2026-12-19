@@ -92,7 +92,10 @@ wide locally and up to ~11.6em on the CI runner, so 11.8 keeps ≥8px spare room
 2026-12-16, which left 6px at 340px in CI), clamped to 12–18px (17px in the APK). Below 400px the small logo mark is hidden when a
 menu button or ← already fills the start; below 360px the "Pak Usop" caption is hidden (D1).
 The app shell's `overflow-x: hidden` would stop the section row from sticking, so on the
-landing its ancestors use `overflow-x: clip` instead. Admin header controls are icon-only
+landing its ancestors use `overflow-x: clip` instead. The section links are centred at every
+width (owner, 2026-12-20): below 560px they were left-aligned with an empty gap on the right →
+auto margins on the first and last link now centre the row when it fits and fall to zero when
+it overflows, so a narrow screen still scrolls from the first link → phones match desktop. Admin header controls are icon-only
 44px targets (`admin-panel.css`, K7).
 
 `components/brand/KraftLunchboxArtwork.tsx` owns the carton illustration shared

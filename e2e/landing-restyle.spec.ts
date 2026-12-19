@@ -201,6 +201,19 @@ for (const width of [320, 390, 1280, 1440]) {
     const sectionRow = await page.locator('.landing-section-nav').boundingBox();
     expect(sectionRow!.x).toBeGreaterThanOrEqual(0);
     expect(sectionRow!.x + sectionRow!.width).toBeLessThanOrEqual(width);
+    // The links sit in the middle of the row at every width (they were left-aligned below
+    // 560px), and the first link never starts outside the row.
+    const linkSpan = await page.locator('.landing-section-nav-list').evaluate(list => {
+      const listBox = list.getBoundingClientRect();
+      const links = list.querySelectorAll('.landing-section-nav-link');
+      const first = links[0].getBoundingClientRect();
+      const last = links[links.length - 1].getBoundingClientRect();
+      return { listLeft: listBox.left, listRight: listBox.right, first: first.left, last: last.right, overflows: list.scrollWidth > list.clientWidth };
+    });
+    expect(linkSpan.first).toBeGreaterThanOrEqual(linkSpan.listLeft);
+    if (!linkSpan.overflows) {
+      expect(Math.abs((linkSpan.first - linkSpan.listLeft) - (linkSpan.listRight - linkSpan.last))).toBeLessThanOrEqual(2);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     for (const control of await visibleHeaderControls.all()) {
       const bounds = await control.boundingBox();
