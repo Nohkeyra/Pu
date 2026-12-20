@@ -44,3 +44,12 @@ Revert the CI optimization commit, then re-run the existing workflows on the rev
   `github-deployer`) (Firebase console → Project settings →
   Service accounts → Generate new private key). Without it the workflow tests the rules, warns, and
   deploys nothing.
+
+## Old deployment records
+
+- `.github/workflows/cleanup-deployments.yml` runs only by hand (Actions → Cleanup old deployments →
+  Run workflow). It deletes GitHub deployment records (the Deployments list that Vercel fills)
+  created before the chosen date, default 30 days ago, and always keeps the newest deployment of
+  each environment. It marks each one inactive first, because GitHub only deletes inactive
+  deployments. It has only the `deployments: write` permission and never touches Vercel, Render,
+  environments, workflow runs or code. Tick **dry_run** to see the count without deleting.
