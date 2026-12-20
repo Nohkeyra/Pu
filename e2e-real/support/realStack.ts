@@ -80,7 +80,7 @@ export function upcomingWeekday(): string {
   return day.toISOString().slice(0, 10);
 }
 
-export function orderPayload(customer: TestUser, name: string, runId: string) {
+export function orderPayload(customer: TestUser, name: string, runId: string, quantity = 60) {
   return {
     name,
     contact: '012-345 6789',
@@ -89,7 +89,7 @@ export function orderPayload(customer: TestUser, name: string, runId: string) {
     eventDate: upcomingWeekday(),
     time: '12:00',
     meals: ['lunch'],
-    quantity: 60,
+    quantity,
     preparationType: 'meal_box',
     dishes: ['Asam Pedas'],
     venue: 'Dewan Ujian, Presint 2, Putrajaya',

@@ -99,8 +99,10 @@ test('the admin signs in and sees a new order from the real database', async ({ 
   const customer = await verifiedUser(request, CUSTOMER_EMAIL);
   await verifiedUser(request, ADMIN_EMAIL);
   const name = `Pelanggan Admin ${runId}`;
-  lookFor = name;
-  const created = await request.post('/api/orders', { headers: bearer(customer), data: orderPayload(customer, name, runId) });
+  lookFor = '73 pax';
+  // An unusual guest count marks this order on the phone card, which shows the
+  // event, date, status and pax (not the customer's name).
+  const created = await request.post('/api/orders', { headers: bearer(customer), data: orderPayload(customer, name, runId, 73) });
   expect(created.status()).toBe(200);
 
   const problems = watchPage(page);
@@ -114,6 +116,6 @@ test('the admin signs in and sees a new order from the real database', async ({ 
   await signInThroughModal(page, ADMIN_EMAIL);
 
   // Each order is rendered for both layouts; look for the one that is shown.
-  await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText('73 pax', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 45_000 });
   expect(problems).toEqual([]);
 });
