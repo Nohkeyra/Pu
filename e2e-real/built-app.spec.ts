@@ -76,7 +76,8 @@ test('the admin signs in and sees a new order from the real database', async ({ 
   expect(created.status()).toBe(200);
 
   const problems = watchPage(page);
-  await page.goto('/#/admin');
+  // The admin home is today's agenda; this order is days ahead, so open the Orders view.
+  await page.goto('/#/admin?view=orders');
   await closeUpdateNotice(page);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await signInThroughModal(page, ADMIN_EMAIL);
