@@ -82,6 +82,7 @@ test('the admin signs in and sees a new order from the real database', async ({ 
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await signInThroughModal(page, ADMIN_EMAIL);
 
-  await expect(page.getByText(name).first()).toBeVisible({ timeout: 45_000 });
+  // The list renders some rows twice (a hidden copy for another layout); look for the shown one.
+  await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible({ timeout: 45_000 });
   expect(problems).toEqual([]);
 });
