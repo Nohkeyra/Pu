@@ -35,3 +35,8 @@ updates:
         update-types: ["version-update:semver-minor"]
       - dependency-name: "@types/three"
         update-types: ["version-update:semver-minor"]
+      # pdfjs-dist 5.6.83 up to 6.2.107 can run JavaScript from a malicious PDF
+      # (GHSA-hq66-cqwq-w95j) and drops isEvalSupported. Stay on 5.4.624 until a
+      # hand upgrade to 6.2.108 or later.
+      - dependency-name: "pdfjs-dist"
+        versions: ["5.x"]
