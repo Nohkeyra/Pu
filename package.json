@@ -88,7 +88,7 @@
     "motion": "14.14.0",
     "nodemailer": "10.6.7",
     "pdf-lib": "1.17.1",
-    "pdfjs-dist": "5.7.284",
+    "pdfjs-dist": "5.4.624",
     "proxy-addr": "2.0.8",
     "punycode": "2.3.1",
     "react": "19.3.1",
