@@ -34,6 +34,7 @@ import { startOwnerExceptionWorker } from './server/services/ownerExceptionAlert
 import { invoiceQueue } from './server/services/invoiceQueue.js';
 import { mountAssetLinks } from './server/assetLinks.js';
 import { firebaseAuthDomains, helmetContentSecurityPolicy, PERMISSIONS_POLICY, REFERRER_POLICY } from './server/contentSecurityPolicy.js';
+import { usesLocalFirebaseEmulators } from './server/config.js';
 
 dotenv.config();
 
@@ -132,6 +133,7 @@ async function startServer() {
         production: process.env.NODE_ENV === 'production',
         authDomains: firebaseAuthDomains(process.env),
         aiStudioPreview: Boolean(process.env.APPLET_ID),
+        localFirebaseEmulators: usesLocalFirebaseEmulators,
       }),
       referrerPolicy: { policy: REFERRER_POLICY },
       xFrameOptions: false,

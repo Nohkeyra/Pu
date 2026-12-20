@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig, loadEnv, type Plugin } from "vite"
 
 import tailwindcss from "@tailwindcss/vite"
-import { contentSecurityPolicyMeta, findInlineScripts, firebaseAuthDomains } from "./server/contentSecurityPolicy.ts"
+import { contentSecurityPolicyMeta, findInlineScripts, firebaseAuthDomains, localFirebaseEmulatorBuild } from "./server/contentSecurityPolicy.ts"
 
 /** Production builds carry the Content-Security-Policy as a <meta> right after the charset in
  *  <head>, so Vercel and the APK (which send no page header) enforce the same
@@ -25,7 +25,7 @@ function contentSecurityPolicyMetaPlugin(env: Record<string, string | undefined>
         // and the policy must come before every script and stylesheet.
         const charset = /<meta charset="UTF-8"\s*\/?>/i;
         if (!charset.test(html)) throw new Error('index.html needs <meta charset="UTF-8" /> for the CSP meta tag');
-        const policy = contentSecurityPolicyMeta(firebaseAuthDomains(env)).replace(/'/g, '&#39;');
+        const policy = contentSecurityPolicyMeta(firebaseAuthDomains(env), localFirebaseEmulatorBuild(env)).replace(/'/g, '&#39;');
         return html.replace(charset, (tag) => `${tag}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
       },
     },
@@ -40,6 +40,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: '/',
+    // Vercel sets VERCEL=1 while it builds; Speed Insights only works there (src/lib/speedInsights.ts).
+    define: {
+      'import.meta.env.VITE_BUILT_ON_VERCEL': JSON.stringify(process.env.VERCEL === '1' ? 'true' : ''),
+    },
   plugins: [
     react({
       jsxRuntime: 'automatic'

@@ -1,5 +1,6 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
+import { shouldLoadSpeedInsights } from '@/lib/speedInsights';
 import { HashRouter as Router, useLocation } from 'react-router-dom';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { SafeArea } from 'capacitor-plugin-safe-area';
@@ -30,7 +31,7 @@ const FallbackDashboard = lazy(() => import('./components/app/FallbackDashboard'
 // Speed Insights wrapper
 function VercelSpeedInsights() {
   const location = useLocation();
-  if (Capacitor.isNativePlatform()) return null;
+  if (!shouldLoadSpeedInsights({ isNative: Capacitor.isNativePlatform(), builtOnVercel: import.meta.env.VITE_BUILT_ON_VERCEL })) return null;
   return <SpeedInsights route={location.pathname} />;
 }
 

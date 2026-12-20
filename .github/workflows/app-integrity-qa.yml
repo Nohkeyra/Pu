@@ -75,3 +75,50 @@ jobs:
           name: app-integrity-browser-failure
           path: test-results/
           retention-days: 7
+
+  # Audit H8: the suite above runs the dev server with every API mocked. This job
+  # runs the production build on the built Express server against the Firestore
+  # and Auth emulators, so the money path and the strict CSP are tested for real.
+  real-stack:
+    name: Real stack (production build + emulators)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm install --global npm@11.9.0
+      - run: npm ci
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu24-chromium-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Playwright Chromium dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          for source in /etc/apt/sources.list /etc/apt/sources.list.d/*; do
+            if [[ -f "$source" ]] && sudo grep -q "packages.microsoft.com" "$source" 2>/dev/null; then
+              sudo mv "$source" "${source}.disabled"
+            fi
+          done
+          npx playwright install --with-deps chromium
+      - name: Build for the local emulators
+        run: npm run build:e2e-real
+      - name: Real-stack tests
+        run: npm run test:e2e:real
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: real-stack-failure
+          path: test-results/
+          retention-days: 7
