@@ -76,13 +76,16 @@ test('the admin signs in and sees a new order from the real database', async ({ 
   expect(created.status()).toBe(200);
 
   const problems = watchPage(page);
+  // Phone width, as the admin works on a Pixel 7: the Orders view shows each order as a
+  // card with the customer's name (the desktop table shows other columns).
+  await page.setViewportSize({ width: 412, height: 915 });
   // The admin home is today's agenda; this order is days ahead, so open the Orders view.
   await page.goto('/#/admin?view=orders');
   await closeUpdateNotice(page);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await signInThroughModal(page, ADMIN_EMAIL);
 
-  // The list renders some rows twice (a hidden copy for another layout); look for the shown one.
+  // Each order is rendered for both layouts; look for the one that is shown.
   await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible({ timeout: 45_000 });
   expect(problems).toEqual([]);
 });
