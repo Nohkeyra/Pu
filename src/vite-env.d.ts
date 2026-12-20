@@ -1,5 +1,10 @@
 /// <reference types="vite/client" />
 
+interface ImportMetaEnv {
+  /** 'true' only in a build Vercel made (vite.config.ts). */
+  readonly VITE_BUILT_ON_VERCEL?: string;
+}
+
 declare module 'leaflet';
 
 declare module 'semver' {

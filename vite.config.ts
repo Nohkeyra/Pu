@@ -40,6 +40,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: '/',
+    // Vercel sets VERCEL=1 while it builds; Speed Insights only works there (src/lib/speedInsights.ts).
+    define: {
+      'import.meta.env.VITE_BUILT_ON_VERCEL': JSON.stringify(process.env.VERCEL === '1' ? 'true' : ''),
+    },
   plugins: [
     react({
       jsxRuntime: 'automatic'
