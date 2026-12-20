@@ -10,6 +10,33 @@ import { bearer, closeUpdateNotice, orderPayload, verifiedUser, watchPage } from
  */
 test.describe.configure({ mode: 'serial' });
 
+// No browser can run where these were written, so a failure prints what the page
+// shows into the CI log: the visible text, and why a matched element is not shown.
+let lookFor = '';
+
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const text = await page.locator('body').innerText().catch(() => '(no body)');
+  console.log(`--- ${testInfo.title}: page at ${page.url()} ---\n${text.slice(0, 4000)}`);
+  const hidden = await page.evaluate((marker) => {
+    if (!marker) return [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const found: string[] = [];
+    for (let node = walker.nextNode(); node && found.length < 3; node = walker.nextNode()) {
+      if (!node.textContent?.includes(marker)) continue;
+      const chain: string[] = [];
+      for (let el = node.parentElement; el && chain.length < 12; el = el.parentElement) {
+        const style = getComputedStyle(el);
+        const box = el.getBoundingClientRect();
+        chain.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} display=${style.display} visibility=${style.visibility} opacity=${style.opacity} h=${Math.round(box.height)} y=${Math.round(box.top)}${el.hidden ? ' [hidden]' : ''}${el.getAttribute('aria-hidden') ? ' [aria-hidden]' : ''}`);
+      }
+      found.push(chain.join('\n  < '));
+    }
+    return found;
+  }, lookFor).catch(() => []);
+  for (const chain of hidden) console.log(`--- where the expected text sits ---\n  ${chain}`);
+});
+
 const runId = Date.now().toString(36);
 
 async function startOrder(page: Page) {
@@ -72,6 +99,7 @@ test('the admin signs in and sees a new order from the real database', async ({ 
   const customer = await verifiedUser(request, CUSTOMER_EMAIL);
   await verifiedUser(request, ADMIN_EMAIL);
   const name = `Pelanggan Admin ${runId}`;
+  lookFor = name;
   const created = await request.post('/api/orders', { headers: bearer(customer), data: orderPayload(customer, name, runId) });
   expect(created.status()).toBe(200);
 
