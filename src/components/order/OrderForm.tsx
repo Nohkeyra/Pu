@@ -1507,34 +1507,27 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         </OrderPreviewProgress>
         {/* Guests aren't stopped up front: steps 1-2 stay clean (sign-in lives under Help), and the
             prompt appears on the contact step, where signing in fills the fields. Sending still asks. */}
+        {/* One slim row, not a card (audit M27): continuing as a guest is the main path here, and
+            sending still asks to sign in, so signing in now is an offer, not a gate. Checkout
+            research (Baymard) shows a large sign-in block above the form slows people down;
+            Sign up stays inside the sign-in dialog. */}
         {!currentUser && effectiveStep === 3 && (
           <div className="customer-guest-card" role="note">
             <UserIcon className="customer-guest-card-icon" aria-hidden="true" />
-            <div className="customer-guest-card-copy">
-              <strong>{tText('Sign in to fill this in for you', 'Log masuk untuk isi secara automatik')}</strong>
-              <span>{tText('Name, phone and email come from your account. You can also continue and sign in when you send.', 'Nama, telefon dan e-mel diambil daripada akaun anda. Boleh juga teruskan dan log masuk semasa menghantar.')}</span>
-            </div>
-            <div className="customer-guest-card-actions">
-              <Button
-                type="button"
-                onClick={() => {
-                  setAuthMode('signin');
-                  setAuthModalOpen(true);
-                }}
-              >
-                {tText('Sign in', 'Log masuk')}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setAuthMode('signup');
-                  setAuthModalOpen(true);
-                }}
-              >
-                {tText('Sign up', 'Daftar')}
-              </Button>
-            </div>
+            <p className="customer-guest-card-copy">
+              {tText('Have an account? Sign in to fill your name, phone and email.', 'Ada akaun? Log masuk untuk isi nama, telefon dan e-mel.')}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              className="customer-guest-card-action"
+              onClick={() => {
+                setAuthMode('signin');
+                setAuthModalOpen(true);
+              }}
+            >
+              {tText('Sign in', 'Log masuk')}
+            </Button>
           </div>
         )}
         {currentUser && !currentUser.emailVerified && (
