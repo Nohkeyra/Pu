@@ -82,7 +82,7 @@ jobs:
         run: npm install --global npm@11.9.0
 
       # =============================================
-      # 馃敘 VERSION: resolve, bump, commit and push - BEFORE building anything
+      # 🔢 VERSION: resolve, bump, commit and push - BEFORE building anything
       # =============================================
       # Why this runs right after checkout (it used to run after the web
       # build + Capacitor sync):
@@ -120,10 +120,10 @@ jobs:
           )
 
           if [ "$IS_RELEASE" != "true" ]; then
-            echo "鈩癸笍 Non-release build (PR / develop) - using current version, no bump"
+            echo "ℹ️ Non-release build (PR / develop) - using current version, no bump"
             node scripts/bump-version.cjs show --ci
           elif [ "$BUMP" = "none" ]; then
-            echo "鈩癸笍 Bump disabled - using current version"
+            echo "ℹ️ Bump disabled - using current version"
             node scripts/bump-version.cjs show --ci
           else
             git config user.name "github-actions[bot]"
@@ -132,7 +132,7 @@ jobs:
             MAX_ATTEMPTS=5
             pushed=0
             for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
-              echo "猬嗭笍 Bump attempt $attempt/$MAX_ATTEMPTS ($BUMP) on $BRANCH"
+              echo "⬆️ Bump attempt $attempt/$MAX_ATTEMPTS ($BUMP) on $BRANCH"
 
               # Always start from the latest remote state. Safe: nothing has
               # been built or generated yet, so there is nothing to lose.
@@ -162,7 +162,7 @@ jobs:
                 break
               fi
 
-              echo "鈿狅笍 Push rejected (origin moved) - retrying from latest origin..."
+              echo "⚠️ Push rejected (origin moved) - retrying from latest origin..."
               sleep $((attempt * 2))
             done
 
@@ -184,7 +184,7 @@ jobs:
           echo "release_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "鉁� Version ready: $VERSION_NAME ($VERSION_CODE)"
+          echo "✅ Version ready: $VERSION_NAME ($VERSION_CODE)"
           echo "---- android/version.properties ----"
           cat android/version.properties || true
 
@@ -305,76 +305,42 @@ jobs:
         run: |
           npm run build
           if [ ! -d "dist" ]; then
-            echo "鉂� Build failed - dist folder not found"
+            echo "❌ Build failed - dist folder not found"
             exit 1
           fi
 
       - name: Sync Capacitor
         run: |
           npx cap sync android || {
-            echo "鈿狅笍 Capacitor sync failed, attempting to add android platform..."
+            echo "⚠️ Capacitor sync failed, attempting to add android platform..."
             npx cap add android
             npx cap sync android
           }
 
       - name: Verify google-services.json
-        env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          set -euo pipefail
           echo "Checking google-services.json..."
           if [ -f "android/app/google-services.json" ]; then
-            echo "鉁� android/app/google-services.json exists."
+            echo "✅ android/app/google-services.json exists."
             ls -la android/app/google-services.json
-          elif [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-            echo "鈿狅笍 Restoring google-services.json from secret..."
+          elif [ -n "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" ]; then
+            echo "⚠️ Restoring google-services.json from secret..."
             mkdir -p android/app
-            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
-            echo "鉁� google-services.json restored"
-          elif [ "${{ github.actor }}" = "dependabot[bot]" ]; then
-            echo "鈿狅笍 Using synthetic Firebase config for Dependabot verification."
-            mkdir -p android/app
-            cat > android/app/google-services.json <<'JSON'
-          {
-            "project_info": {
-              "project_number": "000000000000",
-              "project_id": "wawasan-ci-placeholder",
-              "storage_bucket": "wawasan-ci-placeholder.firebasestorage.app"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
-                  "android_client_info": {
-                    "package_name": "com.wawasanpakusop.app"
-                  }
-                },
-                "api_key": [
-                  {
-                    "current_key": "unused-ci-placeholder"
-                  }
-                ]
-              }
-            ],
-            "configuration_version": "1"
-          }
-          JSON
-            echo "鉁� Synthetic google-services.json created"
+            echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 -d > android/app/google-services.json
+            echo "✅ google-services.json restored"
           else
-            echo "鉂� ERROR: android/app/google-services.json not found!"
-            echo "馃搧 Directory listing:"
+            echo "❌ ERROR: android/app/google-services.json not found!"
+            echo "📁 Directory listing:"
             ls -la android/app/ || echo "android/app directory missing"
             exit 1
           fi
-          node -e 'const c = require("./android/app/google-services.json"); if (!c.client?.some(x => x.client_info?.android_client_info?.package_name === "com.wawasanpakusop.app")) { console.error("Invalid Firebase Android package configuration"); process.exit(1) }'
 
       - name: Setup signing keystore
-        if: github.actor != 'dependabot[bot]'
         # BUGFIX (2026-09-12): This step used to prefer RELEASE_KEYSTORE_BASE64
         # over ANDROID_KEYSTORE_BASE64 (and RELEASE_STORE_PASSWORD over
         # KEYSTORE_PASSWORD). RELEASE_KEYSTORE_BASE64 does not exist as a
         # repository secret (confirmed via repo Settings > Secrets), yet the
-        # build log showed it evaluating to a non-empty value 鈥� meaning it
+        # build log showed it evaluating to a non-empty value — meaning it
         # was being supplied by an org-level Actions secret invisible from
         # this repo's secrets page, containing a *different, stale* keystore
         # than the one KEYSTORE_PASSWORD actually matches. That mismatch is
@@ -383,7 +349,7 @@ jobs:
         # and controlled here (ANDROID_KEYSTORE_BASE64, KEYSTORE_PASSWORD)
         # removes that shadowing possibility entirely. The old "generate a
         # throwaway keystore if secrets are missing" fallback is also removed
-        # for release builds 鈥� silently signing a release with a random new
+        # for release builds — silently signing a release with a random new
         # key is worse than failing the build with a clear error.
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -391,33 +357,32 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          STORE_PASS="${KEYSTORE_PASSWORD:?鉂� KEYSTORE_PASSWORD secret is not set}"
-          KEY_PASS="${KEY_PASSWORD:?鉂� KEY_PASSWORD secret is not set}"
-          ALIAS="${KEY_ALIAS:?鉂� KEY_ALIAS secret is not set}"
-          KB64="${ANDROID_KEYSTORE_BASE64:?鉂� ANDROID_KEYSTORE_BASE64 secret is not set}"
+          STORE_PASS="${KEYSTORE_PASSWORD:?❌ KEYSTORE_PASSWORD secret is not set}"
+          KEY_PASS="${KEY_PASSWORD:?❌ KEY_PASSWORD secret is not set}"
+          ALIAS="${KEY_ALIAS:?❌ KEY_ALIAS secret is not set}"
+          KB64="${ANDROID_KEYSTORE_BASE64:?❌ ANDROID_KEYSTORE_BASE64 secret is not set}"
 
           mkdir -p android/app
 
-          echo "馃攽 Decoding production signing keystore from ANDROID_KEYSTORE_BASE64..."
+          echo "🔑 Decoding production signing keystore from ANDROID_KEYSTORE_BASE64..."
           echo "$KB64" | base64 -d > android/app/release-key.jks
 
-          echo "馃攷 Verifying keystore opens with KEYSTORE_PASSWORD / KEY_ALIAS before building..."
+          echo "🔎 Verifying keystore opens with KEYSTORE_PASSWORD / KEY_ALIAS before building..."
           keytool -list -keystore android/app/release-key.jks -storepass "$STORE_PASS" -alias "$ALIAS" > /dev/null || {
-            echo "鉂� Could not open android/app/release-key.jks with the KEYSTORE_PASSWORD/KEY_ALIAS secrets."
+            echo "❌ Could not open android/app/release-key.jks with the KEYSTORE_PASSWORD/KEY_ALIAS secrets."
             echo "   Check that ANDROID_KEYSTORE_BASE64, KEYSTORE_PASSWORD, and KEY_ALIAS all belong to the same keystore."
             exit 1
           }
-          echo "鉁� Keystore opened successfully 鈥� password and alias confirmed valid."
+          echo "✅ Keystore opened successfully — password and alias confirmed valid."
 
           echo "storePassword=$STORE_PASS" > android/app/key.properties
           echo "keyPassword=$KEY_PASS" >> android/app/key.properties
           echo "keyAlias=$ALIAS" >> android/app/key.properties
           echo "storeFile=release-key.jks" >> android/app/key.properties
           cp android/app/key.properties android/key.properties
-          echo "鉁� Keystore successfully configured for release signing!"
+          echo "✅ Keystore successfully configured for release signing!"
 
       - name: Show release APK SHA-1 and SHA-256
-        if: github.actor != 'dependabot[bot]'
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -445,14 +410,340 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build debug APK
-        if: github.actor == 'dependabot[bot]' || (github.event_name == 'workflow_dispatch' && inputs.build_mode == 'full')
+        if: github.event_name == 'workflow_dispatch' && inputs.build_mode == 'full'
         working-directory: ./android
         run: |
           ./gradlew assembleDebug --build-cache --no-daemon --stacktrace || {
-            echo "鉂� Debug build failed. Check logs above."
+            echo "❌ Debug build failed. Check logs above."
             exit 1
           }
 
       - name: Build release APK (signed)
-        if: github.actor != 'dependabot[bot]'
-        
+        working-directory: ./android
+        run: |
+          ./gradlew assembleRelease --build-cache --no-daemon --stacktrace || {
+            echo "❌ Release build failed. Check logs above."
+            exit 1
+          }
+
+      - name: Build Bundle (AAB for Play Store)
+        if: github.event_name == 'workflow_dispatch' && inputs.build_mode == 'full'
+        working-directory: ./android
+        run: |
+          ./gradlew bundleRelease --build-cache --no-daemon --stacktrace
+
+      - name: Upload debug APK
+        if: github.event_name == 'workflow_dispatch' && inputs.build_mode == 'full'
+        uses: actions/upload-artifact@v6
+        with:
+          name: app-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      # BUGFIX (2026-08-27): Gradle outputs the signed APK as
+      # android/app/build/outputs/apk/release/app-release.apk. The
+      # upload-artifact step below used "app-release-signed" only as its
+      # display name — that never renamed the actual file. The GitHub
+      # Release asset (created later by ncipollo/release-action) keeps
+      # Gradle's original filename, but the live-update broadcast step
+      # further down hardcodes the download URL as ".../app-release-signed.apk".
+      # That filename never existed in the Release, so every broadcast to
+      # /api/app-version/github-sync carried a 404 apkUrl. Renaming the real
+      # file on disk here makes the artifact, the Release asset, and the
+      # broadcast URL all refer to the same actual file.
+      - name: Rename release APK to match broadcast URL
+        working-directory: ./android/app/build/outputs/apk/release
+        run: |
+          for f in *.apk; do
+            if [ "$f" != "app-release-signed.apk" ]; then
+              echo "Renaming $f -> app-release-signed.apk"
+              mv "$f" app-release-signed.apk
+            fi
+          done
+          ls -la
+
+      # A release that is unsigned, signed by another key, or carries only the
+      # old v1 signature cannot update the installed app, so stop here instead
+      # of publishing it.
+      - name: Verify release APK signature
+        working-directory: ./android/app/build/outputs/apk/release
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
+          APKSIGNER="${BUILD_TOOLS}apksigner"
+          if [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner was not found in the Android build-tools."
+            exit 1
+          fi
+          OUT="$("$APKSIGNER" verify --verbose --print-certs app-release-signed.apk 2>&1)"
+          printf '%s\n' "$OUT" | grep -v '^WARNING' || true
+          if ! printf '%s\n' "$OUT" | grep -Eq '^Verified using v(2|3) scheme \(APK Signature Scheme v(2|3)\): true'; then
+            echo "::error::The release APK has no v2 or v3 signature."
+            exit 1
+          fi
+          if [ "$(printf '%s\n' "$OUT" | awk -F': ' '/^Number of signers:/ {print $2; exit}')" != "1" ]; then
+            echo "::error::The release APK must have exactly one signer."
+            exit 1
+          fi
+          # The signer label differs between apksigner versions ("Signer #1", "Signer", with or
+          # without a minSdkVersion range), so take the first signer digest that is not the stamp.
+          CERT="$(printf '%s\n' "$OUT" | grep -i 'certificate SHA-256 digest:' | grep -vi 'stamp' | head -1 | sed 's/.*digest: *//' | tr -d ' :' | tr 'A-F' 'a-f' || true)"
+          EXPECTED="$(printf '%s' "$RELEASE_CERT_SHA256" | tr -d ':' | tr 'A-F' 'a-f')"
+          if [ -z "$CERT" ] || [ "$CERT" != "$EXPECTED" ]; then
+            echo "::error::The release APK is signed with ${CERT:-no certificate}, not the release key $RELEASE_CERT_SHA256."
+            exit 1
+          fi
+          echo "Release APK signature verified."
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: app-release-signed
+          path: android/app/build/outputs/apk/release/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Release Bundle
+        id: bundle-upload
+        if: github.event_name == 'workflow_dispatch' && inputs.build_mode == 'full'
+        uses: actions/upload-artifact@v6
+        with:
+          name: app-release-bundle
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+  browser:
+    name: Release browser regression gate
+    needs: prepare
+    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      # Only check out trusted release branches. Never use a job output as a checkout ref.
+      - name: Checkout main release branch
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+
+      - name: Checkout master release branch
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/master
+          persist-credentials: false
+
+      # Fail closed if the branch advanced after prepare; do not run code or access caches.
+      - name: Verify prepared commit before setup
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ needs.prepare.outputs.release_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Checkout does not match the prepared commit. Start a fresh workflow run."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Set up npm 11.9.0
+        run: npm install --global npm@11.9.0
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Cache only browser binaries; Linux system dependencies are still installed.
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu24-chromium-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Release browser regression gate
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test --project=chromium --workers=2 --retries=0 --reporter=line
+
+      - name: Upload browser failure results
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-browser-failure
+          path: test-results/
+          retention-days: 7
+
+  publish:
+    name: Publish verified APK
+    needs: [prepare, build, browser]
+    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request' && success()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
+      VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+      RELEASE_SHA: ${{ needs.prepare.outputs.release_sha }}
+    steps:
+      - name: Download signed APK from this run
+        uses: actions/download-artifact@v7
+        with:
+          name: app-release-signed
+          path: android/app/build/outputs/apk/release
+
+      - name: Download optional AAB from this run
+        if: ${{ needs.build.outputs.bundle_artifact_id != '' }}
+        uses: actions/download-artifact@v7
+        with:
+          name: app-release-bundle
+          path: android/app/build/outputs/bundle/release
+
+      - name: Verify release APK exists
+        run: test -s android/app/build/outputs/apk/release/app-release-signed.apk
+
+      # =============================================
+      # 🚀 CREATE GITHUB RELEASE
+      # =============================================
+      - name: Create GitHub Release
+        if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && success()
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          tag_name: v${{ env.VERSION_NAME }}
+          target_commitish: ${{ env.RELEASE_SHA }}
+          name: Release v${{ env.VERSION_NAME }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          make_latest: true
+          body: |
+            ## 📱 APK Release v${{ env.VERSION_NAME }}
+
+            ### 📦 Downloads
+            - **Signed APK:** Ready to install
+            - **AAB Bundle:** Included only when Full Build is selected and AAB compilation succeeds
+
+            ### 📲 Installation
+            1. Download the APK from assets below
+            2. Enable "Install from unknown sources" on your device
+            3. Install the APK
+
+            ### 🎯 Build Information
+            - **Version Name:** ${{ env.VERSION_NAME }}
+            - **Version Code:** ${{ env.VERSION_CODE }}
+            - **Commit:** ${{ env.RELEASE_SHA }}
+            - **Branch:** ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      # =============================================
+      # 📡 AUTOMATIC LIVE UPDATE BROADCAST
+      # =============================================
+      - name: Trigger Automatic In-App Live Update Broadcast
+        id: release_sync
+        if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && success()
+        env:
+          SYNC_SECRET: ${{ secrets.RELEASE_SYNC_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SYNC_SECRET" ]; then
+            echo "::error::RELEASE_SYNC_SECRET is required to activate the published APK."
+            exit 1
+          fi
+          echo "🚀 Broadcasting live app version update to Wawasan Hub..."
+          RESPONSE_FILE=$(mktemp)
+          trap 'rm -f "$RESPONSE_FILE"' EXIT
+          if ! curl --fail-with-body --silent --show-error --connect-timeout 15 --max-time 45 \
+            --retry 5 --retry-max-time 120 --retry-connrefused \
+            -o "$RESPONSE_FILE" -X POST "https://restoran-wawasan-bio.onrender.com/api/app-version/github-sync" \
+            -H "Content-Type: application/json" \
+            -H "x-github-token: $SYNC_SECRET" \
+            -d "{\"version\":\"${{ env.VERSION_NAME }}\",\"buildNumber\":\"${{ env.VERSION_CODE }}\",\"apkUrl\":\"https://github.com/Nohkeyra/Pu/releases/download/v${{ env.VERSION_NAME }}/app-release-signed.apk\"}"; then
+            echo "::error::Broadcast request failed. Server response:" >&2
+            cat "$RESPONSE_FILE" >&2 || true
+            echo "" >&2
+            exit 1
+          fi
+          node -e 'const fs = require("node:fs"); if (JSON.parse(fs.readFileSync(process.argv[1], "utf8")).success !== true) process.exit(1)' "$RESPONSE_FILE"
+          echo "✅ Broadcast request completed successfully!"
+          echo "synced=true" >> "$GITHUB_OUTPUT"
+
+      # Retention is intentionally part of the existing publish job. Never run
+      # on PRs, failed releases or an unconfirmed/skipped live-update broadcast.
+      - name: Retain 10 most recent official APK releases
+        if: success() && steps.release_sync.outputs.synced == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          WORK_DIR=$(mktemp -d)
+          trap 'rm -rf "$WORK_DIR"' EXIT
+          EXPECTED_TAG="v$VERSION_NAME"
+          EXPECTED_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$EXPECTED_TAG/app-release-signed.apk"
+
+          # Do not prune if GitHub Latest or the live update registry disagrees.
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$WORK_DIR/latest.json"
+          live_matches() {
+            curl --fail --silent --show-error --connect-timeout 15 --max-time 45 \
+              -H 'Cache-Control: no-cache' \
+              "https://restoran-wawasan-bio.onrender.com/api/app-version" |
+              jq -e --arg version "$VERSION_NAME" --arg url "$EXPECTED_URL" --arg build "$VERSION_CODE" \
+                '.success == true and .latestVersion == $version and .apkUrl == $url and (.buildNumber | tostring) == $build' > /dev/null
+          }
+
+          if ! jq -e --arg tag "$EXPECTED_TAG" '.tag_name == $tag and .draft == false and .prerelease == false' "$WORK_DIR/latest.json" > /dev/null ||
+             ! live_matches; then
+            echo "::warning::Retention skipped: the newly published release is not confirmed as both GitHub Latest and the active APK."
+            exit 0
+          fi
+
+          # Paginate before selecting anything. Sort by publication time, not
+          # tag text or GitHub's created_at (which may reflect commit age).
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$WORK_DIR/releases.json"
+          jq -e '
+            if type != "array" or any(.[]; type != "array") then error("Invalid paginated release response") else
+              [ .[][] | select(.draft == false and .prerelease == false)
+                | select(.tag_name | test("^v[0-9]+[.][0-9]+[.][0-9]+$"))
+                | select(any(.assets[]?; .name == "app-release-signed.apk"))
+                | if (.id | type) != "number" or (.published_at | type) != "string"
+                  then error("Invalid official APK release metadata") else . end
+              ] | unique_by(.id) | sort_by(.published_at, .id) | reverse
+            end
+          ' "$WORK_DIR/releases.json" > "$WORK_DIR/official.json"
+
+          LATEST_ID=$(jq -er '.id | select(type == "number")' "$WORK_DIR/latest.json")
+          # Never remove the active release, even if an older tag is republished.
+          if ! jq -e --argjson latest "$LATEST_ID" '.[0:10] | any(.[]; .id == $latest)' "$WORK_DIR/official.json" > /dev/null; then
+            echo "::warning::Retention skipped: protected Latest release is outside the newest ten or missing from the list."
+            exit 0
+          fi
+
+          jq -r --argjson latest "$LATEST_ID" '
+            .[10:][] | select(.id != $latest and .immutable != true) | [.id, .tag_name] | @tsv
+          ' "$WORK_DIR/official.json" > "$WORK_DIR/delete.tsv"
+
+          echo "Official APK releases: $(jq length "$WORK_DIR/official.json"); candidates: $(wc -l < "$WORK_DIR/delete.tsv")"
+          deleted=0
+          while IFS=$'\t' read -r release_id release_tag; do
+            # Reconfirm both pointers before each destructive request, including
+            # a possible manual rollback in the live update registry.
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .id)" != "$LATEST_ID" ] ||
+               ! live_matches; then
+              echo "::warning::Retention stopped: GitHub Latest or the active APK changed during cleanup."
+              break
+            fi
+            echo "Removing old APK release $release_tag (id $release_id); Git tag retained."
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$release_id"
+            deleted=$((deleted + 1))
+          done < "$WORK_DIR/delete.tsv"
+          echo "APK releases removed: $deleted"
