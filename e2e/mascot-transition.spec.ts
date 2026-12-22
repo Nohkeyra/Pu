@@ -22,6 +22,23 @@ async function openMenuStep(page: Page, rejectPlayback = false) {
   await page.waitForFunction(() => ((document.querySelector('video[src*="daun_penarik"]') as HTMLVideoElement | null)?.readyState ?? 0) >= 2);
 }
 
+/** The installed clock keeps running until paused. Reading the page clock and then
+ *  pausing takes two round trips, and on a slow CI runner more than a second can pass
+ *  in between, so the target is already in the past ("Cannot fast-forward to the past",
+ *  PR 218). Read the clock again and retry instead of widening the jump, which would
+ *  fire unrelated timers before the click. */
+async function pauseSoon(page: Page) {
+  for (let attempt = 0; ; attempt++) {
+    const target = await page.evaluate(() => Date.now()) + 1_000;
+    try {
+      await page.clock.pauseAt(target);
+      return;
+    } catch (error) {
+      if (attempt >= 4 || !String(error).includes('fast-forward to the past')) throw error;
+    }
+  }
+}
+
 async function expectStepThree(page: Page) {
   await expect.poll(() => page.evaluate(() => localStorage.getItem('wawasan_order_draft_step'))).toBe('3');
   const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('wawasan_order_draft_state') || '{}'));
@@ -39,10 +56,7 @@ test('maskot and page move together and selection step completes', async ({ page
     (mascot as HTMLVideoElement).play = () => Promise.resolve();
   });
   await page.clock.install({ time: Date.now() });
-  // The installed clock keeps running until paused, so measure the pause target from the
-  // page's own clock: a fixed "install time + 1 s" is already in the past on a slow runner
-  // (CI failed with "Cannot fast-forward to the past").
-  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1_000);
+  await pauseSoon(page);
   await page.locator('[data-tour="step2-next"]').click();
   await expect(page.locator('.customer-step-content')).toHaveAttribute('aria-busy', 'true');
   // Advance through the windup into the pull, leaving the handoff timer paused.
