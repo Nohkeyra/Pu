@@ -17,7 +17,6 @@ interface OrderPreviewProgressProps {
   stepName?: string;
   language: 'bm' | 'en';
   dishes: MenuItem[];
-  veggies: MenuItem[];
   customMenu: string;
   guests: number;
   preparationType: 'meal_box' | 'buffet';
@@ -58,7 +57,7 @@ function PreviewDishImage({ dish, bm, showMissing = false }: {
 
 /** The large scene, sticky progress and sheet all read the same order/preview state. */
 export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: OrderPreviewProgressProps) {
-  const { step, stepName, language, dishes, veggies, customMenu, preparationType, guests, isDemo } = props;
+  const { step, stepName, language, dishes, customMenu, preparationType, guests, isDemo } = props;
   const bm = language === 'bm';
   // The APK uses a stable compact progress bar rather than a tall preview
   // followed by a scroll-triggered resize. This avoids visual jumping and
@@ -74,17 +73,15 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
   const [sheetDishChoice, setSheetDishChoice] = useState<{ id: string; play: number }>();
   const [foldOverride, setFoldOverride] = useState<{ step: number; folded: boolean }>();
   const selectedDishes = new Map<string, PreviewDish>();
-  for (const group of [dishes, veggies]) {
-    for (const item of Array.isArray(group) ? group : []) {
-      if (!item) continue;
-      const name = bm ? item.nameBm || item.nameEn : item.nameEn || item.nameBm;
-      if (!name) continue;
-      const id = item.id || name;
-      const image = repairDishImage(item, { useProxyForExternal: true, noFallback: true })
-        || getMenuCutoutImage(item);
-      const drink = String(item.category || '').toLowerCase() === 'drinks';
-      selectedDishes.set(id, { id, name, image, drink, bowl: !drink && usesPaperBowl(item) });
-    }
+  for (const item of Array.isArray(dishes) ? dishes : []) {
+    if (!item) continue;
+    const name = bm ? item.nameBm || item.nameEn : item.nameEn || item.nameBm;
+    if (!name) continue;
+    const id = item.id || name;
+    const image = repairDishImage(item, { useProxyForExternal: true, noFallback: true })
+      || getMenuCutoutImage(item);
+    const drink = String(item.category || '').toLowerCase() === 'drinks';
+    selectedDishes.set(id, { id, name, image, drink, bowl: !drink && usesPaperBowl(item) });
   }
   const selections = [...selectedDishes.values()];
   if (typeof customMenu === 'string' && customMenu.trim()) {

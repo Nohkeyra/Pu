@@ -23,7 +23,6 @@ interface OrderState {
   mealTypes: ('sarapan' | 'tengahari' | 'hitea')[];
   guests: number;
   dishes: any[];
-  veggies: any[];
   customMenu: string;
 }
 
@@ -105,7 +104,6 @@ export function Step2DishSelection({
     if (!categoryDishes.length) return null;
 
     const selectedCount = orderState.dishes.filter(d => d.category === category).length;
-    const isVeggie = category === 'veggies' || category === 'veggie' || category === 'vegetables';
 
     return (
       <div className="space-y-4">
@@ -121,7 +119,7 @@ export function Step2DishSelection({
         </div>
         <div 
           className="grid grid-cols-2 gap-2.5 pb-2"
-          data-tour={isVeggie ? "step2-veggie-list" : "step2-dish-list"}
+          data-tour="step2-dish-list"
         >
           {categoryDishes.map((item, index) => {
             const isFirstDish = isFirstSection && index === 0;
