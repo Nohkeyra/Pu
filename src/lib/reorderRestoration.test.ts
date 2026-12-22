@@ -5,8 +5,8 @@ import { reconcileReorderMenu, resolveOrderEntry, restoreReorderMenu, restoreReo
 
 describe('reorder restoration', () => {
   it('does not select any menu items for empty or missing text', () => {
-    expect(restoreReorderMenu({}, DEFAULT_MENU_ITEMS)).toEqual({ dishes: [], veggies: [], customMenu: '' });
-    expect(restoreReorderMenu({ menu: '   ' }, DEFAULT_MENU_ITEMS)).toEqual({ dishes: [], veggies: [], customMenu: '' });
+    expect(restoreReorderMenu({}, DEFAULT_MENU_ITEMS)).toEqual({ dishes: [], customMenu: '' });
+    expect(restoreReorderMenu({ menu: '   ' }, DEFAULT_MENU_ITEMS)).toEqual({ dishes: [], customMenu: '' });
   });
 
   it('restores exact named dishes and drinks without substring matches or duplicates', () => {
@@ -14,7 +14,6 @@ describe('reorder restoration', () => {
       menu: 'Sarapan: Asam Laksa, Mee Kari, Asam Laksa | Minuman: Milo O, Teh Tarik',
     }, DEFAULT_MENU_ITEMS);
     expect(selection.dishes.map(item => item.id)).toEqual(['asam_laksa_sarapan', 'mee_kari_sarapan', 'milo_o', 'teh_tarik']);
-    expect(selection.veggies).toEqual([]);
     expect(selection.customMenu).toBe('');
   });
 
@@ -38,6 +37,14 @@ describe('reorder restoration', () => {
     const selection = restoreReorderMenu({ dishes: [{ id: 'milo_o', price: 999 }, 'Teh Tarik'] }, DEFAULT_MENU_ITEMS);
     expect(selection.dishes.map(item => item.id)).toEqual(['milo_o', 'teh_tarik']);
     expect(selection.dishes[0].price).toBe(DEFAULT_MENU_ITEMS.find(item => item.id === 'milo_o')!.price);
+  });
+
+  it('restores vegetables from old orders into the food list', () => {
+    // Old orders kept vegetables in a separate "Sayuran" section or veggies list.
+    expect(restoreReorderMenu({ menu: 'Tengahari: Nasi Campur | Sayuran: Kangkung Belacan' }, DEFAULT_MENU_ITEMS).dishes
+      .map(item => item.id)).toEqual(['nasi_campur', 'kangkung_belacan']);
+    expect(restoreReorderMenu({ dishes: ['Nasi Campur'], veggies: [{ id: 'kangkung_belacan' }] }, DEFAULT_MENU_ITEMS).dishes
+      .map(item => item.id)).toEqual(['nasi_campur', 'kangkung_belacan']);
   });
 
   it('does not guess between identical names in different sessions', () => {

@@ -243,19 +243,6 @@ export function Step4ReviewSubmit({
               </>
             )}
             
-            {orderState.veggies.length > 0 && (
-              <>
-                <p className="text-stone-300 microcopy-12 uppercase pt-1">{tText('Vegetables & Add-ons:', 'Sayur & Tambahan:')}</p>
-                <div className="space-y-1 pl-1">
-                  {orderState.veggies.map((v: any) => (
-                      <div key={v.id} className="flex items-center gap-2.5 bg-white/10 border border-white/5 p-1.5 pr-2.5 rounded-lg text-xs">
-                        <ReviewMenuImage item={v} />
-                        <span className="text-white font-medium flex-1 leading-tight">{tText(v.nameEn, v.nameBm)}</span>
-                      </div>
-                  ))}
-                </div>
-              </>
-            )}
             {orderState.customMenu?.trim() && (
               <div className="border-t border-white/15 pt-3">
                 <p className="text-stone-300 microcopy-12 uppercase">{tText('Custom Menu Request:', 'Permintaan Menu Khas:')}</p>

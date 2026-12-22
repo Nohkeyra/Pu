@@ -81,7 +81,6 @@ export interface OrderState {
   /** Pax per meal when the customer chose different pax for each meal. */
   mealGuests?: FormMealGuests;
   dishes: (MenuItem & { category?: string })[];
-  veggies: (MenuItem & { category?: string })[];
   name: string;
   contact: string;
   email: string;
@@ -158,7 +157,8 @@ function parseStoredOrderDraft(value: string): Partial<OrderState> | null {
         )
       : [];
   if (Array.isArray(record.dishes)) draft.dishes = validItems(record.dishes);
-  if (Array.isArray(record.veggies)) draft.veggies = validItems(record.veggies);
+  // Drafts saved before vegetables joined the food list keep their picks.
+  if (Array.isArray(record.veggies)) draft.dishes = [...(draft.dishes ?? []), ...validItems(record.veggies)];
   const stringFields = [
     'name',
     'contact',
@@ -262,7 +262,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       preparationType: 'meal_box',
       guests: 50,
       dishes: [],
-      veggies: [],
       name: '',
       contact: '',
       email: '',
@@ -725,7 +724,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       preparationType: 'meal_box',
       guests: 50,
       dishes: [],
-      veggies: [],
       name: currentUser?.displayName || '',
       contact: currentUser?.phoneNumber || '',
       email: currentUser?.email || '',
@@ -803,7 +801,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       if (
         !demoActive &&
         !effectiveState.dishes.length &&
-        !effectiveState.veggies.length &&
         !effectiveState.customMenu?.trim()
       ) {
         setOrderState((prev) => ({ ...prev, customMenu: 'Set Box Makanan dan Minuman' }));
@@ -989,9 +986,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         .filter((d) => !d.category)
         .map((d) => d.nameBm)
         .join(', ');
-      const legacyVeg = orderState.veggies.map((v) => v.nameBm).join(', ');
       if (legacyDishes) sections.push(`Lauk Utama: ${legacyDishes}`);
-      if (legacyVeg) sections.push(`Sayuran: ${legacyVeg}`);
 
       if (sections.length > 0) {
         combinedMenuStr = sections.join(' | ');
@@ -1041,7 +1036,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         prices: pricesRecord,
         totalAmount: 0,
         dishes: orderState.dishes,
-        veggies: orderState.veggies,
         customMenu: orderState.customMenu,
         userId: signedInUser.uid,
         delivery: orderState.delivery,
@@ -1124,7 +1118,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       logOrderSubmitted(
         bookingReference,
         orderData.totalAmount,
-        orderState.dishes.length + orderState.veggies.length,
+        orderState.dishes.length,
         orderState.eventType
       );
     } catch (err) {
@@ -1185,7 +1179,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       preparationType: 'meal_box',
       guests: 50,
       dishes: [],
-      veggies: [],
       name: '',
       contact: '',
       email: '',
@@ -1247,8 +1240,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   const isDishStep = effectiveStep === 2;
   const stepName = [tText('Event', 'Majlis'), tText('Menu', 'Menu'), tText('Details', 'Butiran'), tText('Review', 'Semak')][effectiveStep - 1] || '';
   const selectedItems = [
-    ...effectiveState.dishes.map((item) => ({ item, isVeggie: false })),
-    ...effectiveState.veggies.map((item) => ({ item, isVeggie: true })),
+    ...effectiveState.dishes.map((item) => ({ item })),
   ];
   const selectionCount = selectedItems.length;
   const selectedMenuSummary = (
@@ -1258,8 +1250,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       </span>
       {selectionCount > 0 ? (
         <ul className="customer-order-note-list">
-          {selectedItems.map(({ item, isVeggie }) => (
-            <li key={`${isVeggie ? 'vegetable' : 'dish'}-${item.id}`}>
+          {selectedItems.map(({ item }) => (
+            <li key={`dish-${item.id}`}>
               <Check size={14} aria-hidden="true" />
               <span>{tText(item.nameEn, item.nameBm)}</span>
             </li>
@@ -1428,7 +1420,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           stepName={stepName}
           language={language}
           dishes={effectiveState.dishes}
-          veggies={effectiveState.veggies}
           customMenu={effectiveState.customMenu}
           isDemo={demoActive}
           guests={effectiveState.guests}
@@ -1451,7 +1442,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           {!demoActive && !initialData && (
             <div className="customer-progress-extras">
               {/* Autosave runs on every change, so only say it once there is something to save. */}
-              {draftSavedAt && !initialData && (orderState.eventType || orderState.mealTypes.length > 0 || orderState.dishes.length > 0 || orderState.veggies.length > 0 || orderState.customMenu.trim()) ? (
+              {draftSavedAt && !initialData && (orderState.eventType || orderState.mealTypes.length > 0 || orderState.dishes.length > 0 || orderState.customMenu.trim()) ? (
                 <span>{tText('Event & menu saved', 'Majlis & menu disimpan')}</span>
               ) : (
                 <span />

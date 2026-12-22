@@ -551,6 +551,8 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
         totalAmount: 1.0,
         status: 'billed',
         invoiceNo: 'RW 99999-HACK',
+        // Vegetables are part of the food list now; a separate list is not stored.
+        veggies: [{ id: 'x', nameBm: 'Sayur', price: 0.01, extra: 'junk' }],
       };
 
       const res = await fetch(`${baseUrl}/api/orders`, {
@@ -575,6 +577,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       expect(stored?.totalAmount).toBe(0);
       expect(stored?.prices).toEqual({});
       expect(stored?.invoiceNo).not.toBe('RW 99999-HACK');
+      expect(stored).not.toHaveProperty('veggies');
     });
 
     it('rejects unauthenticated attempts to modify order status via admin endpoint', async () => {

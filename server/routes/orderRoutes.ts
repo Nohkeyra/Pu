@@ -48,32 +48,6 @@ const ORDER_ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
 
 // C-3 fix: validate and whitelist the delivery field shape so arbitrary nested
 // objects cannot be written to Firestore unchecked.
-const VEGGIE_TEXT_FIELDS = ['id', 'name', 'nameEn', 'nameBm', 'category'] as const;
-
-/** Veggies arrive as menu items picked in step 2. Keep only the fields that reorder and
- *  pricing read, as short strings and a finite price, so a client cannot store any
- *  shape it likes on the order (audit L5). */
-export function sanitizeVeggies(value: unknown): Array<string | Record<string, string | number>> {
-  if (!Array.isArray(value)) return [];
-  const out: Array<string | Record<string, string | number>> = [];
-  for (const item of value.slice(0, 100)) {
-    if (typeof item === 'string') {
-      const text = item.trim().slice(0, 100);
-      if (text) out.push(text);
-      continue;
-    }
-    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
-    const source = item as Record<string, unknown>;
-    const clean: Record<string, string | number> = {};
-    for (const field of VEGGIE_TEXT_FIELDS) {
-      if (typeof source[field] === 'string' && source[field].trim()) clean[field] = source[field].trim().slice(0, 100);
-    }
-    if (typeof source.price === 'number' && Number.isFinite(source.price) && source.price >= 0 && source.price <= 10000) clean.price = source.price;
-    if (clean.id || clean.name || clean.nameEn || clean.nameBm) out.push(clean);
-  }
-  return out;
-}
-
 function sanitizeDelivery(
   raw: unknown
 ): 'delivery' | 'pickup' | Record<string, string | number | boolean | null> | null {
@@ -357,7 +331,6 @@ router.post(
           ...initialOrderCharges(rawBody.preparationType),
           totalAmount,
           dishes: processedDishes,
-          veggies: sanitizeVeggies(rawBody.veggies),
           customMenu: typeof rawBody.customMenu === 'string' ? rawBody.customMenu.slice(0, 1000) : '',
           userId: callerUid,
           delivery: sanitizeDelivery(rawBody.delivery),

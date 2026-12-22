@@ -14,7 +14,6 @@ const props = {
   stepName: 'Event',
   language: 'en' as const,
   dishes: [],
-  veggies: [],
   customMenu: '',
   guests: 50,
   preparationType: 'meal_box' as const,

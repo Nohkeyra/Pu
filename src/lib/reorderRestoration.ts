@@ -6,14 +6,14 @@ import { toISODateString } from './dateUtils';
 import { SET_BOX_MENU_TITLE } from '@/services/orderCalculation';
 
 type CatalogItem = MenuItem & { name?: string };
-type MenuSelection = Pick<OrderState, 'dishes' | 'veggies' | 'customMenu'>;
+type MenuSelection = Pick<OrderState, 'dishes' | 'customMenu'>;
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 const normalize = (value: unknown) => text(value).normalize('NFKC').replace(/\s+/g, ' ').toLocaleLowerCase('en');
-const vegetable = (category: string) => ['veggies', 'veggie', 'vegetables'].includes(category);
 const categories: Record<string, string> = {
   sarapan: 'breakfast', breakfast: 'breakfast', tengahari: 'lunch', 'tengah hari': 'lunch',
   lunch: 'lunch', 'hi tea': 'hi tea', 'hi-tea': 'hi tea', hitea: 'hi tea', hi_tea: 'hi tea',
-  minuman: 'drinks', drinks: 'drinks', sayuran: 'vegetables', vegetables: 'vegetables',
+  // Old orders listed vegetables in their own section; the menu now keeps them with the food.
+  minuman: 'drinks', drinks: 'drinks', sayuran: 'legacy', vegetables: 'legacy',
   'lauk utama': 'legacy', 'menu lain': 'custom', 'custom menu': 'custom',
 };
 
@@ -36,9 +36,8 @@ export function restoreReorderMeals(value: unknown): OrderState['mealTypes'] {
 
 function matchesCategory(item: CatalogItem, category?: string) {
   if (!category) return true;
-  if (category === 'vegetables') return vegetable(item.category);
   // Older orders label main dishes without distinguishing the serving session.
-  if (category === 'legacy') return !vegetable(item.category) && item.category !== 'drinks';
+  if (category === 'legacy') return item.category !== 'drinks';
   return item.category === category;
 }
 
@@ -51,7 +50,6 @@ export function restoreReorderMenu(
   order: Record<string, unknown>, catalog: readonly CatalogItem[], fallback: readonly CatalogItem[] = [],
 ): MenuSelection {
   const dishes = new Map<string, CatalogItem>();
-  const veggies = new Map<string, CatalogItem>();
   const unresolved: string[] = [];
   const explicitCustom: string[] = [];
   const meals = restoreReorderMeals(order.meals);
@@ -73,7 +71,7 @@ export function restoreReorderMenu(
     const candidates = current.length ? current : find(fallback);
     if (candidates.length !== 1) { unresolved.push(name); return; }
     const item = candidates[0];
-    (vegetable(item.category) ? veggies : dishes).set(item.id, item);
+    dishes.set(item.id, item);
   };
 
   const menu = text(order.menu);
@@ -94,14 +92,14 @@ export function restoreReorderMenu(
       for (const name of body.split(/\s*,\s*/)) match(name, category);
     }
   } else if (!menu) {
-    for (const [items, category] of [[order.dishes, undefined], [order.veggies, 'vegetables']] as const) {
+    for (const [items, category] of [[order.dishes, undefined], [order.veggies, 'legacy']] as const) {
       if (!Array.isArray(items)) continue;
       for (const item of items) {
         if (typeof item === 'string') match(item, category);
         else if (item && typeof item === 'object') {
           const data = item as Record<string, unknown>;
           const found = [...catalog, ...fallback].find(entry => entry.id === data.id && matchesCategory(entry, category));
-          if (found) (vegetable(found.category) ? veggies : dishes).set(found.id, found);
+          if (found) dishes.set(found.id, found);
           else match(text(data.nameBm) || text(data.nameEn) || text(data.name), category);
         }
       }
@@ -110,7 +108,7 @@ export function restoreReorderMenu(
   if (!explicitCustom.length && text(order.customMenu)) explicitCustom.push(text(order.customMenu));
   const custom = [...explicitCustom, ...unresolved].filter(Boolean);
   return {
-    dishes: [...dishes.values()], veggies: [...veggies.values()],
+    dishes: [...dishes.values()],
     customMenu: [...new Map(custom.map(value => [normalize(value), value])).values()].join(', '),
   };
 }
@@ -123,8 +121,7 @@ export function reconcileReorderMenu(
 ): OrderState {
   const sameIds = (a: readonly MenuItem[], b: readonly MenuItem[]) =>
     a.length === b.length && a.every((item, index) => item.id === b[index].id);
-  if (!sameIds(previous.dishes, seed.dishes) || !sameIds(previous.veggies, seed.veggies) ||
-      previous.customMenu !== seed.customMenu) return previous;
+  if (!sameIds(previous.dishes, seed.dishes) || previous.customMenu !== seed.customMenu) return previous;
   return { ...previous, ...restored };
 }
 
