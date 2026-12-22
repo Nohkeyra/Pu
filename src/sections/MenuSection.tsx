@@ -1,13 +1,15 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Coffee, Flame, Search, Sparkles, UtensilsCrossed, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { MENU_ITEMS, type FeaturedMenuItem } from '@/constants/menu';
+import { MENU_ITEMS, type FeaturedMenuItem, type MenuItem } from '@/constants/menu';
+import { fetchWithCache, getApiUrl } from '@/lib/api';
+import { featuredMenuPrice } from '@/lib/featuredMenuPrice';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { triggerLightImpact } from '@/lib/haptics';
 
 const MenuCard = React.memo(
-  ({ item, bm, featured, onOrder }: { item: FeaturedMenuItem; bm: boolean; featured: boolean; onOrder: () => void }) => (
+  ({ item, bm, featured, price, onOrder }: { item: FeaturedMenuItem; bm: boolean; featured: boolean; price: number; onOrder: () => void }) => (
     <article className={featured ? 'landing-menu-card is-featured' : 'landing-menu-card'}>
       <div className="landing-menu-photo">
         <ResponsiveImage
@@ -34,7 +36,7 @@ const MenuCard = React.memo(
         <div className="landing-menu-footer">
           <span>
             <small>{bm ? 'Harga bermula' : 'Starting from'}</small>
-            <strong>RM {item.price.toFixed(2)}</strong>
+            <strong>RM {price.toFixed(2)}</strong>
           </span>
           <button
             type="button"
@@ -57,6 +59,15 @@ export default function MenuSection() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const searchInput = useRef<HTMLInputElement>(null);
+  // "Starting from" follows the live catering menu (audit M10); the defaults show until it loads.
+  const [liveMenu, setLiveMenu] = useState<MenuItem[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetchWithCache<{ menuItems?: MenuItem[] }>(getApiUrl('/api/menu'), undefined, 120000)
+      .then((data) => { if (active && Array.isArray(data?.menuItems)) setLiveMenu(data.menuItems); })
+      .catch(() => { /* keep the default catering prices */ });
+    return () => { active = false; };
+  }, []);
   const clearSearch = () => {
     setSearchQuery('');
     searchInput.current?.focus();
@@ -159,6 +170,7 @@ export default function MenuSection() {
                 key={item.id}
                 item={item}
                 bm={bm}
+                price={featuredMenuPrice(item, liveMenu)}
                 featured={index === 0 && items.length >= 3 && activeCategory === 'all' && !searchQuery.trim()}
                 onOrder={order}
               />
