@@ -74,10 +74,20 @@ const useStaging = Boolean(
   previewApiKey !== prodConfig.apiKey && previewApiKey !== firebaseAppletConfig.apiKey &&
   previewAuthDomain !== prodConfig.authDomain && previewAuthDomain !== firebaseAppletConfig.authDomain
 );
-const firebaseConfig = !isPreview ? prodConfig : useStaging
-  ? { projectId: previewProjectId, apiKey: previewApiKey, authDomain: previewAuthDomain }
-  : { projectId: 'demo-wawasan', apiKey: 'demo-wawasan' };
-const useEmulators = isPreview && !useStaging;
+const firestoreEmulatorHost = requireEnv('VITE_FIRESTORE_EMULATOR_HOST');
+const authEmulatorHost = requireEnv('VITE_FIREBASE_AUTH_EMULATOR_HOST');
+const useEmulators = !isNative && (
+  import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true' ||
+  Boolean(firestoreEmulatorHost || authEmulatorHost)
+);
+const firebaseConfig = useEmulators
+  ? { projectId: 'demo-wawasan', apiKey: 'demo-wawasan' }
+  : isPreview && useStaging
+    ? { projectId: previewProjectId, apiKey: previewApiKey, authDomain: previewAuthDomain }
+    : prodConfig;
+const firestoreDatabaseId = useEmulators || (isPreview && useStaging)
+  ? undefined
+  : requireEnv('VITE_FIREBASE_DATABASE_ID', 'firestoreDatabaseId') || undefined;
 
 // Initialize Firebase App
 export const app = initializeApp(firebaseConfig);
@@ -99,11 +109,14 @@ try {
         })
       : undefined,
     experimentalAutoDetectLongPolling: true,
-  });
+  }, firestoreDatabaseId);
 } catch {
-  dbInstance = getFirestore(app);
+  dbInstance = firestoreDatabaseId ? getFirestore(app, firestoreDatabaseId) : getFirestore(app);
 }
-if (useEmulators) connectFirestoreEmulator(dbInstance, '127.0.0.1', 8080);
+if (useEmulators) {
+  const [host = '127.0.0.1', portStr = '8080'] = (firestoreEmulatorHost || '127.0.0.1:8080').split(':');
+  connectFirestoreEmulator(dbInstance, host, Number(portStr) || 8080);
+}
 
 export const db = dbInstance;
 
@@ -123,7 +136,12 @@ try {
 } catch {
   authInstance = getAuth(app);
 }
-if (useEmulators) connectAuthEmulator(authInstance, 'http://127.0.0.1:9099', { disableWarnings: true });
+if (useEmulators) {
+  const authUrl = authEmulatorHost
+    ? (authEmulatorHost.startsWith('http') ? authEmulatorHost : `http://${authEmulatorHost}`)
+    : 'http://127.0.0.1:9099';
+  connectAuthEmulator(authInstance, authUrl, { disableWarnings: true });
+}
 export const auth = authInstance;
 
 // Initialize Analytics (disabled to prevent CSP and network Failed to fetch errors)

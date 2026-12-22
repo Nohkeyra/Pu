@@ -149,4 +149,16 @@ describe('Cloud Run startup and strict credential readiness', () => {
     expect(hasAdminCredentials()).toBe(false);
     expect(() => getAdminApp()).toThrow('Missing GOOGLE_SERVICE_ACCOUNT_EMAIL or GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY');
   });
+
+  it('uses configured or default projectId in preview when local emulators are not set', async () => {
+    vi.resetModules();
+    process.env.NODE_ENV = 'development';
+    process.env.APPLET_ID = 'preview-applet-id';
+    delete process.env.FIREBASE_PROJECT_ID;
+    delete process.env.FIRESTORE_EMULATOR_HOST;
+    delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
+    const { firebaseConfig, usesLocalFirebaseEmulators } = await import('./config.js');
+    expect(firebaseConfig.projectId).toBe('restoran-wawasan');
+    expect(usesLocalFirebaseEmulators).toBe(false);
+  });
 });

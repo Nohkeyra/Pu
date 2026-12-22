@@ -92,7 +92,7 @@ for (const theme of ['light', 'dark']) {
     await page.locator('#contact-name').fill('Contoh Ujian');
     await page.locator('#contact-phone').fill('0100000000');
     await page.locator('#contact-email').fill('visual@example.invalid');
-    await page.locator('#event-date').fill('2026-12-15');
+    await page.locator('#event-date').fill('2099-12-15');
     await page.locator('#event-time').fill('09:00');
     await page.locator('#contact-location').fill('Lokasi simulasi');
     await page.getByRole('radio', { name: /Ambil di Restoran/ }).click();

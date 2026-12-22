@@ -60,7 +60,7 @@ test('a restored review returns to missing contact details and retains the event
   await page.locator('#contact-name').fill('Contoh Ujian');
   await page.locator('#contact-phone').fill('0100000000');
   await page.locator('#contact-email').fill('review@example.invalid');
-  await page.locator('#event-date').fill('2026-12-15');
+  await page.locator('#event-date').fill('2099-12-15');
   await page.locator('#contact-location').fill('Lokasi simulasi');
   await page.locator('[data-tour="step3-next"]').click();
   await expect(page.locator('[data-tour="step4-submit"]')).toBeVisible();
@@ -71,7 +71,7 @@ test('a restored review returns to missing contact details and retains the event
   await page.reload();
   await expect(page.locator('#contact-name')).toBeVisible({ timeout: 20000 });
   await expect(page.locator('#contact-name')).toHaveValue('');
-  await expect(page.locator('#event-date')).toHaveValue('2026-12-15');
+  await expect(page.locator('#event-date')).toHaveValue('2099-12-15');
   await expect(page.locator('.customer-progress-copy')).toContainText('3 / 4');
   await expect(page.locator('.customer-progress-extras')).toContainText('Event & menu saved');
   await page.locator('[data-tour="step3-next"]').click();
