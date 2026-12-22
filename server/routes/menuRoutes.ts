@@ -318,29 +318,5 @@ router.delete('/admin/menu/:id', verifyAdminToken, async (req, res) => {
   }
 });
 
-router.post('/admin/menu/reset', verifyAdminToken, async (_req, res) => {
-  try {
-    const db = getFirestore();
-    const ops: Array<(batch: any) => void> = [];
-
-    const oldSnap = await db.collection('menu').get();
-    oldSnap.docs.forEach((doc: any) => {
-      ops.push((batch) => batch.delete(doc.ref));
-    });
-
-    DEFAULT_MENU_ITEMS.forEach((item) => {
-      const docRef = db.collection('menu').doc(item.id);
-      ops.push((batch) => batch.set(docRef, item));
-    });
-
-    await commitBatchedOps(db, ops);
-    invalidateMenuHealthCache();
-    return res.json({ success: true, items: DEFAULT_MENU_ITEMS });
-  } catch (err) {
-    console.error('[MenuRoutes] Failed to reset menu items:', err);
-    return res.status(500).json({ error: 'Failed to reset menu items.' });
-  }
-});
-
 export default router;
 

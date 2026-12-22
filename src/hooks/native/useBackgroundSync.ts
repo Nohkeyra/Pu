@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { networkStatusStore } from '@/lib/networkStatusStore';
 import { processBackgroundSyncQueue } from '@/lib/indexedDbStorage';
-import { getApiUrl } from '@/lib/api';
 // Shared across StrictMode replays and component remounts.
 let syncInFlight: Promise<unknown> | null = null;
 
@@ -15,20 +14,11 @@ export function useBackgroundSync() {
       if (!isActive || syncInFlight || networkStatusStore.getSnapshot() !== true) return;
       const flight = processBackgroundSyncQueue(async (item) => {
           if (!isActive) return 'skip';
-          try {
-            if (item.type === 'contact_inquiry') {
-              const res = await fetch(getApiUrl('/api/inquiries'), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(item.payload),
-              });
-              return res.ok;
-            }
-            // Offline orders still require explicit customer review and confirmation.
-            return 'unsupported';
-          } catch {
-            return false;
-          }
+          // No feature queues work for background replay today (the old contact
+          // inquiry upload had no server route, audit L20). Offline orders still
+          // require explicit customer review and confirmation, so leave items be.
+          void item;
+          return 'unsupported';
       });
       syncInFlight = flight;
       try {

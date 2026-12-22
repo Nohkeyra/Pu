@@ -57,6 +57,12 @@ export const MALAYSIA_HOLIDAYS: Record<string, HolidayInfo> = {
   '2027-10-28': { nameEn: "Deepavali", nameBm: "Hari Deepavali", type: 'national' },
 };
 
+/** The last day this list covers. Weekend and holiday rules (60 pax minimum) can only
+ *  be checked up to here, so bookings are only taken up to this date (audit M8).
+ *  src/constants/malaysiaHolidays.test.ts fails when fewer than six months remain:
+ *  add the next year's gazetted Putrajaya holidays before then. */
+export const HOLIDAY_COVERAGE_END = Object.keys(MALAYSIA_HOLIDAYS).sort().at(-1)!.slice(0, 4) + '-12-31';
+
 /**
  * Checks if a given date string (YYYY-MM-DD) is a Malaysian Public Holiday.
  */

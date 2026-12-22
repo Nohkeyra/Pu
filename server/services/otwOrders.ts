@@ -106,7 +106,8 @@ export async function completeDueOtwOrders(clock = new Date()) {
         const legacy = order.status === 'in_transit';
         const updates = { deliveryStage: 'delivered', otwCompletedAt: clock.toISOString(), updatedAt: FieldValue.serverTimestamp(),
           ...(legacy ? { status: 'completed' } : {}),
-          ...(order.riderLocation ? { riderLocation: { ...order.riderLocation, active: false } } : {}),
+          // The rider's last position is no longer needed once the food is handed over (audit L2).
+          ...(order.riderLocation ? { riderLocation: FieldValue.delete() } : {}),
           ...(order.riderTrackingSession ? { riderTrackingSession: { ...order.riderTrackingSession,
             active: false, endedAt: clock.toISOString(), reason: 'otw_completed' } } : {}) };
         tx.update(snap.ref, legacy

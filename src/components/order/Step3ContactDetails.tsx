@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { SAVED_COMPANIES } from '@/constants/companies';
-import { getMalaysiaHolidayInfo } from '@/constants/malaysiaHolidays';
+import { getMalaysiaHolidayInfo, HOLIDAY_COVERAGE_END } from '@/constants/malaysiaHolidays';
 import { getBookingNoticeHours, getEarliestBookingSlot } from '@/lib/dateUtils';
 import { handleRadioGroupKeyDown } from '@/lib/radioGroup';
 import { LocationAutocompletePicker } from '@/components/order/LocationAutocompletePicker';
@@ -445,6 +445,7 @@ export function Step3ContactDetails({
                     type="date"
                     value={orderState.date}
                     min={earliestSlot.date}
+                    max={HOLIDAY_COVERAGE_END}
                     onChange={(e) => {
                       clearFieldError('date');
                       setOrderState((prev) => ({ ...prev, date: e.target.value }));

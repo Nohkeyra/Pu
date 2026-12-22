@@ -55,7 +55,7 @@ describe('Persisted OTW group lifecycle', () => {
     await db.collection('orders').doc('otw_close_cancelled').update({ status: 'cancelled' });
     await completeDueOtwOrders(new Date('2026-11-09T01:00:00Z'));
     const closed = (await db.collection('orders').doc('otw_close_a').get()).data();
-    expect(closed?.status).toBe('billed'); expect(closed?.deliveryStage).toBe('delivered'); expect(closed?.riderLocation.active).toBe(false);
+    expect(closed?.status).toBe('billed'); expect(closed?.deliveryStage).toBe('delivered'); expect(closed?.riderLocation).toBeUndefined();
     expect(closed?.riderTrackingSession.active).toBe(false);
     expect((await db.collection('orders').doc('otw_close_cancelled').get()).data()?.status).toBe('cancelled');
   });

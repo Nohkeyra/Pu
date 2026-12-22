@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
+import { FieldValue } from 'firebase-admin/firestore';
 import { getFirestore } from '../firebaseAdmin.js';
 import { verifyAdminToken } from '../adminAuth.js';
 import { getInvoiceCallerAuth, isOrderOwnedByCaller } from './invoiceRoutes.js';
@@ -50,7 +51,8 @@ router.patch('/admin/orders/:id/delivery-stage', verifyAdminToken, async (req, r
       if (previous === stage) return null;
       const updates: Record<string, unknown> = { deliveryStage: stage, deliveryStageAt: now };
       if (stage === 'delivered') {
-        if (data.riderLocation) updates.riderLocation = { ...data.riderLocation, active: false };
+        // The rider's last position is no longer needed once the food is handed over (audit L2).
+        if (data.riderLocation) updates.riderLocation = FieldValue.delete();
         if (data.riderTrackingSession) updates.riderTrackingSession = ended(data.riderTrackingSession, now, 'delivered');
         if (current.data()?.orderId === orderId) tx.set(currentRef, { ...current.data(), active: false, updatedAt: now });
         // An order from before the split already sits at in_transit; it closes on the status ladder as before.
@@ -226,7 +228,8 @@ router.get('/orders/:id/rider-location', async (req, res) => {
     const data = order.data() || {};
     if (!isOrderOwnedByCaller(data, caller)) return res.status(403).json({ success: false, code: 'FORBIDDEN' });
     res.setHeader('Cache-Control', 'private, no-store');
-    return res.json({ success: true, riderLocation: data.riderLocation || null, session: data.riderTrackingSession || null, status: data.status, deliveryStage: getDeliveryStage(data), otwBatchId: data.otwBatchId || null, otwAutoCloseAt: data.otwAutoCloseAt || null, live: canTrackRiderForOrder(data) && isFreshRiderLocation(data.riderLocation, data.riderTrackingSession) });
+    const delivered = getDeliveryStage(data) === 'delivered';
+    return res.json({ success: true, riderLocation: delivered ? null : data.riderLocation || null, session: data.riderTrackingSession || null, status: data.status, deliveryStage: getDeliveryStage(data), otwBatchId: data.otwBatchId || null, otwAutoCloseAt: data.otwAutoCloseAt || null, live: canTrackRiderForOrder(data) && isFreshRiderLocation(data.riderLocation, data.riderTrackingSession) });
   } catch (error) {
     console.error('[Read rider location]', error);
     return res.status(500).json({ success: false, code: 'TRACKING_UNAVAILABLE' });

@@ -1,5 +1,5 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
-import { createDistributedRateLimiter, rateLimitKeyGenerator } from '../distributedRateLimit.js';
+import { createLocalRateLimiter, rateLimitKeyGenerator } from '../distributedRateLimit.js';
 
 const router = Router();
 
@@ -22,8 +22,7 @@ type UpstreamOutcome<T> =
 const inFlightSearch = new Map<string, Promise<UpstreamOutcome<LocationSuggestion[]>>>();
 const inFlightReverse = new Map<string, Promise<UpstreamOutcome<Record<string, any>>>>();
 
-const locationLookupLimiter = createDistributedRateLimiter({
-  prefix: 'locations_lookup',
+const locationLookupLimiter = createLocalRateLimiter({
   windowMs: 60 * 1000,
   limit: 15,
   standardHeaders: true,
