@@ -44,6 +44,17 @@ class MemoryFirestore {
     return value;
   }
 
+  /** update(): server timestamps resolved, FieldValue.delete() removes the field (as Firestore does). */
+  private mergeUpdate(existing: Record<string, any>, data: Record<string, any>): Record<string, any> {
+    const deleteSentinel = FieldValue.delete();
+    const out: Record<string, any> = { ...existing };
+    for (const [key, value] of Object.entries(this.resolveServerTimestamps(data) || {})) {
+      if (value && typeof (value as { isEqual?: unknown }).isEqual === 'function' && (value as FieldValue).isEqual(deleteSentinel)) delete out[key];
+      else out[key] = value;
+    }
+    return out;
+  }
+
   private getCol(name: string): Map<string, any> {
     if (!this.collections.has(name)) {
       this.collections.set(name, new Map());
@@ -54,6 +65,7 @@ class MemoryFirestore {
   collection(name: string) {
     const col = this.getCol(name);
     const resolveData = (d: any) => this.resolveServerTimestamps(d);
+    const mergeData = (existing: any, d: any) => this.mergeUpdate(existing, d);
     const createDocRef = (id?: string) => {
       const docId = id || `doc_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       return {
@@ -86,7 +98,7 @@ class MemoryFirestore {
           if (!col.has(docId))
             throw new Error(`NOT_FOUND: Document ${name}/${docId} does not exist`);
           const existing = col.get(docId);
-          col.set(docId, { ...existing, ...resolveData(data) });
+          col.set(docId, mergeData(existing, data));
         },
         delete: async () => {
           col.delete(docId);
@@ -228,7 +240,7 @@ class MemoryFirestore {
               `NOT_FOUND: Document ${ref._colName || 'orders'}/${ref.id} does not exist`
             );
           const existing = col.get(ref.id);
-          col.set(ref.id, { ...existing, ...this.resolveServerTimestamps(data) });
+          col.set(ref.id, this.mergeUpdate(existing, data));
         });
       },
       delete: (ref: any) => {

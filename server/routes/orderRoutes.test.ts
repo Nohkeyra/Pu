@@ -11,6 +11,10 @@ import * as emailServiceModule from '../emailService.js';
 import * as serverPdfModule from '../services/serverPdfService.js';
 import { getEarliestBookingSlot, ADVANCE_BOOKING_HOURS } from '../../src/lib/dateUtils.js';
 
+// The server requires one idempotency key per order (audit L6).
+let orderKeySeq = 0;
+const withKey = <T extends object>(body: T): T & { idempotencyKey: string } => ({ idempotencyKey: `test-order-${++orderKeySeq}-${Date.now()}`, ...body });
+
 describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', () => {
   it('normalizes the same supported dates as the order validator', () => {
     expect(deriveEventDate({ eventDate: '25/12/2026' })).toBe('2026-12-25');
@@ -72,8 +76,8 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     for (const delivery of ['delivery', 'pickup']) {
       const response = await fetch(`${baseUrl}/api/orders`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
-        body: JSON.stringify({ name: 'Audit Customer', contact: '0100000000', email: 'audit@example.invalid',
-          eventDate: '2026-12-15', time: '08:30', quantity: 10, meals: ['breakfast'], delivery }),
+        body: JSON.stringify(withKey({ name: 'Audit Customer', contact: '0100000000', email: 'audit@example.invalid',
+          eventDate: '2026-12-15', time: '08:30', quantity: 10, meals: ['breakfast'], delivery })),
       });
       expect(response.status).toBe(200);
       const { id } = await response.json();
@@ -86,8 +90,8 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     vi.setSystemTime(new Date('2026-12-01T09:00:00+08:00'));
     const submit = (email: string) => fetch(`${baseUrl}/api/orders`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
-      body: JSON.stringify({ name: 'Audit Customer', contact: '0100000000', email,
-        eventDate: '2026-12-15', time: '08:30', quantity: 10, meals: ['breakfast'] }),
+      body: JSON.stringify(withKey({ name: 'Audit Customer', contact: '0100000000', email,
+        eventDate: '2026-12-15', time: '08:30', quantity: 10, meals: ['breakfast'] })),
     });
     const typed = await submit('  finance@company.example ');
     expect(typed.status).toBe(200);
@@ -107,10 +111,10 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     vi.setSystemTime(new Date('2026-12-01T09:00:00+08:00'));
     const response = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
-      body: JSON.stringify({ name: 'Audit Customer', email: 'audit@example.invalid',
+      body: JSON.stringify(withKey({ name: 'Audit Customer', email: 'audit@example.invalid',
         eventDate: '2026-12-15', time: '08:30', dateTime: '2026-12-15T08:30:00Z', quantity: 10,
         meals: ['breakfast'], department: 'Unit Audit', initials: 'AU',
-        location: 'Menara PjH, Presint 2', locationDetails: '  Blok C,\nAras 5, Bilik Cempaka  ' }),
+        location: 'Menara PjH, Presint 2', locationDetails: '  Blok C,\nAras 5, Bilik Cempaka  ' })),
     });
     expect(response.status).toBe(200);
     const { id } = await response.json();
@@ -128,7 +132,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     vi.setSystemTime(new Date('2026-12-01T09:00:00+08:00'));
     const submit = (meals: string[]) => fetch(`${baseUrl}/api/orders`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
-      body: JSON.stringify({ name: 'Audit Customer', contact: '0100000000', email: 'audit@example.invalid',
+      body: JSON.stringify(withKey({ name: 'Audit Customer', contact: '0100000000', email: 'audit@example.invalid',
         eventDate: '2026-12-15', time: '08:30', quantity: 30, meals, lang: 'bm',
         dishes: [
           { nameBm: 'Nasi Lemak', nameEn: 'Coconut Rice', category: 'breakfast' },
@@ -137,7 +141,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
         ],
         customMenu: 'Kurang pedas',
         // A client-supplied per-meal text is never trusted.
-        menuByMeal: { lunch: 'INJECTED' } }),
+        menuByMeal: { lunch: 'INJECTED' } })),
     });
     const read = async (response: Response) => {
       expect(response.status).toBe(200);
@@ -158,8 +162,8 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     vi.setSystemTime(new Date('2026-12-01T09:00:00+08:00'));
     const submit = (extra: Record<string, unknown>) => fetch(`${baseUrl}/api/orders`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
-      body: JSON.stringify({ name: 'Audit Customer', contact: '0100000000', email: 'audit@example.invalid',
-        eventDate: '2026-12-15', time: '08:30', meals: ['breakfast', 'lunch', 'hi_tea'], lang: 'en', ...extra }),
+      body: JSON.stringify(withKey({ name: 'Audit Customer', contact: '0100000000', email: 'audit@example.invalid',
+        eventDate: '2026-12-15', time: '08:30', meals: ['breakfast', 'lunch', 'hi_tea'], lang: 'en', ...extra })),
     });
     const ok = await submit({ quantity: 10, paxByMeal: { breakfast: 5, lunch: 10, hi_tea: 8 } });
     expect(ok.status).toBe(200);
@@ -179,8 +183,8 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
   it('rejects invalid event times before persisting an order', async () => {
     const response = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
-      body: JSON.stringify({ name: 'Audit Customer', email: 'audit@example.invalid',
-        eventDate: '2026-12-15', time: '25:99', quantity: 10, meals: ['breakfast'] }),
+      body: JSON.stringify(withKey({ name: 'Audit Customer', email: 'audit@example.invalid',
+        eventDate: '2026-12-15', time: '25:99', quantity: 10, meals: ['breakfast'] })),
     });
     expect(response.status).toBe(400);
   });
@@ -412,7 +416,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       const payload = { ...orderPayload, eventDate: '2020-01-02', time: '08:00', idempotencyKey: key };
       const submit = (body: Record<string, unknown>) => fetch(`${baseUrl}/api/orders`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-verified' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(withKey(body)),
       });
       const before = (await db.collection('orders').get()).size;
       const replay = await submit(payload);
@@ -420,6 +424,13 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       expect(await replay.json()).toMatchObject({ id: originalId, invoiceNo: 'QT ORIGINAL', companyCode: '0001', duplicate: true });
       expect((await submit({ ...payload, idempotencyKey: key + '_new' })).status).toBe(400);
       expect((await submit({ ...orderPayload, idempotencyKey: 'bad/key' })).status).toBe(400);
+      // A submit without a key could make a duplicate order and use up a QT number (audit L6).
+      const unkeyed = await fetch(`${baseUrl}/api/orders`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-verified' },
+        body: JSON.stringify(orderPayload),
+      });
+      expect(unkeyed.status).toBe(400);
+      expect((await unkeyed.json()).error).toMatch(/idempotency key is required/);
       expect((await submit({ ...orderPayload, meals: ['lunch', 'lunch'] })).status).toBe(400);
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'other_customer', email_verified: true });
       expect((await submit(payload)).status).toBe(409);
@@ -429,7 +440,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     it('rejects guest orders with or without a claimed user', async () => {
       const res = await fetch(`${baseUrl}/api/orders`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(orderPayload),
+        body: JSON.stringify(withKey(orderPayload)),
       });
       expect(res.status).toBe(401);
       expect((await res.json()).code).toBe('SIGN_IN_REQUIRED');
@@ -439,7 +450,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'actual_user', email_verified: false });
       const res = await fetch(`${baseUrl}/api/orders`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer signed-in' },
-        body: JSON.stringify(orderPayload),
+        body: JSON.stringify(withKey(orderPayload)),
       });
       expect(res.status).toBe(403);
       expect((await res.json()).code).toBe('EMAIL_VERIFICATION_REQUIRED');
@@ -499,7 +510,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     it('rejects a claimed user without an authenticated session', async () => {
       const res = await fetch(`${baseUrl}/api/orders`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...orderPayload, userId: 'victim' }),
+        body: JSON.stringify(withKey({ ...orderPayload, userId: 'victim' })),
       });
       expect(res.status).toBe(401);
     });
@@ -508,7 +519,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'actual_user', email_verified: true });
       const res = await fetch(`${baseUrl}/api/orders`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test' },
-        body: JSON.stringify({ ...orderPayload, userId: 'victim' }),
+        body: JSON.stringify(withKey({ ...orderPayload, userId: 'victim' })),
       });
       expect(res.status).toBe(403);
     });
@@ -517,7 +528,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'actual_user', email_verified: true });
       const res = await fetch(`${baseUrl}/api/orders`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test' },
-        body: JSON.stringify({ ...orderPayload, userId: 'actual_user' }),
+        body: JSON.stringify(withKey({ ...orderPayload, userId: 'actual_user' })),
       });
       expect(res.status).toBe(200);
       const json = await res.json();
@@ -531,7 +542,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
         name: 'Attacker Client',
         contact: '+60123456789',
         email: 'attacker@example.com',
-        eventDate: '2099-11-20',
+        eventDate: '2027-11-19',
         time: '12:00',
         quantity: 100,
         meals: ['lunch'],
@@ -545,7 +556,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       const res = await fetch(`${baseUrl}/api/orders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-verified' },
-        body: JSON.stringify(maliciousPayload),
+        body: JSON.stringify(withKey(maliciousPayload)),
       });
 
       expect(res.status).toBe(200);
@@ -905,7 +916,8 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
         const body=await response.json();expect(body.success).toBe(false);expect(body.code).toBe('FIRESTORE_QUOTA');
         expect(body.orders).toBeUndefined();expect(body.sessions).toBeUndefined();
       }
-      expect(getOrders).toHaveBeenCalledTimes(1);expect(transaction).toHaveBeenCalledTimes(1);
+      // The public calendar limiter lives in memory (audit M14): no Firestore transaction at all.
+      expect(getOrders).toHaveBeenCalledTimes(1);expect(transaction).not.toHaveBeenCalled();
     });
     it('rejects malformed and inverted date ranges',async()=>{
       for(const range of ['from=2030-02-31','from=2030-11-20&to=2030-11-10']){

@@ -32,7 +32,7 @@ import {
 import { SET_BOX_MENU_TITLE } from '../../src/services/orderCalculation.js';
 import { evaluateVerifiedOrderAccess } from '../../src/lib/verifiedOrdering.js';
 import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
-import { createDistributedRateLimiter } from '../distributedRateLimit.js';
+import { createDistributedRateLimiter, createLocalRateLimiter } from '../distributedRateLimit.js';
 
 import { publicCalendar } from '../services/publicCalendar.js';
 import { activeAdminOrders, readIndexedAdminPage } from '../services/orderVisibility.js';
@@ -48,6 +48,32 @@ const ORDER_ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
 
 // C-3 fix: validate and whitelist the delivery field shape so arbitrary nested
 // objects cannot be written to Firestore unchecked.
+const VEGGIE_TEXT_FIELDS = ['id', 'name', 'nameEn', 'nameBm', 'category'] as const;
+
+/** Veggies arrive as menu items picked in step 2. Keep only the fields that reorder and
+ *  pricing read, as short strings and a finite price, so a client cannot store any
+ *  shape it likes on the order (audit L5). */
+export function sanitizeVeggies(value: unknown): Array<string | Record<string, string | number>> {
+  if (!Array.isArray(value)) return [];
+  const out: Array<string | Record<string, string | number>> = [];
+  for (const item of value.slice(0, 100)) {
+    if (typeof item === 'string') {
+      const text = item.trim().slice(0, 100);
+      if (text) out.push(text);
+      continue;
+    }
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const source = item as Record<string, unknown>;
+    const clean: Record<string, string | number> = {};
+    for (const field of VEGGIE_TEXT_FIELDS) {
+      if (typeof source[field] === 'string' && source[field].trim()) clean[field] = source[field].trim().slice(0, 100);
+    }
+    if (typeof source.price === 'number' && Number.isFinite(source.price) && source.price >= 0 && source.price <= 10000) clean.price = source.price;
+    if (clean.id || clean.name || clean.nameEn || clean.nameBm) out.push(clean);
+  }
+  return out;
+}
+
 function sanitizeDelivery(
   raw: unknown
 ): 'delivery' | 'pickup' | Record<string, string | number | boolean | null> | null {
@@ -177,11 +203,13 @@ router.post(
       const verifiedAccountEmail: string = res.locals.verifiedCustomerEmail || '';
       const db = getFirestore();
 
+      // Every app version since Nov 2026 sends one key per order. Requiring it means a
+      // retried submit can never create a second order or use up a QT number (audit L6).
       const key = rawBody.idempotencyKey;
-      if (key !== undefined && (typeof key !== 'string' || !IDEMPOTENCY_KEY_RE.test(key))) {
-        return res.status(400).json({ success: false, error: 'Invalid idempotency key' });
+      if (typeof key !== 'string' || !IDEMPOTENCY_KEY_RE.test(key)) {
+        return res.status(400).json({ success: false, error: 'A valid idempotency key is required. Please update the app and try again.' });
       }
-      const idempRef = typeof key === 'string' ? db.collection('idempotency_keys').doc(key) : null;
+      const idempRef = db.collection('idempotency_keys').doc(key);
       const orderRef = db.collection('orders').doc();
 
       // Look up a previously committed submission before applying today's booking
@@ -329,7 +357,7 @@ router.post(
           ...initialOrderCharges(rawBody.preparationType),
           totalAmount,
           dishes: processedDishes,
-          veggies: Array.isArray(rawBody.veggies) ? rawBody.veggies : [],
+          veggies: sanitizeVeggies(rawBody.veggies),
           customMenu: typeof rawBody.customMenu === 'string' ? rawBody.customMenu.slice(0, 1000) : '',
           userId: callerUid,
           delivery: sanitizeDelivery(rawBody.delivery),
@@ -833,8 +861,7 @@ router.post(
   }
 );
 
-const calendarSessionsLimiter = createDistributedRateLimiter({
-  prefix: 'calendar_sessions',
+const calendarSessionsLimiter = createLocalRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 30,
   message: { success: false, error: 'Too many requests. Please try again later.' },

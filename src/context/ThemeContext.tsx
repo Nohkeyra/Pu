@@ -4,7 +4,6 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { setSecureItem, getSecureItem } from '@/lib/preferences';
 import { db } from '@/firebaseConfig';
-import { getApiUrl } from '@/lib/api';
 import { Sun, Moon, Sparkles } from 'lucide-react';
 
 type Theme = 'light' | 'dark';
@@ -18,7 +17,6 @@ interface ThemeContextType {
   setThemeFromWelcome: (theme: Theme) => void;
   accent: AccentColor;
   setAccent: (accent: AccentColor) => void;
-  updateAccentInDb: (accent: AccentColor, adminToken?: string) => Promise<void>;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -241,30 +239,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setAccentState(newAccent);
   };
 
-  const updateAccentInDb = async (newAccent: AccentColor, adminToken?: string) => {
-    accentChangedRef.current = true;
-    setAccentState(newAccent);
-    try {
-      const response = await fetch(getApiUrl('/api/admin/branding'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
-        },
-        body: JSON.stringify({ accent: newAccent }),
-      });
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Failed to update branding accent.');
-      }
-    } catch (err) {
-      console.error('Failed to update branding accent in database:', err);
-      throw err;
-    }
-  };
-
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme: handleSetTheme, setThemeFromWelcome, accent, setAccent, updateAccentInDb }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme: handleSetTheme, setThemeFromWelcome, accent, setAccent }}>
       {children}
 
       {/* Deliberate, Creative & Premium Theme Switch Backdrop-Filter Blur Transition Overlay */}

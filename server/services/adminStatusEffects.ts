@@ -29,7 +29,9 @@ export async function announceAdminStatusChange(
   if (updates.status && updates.status !== oldData.status) {
     const transporter = createBrevoTransporter();
     const senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER || '';
-    await notifyCustomerOfStatusChange(
+    // Sent in the background: a slow mail server must not keep the admin's tap waiting
+    // (up to 75 s before, audit L4). The order is already saved; a failed send is logged.
+    void notifyCustomerOfStatusChange(
       transporter,
       {
         ...oldData,

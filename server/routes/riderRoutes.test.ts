@@ -108,10 +108,16 @@ describe('Authenticated rider GPS sessions', () => {
     expect((await fetch(`${base}/admin/orders/${orderId}/delivery-stage`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"stage":"delivered"}' })).status).toBe(401);
     expect((await stage({ stage: 'in_transit' })).status).toBe(400);
     expect((await stage({ stage: 'on_the_way' })).status).toBe(200);
+    expect((await publish(fix(session.id))).status).toBe(200);
+    expect((await ref.get()).data()?.riderLocation).toBeTruthy();
     expect((await stage({ stage: 'delivered' })).status).toBe(200);
     const data = (await ref.get()).data();
     expect(data?.status).toBe('billed'); expect(data?.deliveryStage).toBe('delivered');
     expect(data?.riderTrackingSession.active).toBe(false);
+    // The rider's last position is deleted on handover and never served after it (audit L2).
+    expect(data?.riderLocation).toBeUndefined();
+    const read = await (await fetch(`${base}/orders/${orderId}/rider-location`, { headers: headers() })).json();
+    expect(read.riderLocation).toBeNull();
     expect((await publish(fix(session.id))).status).toBe(409);
     expect((await stage({ stage: 'on_the_way' })).status).toBe(409);
   });

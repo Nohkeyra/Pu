@@ -8,7 +8,7 @@ import https from 'https';
 import { getFirestore } from '../firebaseAdmin.js';
 import { verifyAdminToken } from '../adminAuth.js';
 import { DEFAULT_MENU_ITEMS } from '../../src/constants/menu.ts';
-import { createDistributedRateLimiter } from '../distributedRateLimit.js';
+import { createLocalRateLimiter } from '../distributedRateLimit.js';
 import { isSafeUrl } from '../services/remoteResource.js';
 export { isSafeUrl } from '../services/remoteResource.js';
 
@@ -38,8 +38,7 @@ const ALLOWED_IMAGE_TYPES = new Set([
   'image/avif',
 ]);
 
-const imageProxyLimiter = createDistributedRateLimiter({
-  prefix: 'image_proxy',
+const imageProxyLimiter = createLocalRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 120,
   standardHeaders: true,

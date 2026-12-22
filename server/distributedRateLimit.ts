@@ -493,3 +493,23 @@ export function createDistributedRateLimiter(options: Partial<Options> & { prefi
     ...restOptions,
   });
 }
+
+/**
+ * A limiter kept in this server's memory, for public read-only endpoints anyone can
+ * hit without signing in (menu images, the public calendar, address lookups). The
+ * Firestore store writes a document on every request, so a single visitor loading
+ * the menu cost dozens of Firestore writes (audit M14). Render runs one instance, so
+ * memory limits are just as strict there; a restart only resets the counters.
+ * Keep createDistributedRateLimiter for writes, sign-ins and anything that costs money.
+ */
+export function createLocalRateLimiter(options: Partial<Options>) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: rateLimitKeyGenerator,
+    message: { success: false, error: 'Too many requests. Please try again later.' },
+    ...options,
+  });
+}

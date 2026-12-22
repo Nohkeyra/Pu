@@ -11,6 +11,7 @@ import { hasIssuedInvoice, issuedInvoiceNumber, storedInvoiceNumber, type Invoic
 import { getOrderEventDate } from '../../src/lib/orderTimestamp.js';
 import { whatsappBusinessService } from '../services/whatsappBusinessService.js';
 import { getFirestore, isFirebaseAdminIdentity, verifyFirebaseIdToken } from '../firebaseAdmin.js';
+import { createLocalRateLimiter } from '../distributedRateLimit.js';
 import {
   generateServerInvoicePdf,
   generatePersistedConsolidatedInvoicePdf,
@@ -256,8 +257,19 @@ router.get('/admin/invoice/:orderId/revisions/:revisionId/pdf', verifyAdminToken
   } catch (error) { return invoiceError(res, error); }
 });
 
+// Audit L9: building a PDF costs far more CPU than a normal API call, so the
+// public customer PDF routes get their own tighter limit on top of the global
+// /api limit. 60 per 10 minutes per client still covers an admin downloading a
+// month of invoices one by one. Counted before sign-in is checked, so it also
+// slows down guessing order ids.
+export const customerPdfLimiter = createLocalRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  limit: 60,
+  message: { success: false, error: 'Too many invoice downloads. Please wait a few minutes and try again.' },
+});
+
 // GET Endpoint for Server-Generated Single Invoice PDF
-router.get('/invoice/:orderId/pdf', async (req: Request, res: Response) => {
+router.get('/invoice/:orderId/pdf', customerPdfLimiter, async (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'private, no-store');
   try {
     const { orderId } = req.params;
@@ -446,7 +458,7 @@ router.post('/admin/consolidated-invoice/pdf', verifyAdminToken, async (req, res
   }
 });
 
-router.post('/invoice/combined/pdf', async (req: Request, res: Response) => {
+router.post('/invoice/combined/pdf', customerPdfLimiter, async (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'private, no-store');
   try {
     const { orderIds } = req.body || {};

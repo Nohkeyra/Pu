@@ -1,4 +1,5 @@
 import { isRestrictedBookingDay, minimumServingQuantity, MIN_RESTRICTED_DAY_PAX } from '../../src/lib/bookingPolicy.js';
+import { HOLIDAY_COVERAGE_END } from '../../src/constants/malaysiaHolidays.js';
 import { getBookingNoticeError, toISODateString, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
 import { largestMealPax, normalizePaxByMeal } from '../../src/lib/orderCharges.js';
 
@@ -89,6 +90,12 @@ export function validateOrderPayload(body: any, now = Date.now()): { valid: bool
   if (Number.isSafeInteger(qty) && qty > 0 && qty <= 10000) {
     if (qty < minimumServingQuantity(body.preparationType === 'buffet' ? 'buffet' : 'meal_box')) errors.push({ field: 'quantity', message: body.lang === 'bm' ? 'Minimum tempahan bufet ialah 20 pax.' : 'Minimum buffet order is 20 pax.' });
     if (isRestrictedBookingDay(dateVal) && qty < MIN_RESTRICTED_DAY_PAX) errors.push({ field: 'quantity', message: body.lang === 'bm' ? 'Tempahan hujung minggu dan cuti umum Putrajaya memerlukan minimum 60 pax.' : 'Weekend and Putrajaya public holiday orders require at least 60 pax.' });
+  }
+  const isoDate = toISODateString(dateVal);
+  if (isoDate && isoDate > HOLIDAY_COVERAGE_END) {
+    errors.push({ field: 'date', message: body.lang === 'bm'
+      ? `Tempahan dalam talian dibuka sehingga ${HOLIDAY_COVERAGE_END}. Untuk tarikh selepas itu, sila hubungi kami melalui WhatsApp.`
+      : `Online booking is open until ${HOLIDAY_COVERAGE_END}. For later dates, please contact us on WhatsApp.` });
   }
   if (Number.isSafeInteger(qty) && qty > 0 && qty <= 10000 && !errors.some(e => e.field === 'date' || e.field === 'time')) {
     const issue = getBookingNoticeError(dateVal, eventTime ?? '12:00', qty, now);
