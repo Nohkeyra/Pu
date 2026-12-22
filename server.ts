@@ -18,6 +18,7 @@ import authRoutes from './server/routes/authRoutes.js';
 import { mountBodyParsers } from './server/bodyParsers.js';
 import orderRoutes from './server/routes/orderRoutes.js';
 import menuRoutes from './server/routes/menuRoutes.js';
+import { removeRetiredMenuItems } from './server/services/retiredMenuItems.js';
 import updateRoutes from './server/routes/updateRoutes.js';
 import invoiceRoutes from './server/routes/invoiceRoutes.js';
 import diagnosticRoutes from './server/routes/diagnosticRoutes.js';
@@ -313,6 +314,10 @@ async function startServer() {
   void reconcileAdminClaims()
     .then((result) => console.log('[Admin Roles] Reconciled with ADMIN_EMAILS:', result))
     .catch((err) => telemetry.captureException(err, { metadata: { source: 'reconcileAdminClaims' } }));
+  // Items the owner took off the menu for good are deleted from the live menu on start.
+  void removeRetiredMenuItems(getFirestore())
+    .then((removed) => { if (removed.length) console.log('[Menu] Removed retired items:', removed); })
+    .catch((err) => telemetry.captureException(err, { metadata: { source: 'removeRetiredMenuItems' } }));
   const stopOtwWorker = startOtwWorker();
   const stopBookingWorker = startBookingOutboxWorker();
   const stopOwnerAlerts = startOwnerExceptionWorker();
