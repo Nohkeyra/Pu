@@ -314,7 +314,7 @@ async function startServer() {
   void reconcileAdminClaims()
     .then((result) => console.log('[Admin Roles] Reconciled with ADMIN_EMAILS:', result))
     .catch((err) => telemetry.captureException(err, { metadata: { source: 'reconcileAdminClaims' } }));
-  // Items the owner took off the menu for good are deleted from the live menu on start.
+  // One-time removal of menu items the owner took off; a marker stops it running again.
   void removeRetiredMenuItems(getFirestore())
     .then((removed) => { if (removed.length) console.log('[Menu] Removed retired items:', removed); })
     .catch((err) => telemetry.captureException(err, { metadata: { source: 'removeRetiredMenuItems' } }));
