@@ -34,16 +34,6 @@ export const DEFAULT_MENU_ITEMS: MenuItem[] = [
     image: MENU_CUTOUT_IMAGES["Nasi Lemak Sambal Sotong"]
   },
   {
-    id: 'laksa_johor_sarapan',
-    nameEn: 'Laksa Johor',
-    nameBm: 'Laksa Johor',
-    descEn: 'Traditional Johor laksa with spaghetti, rich fish gravy, fresh herbs & lime',
-    descBm: 'Laksa Johor tradisi dengan spageti, kuah ikan pekat, ulam-ulaman segar & limau',
-    price: 11.00,
-    category: 'breakfast',
-    image: MENU_CUTOUT_IMAGES["Laksa Johor"]
-  },
-  {
     id: 'asam_laksa_sarapan',
     nameEn: 'Asam Laksa',
     nameBm: 'Asam Laksa',
