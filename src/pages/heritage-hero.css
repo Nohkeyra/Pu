@@ -35,6 +35,19 @@
   max-width: 9ch; margin: 0 0 32px; font-family: var(--font-artistic); font-size: clamp(3.75rem, 9vw, 6.25rem);
   font-weight: 400; letter-spacing: 0; line-height: .9; color: var(--landing-ink); text-shadow: none; text-wrap: balance;
 }
+.heritage-hero-underline { width: min(240px, 60%); margin: -20px 0 28px; overflow: visible; }
+.heritage-hero-underline path {
+  fill: none; stroke: var(--ui-action); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 2;
+}
+/* The name comes into focus, then its line draws. The rules above are the end state. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-page .heritage-hero-title { animation: hero-title-focus 600ms ease-out backwards; }
+  .heritage-hero-underline path { animation: hero-underline-draw 450ms ease-out 500ms backwards; }
+  .landing-page .heritage-hero-description { animation: hero-copy-fade 220ms ease-out backwards; }
+}
+@keyframes hero-title-focus { from { opacity: 0; filter: blur(14px); } }
+@keyframes hero-underline-draw { from { opacity: 0; stroke-dashoffset: 1; } 1% { opacity: 1; } }
+@keyframes hero-copy-fade { from { opacity: 0; } }
 .landing-page .heritage-hero-description {
   max-width: 42rem; margin: 0 0 48px; padding: 0; border: 0; background: transparent; color: var(--landing-muted);
   font-size: clamp(1.125rem, 1.6vw, 1.25rem); font-weight: 300; line-height: 1.65; box-shadow: none; text-wrap: pretty;

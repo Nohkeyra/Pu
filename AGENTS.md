@@ -262,6 +262,7 @@ Do not hide errors, suppress warnings, or add random retries just to pass a chec
 - User-facing text goes through `src/context/LanguageContext.tsx` (`en` and `bm`). Do not hardcode user-facing strings; add both languages for every new key.
 - Dark is the default theme. Check UI changes in both dark and light.
 - Brand typography rules above take priority over any general UI consistency pass.
+- Landing motion (owner request 2026-12-23): sections rise in once, the hero title comes into focus and its line draws, the landing header gives 12px back while scrolling, and menu cards tilt towards a mouse (never on touch). Landing only: no such motion in order lists, prices inside the app, invoices or the calendar. The CSS base is the end state, so Reduce Motion shows it at once. Details: `docs/visual-architecture.md` → "Landing motion".
 - Order feedback motion (owner request 2026-12-18): the admin order detail shows an order progress tracker, issued invoices reveal their stored RW number, a paid order carries a PAID stamp, and order lists load with skeleton cards. Each animation plays only when the stored order changes while it is on screen, stays within 300 ms, uses colour tokens, and Reduce Motion shows the end state. Never count up or invent an RW number for effect. These sit beside, and never replace, the existing motion (welcome neon, mascot, rider map, status badge colour). Details: `docs/visual-architecture.md` → "Order feedback motion".
 
 ---

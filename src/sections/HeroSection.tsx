@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Star } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
@@ -16,7 +15,6 @@ const QUICK_LINKS = [
  *  two actions and three numbered quick-link cards over static batik. */
 const HeroSection = React.memo(() => {
   const { t } = useLanguage();
-  const reduceMotion = useReducedMotion();
   return (
     <section
       className="landing-hero heritage-hero"
@@ -35,26 +33,18 @@ const HeroSection = React.memo(() => {
         <div className="heritage-hero-dissolve" />
       </div>
 
-      <motion.div
-        className="content-container heritage-hero-content"
-        initial={false}
-      >
+      <div className="content-container heritage-hero-content">
         <p className="heritage-hero-eyebrow">
           <Star size={14} fill="currentColor" aria-hidden="true" />
           <span>{t('hero_eyebrow')}</span>
         </p>
-        <motion.h1
-          initial={reduceMotion ? false : { clipPath: 'inset(0 0 100% 0)', opacity: 0 }}
-          animate={{ clipPath: 'inset(0 0 0% 0)', opacity: 1 }}
-          transition={{ duration: reduceMotion ? 0 : 0.4, ease: 'easeOut' }}
-          id="landing-brand-title"
-          className="font-artistic heritage-hero-title"
-        >
+        <h1 id="landing-brand-title" className="font-artistic heritage-hero-title">
           {t('hero_title') || 'Restoran Wawasan'}
-        </motion.h1>
-        <motion.p className="heritage-hero-description" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>
-          {t('hero_description')}
-        </motion.p>
+        </h1>
+        <svg className="heritage-hero-underline" viewBox="0 0 240 14" aria-hidden="true">
+          <path pathLength={1} d="M4 9 C 60 3, 150 2, 236 7" />
+        </svg>
+        <p className="heritage-hero-description">{t('hero_description')}</p>
         <div className="heritage-hero-actions">
           {/* Ordering is the business action, so it is the one filled button (UI review 2026-12-18, item 3). */}
           <Link to="/order" className="heritage-hero-action heritage-hero-action-primary">
@@ -65,7 +55,7 @@ const HeroSection = React.memo(() => {
             <span>{t('explore_menu_btn')}</span>
           </a>
         </div>
-      </motion.div>
+      </div>
 
       <nav className="content-container landing-quick-links" aria-label={t('landing_quick_label')}>
         {QUICK_LINKS.map(({ id, href, title, description }, index) => {

@@ -43,7 +43,7 @@ body :has(.landing-page) { overflow-x: clip; }
    fixed header; scrolls sideways on narrow screens rather than wrapping. */
 .landing-page .landing-section-nav {
   position: sticky;
-  top: var(--customer-header-height, calc(64px + var(--sat, 0px)));
+  top: var(--customer-header-current, calc(64px + var(--sat, 0px)));
   z-index: 40;
   margin-top: var(--customer-header-height, calc(64px + var(--sat, 0px)));
   min-height: var(--landing-section-nav-height);
@@ -53,6 +53,18 @@ body :has(.landing-page) { overflow-x: clip; }
 .landing-page:has(> .landing-section-nav) :is(section[id], #main-content) {
   scroll-margin-top: calc(var(--customer-header-height, calc(64px + var(--sat, 0px))) + var(--landing-section-nav-height) + 16px);
 }
+/* The header bar gives 12px back to the page once it has left the top. The header is fixed and
+   the page keeps the full room for it, so nothing below moves. */
+.landing-page .customer-brand-bar { transition: min-height 200ms ease-out; }
+.landing-page[data-scrolled] .customer-brand-bar { min-height: 52px; }
+@media (prefers-reduced-motion: reduce) { .landing-page .customer-brand-bar { transition: none; } }
+
+/* Parts of the page rise in once (useSectionReveal). Without the script nothing is hidden. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .landing-page [data-reveal] { transition: opacity 500ms ease-out, translate 500ms ease-out; }
+  .landing-page [data-reveal='waiting'] { opacity: 0; translate: 0 24px; }
+}
+
 /* Centred at every width. The auto margins on the first and last item take the free room when
    the links fit and fall to zero when they don't, so an overflowing row still starts at its
    first link and scrolls (justify-content: center would push the first links out of reach). */
@@ -480,6 +492,25 @@ body :has(.landing-page) { overflow-x: clip; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .landing-menu-card:hover .landing-menu-photo img { transform: scale(1.05); }
+}
+/* Mouse only (cardTilt): the card turns towards the pointer and light follows it. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .landing-menu-card {
+    transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 400ms ease-out;
+  }
+  .landing-menu-card[data-tilting] { transition-duration: 120ms; }
+  .landing-menu-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), color-mix(in srgb, var(--ui-legacy-white) 22%, transparent), transparent 55%);
+    opacity: 0;
+    transition: opacity 200ms ease-out;
+  }
+  .landing-menu-card[data-tilting]::after { opacity: 1; }
 }
 .landing-menu-badge {
   position: absolute;

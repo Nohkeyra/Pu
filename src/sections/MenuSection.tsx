@@ -7,10 +7,11 @@ import { fetchWithCache, getApiUrl } from '@/lib/api';
 import { featuredMenuPrice } from '@/lib/featuredMenuPrice';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { triggerLightImpact } from '@/lib/haptics';
+import { cardTilt } from '@/hooks/ui/useLandingMotion';
 
 const MenuCard = React.memo(
   ({ item, bm, featured, price, onOrder }: { item: FeaturedMenuItem; bm: boolean; featured: boolean; price: number; onOrder: () => void }) => (
-    <article className={featured ? 'landing-menu-card is-featured' : 'landing-menu-card'}>
+    <article className={featured ? 'landing-menu-card is-featured' : 'landing-menu-card'} {...cardTilt}>
       <div className="landing-menu-photo">
         <ResponsiveImage
           src={item.image || ''}

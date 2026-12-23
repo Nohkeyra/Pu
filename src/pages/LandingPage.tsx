@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import { useNavigate } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
 import { useLanguage } from '@/context/LanguageContext';
+import { useScrolledMark, useSectionReveal } from '@/hooks/ui/useLandingMotion';
 import { CustomerPageHeader } from '@/components/layout/CustomerPageHeader';
 import { LandingSectionNav } from '@/components/layout/LandingSectionNav';
 import Footer from '@/components/layout/Footer';
@@ -21,6 +22,9 @@ export default function LandingPage() {
   const isNative = Capacitor.isNativePlatform();
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const page = useRef<HTMLDivElement>(null);
+  useSectionReveal(page);
+  useScrolledMark(page);
   const [user, setUser] = useState<User | null>(() => auth.currentUser);
   useEffect(() => onAuthStateChanged(auth, setUser), []);
   useEffect(() => {
@@ -37,7 +41,7 @@ export default function LandingPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="landing-page">
+      <div ref={page} className="landing-page">
         {/* Web only: the APK keeps the bottom tab bar as its only primary navigation, so the
             app header, the section links and the footer never render there. One header serves
             every web page (owner decision K1); the hero keeps the page's visible h1. */}
