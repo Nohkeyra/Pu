@@ -205,6 +205,17 @@ Each change is old → new → reason.
   the open/closed default still depends on the step → the owner saw the card change between
   steps ("Tak adil").
 
+### Landing motion (2026-12-23)
+
+Owner request, from a video he liked. Each change is old → new → reason.
+
+- Sections: all visible at once → each part below the first screen rises 24px and fades in (500 ms) the first time it is reached, once per visit → the page feels alive without making anyone wait twice. `useSectionReveal` hides a part only after it has set up the observer that shows it, so nothing is hidden without the script. A jump past a part shows it too.
+- Hero title: a 400 ms wipe from the top → it goes from blurred to sharp (600 ms), then an orange line draws under it (450 ms) → the same line as under "Welcome!" in the APK. The wordmark's letters, font and colour are unchanged.
+- Landing header: always 64px → 52px once the page has left the top, back to 64px at the top → more room for the food. `--customer-header-height` keeps the full height on the landing, so nothing below moves; `--customer-header-current` is the height now, for the section links that stick to it. Other pages keep one height.
+- Menu cards: only the photo grew on hover → the card also turns up to 5° towards the pointer with a soft light on it → depth on a desktop. Mouse only.
+
+Motion runs only under `prefers-reduced-motion: no-preference`. Code: `src/hooks/ui/useLandingMotion.ts`. Browser checks: `e2e/landing-motion.spec.ts`.
+
 ### Order feedback motion (2026-12-18)
 
 Owner request: add these on top of the existing motion; nothing existing is replaced. Each change is old → new → reason.

@@ -26,6 +26,9 @@ interface CustomerPageHeaderProps {
   actions: { label: string; onSelect: () => void }[];
 }
 
+/** The bar's min-height at rest, as in customer-pages.css. */
+const LANDING_BAR_HEIGHT = 64;
+
 /**
  * Shared customer page header. Page structure and footer are owned by CustomerPageLayout.
  */
@@ -45,8 +48,14 @@ export function CustomerPageHeader({ title, subtitle, back, actions }: CustomerP
     if (!header || !page) return;
     const root = document.documentElement;
     const measure = () => {
-      const height = `${header.getBoundingClientRect().height}px`;
-      page.style.setProperty('--customer-header-height', height);
+      const current = header.getBoundingClientRect().height;
+      const height = `${current}px`;
+      // The landing's bar gets lower while scrolling. Its content keeps the room of the full bar,
+      // or the page would jump under the reader; only the row stuck to the header follows it.
+      const bar = header.firstElementChild?.getBoundingClientRect().height ?? 0;
+      const saved = page.classList.contains('landing-page') ? Math.max(0, LANDING_BAR_HEIGHT - bar) : 0;
+      page.style.setProperty('--customer-header-height', `${current + saved}px`);
+      page.style.setProperty('--customer-header-current', height);
       // Portalled overlays (the web menu sheet) sit outside .customer-page, so they read this root copy.
       root.style.setProperty('--customer-header-measured', height);
     };
