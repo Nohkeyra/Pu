@@ -106,6 +106,13 @@ export function getStatusCopy(
       pushTitle: "Order cancelled",
       pushBody: `Your order${invoiceSuffix} has been cancelled.`,
     },
+    in_transit: {
+      subject: `Your order is on the way${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      heading: "Order On The Way",
+      message: `Hi ${who}, your catering order${invoiceSuffix} is on the way.`,
+      pushTitle: "On the way",
+      pushBody: `Your order${invoiceSuffix} is on the way.`,
+    },
     delivered: {
       subject: `Your order has been delivered! Enjoy!${invoiceNo ? ` — ${invoiceNo}` : ""}`,
       heading: "Order Delivered",
@@ -157,6 +164,13 @@ export function getStatusCopy(
       message: `Salam ${who}, tempahan katering anda${invoiceSuffix} telah berjaya dibatalkan.`,
       pushTitle: "Pesanan dibatalkan",
       pushBody: `Pesanan anda${invoiceSuffix} telah dibatalkan.`,
+    },
+    in_transit: {
+      subject: `Pesanan anda dalam perjalanan${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      heading: "Dalam Perjalanan",
+      message: `Salam ${who}, tempahan katering anda${invoiceSuffix} sedang dalam perjalanan.`,
+      pushTitle: "Dalam perjalanan",
+      pushBody: `Pesanan anda${invoiceSuffix} sedang dalam perjalanan.`,
     },
     delivered: {
       subject: `Tempahan anda telah dihantar! Selamat menjamu selera!${invoiceNo ? ` — ${invoiceNo}` : ""}`,
@@ -265,10 +279,19 @@ export async function sendOrderStatusEmail(
   return true;
 }
 
-export async function resolveCustomerFcmToken(order: Partial<OrderData> & { uid?: string; userId?: string | null; email?: string; fcmToken?: string }): Promise<string | null> {
+/** The native Android app. It shows order updates itself, so it gets them as data only. */
+export const PAKHUB_APP = 'pakhub';
+
+type CustomerDevice = { token: string; isPakHub: boolean };
+
+export async function resolveCustomerFcmToken(order: Parameters<typeof resolveCustomerDevice>[0]): Promise<string | null> {
+  return (await resolveCustomerDevice(order))?.token ?? null;
+}
+
+async function resolveCustomerDevice(order: Partial<OrderData> & { uid?: string; userId?: string | null; email?: string; fcmToken?: string }): Promise<CustomerDevice | null> {
   try {
     if (order.fcmToken && typeof order.fcmToken === 'string' && order.fcmToken.trim().length > 10) {
-      return order.fcmToken.trim();
+      return { token: order.fcmToken.trim(), isPakHub: false };
     }
     const db = getFirestore();
     const customerUid = order.userId || order.uid;
@@ -276,7 +299,7 @@ export async function resolveCustomerFcmToken(order: Partial<OrderData> & { uid?
       const snap = await db.collection("users").doc(customerUid).get();
       const token = snap.exists ? (snap.data()?.fcmToken as string | undefined) : undefined;
       if (token && typeof token === 'string' && token.trim().length > 10) {
-        return token.trim();
+        return { token: token.trim(), isPakHub: snap.data()?.fcmApp === PAKHUB_APP };
       }
     }
     // The order's email is typed by the customer and users.email by the device, so
@@ -287,7 +310,7 @@ export async function resolveCustomerFcmToken(order: Partial<OrderData> & { uid?
       if (!q.empty) {
         const token = q.docs[0].data()?.fcmToken as string | undefined;
         if (token && typeof token === 'string' && token.trim().length > 10) {
-          return token.trim();
+          return { token: token.trim(), isPakHub: q.docs[0].data()?.fcmApp === PAKHUB_APP };
         }
       }
     }
@@ -313,9 +336,9 @@ export async function sendOrderStatusPush(
   order: Partial<OrderData> & { uid?: string; email?: string; name?: string; invoiceNo?: string; lang?: string; id?: string; fcmToken?: string },
   newStatus: string
 ): Promise<boolean> {
-  const token = await resolveCustomerFcmToken(order);
-  if (!token) {
-    console.log("[StatusNotify] No FCM token for customer; skipping push (email still sent).");
+  const device = await resolveCustomerDevice(order);
+  if (!device) {
+    console.log("[StatusNotify] No FCM token for customer; skipping push.");
     return false;
   }
   if (!hasAdminCredentials()) {
@@ -327,8 +350,28 @@ export async function sendOrderStatusPush(
   try {
     const app = getAdminApp();
     const notificationIcon = getOrderStatusNotificationIcon(newStatus);
-    const response = await getMessaging(app).send({
-      token,
+    const data = {
+      type: "order_status",
+      status: String(newStatus || ""),
+      orderId: String(order.id || ""),
+      invoiceNo: String(order.invoiceNo || ""),
+      notificationIcon,
+      timestamp: new Date().toISOString(),
+    };
+    // Android shows a message with a `notification` part by itself while the app is closed,
+    // without waking the app. PakHub needs to be woken to draw the delivery progress bar.
+    const response = await getMessaging(app).send(device.isPakHub ? {
+      token: device.token,
+      android: { priority: 'high' },
+      data: {
+        ...data,
+        title: copy.pushTitle,
+        body: copy.pushBody,
+        pax: String(order.quantity || ""),
+        location: String(order.location || "").slice(0, 200),
+      },
+    } : {
+      token: device.token,
       notification: { title: copy.pushTitle, body: copy.pushBody },
       // F-CHAN (audit 2026-08-11): must match the channel id created
       // client-side in useNativeNotifications.ts (PushNotifications.createChannel).
@@ -340,14 +383,7 @@ export async function sendOrderStatusPush(
           priority: 'high',
         },
       },
-      data: {
-        type: "order_status",
-        status: String(newStatus || ""),
-        orderId: String(order.id || ""),
-        invoiceNo: String(order.invoiceNo || ""),
-        notificationIcon,
-        timestamp: new Date().toISOString(),
-      },
+      data,
     });
     console.log('[StatusNotify] Status push (%s) sent to customer:', newStatus, response);
     return true;
@@ -392,6 +428,9 @@ export async function customerWantsStatusUpdate(
   }
 }
 
+/** Delivery news is a notification only, never an email (owner, 2026-12-23). */
+const PUSH_ONLY_STATUSES = new Set(['in_transit', 'delivered']);
+
 export async function notifyCustomerOfStatusChange(
   transporter: Transporter,
   order: Partial<OrderData> & { id?: string; uid?: string; email?: string; name?: string; invoiceNo?: string; lang?: string },
@@ -410,7 +449,7 @@ export async function notifyCustomerOfStatusChange(
     return;
   }
   await Promise.allSettled([
-    sendOrderStatusEmail(transporter, order, newStatus, senderEmail, smtpUser, smtpPass).catch((err) =>
+    PUSH_ONLY_STATUSES.has(newStatus) ? null : sendOrderStatusEmail(transporter, order, newStatus, senderEmail, smtpUser, smtpPass).catch((err) =>
       console.error("[StatusNotify] Email send failed:", err)
     ),
     sendOrderStatusPush(order, newStatus).catch((err) =>

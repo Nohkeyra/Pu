@@ -52,6 +52,18 @@ describe('FCM token ownership', () => {
     expect((await ref.get()).data()?.fcmToken).toBe('new-device');
   });
 
+  it('remembers PakHub, and forgets it when another app takes over the account', async () => {
+    vi.mocked(firebase.verifyFirebaseIdToken).mockResolvedValue({ uid: 'fcm-pakhub', email_verified: true });
+    const profile = firebase.getFirestore().collection('users').doc('fcm-pakhub');
+    const first = await request({ fcmToken: 'pakhub-device', app: 'pakhub' });
+    expect(await first.json()).toEqual({ success: true, app: 'pakhub' });
+    expect((await profile.get()).data()).toMatchObject({ fcmToken: 'pakhub-device', fcmApp: 'pakhub' });
+    const second = await request({ fcmToken: 'other-device', app: 'something-else' });
+    expect(await second.json()).toEqual({ success: true });
+    expect((await profile.get()).data()?.fcmToken).toBe('other-device');
+    expect((await profile.get()).data()?.fcmApp).toBeNull();
+  });
+
   it('permits legacy ownership only with a verified Firebase email', async () => {
     const ref = firebase.getFirestore().collection('orders').doc('fcm-legacy-owner');
     await ref.set({ email: 'legacy@example.invalid', invoiceNo: 'QT 2026-legacy', fcmToken: 'original' });

@@ -1,0 +1,60 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const send = vi.hoisted(() => vi.fn<(message: Record<string, any>) => Promise<string>>(async () => 'message-id'));
+vi.mock('firebase-admin/messaging', () => ({ getMessaging: () => ({ send }) }));
+vi.mock('./firebaseAdmin.js', async original => ({
+  ...(await original<typeof import('./firebaseAdmin.js')>()),
+  hasAdminCredentials: () => true,
+  getAdminApp: () => ({}),
+}));
+
+import { notifyCustomerOfStatusChange, sendOrderStatusPush } from './emailService.js';
+import { getFirestore } from './firebaseAdmin.js';
+
+const order = (userId: string) => ({ id: 'order-1', userId, invoiceNo: 'RW260001', quantity: 60, location: 'Menara Contoh', lang: 'bm' });
+afterEach(() => send.mockClear());
+
+describe('sendOrderStatusPush', () => {
+  it('sends the web and Hub app a message that Android shows by itself, as before', async () => {
+    await getFirestore().collection('users').doc('push-hub').set({ fcmToken: 'hub-device-token' });
+    expect(await sendOrderStatusPush(order('push-hub'), 'delivered')).toBe(true);
+    const message = send.mock.calls[0][0];
+    expect(message.token).toBe('hub-device-token');
+    expect(message.notification.title).toBe('Pesanan dihantar!');
+    expect(message.android.notification.channelId).toBe('order_status');
+    expect(Object.keys(message.data).sort()).toEqual(['invoiceNo', 'notificationIcon', 'orderId', 'status', 'timestamp', 'type']);
+  });
+
+  it('sends PakHub one data-only message, so that it can draw the progress bar', async () => {
+    await getFirestore().collection('users').doc('push-pakhub').set({ fcmToken: 'pakhub-device-token', fcmApp: 'pakhub' });
+    expect(await sendOrderStatusPush(order('push-pakhub'), 'in_transit')).toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+    const message = send.mock.calls[0][0];
+    expect(message.notification).toBeUndefined();
+    expect(message.android).toEqual({ priority: 'high' });
+    expect(message.data).toMatchObject({ type: 'order_status', status: 'in_transit', orderId: 'order-1', pax: '60', location: 'Menara Contoh' });
+    expect(Object.values(message.data).every(value => typeof value === 'string')).toBe(true);
+  });
+});
+
+describe('notifyCustomerOfStatusChange', () => {
+  const notify = async (status: string) => {
+    await getFirestore().collection('users').doc('push-news').set({ fcmToken: 'news-device-token' });
+    const sendMail = vi.fn(async () => ({}));
+    await notifyCustomerOfStatusChange({ sendMail } as never, { ...order('push-news'), email: 'customer@example.invalid' },
+      status, 'restaurant@example.invalid', 'user', 'pass');
+    return sendMail;
+  };
+
+  it.each([['in_transit', 'Dalam perjalanan'], ['delivered', 'Pesanan dihantar!']])('sends %s as a notification only', async (status, title) => {
+    expect(await notify(status)).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].notification.title).toBe(title);
+    expect(send.mock.calls[0][0].notification.body).not.toContain('in_transit');
+  });
+
+  it('still emails the other statuses', async () => {
+    expect(await notify('approved')).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});
