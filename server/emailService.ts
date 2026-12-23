@@ -106,6 +106,13 @@ export function getStatusCopy(
       pushTitle: "Order cancelled",
       pushBody: `Your order${invoiceSuffix} has been cancelled.`,
     },
+    in_transit: {
+      subject: `Your order is on the way${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      heading: "Order On The Way",
+      message: `Hi ${who}, your catering order${invoiceSuffix} is on the way.`,
+      pushTitle: "On the way",
+      pushBody: `Your order${invoiceSuffix} is on the way.`,
+    },
     delivered: {
       subject: `Your order has been delivered! Enjoy!${invoiceNo ? ` — ${invoiceNo}` : ""}`,
       heading: "Order Delivered",
@@ -157,6 +164,13 @@ export function getStatusCopy(
       message: `Salam ${who}, tempahan katering anda${invoiceSuffix} telah berjaya dibatalkan.`,
       pushTitle: "Pesanan dibatalkan",
       pushBody: `Pesanan anda${invoiceSuffix} telah dibatalkan.`,
+    },
+    in_transit: {
+      subject: `Pesanan anda dalam perjalanan${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      heading: "Dalam Perjalanan",
+      message: `Salam ${who}, tempahan katering anda${invoiceSuffix} sedang dalam perjalanan.`,
+      pushTitle: "Dalam perjalanan",
+      pushBody: `Pesanan anda${invoiceSuffix} sedang dalam perjalanan.`,
     },
     delivered: {
       subject: `Tempahan anda telah dihantar! Selamat menjamu selera!${invoiceNo ? ` — ${invoiceNo}` : ""}`,
@@ -324,7 +338,7 @@ export async function sendOrderStatusPush(
 ): Promise<boolean> {
   const device = await resolveCustomerDevice(order);
   if (!device) {
-    console.log("[StatusNotify] No FCM token for customer; skipping push (email still sent).");
+    console.log("[StatusNotify] No FCM token for customer; skipping push.");
     return false;
   }
   if (!hasAdminCredentials()) {
@@ -414,6 +428,9 @@ export async function customerWantsStatusUpdate(
   }
 }
 
+/** Delivery news is a notification only, never an email (owner, 2026-12-23). */
+const PUSH_ONLY_STATUSES = new Set(['in_transit', 'delivered']);
+
 export async function notifyCustomerOfStatusChange(
   transporter: Transporter,
   order: Partial<OrderData> & { id?: string; uid?: string; email?: string; name?: string; invoiceNo?: string; lang?: string },
@@ -432,7 +449,7 @@ export async function notifyCustomerOfStatusChange(
     return;
   }
   await Promise.allSettled([
-    sendOrderStatusEmail(transporter, order, newStatus, senderEmail, smtpUser, smtpPass).catch((err) =>
+    PUSH_ONLY_STATUSES.has(newStatus) ? null : sendOrderStatusEmail(transporter, order, newStatus, senderEmail, smtpUser, smtpPass).catch((err) =>
       console.error("[StatusNotify] Email send failed:", err)
     ),
     sendOrderStatusPush(order, newStatus).catch((err) =>
