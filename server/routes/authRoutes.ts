@@ -7,6 +7,7 @@ import { getFirestore, getAdminApp, verifyFirebaseIdToken, hasAdminCredentials, 
 import { verifyAdminToken, verifyWidgetRefreshToken, getWidgetParentRevocationId, signAdminJwt, verifyAdminJwt, WIDGET_SESSION_MAX_SECONDS } from '../adminAuth.js';
 import { createDistributedRateLimiter } from '../distributedRateLimit.js';
 import { deleteCustomerData } from '../services/accountDeletion.js';
+import { PAKHUB_APP } from '../emailService.js';
 
 const router = Router();
 
@@ -303,7 +304,7 @@ router.post('/user/delete-account', accountDeletionLimiter, async (req, res) => 
 // User / Customer FCM Token Sync Endpoint
 router.post('/user/fcm-token', fcmTokenLimiter, async (req, res) => {
   try {
-    const { fcmToken, orderId, invoiceNo } = req.body || {};
+    const { fcmToken, orderId, invoiceNo, app } = req.body || {};
     if (typeof fcmToken !== 'string' || !fcmToken.trim() || fcmToken.length > 4096) {
       return res.status(400).json({ success: false, error: 'fcmToken string is required' });
     }
@@ -335,10 +336,16 @@ router.post('/user/fcm-token', fcmTokenLimiter, async (req, res) => {
         if (!ownsOrder || data.deletedByAdmin) return 403;
         tx.update(order.ref, { fcmToken: cleanToken, updatedAt: FieldValue.serverTimestamp() });
       }
-      tx.set(db.collection('users').doc(uid), { fcmToken: cleanToken, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      // The account keeps one device. PakHub names itself, because it draws its own order
+      // notifications; a token from any other app clears the name again.
+      tx.set(db.collection('users').doc(uid), {
+        fcmToken: cleanToken,
+        fcmApp: app === PAKHUB_APP ? PAKHUB_APP : null,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
       return 200;
     });
-    return res.status(result).json(result === 200 ? { success: true } : { success: false, error: result === 404 ? 'Order not found' : 'Not authorized for this order' });
+    return res.status(result).json(result === 200 ? { success: true, ...(app === PAKHUB_APP ? { app: PAKHUB_APP } : {}) } : { success: false, error: result === 404 ? 'Order not found' : 'Not authorized for this order' });
   } catch (err) {
     console.error('[FCM] Save user token failed:', err);
     console.error('[authRoutes] /user/fcm-token:', err);
