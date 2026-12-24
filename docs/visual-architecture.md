@@ -216,6 +216,19 @@ Owner request, from a video he liked. Each change is old → new → reason.
 
 Motion runs only under `prefers-reduced-motion: no-preference`. Code: `src/hooks/ui/useLandingMotion.ts`. Browser checks: `e2e/landing-motion.spec.ts`.
 
+### Nasi Lemak that comes apart (2026-12-25, on trial)
+
+Owner request, from the exploded view in a video he liked; he asked to try it on the landing first
+and to move it elsewhere if it gets in the way.
+
+- Between hero and menu: nothing → a plate of Nasi Lemak comes apart into seven labelled parts while the page scrolls, then drops into the open Wawasan box → shows what one serving holds. The order buttons in the hero stay first, the Menu link jumps past it, and it adds 1.3 screens of scrolling.
+- Web only: the APK never renders the landing.
+- The parts in `public/assets/dishes/nasi-lemak-parts/` are cut from the app's own `cutouts/nasi_lemak_biasa.webp`; the hidden side of the rice and leaf is filled in. The box is rendered from the Kraft box design.
+- Reduce Motion: one still picture of the labelled parts, no extra scrolling.
+- To remove it: delete the `DishAssemblySection` line in `src/pages/LandingPage.tsx`, the section file, its CSS block, its `dish_` strings and the image folder.
+
+Code: `src/sections/DishAssemblySection.tsx`. Browser checks: `e2e/landing-motion.spec.ts`.
+
 ### Order feedback motion (2026-12-18)
 
 Owner request: add these on top of the existing motion; nothing existing is replaced. Each change is old → new → reason.
