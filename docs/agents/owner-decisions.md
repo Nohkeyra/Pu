@@ -1,0 +1,56 @@
+# Owner decisions ledger
+
+Rules in `AGENTS.md` and `docs/agents/` that name the owner (Noh), with the evidence checked on
+2026-12-25. Claude wrote most of those lines, so the label alone is not proof.
+
+- **Confirmed**: Noh's own words, or his go-ahead to a written decision block, were found.
+- **Unconfirmed**: only the rule's own text says so. Follow it as the current default, but do not
+  call it an owner decision, and ask Noh before refusing a request because of it.
+
+Never write "owner-approved" on a detail that only came along with something he approved.
+Record a new decision here with the date and his words.
+
+## Confirmed
+
+| Decision | Date |
+|---|---|
+| Brand wordmark in Uncial Antiqua and logo artwork are protected (his own rule) | before 2026-12 |
+| Neon logo in dark mode only; light mode keeps the original logo | 2026-12 |
+| Loading animation stays the original looping Wawasan loader | 2026-12-12 |
+| Launcher icon: cream RWPU monogram on `#181818` (his file, option B) | 2026-12-12 |
+| AIDesigner design is the reference for the whole app; light mode stays light | 2026-12-15 |
+| Uncial for short headings only; Plus Jakarta Sans for labels, forms, buttons and controls | 2026-12-15 |
+| APK bottom tab bar; web top navigation on all pages | 2026-12-15 |
+| K1 one web header, breakpoint 1024px, landing links as an in-page row | 2026-12-15 |
+| K2 wordmark exempt from the Uncial 20px rule | 2026-12-15 |
+| K3 touch targets at least 44px everywhere (replaces the 48px line Claude added the same day) | 2026-12-15 |
+| K7 header icons without box, border or shadow | 2026-12-15 |
+| D1 hide "Pak Usop" below 360px, wordmark on one line | 2026-12-15 |
+| Never display or send an invented RW/QT number; WhatsApp reads the stored order | 2026-12-15 |
+| Light brand frames forest green, dark feature panels the original orange-red | 2026-12-16 |
+| One order, one invoice; RW only when issued; each consolidated page has its own RW | 2026-12-12 |
+| Invoice number format `RW` + 2-digit year + 4-digit serial | 2026-12-12 |
+
+## Unconfirmed
+
+| Rule | Date in the text | File |
+|---|---|---|
+| Outfit typeface removed | 2026-12-16 | brand-and-ui |
+| No back arrow on top-level pages | 2026-12-15 | brand-and-ui |
+| Wordmark starts at the left, right after the menu button | 2026-12-16 | brand-and-ui |
+| Landing section links centred at every width | 2026-12-20 | brand-and-ui |
+| Landing motion set | 2026-12-23 | brand-and-ui |
+| Order feedback motion set | 2026-12-18 | brand-and-ui |
+| Invoice layout "Isu 6" | 2026-12-18 | invoices-and-petronas |
+| PIC block on the page after the financial pages | 2026-12-07 | invoices-and-petronas |
+| Payment Advice auto-match, and its total-of-invoices rule | 2026-12-16, 2026-12-18 | invoices-and-petronas |
+| Tight CSP ("Ketatkan CSP") | 2026-12-19 | security-and-widgets |
+| Widget names, layouts and look settings | 2026-12-19 | security-and-widgets |
+| PakHub data-only order push | 2026-12-23 | security-and-widgets |
+
+## Claude's own choices, not a standard and not an owner decision
+
+- **12px minimum text.** WCAG sets no minimum size. Treat 12px as the floor for captions, not
+  the normal size; prefer 14-16px for text people must read.
+- **`--ui-border` on form fields.** The palette calls this border decorative, yet inputs use it.
+  Use a stronger border (3:1) when a field has no other visible boundary.
