@@ -11,7 +11,6 @@ import { LandingSectionNav } from '@/components/layout/LandingSectionNav';
 import Footer from '@/components/layout/Footer';
 import HeroSection from '@/sections/HeroSection';
 import StorySection from '@/sections/StorySection';
-import DishAssemblySection from '@/sections/DishAssemblySection';
 import MenuSection from '@/sections/MenuSection';
 import ExperienceSection from '@/sections/ExperienceSection';
 import ReviewsSection from '@/sections/ReviewsSection';
@@ -61,8 +60,6 @@ export default function LandingPage() {
         )}
         <main id="main-content" tabIndex={-1}>
           <HeroSection />
-          {/* Web only: people open the APK to order, not to read the landing. */}
-          {!isNative && <DishAssemblySection />}
           <MenuSection />
           <div className="landing-heritage-rule batik-container" aria-hidden="true" />
           <StorySection />

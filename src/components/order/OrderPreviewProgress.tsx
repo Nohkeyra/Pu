@@ -9,6 +9,7 @@ import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { usesPaperBowl } from './cateringTableLayout';
 import { KraftBoxViewport, KraftFoldPreview } from './KraftFoldPreview';
+import { triggerLightImpact } from '@/lib/haptics';
 import { translate } from '@/context/LanguageContext';
 import { LivingPaperOrderScene } from './LivingPaperOrderScene';
 
@@ -72,7 +73,8 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
   const [actionsOpen, setActionsOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [sheetDishChoice, setSheetDishChoice] = useState<{ id: string; play: number }>();
-  const [foldOverride, setFoldOverride] = useState<{ step: number; folded: boolean }>();
+  const [openedStep, setOpenedStep] = useState<number>();
+  const [exploded, setExploded] = useState(false);
   const selectedDishes = new Map<string, PreviewDish>();
   for (const item of Array.isArray(dishes) ? dishes : []) {
     if (!item) continue;
@@ -97,23 +99,27 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
   // Same names Step 1 shows for the choice (Set Box / Bufet in BM)
   const servingStyle = isBox ? (bm ? 'Set Box' : 'Pre-Pack') : (bm ? 'Bufet' : 'Buffet');
   const mini = nativeCompact || docked || isKeyboardVisible;
-  const folded = foldOverride?.step === step ? foldOverride.folded : step >= 4;
+  const folded = step >= 4 && openedStep !== step;
   const carton = {
     step,
     folded,
+    exploded,
     foodImage: menuDish?.image && getAssetUrl(menuDish.image),
     bowl: (menuDish ?? selections.find(dish => !dish.drink))?.bowl,
     selectionKey: selections.map(dish => dish.id).join('|'),
   };
-  const toggleFold = () => setFoldOverride({ step, folded: !folded });
+  const toggleExploded = () => {
+    void triggerLightImpact();
+    setExploded(value => !value);
+  };
   const showDish = (id: string) => {
     setSheetDishChoice(choice => ({ id, play: (choice?.play ?? 0) + 1 }));
-    setFoldOverride({ step, folded: false });
+    setOpenedStep(step);
   };
   const sceneProps = { step, language, selectedNames: selections.map(dish => dish.name), guests,
     preparationType, isDemo, previewClosed: isBox && step === 5 && !isDemo };
 
-  useEffect(() => { setFoldOverride(undefined); }, [step]);
+  useEffect(() => { setOpenedStep(undefined); setExploded(false); }, [step]);
   useEffect(() => { if (isKeyboardVisible) setActionsOpen(false); }, [isKeyboardVisible]);
 
   useEffect(() => {
@@ -187,13 +193,14 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
       {!nativeCompact && (
         <div ref={anchor} className="customer-order-preview-anchor">
           <LivingPaperOrderScene {...sceneProps} carton={isBox && step <= 4 && (
-            <KraftBoxViewport {...carton} active={!mini && !previewOpen} onToggle={toggleFold} />
+            <KraftBoxViewport {...carton} active={!mini && !previewOpen} onToggle={menuDish?.image ? toggleExploded : undefined} />
           )} />
         </div>
       )}
       {step <= 4 && (
         <Dialog open={previewOpen} onOpenChange={open => {
           setPreviewOpen(open);
+          setExploded(false);
           if (!open) setSheetDishChoice(undefined);
         }}>
           <nav ref={progress} id="wawasan-order-wizard" className="customer-order-progress batik-header" aria-label={bm ? 'Kemajuan tempahan' : 'Order progress'} data-preview-docked={mini} data-actions-open={actionsOpen} data-keyboard-visible={isKeyboardVisible}>
@@ -256,10 +263,10 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
                 bm={bm}
                 {...carton}
                 foodImage={sheetDish?.image && getAssetUrl(sheetDish.image)}
-                tableItems={selections.map(dish => ({ id: dish.id, drink: Boolean(dish.drink), bowl: dish.bowl, image: dish.image && getAssetUrl(dish.image) }))}
+                tableItems={selections.map(dish => ({ id: dish.id, name: dish.name, drink: Boolean(dish.drink), bowl: dish.bowl, image: dish.image && getAssetUrl(dish.image) }))}
                 focusedId={sheetDish?.id}
                 selectionKey={`${sheetDish?.id ?? ''}:${sheetDishChoice?.play ?? 0}`}
-                onToggle={toggleFold}
+                onToggle={toggleExploded}
               />
             )}
           </DialogContent>

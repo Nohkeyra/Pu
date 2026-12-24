@@ -140,7 +140,7 @@ preview maps known dishes served with broth or gravy to lidded paper bowls.
 Other foods use the gusseted carton. The same packaging selection applies
 to the thumbnail. Compact menu rows leave more space for the scene. The
 camera fits the containers rather than the table perimeter. Paper bowls and
-kraft cartons both open and close through the preview area, with keyboard
+kraft cartons share one tap on the preview area (see "Tap to see what is inside"), with keyboard
 activation and dragging kept distinct. Drink cutout images face the
 camera. Missing images retain a neutral placeholder. Wood, cloth and camera
 fit transition on layout changes, while reduced motion snaps to the new layout.
@@ -216,18 +216,21 @@ Owner request, from a video he liked. Each change is old → new → reason.
 
 Motion runs only under `prefers-reduced-motion: no-preference`. Code: `src/hooks/ui/useLandingMotion.ts`. Browser checks: `e2e/landing-motion.spec.ts`.
 
-### Nasi Lemak that comes apart (2026-12-25, on trial)
+### Tap to see what is inside (2026-12-25)
 
-Owner request, from the exploded view in a video he liked; he asked to try it on the landing first
-and to move it elsewhere if it gets in the way.
+Owner request: the exploded view was tried on the landing for one release (#226), felt in the way
+there, and now replaces the open/close tap in the order preview.
 
-- Between hero and menu: nothing → a plate of Nasi Lemak comes apart into seven labelled parts while the page scrolls, then drops into the open Wawasan box → shows what one serving holds. The order buttons in the hero stay first, the Menu link jumps past it, and it adds 1.3 screens of scrolling.
-- Web only: the APK never renders the landing.
-- The parts in `public/assets/dishes/nasi-lemak-parts/` are cut from the app's own `cutouts/nasi_lemak_biasa.webp`; the hidden side of the rice and leaf is filled in. The box is rendered from the Kraft box design.
-- Reduce Motion: one still picture of the labelled parts, no extra scrolling.
-- To remove it: delete the `DishAssemblySection` line in `src/pages/LandingPage.tsx`, the section file, its CSS block, its `dish_` strings and the image folder.
+- Tap on the preview: closed or opened the box → the dish in focus comes out and apart in front of the viewer; a second tap puts it back as it was, closed again on step 4 → shows the food instead of the lid.
+- Only the dish chosen in the list comes apart; the other containers stay as they are.
+- Nasi Lemak Biasa has seven named pieces, cut from its own illustration (`public/assets/dishes/nasi-lemak-parts/`). Any other dish comes out whole with its name. To cut another dish, add its pieces to `src/components/order/explodedDishLayout.ts`.
+- The preview stage is taller (56vw → 78vw, at most 24rem), so the pieces and their names are readable.
+- Reduce Motion goes straight to either state. Code: `src/components/order/ExplodedDish.tsx`. Browser checks: `e2e/order-live-preview.spec.ts`.
 
-Code: `src/sections/DishAssemblySection.tsx`. Browser checks: `e2e/landing-motion.spec.ts`.
+### Landing layout fixes (2026-12-25)
+
+- Our Story, 768–1023px: photo and text stacked on the left with an empty right side → side by side as on desktop. On a phone the photo is centred.
+- More Than a Meal: a slightly lighter band with lines above and below → the same canvas as every other section (owner: "warna background berbelang").
 
 ### Order feedback motion (2026-12-18)
 

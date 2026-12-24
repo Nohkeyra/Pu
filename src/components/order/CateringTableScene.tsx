@@ -271,15 +271,18 @@ function CameraFit({ width, depth, positions }: {
     minPolarAngle={.18} maxPolarAngle={Math.PI / 2 - .06} />;
 }
 
-export function CateringTableScene({ items, focusedId, renderFood, onReady, onUnavailable }: {
+export function CateringTableScene({ items, focusedId, exploded = false, renderFood, onReady, onUnavailable }: {
   items: readonly CateringPreviewItem[];
   focusedId?: string;
+  exploded?: boolean;
   renderFood: (item: CateringPreviewItem, index: number) => ReactNode;
   onReady: () => void;
   onUnavailable: () => void;
 }) {
   const entries: readonly CateringPreviewItem[] = items.length ? items : [{ id: 'empty-carton', drink: false }];
   const layout = useMemo(() => cateringTableLayout(entries.length), [entries.length]);
+  // The table sinks a little while a dish is apart, so its container stays in sight below.
+  const base = useMemo((): [number, number, number] => [0, exploded ? -0.42 * layout.depth : 0, 0], [exploded, layout.depth]);
   const canvas = useThree(s => s.gl.domElement);
   const ready = useRef(false);
   useEffect(() => {
@@ -290,6 +293,7 @@ export function CateringTableScene({ items, focusedId, renderFood, onReady, onUn
     if (!ready.current) { ready.current = true; onReady(); }
   });
   return <>
+    <Positioned position={base}>
     <Table width={layout.width} depth={layout.depth} runnerWidth={layout.runnerWidth} />
     {entries.map((item, i) => <Positioned key={item.id} position={layout.positions[i]}>
       {item.drink ? <Drink image={item.image} /> : renderFood(item, i)}
@@ -298,6 +302,7 @@ export function CateringTableScene({ items, focusedId, renderFood, onReady, onUn
         <meshBasicMaterial color="#ffe1a3" />
       </mesh>}
     </Positioned>)}
+    </Positioned>
     <CameraFit width={layout.width} depth={layout.depth} positions={layout.positions} />
   </>;
 }

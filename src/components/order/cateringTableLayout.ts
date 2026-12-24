@@ -1,6 +1,7 @@
 /** Presentation-only dimensions in scene units; never used for order quantities. */
 export interface CateringPreviewItem {
   id: string;
+  name?: string;
   image?: string;
   drink: boolean;
   bowl?: boolean;
