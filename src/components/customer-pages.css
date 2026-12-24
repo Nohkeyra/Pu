@@ -263,6 +263,10 @@ html.light .customer-page .customer-progress-extras button {color:color-mix(in s
 @media(max-width:359px) {
   .customer-settings-tabs button {flex-basis:calc(50% - 2px);font-size:0.8125rem;min-height:48px;}
   .customer-brand-caption {display:none;}
+  /* The narrowest phones give Back more room, so its label stays on one line. */
+  .customer-page :is(.customer-sticky-action, .customer-review-actions):has(> [data-wizard-back]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
   .customer-page .customer-review-actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);

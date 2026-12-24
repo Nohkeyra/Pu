@@ -45,6 +45,12 @@ for (const width of [320, 360, 390, 412, 1280]) {
     const next = (await page.locator('[data-tour="step2-next"]').boundingBox())!;
     expect(Math.abs(back.y - next.y)).toBeLessThanOrEqual(1);
     expect(next.width).toBeGreaterThan(back.width);
+    const backLines = await page.locator('[data-wizard-back]').evaluate((button) => {
+      const range = document.createRange();
+      range.selectNodeContents([...button.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!);
+      return range.getClientRects().length;
+    });
+    expect(backLines).toBe(1);
     expect(Math.min(back.height, next.height)).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
