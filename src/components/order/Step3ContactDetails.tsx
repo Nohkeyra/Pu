@@ -23,6 +23,7 @@ import { getMalaysiaHolidayInfo, HOLIDAY_COVERAGE_END } from '@/constants/malays
 import { getBookingNoticeHours, getEarliestBookingSlot } from '@/lib/dateUtils';
 import { handleRadioGroupKeyDown } from '@/lib/radioGroup';
 import { LocationAutocompletePicker } from '@/components/order/LocationAutocompletePicker';
+import { billingAddressForCompany } from '@/lib/orderBillingAddress';
 import { LOCATION_DETAILS_MAX_LENGTH } from '@/lib/locationDetails';
 import { PetronasCompanyFieldNotice } from '@/components/order/PetronasCompanyFieldNotice';
 import { OrganizationCombobox, OTHER_ORGANIZATION } from '@/components/order/OrganizationCombobox';
@@ -154,23 +155,6 @@ export function Step3ContactDetails({
               </span>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="order-billing-address" className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
-                {tText('Company billing address', 'Alamat bil syarikat')}
-              </Label>
-              <Input
-                id="order-billing-address"
-                maxLength={1000}
-                value={orderState.billingAddress}
-                onChange={(event) =>
-                  setOrderState((previous) => ({ ...previous, billingAddress: event.target.value }))
-                }
-                placeholder={tText(
-                  'Address printed on the invoice',
-                  'Alamat untuk dipaparkan dalam invois'
-                )}
-              />
-            </div>
             {/* Ministry / Main Organization */}
             <div className="space-y-1.5">
               <Label htmlFor="order-company-select" className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider flex items-center justify-between">
@@ -194,21 +178,13 @@ export function Step3ContactDetails({
                     tText={tText}
                     onSelect={(val) => {
                       clearFieldError('companyName');
-                      const isSavedPreset = SAVED_COMPANIES.includes(val);
                       const verified =
                         val === OTHER_ORGANIZATION ? { companyCode: '' } : resolveVerifiedPetronasCode(val);
                       setOrderState((prev) => ({
                         ...prev,
                         companyName: val,
                         companyCode: verified.companyCode,
-                        billingAddress:
-                          isSavedPreset && val.includes(',')
-                            ? val.slice(val.indexOf(',') + 1).trim()
-                            : val === OTHER_ORGANIZATION
-                              ? prev.billingAddress
-                              : isSavedPreset
-                                ? ''
-                                : prev.billingAddress,
+                        billingAddress: billingAddressForCompany(val, prev),
                       }));
                     }}
                   />
@@ -282,6 +258,25 @@ export function Step3ContactDetails({
                   )}
                 </>
               )}
+            </div>
+
+            {/* After the company: picking one can fill this address. */}
+            <div className="space-y-1.5">
+              <Label htmlFor="order-billing-address" className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
+                {tText('Company billing address', 'Alamat bil syarikat')}
+              </Label>
+              <Input
+                id="order-billing-address"
+                maxLength={1000}
+                value={orderState.billingAddress}
+                onChange={(event) =>
+                  setOrderState((previous) => ({ ...previous, billingAddress: event.target.value, billingAddressEdited: true }))
+                }
+                placeholder={tText(
+                  'Address printed on the invoice',
+                  'Alamat untuk dipaparkan dalam invois'
+                )}
+              />
             </div>
 
             {/* Optional invoice details stay folded unless already filled. */}

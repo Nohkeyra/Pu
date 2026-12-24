@@ -91,6 +91,8 @@ export interface OrderState {
   locationDetails: string;
   locationCoordinates?: { lat: number; lng: number };
   billingAddress: string;
+  /** The customer typed the address, so picking a company must not replace it. */
+  billingAddressEdited?: boolean;
   delivery: 'delivery' | 'pickup';
   notes: string;
   companyName: string;
@@ -270,6 +272,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       location: '',
       locationDetails: '',
       billingAddress: '',
+      billingAddressEdited: false,
       delivery: 'delivery',
       notes: '',
       companyName: '',
@@ -732,6 +735,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       location: '',
       locationDetails: '',
       billingAddress: '',
+      billingAddressEdited: false,
       delivery: 'delivery',
       notes: '',
       companyName: '',
@@ -1187,6 +1191,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       location: '',
       locationDetails: '',
       billingAddress: '',
+      billingAddressEdited: false,
       delivery: 'delivery',
       notes: '',
       companyName: '',

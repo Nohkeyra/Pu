@@ -246,6 +246,19 @@ html.light .customer-page .customer-progress-extras button {color:color-mix(in s
     box-shadow: var(--rw-action-shadow);
   }
 }
+/* Back and Next share one row at every width, with Next the wider of the two. */
+.customer-page :is(.customer-sticky-action, .customer-review-actions):has(> [data-wizard-back]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  align-items: stretch;
+}
+.customer-page :is(.customer-sticky-action, .customer-review-actions) > [data-wizard-back],
+.customer-page :is(.customer-sticky-action, .customer-review-actions) > [data-wizard-back] ~ .customer-next-button {
+  min-width: 0;
+  height: auto;
+  padding-inline: 8px;
+  white-space: normal;
+}
 /* At 320–359px, four equal tab tracks force long Malay labels into tiny columns. */
 @media(max-width:359px) {
   .customer-settings-tabs button {flex-basis:calc(50% - 2px);font-size:0.8125rem;min-height:48px;}
@@ -1118,4 +1131,14 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 }
 @media (max-width: 1023px) {
   .customer-order-form:is([data-step="3"], [data-step="4"]) .customer-order-preview-anchor .lc-paper-copy p { display: none; }
+}
+/* Map zoom buttons: Leaflet draws them at 30px; touch targets here are at least 44px (K3).
+   Its white button also hid the dark theme's cream + and −, so both colours come from tokens. */
+.customer-page .leaflet-touch .leaflet-bar a,
+.customer-page .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  background-color: var(--ui-surface);
+  color: var(--ui-ink);
 }

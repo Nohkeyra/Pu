@@ -351,7 +351,7 @@ export function LocationAutocompletePicker({
 
   return (
     <div ref={containerRef} className="space-y-2 relative">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center gap-3">
         <Label
           htmlFor="contact-location"
           className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
@@ -362,7 +362,7 @@ export function LocationAutocompletePicker({
           type="button"
           onClick={() => void detectLocation()}
           disabled={isDetectingLocation}
-          className="inline-flex min-h-6 items-center gap-1 microcopy-12 font-bold text-[var(--ui-action-text)] hover:underline transition-colors disabled:opacity-50 cursor-pointer"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 microcopy-12 font-bold text-[var(--ui-action-text)] hover:underline transition-colors disabled:opacity-50 cursor-pointer"
         >
           {isDetectingLocation ? (
             <>
@@ -533,7 +533,7 @@ export function LocationAutocompletePicker({
 
       {/* Interactive Leaflet Pin Map Preview */}
       <div className="rounded-2xl border border-secondary/80 dark:border-foreground/10 overflow-hidden bg-card shadow-xs">
-        <div className="px-3 py-2 bg-card/70 dark:bg-secondary/50 border-b border-secondary/70 dark:border-foreground/5 flex items-center justify-between text-xs">
+        <div className="ps-3 pe-1 bg-card/70 dark:bg-secondary/50 border-b border-secondary/70 dark:border-foreground/5 flex items-center justify-between text-xs">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
             <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--ui-action-text)]" aria-hidden="true" />
@@ -544,11 +544,11 @@ export function LocationAutocompletePicker({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={handleRecenter}
-              className="p-[5px] rounded-lg text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
+              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
               title={tText('Recenter pin', 'Pusatkan pin')}
               aria-label={tText('Recenter pin', 'Pusatkan pin')}
             >
@@ -566,7 +566,7 @@ export function LocationAutocompletePicker({
                   mapInstanceRef.current?.invalidateSize({ animate: false });
                 }, 240);
               }}
-              className="p-[5px] rounded-lg text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
+              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
               title={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
               aria-label={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
               aria-expanded={isMapExpanded}
