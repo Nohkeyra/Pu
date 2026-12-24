@@ -1,6 +1,6 @@
 import { useEffect, useState, Suspense, ReactNode } from 'react';
 import { useLocation, Routes, Route, Navigate } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
 import { Capacitor } from '@capacitor/core';
@@ -115,8 +115,12 @@ function SessionGuard({ children }: { children: ReactNode }) {
 function PageTransition({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion();
   const isNative = Capacitor.isNativePlatform();
+  // The page being left stays mounted for its exit. It must not take input then: a menu
+  // opened on it would vanish with the page a moment later.
+  const isPresent = useIsPresent();
   return (
     <motion.div
+      inert={!isPresent}
       // Native route changes must not translate or zoom the document: a small
       // transform here feels like scroll bounce beside the fixed bottom dock.
       // Web keeps its established spatial transition.

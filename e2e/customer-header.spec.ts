@@ -74,6 +74,8 @@ for (const theme of ['light', 'dark']) {
     await page.setViewportSize({ width: 1280, height: 844 });
     await topNav.getByRole('link', { name: 'Tetapan', exact: true }).click();
     await expect(page).toHaveURL(/#\/settings$/);
+    // The URL changes before the page does; the menu button belongs to the page.
+    await expect(page.getByRole('heading', { level: 1, name: 'Tetapan' })).toBeAttached();
 
     // The menu sheet: opens, closes on Escape and outside click, returns focus, and navigates.
     await page.setViewportSize({ width: 390, height: 844 });
@@ -99,6 +101,7 @@ for (const theme of ['light', 'dark']) {
     await sheet.getByRole('link', { name: 'Jadual', exact: true }).click();
     await expect(sheet).toBeHidden();
     await expect(page).toHaveURL(/#\/calendar$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Jadual katering' })).toBeAttached();
 
     // Regression: with large text the header grows, and the sheet must still open below it.
     await page.setViewportSize({ width: 320, height: 844 });
@@ -140,6 +143,25 @@ for (const theme of ['light', 'dark']) {
     await expect(page).toHaveURL(/#\/calendar$/);
   });
 }
+
+// Regression (release gate, 2026-12-24): the page being left stayed clickable during its exit, so a
+// menu opened on it disappeared together with the page.
+test('the page being left takes no input while it exits', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await openCalendar(page, 'dark', false);
+  await page.evaluate(() => {
+    const leaving = document.querySelector('.customer-page-header')!;
+    new MutationObserver(() => {
+      if (leaving.isConnected && leaving.closest('[inert]')) document.documentElement.dataset.leavingInert = 'true';
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['inert'] });
+  });
+  await page.locator('#customer-top-navigation').getByRole('link', { name: 'Tetapan', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-leaving-inert', 'true');
+  await expect(page.getByRole('heading', { level: 1, name: 'Tetapan' })).toBeAttached();
+  await expect(page.locator('.customer-page-header')).toHaveCount(1);
+  await expect(page.locator('[inert] .customer-page-header')).toHaveCount(0);
+});
 
 // Audit X1: on a phone in landscape the APK chrome (header + tab bar) stays slim and the order
 // progress card scrolls with the form instead of staying pinned.

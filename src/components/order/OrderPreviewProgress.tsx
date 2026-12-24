@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ChevronUp, Coffee, MoreHorizontal, UtensilsCrossed } from 'lucide-react';
 import type { MenuItem } from '@/constants/menu';
@@ -66,6 +66,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
   const nativeCompact = Capacitor.isNativePlatform();
   const anchor = useRef<HTMLDivElement>(null);
   const progress = useRef<HTMLElement>(null);
+  const fullHeight = useRef(0);
   const contentId = useId();
   const [docked, setDocked] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -154,6 +155,19 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
       window.removeEventListener('resize', schedule);
     };
   }, [step]);
+
+  // The docked bar is lower than the full card. Keep the room it gives up, or the whole form
+  // jumps under the finger at the moment it docks and a tap lands beside its target.
+  useLayoutEffect(() => {
+    const nav = progress.current;
+    if (!nav) return;
+    const height = nav.getBoundingClientRect().height;
+    if (!mini) fullHeight.current = height;
+    // Where the scene is not shown (APK, phone form steps) the bar is docked from the start.
+    const scene = anchor.current?.getBoundingClientRect().height ?? 0;
+    const room = docked && scene > 0 ? Math.max(0, fullHeight.current - height) : 0;
+    nav.style.marginBottom = room ? `${room}px` : '';
+  }, [step, mini, docked, actionsOpen, isKeyboardVisible]);
 
   useEffect(() => {
     const nav = progress.current;

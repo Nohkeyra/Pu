@@ -131,6 +131,26 @@ test('fast web scroll docks and restores the preview in both directions', async 
   await expect(progress).toHaveAttribute('data-preview-docked', 'true');
 });
 
+// Regression (App Integrity QA, 2026-12-24): docking made the bar lower and the form jumped with it,
+// so a tap on a meal could land beside the button.
+for (const [width, height] of [[390, 844], [1280, 720]]) {
+  test(`docking the preview does not move the form at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openOrder(page, 'light', false);
+    const progress = page.locator('.customer-order-progress');
+    const meal = page.locator('[data-tour="step1-meal-tengahari"]');
+    const pageTop = () => meal.evaluate(el => el.getBoundingClientRect().top + window.scrollY);
+    await page.evaluate(async () => { await document.fonts.ready; });
+    await expect(progress).toHaveAttribute('data-preview-docked', 'false');
+    const before = await pageTop();
+    await scrollPastScene(page);
+    expect(Math.abs(await pageTop() - before)).toBeLessThanOrEqual(1);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(progress).toHaveAttribute('data-preview-docked', 'false');
+    expect(Math.abs(await pageTop() - before)).toBeLessThanOrEqual(1);
+  });
+}
+
 test('mini artwork responds to the system motion preference', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
