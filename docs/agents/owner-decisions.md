@@ -30,6 +30,7 @@ Record a new decision here with the date and his words.
 | Light brand frames forest green, dark feature panels the original orange-red | 2026-12-16 |
 | One order, one invoice; RW only when issued; each consolidated page has its own RW | 2026-12-12 |
 | Invoice number format `RW` + 2-digit year + 4-digit serial | 2026-12-12 |
+| His latest request on looks and taste overrides the documents; name the conflict in one sentence, follow it, update `AGENTS.md` and `docs/visual-architecture.md` in the same work. Security, invoice and number rules excluded | 2026-12-25 |
 
 ## Unconfirmed
 
