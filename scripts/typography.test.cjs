@@ -1,5 +1,5 @@
 'use strict';
-// Typography rules from AGENTS.md: Uncial Antiqua for the brand only and
+// Typography rules from docs/agents/brand-and-ui.md: Uncial Antiqua for the brand only and
 // Plus Jakarta Sans for every other text (Outfit removed, owner 2026-12-16),
 // and no readable text under 12px. The exceptions are brand lockups and
 // decorative marks that carry no information on their own.

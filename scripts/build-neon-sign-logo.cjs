@@ -4,7 +4,7 @@
 // Only the two served sizes below live in the repository. To regenerate them:
 //   node scripts/build-neon-sign-logo.cjs /path/to/neon-sign-logo.webp
 // The script refuses any file that is not the approved master (sha256 below). For a new owner
-// master, add --new-master and update APPROVED_MASTER_SHA256 and AGENTS.md in the same change.
+// master, add --new-master and update APPROVED_MASTER_SHA256 and docs/agents/brand-and-ui.md in the same change.
 // Never edit the outputs by hand.
 const path = require('node:path');
 const fs = require('node:fs');
