@@ -167,6 +167,12 @@ export function Step4ReviewSubmit({
                   </div>
                 ) : null;
               })()}
+              {orderState.billingAddress?.trim() && (
+                <div className="flex justify-between items-start text-xs gap-4">
+                  <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{t('order_review_billing_address')}</span>
+                  <span className="min-w-0 font-bold text-deep-forest dark:text-foreground text-right whitespace-pre-wrap break-words">{orderState.billingAddress.trim()}</span>
+                </div>
+              )}
               {orderState.department && (
                 <div className="flex justify-between items-start text-xs gap-4">
                   <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{tText('Division / Dept', 'Bahagian / Jabatan')}</span>
@@ -197,6 +203,12 @@ export function Step4ReviewSubmit({
             <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{tText('Venue Location', 'Lokasi')}</span>
             <span className="font-bold text-deep-forest dark:text-foreground text-right">{orderState.location}</span>
           </div>
+          {orderState.locationDetails?.trim() && (
+            <div className="flex justify-between items-start text-xs gap-4">
+              <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{t('order_review_location_details')}</span>
+              <span className="min-w-0 font-bold text-deep-forest dark:text-foreground text-right whitespace-pre-wrap break-words">{orderState.locationDetails.trim()}</span>
+            </div>
+          )}
           {orderState.notes?.trim() && (
             <div className="border-t border-stone/10 pt-3 text-xs dark:border-foreground/10">
               <p className="font-medium text-foreground dark:text-muted-foreground">{tText('Additional Notes', 'Nota Tambahan')}</p>
