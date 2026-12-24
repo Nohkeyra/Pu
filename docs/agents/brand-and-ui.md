@@ -1,7 +1,9 @@
 # Brand, design system and motion
 
 Part of the contract in `AGENTS.md`, moved here on 2026-12-25 so that file stays short.
-The rules are binding. Who approved what: `docs/agents/owner-decisions.md`.
+These are Noh's current design choices, not permanent law: his latest request always wins, and this
+file is updated in the same change. Agents do not change them on their own initiative.
+Who approved what: `docs/agents/owner-decisions.md`.
 
 ## Protected Brand Typography — explicit owner requirement
 
