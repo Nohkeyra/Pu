@@ -90,3 +90,51 @@ test('Reduce Motion shows everything at once', async ({ browser }) => {
   await expect(card).not.toHaveAttribute('data-tilting', '');
   await page.close();
 });
+
+/** Scrolls to a point of the Nasi Lemak scene: 0 is the start, 1 the end. */
+const scrollScene = (page: Page, amount: number) =>
+  page.evaluate((part) => {
+    const track = document.querySelector<HTMLElement>('.dish-assembly-track')!;
+    const stage = document.querySelector<HTMLElement>('.dish-assembly-stage')!;
+    const top = track.getBoundingClientRect().top + window.scrollY - 105;
+    window.scrollTo({ top: top + part * (track.offsetHeight - stage.offsetHeight), behavior: 'instant' });
+  }, amount);
+const labelOpacity = (page: Page) =>
+  page.locator('.dish-assembly-label').evaluateAll((labels) => labels.map((label) => Number(getComputedStyle(label).opacity)));
+
+for (const width of [360, 412, 1280]) {
+  test.describe(`Nasi Lemak scene at ${width}px`, () => {
+    test.use({ viewport: { width, height: width === 360 ? 640 : 800 }, reducedMotion: 'no-preference' });
+
+    test('comes apart with its labels, then ends in the box before the menu', async ({ page }) => {
+      await openLanding(page);
+      await scrollScene(page, 0.5);
+      await expect.poll(async () => Math.min(...(await labelOpacity(page)))).toBe(1);
+      const inside = await page.locator('.dish-assembly-label').evaluateAll((labels) =>
+        labels.every((label) => {
+          const box = label.getBoundingClientRect();
+          return box.left >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight && box.height >= 13;
+        })
+      );
+      expect(inside).toBe(true);
+      await scrollScene(page, 1);
+      await expect.poll(async () => Math.max(...(await labelOpacity(page)))).toBe(0);
+      await expect(page.locator('.dish-assembly-box').last()).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      expect(await pageTopOf(page, '.dish-assembly')).toBeLessThan(await pageTopOf(page, '#menu'));
+    });
+  });
+}
+
+test.describe('Nasi Lemak scene with reduced motion', () => {
+  test.use({ viewport: { width: 412, height: 800 }, reducedMotion: 'reduce' });
+
+  test('shows the labelled parts without any extra scrolling', async ({ page }) => {
+    await openLanding(page);
+    await expect.poll(async () => Math.min(...(await labelOpacity(page)))).toBe(1);
+    const extra = await page.evaluate(
+      () => document.querySelector<HTMLElement>('.dish-assembly-track')!.offsetHeight - document.querySelector<HTMLElement>('.dish-assembly-stage')!.offsetHeight
+    );
+    expect(extra).toBe(0);
+  });
+});

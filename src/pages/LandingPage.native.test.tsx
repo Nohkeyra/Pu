@@ -11,7 +11,7 @@ vi.mock('@/firebaseConfig', () => ({ auth: { currentUser: null } }));
 vi.mock('firebase/auth', () => ({ onAuthStateChanged: () => () => {} }));
 vi.mock('@/context/LanguageContext', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('@/components/layout/Footer', () => ({ default: () => React.createElement('footer', { id: 'web-footer' }) }));
-for (const name of ['HeroSection', 'StorySection', 'MenuSection', 'ExperienceSection', 'ReviewsSection', 'VisitSection']) {
+for (const name of ['HeroSection', 'DishAssemblySection', 'StorySection', 'MenuSection', 'ExperienceSection', 'ReviewsSection', 'VisitSection']) {
   vi.doMock(`@/sections/${name}`, () => ({ default: () => React.createElement('section', { 'data-name': name }) }));
 }
 vi.mock('./landing-page.css', () => ({}));
@@ -31,6 +31,7 @@ describe('landing navigation by platform', () => {
     expect(html).toContain('id="web-nav"');
     expect(html).toContain('id="section-nav"');
     expect(html).toContain('id="web-footer"');
+    expect(html).toContain('data-name="DishAssemblySection"');
   });
 
   // The APK keeps the bottom tab bar as its only primary navigation.
@@ -40,6 +41,7 @@ describe('landing navigation by platform', () => {
     expect(html).not.toContain('id="web-nav"');
     expect(html).not.toContain('id="section-nav"');
     expect(html).not.toContain('id="web-footer"');
+    expect(html).not.toContain('data-name="DishAssemblySection"');
     expect(html).toContain('data-name="HeroSection"');
   });
 });
