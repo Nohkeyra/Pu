@@ -1061,10 +1061,6 @@ body :has(.landing-page) { overflow-x: clip; }
 .landing-stat-strip dt { font-size: 12px; line-height: 1.4; letter-spacing: .05em; text-transform: uppercase; color: var(--landing-muted); }
 
 /* More Than a Meal */
-.landing-experience {
-  background: color-mix(in srgb, var(--landing-surface) 30%, var(--landing-canvas));
-  border-block: 1px solid color-mix(in srgb, var(--landing-line) 30%, transparent);
-}
 .landing-experience-grid {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; max-width: 1152px; margin: 0 auto; padding: 0; list-style: none;
 }
@@ -1125,8 +1121,7 @@ body :has(.landing-page) { overflow-x: clip; }
 .landing-visit-map iframe { display: block; width: 100%; height: 100%; min-height: 280px; }
 
 @media (max-width: 1023px) {
-  .landing-story-grid { grid-template-columns: 1fr; gap: 48px; }
-  .landing-story-media { max-width: 520px; }
+  .landing-story-grid { gap: 40px; }
   .landing-story-offset { display: none; }
   .landing-experience-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .landing-visit-grid { grid-template-columns: 1fr; }
@@ -1134,6 +1129,8 @@ body :has(.landing-page) { overflow-x: clip; }
 @media (max-width: 767px) {
   .landing-section-heading { flex-direction: column; align-items: stretch; }
   .landing-section-heading.is-centered { align-items: center; }
+  .landing-story-grid { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+  .landing-story-media { width: 100%; max-width: 520px; margin-inline: auto; }
   .landing-story-photo { aspect-ratio: 4 / 4.2; }
   .landing-stat-strip { margin-top: 32px; padding-top: 32px; }
   .landing-stat-strip dd { font-size: 26px; }
@@ -1145,31 +1142,3 @@ body :has(.landing-page) { overflow-x: clip; }
   .landing-visit-photo figcaption { font-size: 20px; }
 }
 
-
-/* Nasi Lemak that comes apart while scrolling (owner request 2026-12-25, on trial). */
-.dish-assembly { padding-top: clamp(48px, 7vw, 96px); background: var(--landing-canvas); }
-.dish-assembly-heading .landing-section-lede { margin-top: 12px; }
-.dish-assembly-track {
-  --dish-stage-top: calc(var(--customer-header-current, 52px) + var(--landing-section-nav-height, 53px));
-  /* The header is 12px lower by the time the stage sticks (Landing motion). */
-  --dish-stage-height: clamp(360px, calc(100svh - var(--customer-header-height, 64px) + 12px - var(--landing-section-nav-height, 53px)), 820px);
-  height: calc(var(--dish-stage-height) + 130svh);
-}
-.dish-assembly-stage {
-  position: sticky;
-  top: var(--dish-stage-top);
-  height: var(--dish-stage-height);
-  overflow: clip;
-}
-.dish-assembly-frame { position: absolute; inset: 0 auto auto 0; width: 400px; height: 600px; transform-origin: 0 0; }
-.dish-assembly-frame > * { position: absolute; top: 0; left: 0; max-width: none; pointer-events: none; }
-.dish-assembly-piece, .dish-assembly-box { will-change: transform; }
-.dish-assembly-piece { filter: drop-shadow(0 10px 9px color-mix(in srgb, var(--ui-shadow-ink) 34%, transparent)); }
-.dish-assembly-lines { overflow: visible; }
-.dish-assembly-lines line { stroke: var(--landing-ink); stroke-width: 1; }
-.dish-assembly-lines circle { fill: var(--landing-ink); }
-.dish-assembly-label { font-size: var(--dish-label-size, 14px); font-weight: 700; line-height: 1.2; white-space: nowrap; color: var(--landing-ink); }
-@media (prefers-reduced-motion: reduce) {
-  .dish-assembly-track { height: auto; }
-  .dish-assembly-stage { position: relative; top: 0; }
-}

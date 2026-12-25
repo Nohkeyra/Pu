@@ -116,8 +116,8 @@ permission or animation dependency is required. The order route uses
 scroll container that prevents the progress navigation from sticking.
 
 Pre-Pack uses the same procedural `KraftLunchBox3D` model in the inline
-scene, compact thumbnail and preview sheet. Only the visible presentation
-mounts a WebGL canvas. The four doubled corner gussets form the carton body,
+scene, compact thumbnail and preview sheet. Only one of them mounts a WebGL canvas
+at a time (see "Steady progress card"). The four doubled corner gussets form the carton body,
 while two dust flaps, the main lid and its tabs handle closing. The Order
 steps drive the poses and selections drive the cropped food texture. The
 sheet starts on the first selected dish and its dish cards switch the food
@@ -140,7 +140,7 @@ preview maps known dishes served with broth or gravy to lidded paper bowls.
 Other foods use the gusseted carton. The same packaging selection applies
 to the thumbnail. Compact menu rows leave more space for the scene. The
 camera fits the containers rather than the table perimeter. Paper bowls and
-kraft cartons both open and close through the preview area, with keyboard
+kraft cartons share one tap on the preview area (see "Tap to see what is inside"), with keyboard
 activation and dragging kept distinct. Drink cutout images face the
 camera. Missing images retain a neutral placeholder. Wood, cloth and camera
 fit transition on layout changes, while reduced motion snaps to the new layout.
@@ -216,18 +216,30 @@ Owner request, from a video he liked. Each change is old → new → reason.
 
 Motion runs only under `prefers-reduced-motion: no-preference`. Code: `src/hooks/ui/useLandingMotion.ts`. Browser checks: `e2e/landing-motion.spec.ts`.
 
-### Nasi Lemak that comes apart (2026-12-25, on trial)
+### Tap to see what is inside (2026-12-25)
 
-Owner request, from the exploded view in a video he liked; he asked to try it on the landing first
-and to move it elsewhere if it gets in the way.
+Owner request: the exploded view was tried on the landing for one release (#226), felt in the way
+there, and now replaces the open/close tap in the order preview.
 
-- Between hero and menu: nothing → a plate of Nasi Lemak comes apart into seven labelled parts while the page scrolls, then drops into the open Wawasan box → shows what one serving holds. The order buttons in the hero stay first, the Menu link jumps past it, and it adds 1.3 screens of scrolling.
-- Web only: the APK never renders the landing.
-- The parts in `public/assets/dishes/nasi-lemak-parts/` are cut from the app's own `cutouts/nasi_lemak_biasa.webp`; the hidden side of the rice and leaf is filled in. The box is rendered from the Kraft box design.
-- Reduce Motion: one still picture of the labelled parts, no extra scrolling.
-- To remove it: delete the `DishAssemblySection` line in `src/pages/LandingPage.tsx`, the section file, its CSS block, its `dish_` strings and the image folder.
+- Tap on the preview: closed or opened the box → the dish in focus comes out and apart in front of the viewer; a second tap puts it back as it was, closed again on step 4 → shows the food instead of the lid.
+- Only the dish chosen in the list comes apart; the other containers stay as they are.
+- Every dish illustration has its own pieces (owner: "Saya ingatkan ya ada motion explode"): one picture per dish in `public/assets/dishes/terurai/`, positions in `src/components/order/dishPieces.json`. They are cut from the dish's own cutout, with covered parts filled in. Only the three Nasi Lemak dishes name their pieces; an illustration does not prove a recipe, so the others stay unnamed. An uploaded photo comes out whole.
+- Motion: the box kicks, the pieces rise and spin out one after another on a loose spring, and return on a stiffer one without overshoot. Nothing moves once they are out.
+- The preview stage is taller (56vw → 78vw, at most 24rem), so the pieces and their names are readable.
+- Reduce Motion goes straight to either state. Code: `src/components/order/ExplodedDish.tsx`. Browser checks: `e2e/order-live-preview.spec.ts`.
 
-Code: `src/sections/DishAssemblySection.tsx`. Browser checks: `e2e/landing-motion.spec.ts`.
+### Steady progress card (2026-12-25)
+
+Owner's screen recording: the red card flickered as it pinned itself under the header.
+
+- One limit for docking and undocking → it lets go only once 64px of the scene shows again → a phone's address bar shifts the measurement by up to 40px and flipped the card back and forth.
+- The compact card built its own 3D box at each docking (about half a second of nothing) → it copies the picture of the scene's box after every drawn frame → always there, and one 3D canvas instead of two. Where the scene is not shown (APK, phone form steps) the card still draws its own.
+- Instant swap → the card's colour and content fade in over 220 ms; none with Reduce Motion.
+
+### Landing layout fixes (2026-12-25)
+
+- Our Story, 768–1023px: photo and text stacked on the left with an empty right side → side by side as on desktop. On a phone the photo is centred.
+- More Than a Meal: a slightly lighter band with lines above and below → the same canvas as every other section (owner: "warna background berbelang").
 
 ### Order feedback motion (2026-12-18)
 

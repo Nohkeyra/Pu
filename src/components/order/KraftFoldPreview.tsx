@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { translate } from '@/context/LanguageContext';
 import { cateringTablePages, type CateringPreviewItem } from './cateringTableLayout';
 
 const KraftLunchBox3D = lazy(() => import('./KraftLunchBox3D'));
@@ -24,6 +25,8 @@ class FoldSceneBoundary extends Component<{ onUnavailable: () => void; children:
 interface CartonViewProps {
   step: number;
   folded: boolean;
+  exploded?: boolean;
+  labelLanguage?: 'bm' | 'en';
   foodImage?: string;
   bowl?: boolean;
   selectionKey: string;
@@ -35,6 +38,8 @@ interface CartonViewProps {
 interface ViewportProps extends CartonViewProps {
   active?: boolean;
   miniature?: boolean;
+  /** Called with the canvas right after each drawn frame, while its picture can be copied. */
+  onFrame?: (canvas: HTMLCanvasElement) => void;
   onReady?: () => void;
   onSettled?: (folded: boolean) => void;
   onUnavailable?: () => void;
@@ -84,17 +89,11 @@ export function KraftFoldPreview({
   const foodItems = visibleItems.filter(item => !item.drink);
   const bowlCount = view.tableItems ? foodItems.filter(item => item.bowl).length : Number(Boolean(view.bowl));
   const cartonCount = view.tableItems ? foodItems.length - bowlCount : Number(!view.bowl);
-  const canToggleByTap = (foodItems.length > 0 || !visibleItems.length) && ready && !unavailable;
-  const closeLabel = bowlCount
-    ? (bm ? (cartonCount ? 'Tutup bekas' : 'Tutup mangkuk') : (cartonCount ? 'Close containers' : 'Close bowls'))
-    : (bm ? 'Lihat lipatan kotak' : 'Close preview');
-  const openLabel = bowlCount
-    ? (bm ? (cartonCount ? 'Buka semula bekas' : 'Buka semula mangkuk') : (cartonCount ? 'Reopen containers' : 'Reopen bowls'))
-    : (bm ? 'Buka semula kotak' : 'Open preview');
+  const canToggleByTap = foodItems.some(item => item.image) && ready && !unavailable;
 
   return (
     <section className="lc-fold-preview" aria-label={bm ? 'Kotak Pre-Pack' : 'Pre-Pack box'}>
-      <div className="lc-fold-stage" data-folded={settled}
+      <div className="lc-fold-stage" data-folded={settled} data-exploded={Boolean(view.exploded)}
         data-table-preview={Boolean(view.tableItems)}
         data-food-count={foodItems.length}
         data-bowl-count={bowlCount}
@@ -102,7 +101,7 @@ export function KraftFoldPreview({
         data-drink-count={visibleItems.filter(item => item.drink).length}
         role={canToggleByTap ? 'button' : undefined}
         tabIndex={canToggleByTap ? 0 : undefined}
-        aria-label={canToggleByTap ? (view.folded ? openLabel : closeLabel) : undefined}
+        aria-label={canToggleByTap ? translate(view.exploded ? 'order_preview_together' : 'order_preview_apart', bm ? 'bm' : 'en') : undefined}
         onPointerDownCapture={canToggleByTap ? event => {
           tap.current = event.isPrimary && event.button === 0
             ? { id: event.pointerId, x: event.clientX, y: event.clientY }
@@ -129,12 +128,18 @@ export function KraftFoldPreview({
         } : undefined}>
         <KraftBoxViewport
           {...view}
+          labelLanguage={bm ? 'bm' : 'en'}
           tableItems={view.tableItems ? visibleItems : undefined}
           onReady={() => setReady(true)}
           onSettled={setSettled}
           onUnavailable={() => setUnavailable(true)}
         />
       </div>
+      {canToggleByTap && (
+        <p className="lc-fold-hint" aria-hidden="true">
+          {translate(view.exploded ? 'order_preview_together' : 'order_preview_apart', bm ? 'bm' : 'en')}
+        </p>
+      )}
       {view.tableItems && pages.length > 1 && (
         <div className="lc-table-pages" role="group" aria-label={bm ? 'Set hidangan' : 'Serving sets'}>
           <Button type="button" variant="outline" disabled={page === 0} onClick={() => setPageChoice({ selectionKey: view.selectionKey, page: page - 1 })}>{bm ? 'Sebelum' : 'Previous'}</Button>

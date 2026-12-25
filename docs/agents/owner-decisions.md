@@ -31,7 +31,8 @@ Record a new decision here with the date and his words.
 | One order, one invoice; RW only when issued; each consolidated page has its own RW | 2026-12-12 |
 | Invoice number format `RW` + 2-digit year + 4-digit serial | 2026-12-12 |
 | His latest request on looks and taste overrides the documents; name the conflict in one sentence, follow it, update `AGENTS.md` and `docs/visual-architecture.md` in the same work. Security, invoice and number rules excluded | 2026-12-25 |
-| Try the Nasi Lemak exploded view on the landing first; move it if it does not work ("kita cuba dulu") | 2026-12-25 |
+| Exploded view belongs in the order preview, replacing the box tap; not on the landing ("Tak jadi la letak kat landing page") | 2026-12-25 |
+| Landing sections share one background ("warna background berbelang") | 2026-12-25 |
 
 ## Unconfirmed
 

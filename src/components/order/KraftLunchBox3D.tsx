@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, type ComponentProps } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
+import { addAfterEffect, Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import {
   BufferGeometry, CanvasTexture, CircleGeometry, Float32BufferAttribute, Group, LinearFilter, LinearMipmapLinearFilter, MathUtils,
@@ -7,6 +7,7 @@ import {
 } from 'three';
 import { triggerLightImpact } from '../../lib/haptics';
 import { CateringTableScene } from './CateringTableScene';
+import { ExplodedDish } from './ExplodedDish';
 import type { CateringPreviewItem } from './cateringTableLayout';
 import { dressPlateAsLiner, findPlateEllipse } from './cartonFoodLiner';
 
@@ -30,6 +31,11 @@ const CREASE = '#9e784d';
 
 interface PreviewProps {
   folded: boolean;
+  /** The dish is taken apart above its open container. */
+  exploded?: boolean;
+  /** Set where there is room to name the pieces. */
+  labelLanguage?: 'bm' | 'en';
+  dishName?: string;
   step: number;
   selectionKey: string;
   miniature?: boolean;
@@ -38,6 +44,7 @@ interface PreviewProps {
   onToggle?: () => void;
   foodImage?: string;
   bowl?: boolean;
+  onFrame?: (canvas: HTMLCanvasElement) => void;
   onReady: () => void;
   onSettled?: (folded: boolean) => void;
   onUnavailable: () => void;
@@ -533,7 +540,7 @@ function useCartonResources() {
   return { materials, front, sticker };
 }
 
-function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSettled, onUnavailable, resources, manageContext = true }: PreviewProps & {
+function Carton({ folded, exploded = false, labelLanguage, dishName, miniature, foodImage, step, selectionKey, onToggle, onReady, onSettled, onUnavailable, resources, manageContext = true }: PreviewProps & {
   resources: ReturnType<typeof useCartonResources>;
   manageContext?: boolean;
 }) {
@@ -550,6 +557,9 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
   const backFlap = useRef<Group>(null);
   const backTab = useRef<Group>(null);
   const progress = useRef(0);
+  const food = useRef<Group>(null);
+  const apart = useRef(0);
+  const wasOut = useRef(false);
   const lastTarget = useRef(folded);
   const invalidate = useThree(state => state.invalidate);
   const canvas = useThree(state => state.gl.domElement);
@@ -562,7 +572,7 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
 
   useEffect(() => {
     invalidate();
-  }, [folded, selectionKey, step, invalidate]);
+  }, [folded, exploded, selectionKey, step, invalidate]);
 
   const rendered = useRef(false);
   useFrame((_, delta) => {
@@ -576,16 +586,21 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
       lastStep.current = step;
       stepStarted.current = now;
     }
+    // The box gives a small kick as the food bursts out.
+    const out = apart.current > 0;
+    if (out && !wasOut.current) bounceStarted.current = now;
+    wasOut.current = out;
     if (lastSelection.current !== selectionKey) {
       lastSelection.current = selectionKey;
       bounceStarted.current = now;
     }
-    const target = folded ? 1 : 0;
+    const closing = folded && !exploded && apart.current === 0;
+    const target = closing ? 1 : 0;
     const previous = progress.current;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // The demand clock includes idle time in its first frame after a button press.
-    const elapsed = lastTarget.current === folded ? delta : 0;
-    lastTarget.current = folded;
+    const elapsed = lastTarget.current === closing ? delta : 0;
+    lastTarget.current = closing;
     const distance = Math.min(Math.abs(target - previous), elapsed / 1.28);
     progress.current = reduceMotion ? target : previous + Math.sign(target - previous) * distance;
     const t = progress.current;
@@ -597,11 +612,11 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
     backFlap.current!.rotation.x = MathUtils.lerp(-0.5, Math.PI / 2 - 0.012, foldSegment(t, 0.5, 0.9));
     backTab.current!.rotation.x = 1.25 * foldSegment(t, 0.84, 1);
     if (t === target && t !== previous) {
-      if (folded && !reduceMotion) {
+      if (closing && !reduceMotion) {
         bounceStarted.current = now;
         if (manageContext) void triggerLightImpact();
       }
-      onSettled?.(folded);
+      onSettled?.(closing);
     }
 
     const intro = reduceMotion || step !== 1 ? 1 : Math.min(1, (now - stepStarted.current) / 1850);
@@ -639,7 +654,10 @@ function Carton({ folded, foodImage, step, selectionKey, onToggle, onReady, onSe
         </group>
       ))}
       <CartonPrint texture={front} />
-      <FoodInBox url={foodImage} selectionKey={selectionKey} />
+      <group ref={food}><FoodInBox url={foodImage} selectionKey={selectionKey} /></group>
+      {!miniature && <ExplodedDish image={foodImage} exploded={exploded} foodRef={food} apartRef={apart}
+        fillHeight={FOOD_HEIGHT} fillWidth={FOOD_WIDTH * FOOD_CROP} isOpen={() => progress.current < 0.12}
+        language={labelLanguage} name={dishName} />}
       <group ref={leftFlap} position={[-RIM_X, HEIGHT - 0.012, 0]}>
         <PaperPanel points={LEFT_SIDE_FLAP} materials={materials} />
       </group>
@@ -678,7 +696,7 @@ const LID_PROFILE = [
 ].reverse().map(([radius, height]) => new Vector2(radius, height));
 
 function PaperBowl({
-  folded, foodImage, selectionKey, onToggle, onReady, onSettled, onUnavailable,
+  folded, exploded = false, labelLanguage, dishName, miniature, foodImage, selectionKey, onToggle, onReady, onSettled, onUnavailable,
   resources, manageContext = true,
 }: PreviewProps & {
   resources: ReturnType<typeof useCartonResources>;
@@ -686,6 +704,8 @@ function PaperBowl({
 }) {
   const lid = useRef<Group>(null);
   const current = useRef(0);
+  const food = useRef<Group>(null);
+  const apart = useRef(0);
   const previousTarget = useRef(folded);
   const ready = useRef(false);
   const canvas = useThree(state => state.gl.domElement);
@@ -696,7 +716,7 @@ function PaperBowl({
     canvas.addEventListener('webglcontextlost', onUnavailable);
     return () => canvas.removeEventListener('webglcontextlost', onUnavailable);
   }, [canvas, manageContext, onUnavailable]);
-  useEffect(() => { invalidate(); }, [folded, invalidate]);
+  useEffect(() => { invalidate(); }, [folded, exploded, invalidate]);
 
   useFrame((_, delta) => {
     if (!lid.current) return;
@@ -704,10 +724,11 @@ function PaperBowl({
       ready.current = true;
       onReady();
     }
-    const target = folded ? 1 : 0;
+    const closing = folded && !exploded && apart.current === 0;
+    const target = closing ? 1 : 0;
     const previous = current.current;
-    const elapsed = previousTarget.current === folded ? delta : 0;
-    previousTarget.current = folded;
+    const elapsed = previousTarget.current === closing ? delta : 0;
+    previousTarget.current = closing;
     const distance = Math.min(Math.abs(target - previous), elapsed / .9);
     current.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ? target : previous + Math.sign(target - previous) * distance;
@@ -721,7 +742,7 @@ function PaperBowl({
     lid.current.position.set(.1 * travel, height, OPEN_LID_DEPTH * travel);
     lid.current.rotation.x = OPEN_LID_ANGLE * travel;
     if (current.current !== target) invalidate();
-    else if (previous !== target) onSettled?.(folded);
+    else if (previous !== target) onSettled?.(closing);
   });
 
   return <group onClick={onToggle ? event => {
@@ -730,7 +751,10 @@ function PaperBowl({
     <mesh material={resources.materials[0]} castShadow receiveShadow>
       <latheGeometry args={[BOWL_PROFILE, 48]} />
     </mesh>
-    <FoodInBox bowl url={foodImage} selectionKey={selectionKey} />
+    <group ref={food}><FoodInBox bowl url={foodImage} selectionKey={selectionKey} /></group>
+    {!miniature && <ExplodedDish image={foodImage} exploded={exploded} foodRef={food} apartRef={apart}
+      fillHeight={BOWL_FOOD_HEIGHT} fillWidth={2 * FOOD_CROP * 0.966} isOpen={() => current.current < 0.05}
+      language={labelLanguage} name={dishName} />}
     <group ref={lid} position={[.1, OPEN_LID_HEIGHT, OPEN_LID_DEPTH]} rotation={[OPEN_LID_ANGLE, 0, 0]}>
       <mesh castShadow receiveShadow>
         <latheGeometry args={[LID_PROFILE, 48]} />
@@ -746,19 +770,54 @@ function PaperBowl({
 
 const NOOP = () => {};
 
+/** The inline scene is small: the box steps back and down while its dish is apart. */
+function InlineRoom({ exploded, children }: { exploded: boolean; children: ReactNode }) {
+  const room = useRef<Group>(null);
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => { invalidate(); }, [exploded, invalidate]);
+  useFrame((_, delta) => {
+    if (!room.current) return;
+    const goal = exploded ? 0.7 : 1;
+    const scale = room.current.scale.x;
+    if (scale === goal) return;
+    const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(scale - goal) < 0.004;
+    const next = instant ? goal : MathUtils.damp(scale, goal, 6, Math.min(delta, 0.05));
+    room.current.scale.setScalar(next);
+    room.current.position.y = -(1 - next) * 3;
+    invalidate();
+  });
+  return <group ref={room}>{children}</group>;
+}
+
+function FrameTap({ onFrame }: { onFrame: (canvas: HTMLCanvasElement) => void }) {
+  const canvas = useThree(state => state.gl.domElement);
+  const drawn = useRef(false);
+  useFrame(() => { drawn.current = true; });
+  useEffect(() => addAfterEffect(() => {
+    if (!drawn.current) return;
+    drawn.current = false;
+    onFrame(canvas);
+  }), [canvas, onFrame]);
+  return null;
+}
+
 function PreviewObjects(props: PreviewProps) {
   const resources = useCartonResources();
   if (!props.tableItems) {
     const Container = props.bowl ? PaperBowl : Carton;
-    return <Container {...props} resources={resources} />;
+    return <InlineRoom exploded={Boolean(props.exploded)}><Container {...props} resources={resources} /></InlineRoom>;
   }
+  // Only the dish in focus comes apart; the others wait in their containers.
+  const withImage = props.tableItems.filter(item => !item.drink && item.image);
+  const explodedId = props.exploded ? (withImage.find(item => item.id === props.focusedId) ?? withImage[0])?.id : undefined;
   const firstFood = props.tableItems.find(item => !item.drink)?.id ?? 'empty-carton';
-  return <CateringTableScene items={props.tableItems} focusedId={props.focusedId}
+  return <CateringTableScene items={props.tableItems} focusedId={props.focusedId} exploded={explodedId !== undefined}
     onReady={props.onReady} onUnavailable={props.onUnavailable}
     renderFood={item => {
       const Container = item.bowl ? PaperBowl : Carton;
       return <Container {...props} resources={resources} manageContext={false}
-        foodImage={item.image} selectionKey={item.id} onReady={NOOP}
+        exploded={item.id === explodedId}
+        foodImage={item.image} dishName={item.name} selectionKey={item.id} onReady={NOOP}
         onSettled={item.id === firstFood ? props.onSettled : undefined}
         onUnavailable={NOOP} />;
     }} />;
@@ -792,6 +851,7 @@ export default function KraftLunchBox3D(props: PreviewProps) {
         <Lightformer intensity={0.8} color="#f1f5ff" position={[3, 1.8, 0]} rotation={[0, -Math.PI / 2, 0]} scale={[3, 2, 1]} />
       </Environment>}
       <PreviewObjects {...props} />
+      {props.onFrame && <FrameTap onFrame={props.onFrame} />}
       {!props.miniature && !props.tableItems && <ContactShadows position={[0, -0.012, 0]} scale={5.5} opacity={0.55} blur={2.6} far={1.6} resolution={96} smooth={false} />}
       {!props.miniature && !props.tableItems && <OrbitControls
         target={[-0.14, 0.5, -0.12]}
