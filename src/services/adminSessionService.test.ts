@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveAdminToken } from '@/services/authService';
-import { verifyAndStoreAdminSession, AdminVerificationError } from './adminSessionService';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '@/firebaseConfig';
+import { verifyAndStoreAdminSession, signInWithPasswordAndVerifyAdmin } from './adminSessionService';
 
+vi.mock('firebase/auth', () => ({ signInWithEmailAndPassword: vi.fn() }));
+vi.mock('@/firebaseConfig', () => ({ auth: {} }));
 vi.mock('@/services/authService', () => ({ saveAdminToken: vi.fn() }));
 vi.mock('@/lib/api', () => ({ getApiUrl: (path: string) => path }));
 
@@ -35,6 +39,18 @@ describe('verifyAndStoreAdminSession', () => {
       headers: { Authorization: 'Bearer stale-id-token' },
     });
     expect(saveAdminToken).toHaveBeenCalledWith('admin-claim-token');
+  });
+
+  it.each([true, false])('password sign-in applies the shared role check for admin and customer (admin=%s)', async (isAdmin) => {
+    const signedInUser = { uid: 'u-password', getIdToken: vi.fn().mockResolvedValue('password-id-token') };
+    vi.mocked(signInWithEmailAndPassword).mockResolvedValue({ user: signedInUser } as never);
+    vi.mocked(fetch).mockResolvedValue(response(isAdmin ? 200 : 403, { claimsUpdated: false }));
+
+    const result = await signInWithPasswordAndVerifyAdmin('person@example.com', 'password');
+    expect(signInWithEmailAndPassword).toHaveBeenCalledWith(auth, 'person@example.com', 'password');
+    expect(result.user).toBe(signedInUser);
+    expect(result.isAdmin).toBe(isAdmin);
+    expect(saveAdminToken).toHaveBeenCalledTimes(isAdmin ? 1 : 0);
   });
 
   it.each([401, 403])('treats HTTP %i as a confirmed non-admin without saving a token', async (status) => {
