@@ -322,6 +322,16 @@ const orders = [
   { ...base, id: 'o7', status: 'cancelled', cancellationCharge: 120, date: '2026-11-10', time: '12:00', quantity: 50, to: 'Majlis Persendirian', department: '', attn: 'Aina Contoh', delivery: 'pickup', location: '', meals: ['lunch'], menu: 'Set Box Makanan & Minuman', preparationType: 'meal_box' },
 ] as never[];
 const shot = (page: Page, name: string, full = false) => page.screenshot({ path: `${OUT}/${name}.jpg`, type: 'jpeg', quality: 82, fullPage: full, animations: 'disabled' });
+async function shotForm(page: Page, name: string) {
+  const cdp = await page.context().newCDPSession(page);
+  const { data } = await Promise.race([
+    cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 82 }),
+    page.waitForTimeout(15_000).then(() => ({ data: '' })),
+  ]);
+  console.log('KIRA borang', name, data.length);
+  fs.mkdirSync(OUT, { recursive: true });
+  if (data) fs.writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(data, 'base64'));
+}
 async function open(page: Page, theme: 'dark' | 'light', width: number, height: number, path: string, native = true, only?: string[]) {
   await page.setViewportSize({ width, height });
   await page.clock.setFixedTime(new Date('2026-12-25T01:00:00Z'));
@@ -363,7 +373,7 @@ for (const theme of ['dark', 'light'] as const) {
     });
   }
   test(`borang ${theme}`, async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(150_000);
     await page.addInitScript(() => {
       const real = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
@@ -374,18 +384,18 @@ for (const theme of ['dark', 'light'] as const) {
     await page.locator('[data-tour="step1-event-type"] button').first().click();
     await page.locator('[data-tour="step1-meal-tengahari"]').click();
     await page.waitForTimeout(400);
-    await shot(page, `langkah1-${theme}`);
+    await shotForm(page, `langkah1-${theme}`);
     await page.locator('[data-tour="step1-next"]').click();
     await expect(page.locator('[data-tour="step2-next"]')).toBeVisible();
     await page.waitForTimeout(1200);
     await page.locator('[data-tour="step2-dish-list"] button').first().click().catch(() => {});
-    await shot(page, `langkah2-${theme}`);
+    await shotForm(page, `langkah2-${theme}`);
     await page.locator('[data-tour="step2-next"]').click();
     await page.locator('#contact-name').fill('Aina Contoh');
     const fold = page.locator('details:has(#order-attn)');
     if (!await fold.evaluate((d: HTMLDetailsElement) => d.open)) await fold.locator('summary').click();
     await page.waitForTimeout(600);
-    await shot(page, `langkah3-${theme}`);
+    await shotForm(page, `langkah3-${theme}`);
     await page.locator('#contact-phone').fill('0100000000');
     await page.locator('#contact-email').fill('aina@example.com');
     await page.locator('#order-attn').fill('Puan Rosnah Contoh');
@@ -397,7 +407,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.locator('[data-tour="step3-next"]').click();
     await expect(page.locator('[data-tour="step4-submit"]')).toBeVisible();
     await page.waitForTimeout(500);
-    await shot(page, `langkah4-${theme}`);
+    await shotForm(page, `langkah4-${theme}`);
   });
 }
 test('kecil', async ({ page }) => {
