@@ -33,8 +33,8 @@ export const WAWASAN_TERMS = [
   {
     "bm": "Pindaan & Pembatalan",
     "en": "Changes & Cancellations",
-    "bodyBm": "Pindaan tertakluk kepada jenis perubahan dan kuantiti pesanan. Pengurangan kuantiti yang diterima akan dibilkan mengikut kuantiti baharu; pertambahan saat akhir tertakluk kepada bahan mentah dan kemampuan penyediaan. Bagi pembatalan, pelanggan menanggung kos bahan mentah atau makanan yang telah disediakan untuk pesanan tersebut.",
-    "bodyEn": "Changes depend on the type of amendment and order quantity. Accepted quantity reductions are billed at the revised quantity; last-minute increases depend on ingredient availability and preparation capacity. On cancellation, customers bear the cost of ingredients or food already prepared for their order."
+    "bodyBm": "Pindaan tertakluk kepada jenis perubahan dan kuantiti pesanan. Pengurangan kuantiti yang diterima akan dibilkan mengikut kuantiti baharu; pertambahan saat akhir tertakluk kepada bahan mentah dan kemampuan penyediaan. Permintaan batal boleh dihantar dalam app sehingga 10 jam sebelum majlis; selepas itu, sila telefon restoran. Bagi pembatalan, pelanggan menanggung kos bahan mentah atau makanan yang telah disediakan untuk pesanan tersebut.",
+    "bodyEn": "Changes depend on the type of amendment and order quantity. Accepted quantity reductions are billed at the revised quantity; last-minute increases depend on ingredient availability and preparation capacity. A cancellation can be requested in the app until 10 hours before the event; after that, please phone the restaurant. On cancellation, customers bear the cost of ingredients or food already prepared for their order."
   },
   {
     "bm": "Menu, Alahan & Penyimpanan",
@@ -102,8 +102,8 @@ export const WAWASAN_FAQ = [
   {
     "bm": "Bolehkah saya meminda atau membatalkan tempahan?",
     "en": "Can I change or cancel an order?",
-    "bodyBm": "Hubungi Wawasan. Pindaan bergantung pada jenis perubahan dan kuantiti; pembatalan melibatkan kos bahan atau makanan yang telah disediakan.",
-    "bodyEn": "Contact Wawasan. Changes depend on the amendment and quantity; cancellation requires payment for ingredients or food already prepared."
+    "bodyBm": "Hubungi Wawasan. Pindaan bergantung pada jenis perubahan dan kuantiti. Permintaan batal boleh dihantar dalam app sehingga 10 jam sebelum majlis, dan restoran akan menjawabnya; pembatalan melibatkan kos bahan atau makanan yang telah disediakan.",
+    "bodyEn": "Contact Wawasan. Changes depend on the amendment and quantity. You can ask to cancel in the app until 10 hours before the event, and the restaurant will answer; cancellation requires payment for ingredients or food already prepared."
   },
   {
     "bm": "Adakah bahan makanan halal?",

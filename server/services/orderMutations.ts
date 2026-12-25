@@ -1,4 +1,5 @@
 import { isRejectionReasonCode } from '../../src/lib/rejectionReasons.js';
+import { isCancellationCharge, statusAfterDeclinedCancel } from '../../src/lib/orderCancellation.js';
 import { calculateOrderPricing, verifyRecordedOrderPricing, validCharge, validServiceRate } from '../../src/lib/orderCharges.js';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
 import { hasIndividualInvoice, isBillingMode, orderBillingMode, type BillingMode } from '../../src/lib/billingMode.js';
@@ -18,7 +19,7 @@ import { enqueueCalendarRevision } from './bookingOutbox.js';
 // server-managed only: a client-supplied invoiceNo could pass as an issued RW number.
 const ADMIN_ORDER_MUTABLE_FIELDS = new Set([
   'status', 'prices', 'totalAmount', 'approvedAt', 'billedAt', 'deliveryCharge', 'serviceChargeRate', 'serviceChargeAmount',
-  'billingMode', 'rejectionReasonCode',
+  'billingMode', 'rejectionReasonCode', 'cancellationCharge',
 ]);
 
 export function validateAdminOrderUpdate(data: unknown): string | null {
@@ -43,6 +44,10 @@ export function validateAdminOrderUpdate(data: unknown): string | null {
     if (key === 'rejectionReasonCode' &&
       (!isRejectionReasonCode(value) || (data as Record<string, unknown>).status !== 'rejected')) {
       return 'Invalid rejection reason';
+    }
+    if (key === 'cancellationCharge' &&
+      (!isCancellationCharge(value) || (data as Record<string, unknown>).status !== 'cancelled')) {
+      return 'Invalid cancellation charge';
     }
   }
   const rec = data as Record<string, unknown>;
@@ -112,6 +117,10 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
         httpStatus: 400,
       } as const;
     }
+
+    // Declining a cancellation request keeps the order: it goes back to where it was, so a
+    // billed order stays billed and one that nobody has looked at yet still waits.
+    const keepsOrder = oldData.status === 'cancel_requested' && data.status === 'approved';
 
     const mode: BillingMode = isBillingMode(data.billingMode) ? data.billingMode : orderBillingMode(oldData);
     const repricing = data.prices !== undefined || data.billingMode !== undefined;
@@ -198,7 +207,12 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
       updates.invoiceCancelledBy = options.actor || null;
     }
 
-    if (data.status === 'approved' && !oldData.approvedAt) updates.approvedAt = new Date().toISOString();
+    if (keepsOrder) {
+      updates.status = statusAfterDeclinedCancel(oldData);
+      updates.statusBeforeCancel = null;
+    }
+    if (data.status === 'approved' && !keepsOrder && !oldData.approvedAt) updates.approvedAt = new Date().toISOString();
+    if (data.status === 'cancelled' && oldData.status !== 'cancelled') updates.cancelledAt = new Date().toISOString();
     if (data.status === 'billed' && !oldData.billedAt) updates.billedAt = new Date().toISOString();
     // Evidence is the issued individual invoice. An order held for a consolidated
     // invoice gets its evidence when that invoice is saved.

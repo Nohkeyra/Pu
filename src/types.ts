@@ -171,6 +171,8 @@ export interface Order {
   approvedAt?: string;
   billedAt?: string;
   cancelledAt?: string;
+  /** What the customer still owes for ingredients or food, in ringgit, recorded by the admin who cancelled. */
+  cancellationCharge?: number;
   rejectedAt?: string;
   deletedByAdmin?: boolean;
   deletedByAdminAt?: { seconds: number; nanoseconds: number } | string | Date;

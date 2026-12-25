@@ -674,6 +674,11 @@ export interface OrderData {
   approvedAt?: string;
   billedAt?: string;
   cancelRequestedAt?: string;
+  /** Where the order stood when the customer asked to cancel; a declined request goes back to it. */
+  statusBeforeCancel?: string | null;
+  cancelledAt?: string;
+  /** What the customer still owes for ingredients or food, in ringgit, recorded by the admin who cancelled. */
+  cancellationCharge?: number;
   deletedByAdmin?: boolean;
   deletedByAdminAt?: string | Timestamp | FieldValue;
   deletedByUser?: boolean;

@@ -49,7 +49,7 @@ const fixture = `
         React.createElement(OrderDetailModal, { isOpen: panel === 'order', onClose,
           selectedOrder: order, t, language: 'en', prices: { lunch: '9' }, setPrices: noop,
           getStatusBadge: () => 'Pending', isApproving: false, handleCancelOrderAdmin: noop,
-          handleRejectCancellation: noop, handleApprove: noop, handleRejectOrder: noop,
+          handleApprove: noop, handleRejectOrder: noop,
           openSendDialog: noop })));
   }
   ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(Fixture));

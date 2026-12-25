@@ -33,6 +33,8 @@ Record a new decision here with the date and his words.
 | His latest request on looks and taste overrides the documents; name the conflict in one sentence, follow it, update `AGENTS.md` and `docs/visual-architecture.md` in the same work. Security, invoice and number rules excluded | 2026-12-25 |
 | Exploded view belongs in the order preview, replacing the box tap; not on the landing ("Tak jadi la letak kat landing page") | 2026-12-25 |
 | Landing sections share one background ("warna background berbelang") | 2026-12-25 |
+| The admin always decides a cancellation, never automatic ("No 4 tu , mesti la admin yang perlu sahkan") | 2026-12-25 |
+| A customer can ask to cancel until 10 hours before the event ("10 jam sebelum waktu event"); after that they phone | 2026-12-25 |
 
 ## Unconfirmed
 
