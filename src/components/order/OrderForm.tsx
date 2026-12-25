@@ -74,6 +74,10 @@ function withMealGuests(state: OrderState, mealGuests: FormMealGuests | undefine
 }
 
 // TYPES
+/** The main address of the profile stands first; the others keep their order. */
+const mainLocationFirst = (locations: SavedLocation[]) =>
+  [...locations].sort((a, b) => Number(b.isDefault === true) - Number(a.isDefault === true));
+
 /** The menu category that belongs to each meal of the form. */
 const MEAL_DISH_CATEGORY = { sarapan: 'breakfast', tengahari: 'lunch', hitea: 'hi tea' } as const;
 
@@ -610,8 +614,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           if (userSnap.exists()) {
             const profile = userSnap.data();
             syncProfileDataToState(profile);
-            if (profile.savedLocations) {
-              setSavedLocations(profile.savedLocations);
+            if (Array.isArray(profile.savedLocations)) {
+              setSavedLocations(mainLocationFirst(profile.savedLocations));
             } else {
               setSavedLocations([]);
             }
