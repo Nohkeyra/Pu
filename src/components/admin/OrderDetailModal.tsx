@@ -20,6 +20,8 @@ import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
 import { BillingModeField } from './BillingModeField';
 import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
 import { OrderStatusTracker } from '@/components/order/OrderStatusTracker';
+import { showConfirm } from '@/lib/nativeService';
+import { deliveryDayConfirmation, paymentConfirmation } from '@/lib/adminConfirmations';
 import { RejectionReasonNote } from '@/components/order/RejectionReasonNote';
 import { REJECTION_REASON_CODES, rejectionReasonText, type RejectionReasonCode } from '@/lib/rejectionReasons';
 import { PaidStamp } from '@/components/order/PaidStamp';
@@ -42,7 +44,6 @@ interface OrderDetailModalProps {
   getStatusBadge: (status?: string) => React.ReactNode;
   isApproving: boolean;
   handleCancelOrderAdmin: (id: string) => Promise<void> | void;
-  handleRejectCancellation: (id: string) => Promise<void> | void;
   handleApprove: (id: string) => Promise<void> | void;
   handleRejectOrder: (id: string, reasonCode?: RejectionReasonCode) => Promise<void> | void;
   handleUpdateDeliveryStage?: (id: string, stage: DeliveryStage) => Promise<boolean> | void;
@@ -160,7 +161,6 @@ export function OrderDetailModal({
   getStatusBadge,
   isApproving,
   handleCancelOrderAdmin,
-  handleRejectCancellation,
   handleApprove,
   handleRejectOrder,
   handleUpdateDeliveryStage,
@@ -200,6 +200,12 @@ export function OrderDetailModal({
   }, 0);
   const pickup = isSelfPickup(selectedOrder?.delivery);
   const deliveryStage = getDeliveryStage(selectedOrder);
+  const updateDelivery = async (stage: 'on_the_way' | 'delivered') => {
+    if (!selectedOrder?.id || !handleUpdateDeliveryStage) return;
+    const otherDay = deliveryDayConfirmation(selectedOrder, language === 'bm' ? 'bm' : 'en');
+    if (otherDay && !(await showConfirm(otherDay))) return;
+    await handleUpdateDeliveryStage(selectedOrder.id, stage);
+  };
   const invoiceNo = selectedOrder && (selectedOrder.consolidatedInvoiceNo || selectedOrder.invoiceBatchNo || getAdminOfficialInvoiceNo(selectedOrder));
   const buffet = selectedOrder?.preparationType === 'buffet';
   const holdingForConsolidation = Boolean(selectedOrder) && billingMode === 'consolidated'
@@ -371,6 +377,9 @@ export function OrderDetailModal({
                       label: t('admin_fulfilment'),
                       value: t(pickup ? 'admin_pickup' : 'admin_delivery'),
                     },
+                    ...(selectedOrder.status === 'cancelled' && selectedOrder.cancellationCharge
+                      ? [{ label: t('admin_cancel_charge'), value: `RM ${selectedOrder.cancellationCharge.toFixed(2)}` }]
+                      : []),
                     {
                       label: t('admin_field_submitted'),
                       value: formatDateTimeDisplay(selectedOrder.createdAt),
@@ -457,7 +466,7 @@ export function OrderDetailModal({
                           <Button
                             size="sm"
                             disabled={isApproving || deliveryStage !== null}
-                            onClick={() => void handleUpdateDeliveryStage(selectedOrder.id!, 'on_the_way')}
+                            onClick={() => void updateDelivery('on_the_way')}
                             className="bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold h-9 flex items-center justify-center gap-1.5"
                           >
                             <Truck className="w-3.5 h-3.5" />
@@ -466,7 +475,7 @@ export function OrderDetailModal({
                           <Button
                             size="sm"
                             disabled={isApproving || deliveryStage === 'delivered'}
-                            onClick={() => void handleUpdateDeliveryStage(selectedOrder.id!, 'delivered')}
+                            onClick={() => void updateDelivery('delivered')}
                             className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-9 flex items-center justify-center gap-1.5"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />
@@ -518,9 +527,11 @@ export function OrderDetailModal({
                             disabled={isUpdatingPayment}
                             onClick={async () => {
                               if (!selectedOrder.id || isUpdatingPayment) return;
+                              const paid = selectedOrder.paymentStatus !== 'paid';
+                              if (!(await showConfirm(paymentConfirmation(selectedOrder, invoiceNo, paid, language === 'bm' ? 'bm' : 'en')))) return;
                               setIsUpdatingPayment(true);
                               try {
-                                await onUpdatePaymentStatus(selectedOrder.id, selectedOrder.paymentStatus === 'paid' ? 'unpaid' : 'paid');
+                                await onUpdatePaymentStatus(selectedOrder.id, paid ? 'paid' : 'unpaid');
                               } finally {
                                 setIsUpdatingPayment(false);
                               }
@@ -654,31 +665,14 @@ export function OrderDetailModal({
           {selectedOrder && (
             <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
               {selectedOrder?.status === 'cancel_requested' ? (
-                <>
-                  <Button
-                    id="btn-approve-cancellation"
-                    onClick={() => selectedOrder.id && handleCancelOrderAdmin(selectedOrder.id)}
-                    disabled={isApproving}
-                    className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl px-5 h-11 font-bold shadow-sm transition-all active:scale-[0.96] text-sm"
-                  >
-                    {isApproving ? (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    ) : (
-                      <CheckCircle className="w-4 h-4 mr-2" />
-                    )}
-                    {t('approve_cancellation')}
-                  </Button>
-                  <Button
-                    id="btn-reject-cancellation"
-                    onClick={() => selectedOrder.id && handleRejectCancellation(selectedOrder.id)}
-                    disabled={isApproving}
-                    variant="outline"
-                    className="border-rose-300 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl px-5 h-11 font-bold transition-all active:scale-[0.96] text-sm"
-                  >
-                    <XCircle className="w-4 h-4 mr-2" />
-                    {t('reject_cancellation')}
-                  </Button>
-                </>
+                <Button
+                  id="btn-answer-cancellation"
+                  onClick={() => selectedOrder.id && handleCancelOrderAdmin(selectedOrder.id)}
+                  disabled={isApproving}
+                  className="rounded-xl px-5 h-11 font-bold text-sm"
+                >
+                  {t('admin_cancel_request_answer')}
+                </Button>
               ) : selectedOrder?.status === 'pending' ? (
                 <>
                   <Button

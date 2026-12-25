@@ -11,7 +11,7 @@ describe('Wawasan order status color handoff', () => {
   it('preserves the actual pending state instead of presenting approval or delivery', () => {
     const html = render('pending', 'bm');
     expect(html).toContain('data-status="pending"');
-    expect(html).toContain('Dalam semakan');
+    expect(html).toContain('Menunggu');
     expect(html).toContain('motion-safe:transition-colors');
     expect(html).not.toContain('Selesai');
   });
@@ -20,7 +20,7 @@ describe('Wawasan order status color handoff', () => {
     const inTransit = render('in_transit', 'en');
     const completed = render('completed', 'en');
     expect(inTransit).toContain('data-status="in_transit"');
-    expect(inTransit).toContain('In transit');
+    expect(inTransit).toContain('On the way');
     expect(completed).toContain('data-status="completed"');
     expect(completed).toContain('Completed');
     expect(inTransit).not.toContain('aria-live=');

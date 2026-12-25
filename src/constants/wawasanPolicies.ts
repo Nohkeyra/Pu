@@ -3,8 +3,8 @@ export const WAWASAN_TERMS = [
   {
     "bm": "Tempahan & Pengesahan",
     "en": "Bookings & Confirmation",
-    "bodyBm": "Pelanggan lazimnya berbincang dengan Wawasan melalui WhatsApp sebelum menerima pautan tempahan. Tempahan dianggap disahkan apabila dihantar melalui aplikasi. Tempahan 1–29 pack tidak memerlukan minimum notis awal; 30 pack dan ke atas memerlukan minimum 12 jam sebelum masa majlis. Tempahan saat akhir boleh ditolak jika tidak mampu disediakan.",
-    "bodyEn": "Customers normally discuss their requirements with Wawasan via WhatsApp before receiving the booking link. A booking is confirmed upon submission in the app. Orders of 1–29 packs have no minimum notice; orders of 30 packs or more require at least 12 hours before the event. Last-minute orders may be declined if preparation is not feasible."
+    "bodyBm": "Pelanggan lazimnya berbincang dengan Wawasan melalui WhatsApp sebelum menerima pautan tempahan. Tempahan yang dihantar melalui aplikasi disemak dahulu, dan disahkan apabila Wawasan meluluskannya. Tempahan 1–29 pack tidak memerlukan minimum notis awal; 30 pack dan ke atas memerlukan minimum 12 jam sebelum masa majlis. Tempahan saat akhir boleh ditolak jika tidak mampu disediakan.",
+    "bodyEn": "Customers normally discuss their requirements with Wawasan via WhatsApp before receiving the booking link. A booking sent in the app is reviewed first, and is confirmed when Wawasan approves it. Orders of 1–29 packs have no minimum notice; orders of 30 packs or more require at least 12 hours before the event. Last-minute orders may be declined if preparation is not feasible."
   },
   {
     "bm": "Jenis Majlis & Kuantiti",
@@ -33,8 +33,8 @@ export const WAWASAN_TERMS = [
   {
     "bm": "Pindaan & Pembatalan",
     "en": "Changes & Cancellations",
-    "bodyBm": "Pindaan tertakluk kepada jenis perubahan dan kuantiti pesanan. Pengurangan kuantiti yang diterima akan dibilkan mengikut kuantiti baharu; pertambahan saat akhir tertakluk kepada bahan mentah dan kemampuan penyediaan. Bagi pembatalan, pelanggan menanggung kos bahan mentah atau makanan yang telah disediakan untuk pesanan tersebut.",
-    "bodyEn": "Changes depend on the type of amendment and order quantity. Accepted quantity reductions are billed at the revised quantity; last-minute increases depend on ingredient availability and preparation capacity. On cancellation, customers bear the cost of ingredients or food already prepared for their order."
+    "bodyBm": "Pindaan tertakluk kepada jenis perubahan dan kuantiti pesanan. Pengurangan kuantiti yang diterima akan dibilkan mengikut kuantiti baharu; pertambahan saat akhir tertakluk kepada bahan mentah dan kemampuan penyediaan. Permintaan batal boleh dihantar dalam app sehingga 10 jam sebelum majlis; selepas itu, sila telefon restoran. Bagi pembatalan, pelanggan menanggung kos bahan mentah atau makanan yang telah disediakan untuk pesanan tersebut.",
+    "bodyEn": "Changes depend on the type of amendment and order quantity. Accepted quantity reductions are billed at the revised quantity; last-minute increases depend on ingredient availability and preparation capacity. A cancellation can be requested in the app until 10 hours before the event; after that, please phone the restaurant. On cancellation, customers bear the cost of ingredients or food already prepared for their order."
   },
   {
     "bm": "Menu, Alahan & Penyimpanan",
@@ -78,8 +78,8 @@ export const WAWASAN_FAQ = [
   {
     "bm": "Bagaimana saya membuat tempahan?",
     "en": "How do I book?",
-    "bodyBm": "Hubungi Wawasan melalui WhatsApp untuk perbincangan awal. Tempahan disahkan apabila dihantar melalui aplikasi.",
-    "bodyEn": "Contact Wawasan via WhatsApp for an initial discussion. Bookings are confirmed when submitted in the app."
+    "bodyBm": "Hubungi Wawasan melalui WhatsApp untuk perbincangan awal. Hantar tempahan melalui aplikasi, dan ia disahkan apabila Wawasan meluluskannya.",
+    "bodyEn": "Contact Wawasan via WhatsApp for an initial discussion. Send your booking in the app; it is confirmed when Wawasan approves it."
   },
   {
     "bm": "Adakah penghantaran dikenakan caj?",
@@ -102,8 +102,8 @@ export const WAWASAN_FAQ = [
   {
     "bm": "Bolehkah saya meminda atau membatalkan tempahan?",
     "en": "Can I change or cancel an order?",
-    "bodyBm": "Hubungi Wawasan. Pindaan bergantung pada jenis perubahan dan kuantiti; pembatalan melibatkan kos bahan atau makanan yang telah disediakan.",
-    "bodyEn": "Contact Wawasan. Changes depend on the amendment and quantity; cancellation requires payment for ingredients or food already prepared."
+    "bodyBm": "Hubungi Wawasan. Pindaan bergantung pada jenis perubahan dan kuantiti. Permintaan batal boleh dihantar dalam app sehingga 10 jam sebelum majlis, dan restoran akan menjawabnya; pembatalan melibatkan kos bahan atau makanan yang telah disediakan.",
+    "bodyEn": "Contact Wawasan. Changes depend on the amendment and quantity. You can ask to cancel in the app until 10 hours before the event, and the restaurant will answer; cancellation requires payment for ingredients or food already prepared."
   },
   {
     "bm": "Adakah bahan makanan halal?",

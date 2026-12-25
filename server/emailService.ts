@@ -2,6 +2,9 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { getMessaging } from "firebase-admin/messaging";
 import { getAdminApp, getFirestore, hasAdminCredentials, type OrderData } from "./firebaseAdmin.js";
 import { maskEmail } from "./telemetry.js";
+import { addInboxMessage } from "./services/customerInbox.js";
+import { rejectionReasonText } from "../src/lib/rejectionReasons.js";
+import { hasPositiveOrderPricing } from "../src/lib/adminKpiStats.js";
 
 export function createBrevoTransporter(): Transporter {
   const host = process.env.SMTP_HOST || "smtp-relay.brevo.com";
@@ -56,11 +59,16 @@ export function getStatusCopy(
   name: string,
   invoiceNo: string,
   lang: NotifyLang,
-  rejectionReason?: string
+  { rejectionReason, cancellationCharge, priced = false }: { rejectionReason?: string; cancellationCharge?: number; priced?: boolean } = {},
 ): StatusCopy {
   const s = (status || "").toLowerCase();
   const who = name || (lang === "bm" ? "Pelanggan" : "Customer");
   const invoiceSuffix = invoiceNo ? (lang === "bm" ? ` (No. Invois: ${invoiceNo})` : ` (Invoice No: ${invoiceNo})`) : "";
+  const charge = cancellationCharge ? `RM ${cancellationCharge.toFixed(2)}` : "";
+  const chargeNote = !charge ? "" : lang === "bm"
+    ? ` Kos bahan atau makanan yang telah disediakan ialah ${charge}. Sila hubungi restoran untuk urusan bayaran ini.`
+    : ` The cost of ingredients or food already prepared is ${charge}. Please contact the restaurant to settle it.`;
+  const chargePush = !charge ? "" : lang === "bm" ? ` Kos bahan: ${charge}.` : ` Ingredient cost: ${charge}.`;
   const reasonNote = rejectionReason ? (lang === "bm" ? ` Sebab penolakan: ${rejectionReason}.` : ` Reason for rejection: ${rejectionReason}.`) : "";
 
   const en: Record<string, StatusCopy> = {
@@ -74,7 +82,7 @@ export function getStatusCopy(
     approved: {
       subject: `Your order is approved${invoiceNo ? ` — ${invoiceNo}` : ""}`,
       heading: "Order Approved",
-      message: `Great news ${who}! Your catering order${invoiceSuffix} has been approved and pricing has been set. We look forward to serving you.`,
+      message: `Great news ${who}! Your catering order${invoiceSuffix} has been approved${priced ? " and pricing has been set" : ""}. ${priced ? "" : "We will tell you the price later. "}We look forward to serving you.`,
       pushTitle: "Order approved",
       pushBody: `Your order${invoiceSuffix} has been approved.`,
     },
@@ -102,9 +110,16 @@ export function getStatusCopy(
     cancelled: {
       subject: `Your order has been cancelled${invoiceNo ? ` — ${invoiceNo}` : ""}`,
       heading: "Order Cancelled",
-      message: `Hi ${who}, your catering order${invoiceSuffix} has been successfully cancelled.`,
+      message: `Hi ${who}, your catering order${invoiceSuffix} has been cancelled.${chargeNote}`,
       pushTitle: "Order cancelled",
-      pushBody: `Your order${invoiceSuffix} has been cancelled.`,
+      pushBody: `Your order${invoiceSuffix} has been cancelled.${chargePush}`,
+    },
+    cancel_declined: {
+      subject: `Your order is going ahead${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      heading: "Your Order Is Going Ahead",
+      message: `Hi ${who}, we could not accept the cancellation of your catering order${invoiceSuffix}. The order is going ahead as booked. Please contact the restaurant if you would like to discuss it.`,
+      pushTitle: "Your order is going ahead",
+      pushBody: `Your cancellation request${invoiceSuffix} was not accepted. The order is going ahead.`,
     },
     in_transit: {
       subject: `Your order is on the way${invoiceNo ? ` — ${invoiceNo}` : ""}`,
@@ -124,18 +139,18 @@ export function getStatusCopy(
 
   const bm: Record<string, StatusCopy> = {
     pending: {
-      subject: `Pesanan anda sedang disemak${invoiceNo ? ` — ${invoiceNo}` : ""}`,
-      heading: "Pesanan Diterima — Menunggu Semakan",
+      subject: `Tempahan anda sedang disemak${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      heading: "Tempahan Diterima, Menunggu Semakan",
       message: `Salam ${who}, kami telah menerima tempahan katering anda${invoiceSuffix} dan ia sedang menunggu semakan. Kami akan maklumkan sebaik sahaja ia disahkan.`,
-      pushTitle: "Pesanan menunggu semakan",
-      pushBody: `Pesanan anda${invoiceSuffix} sedang disemak.`,
+      pushTitle: "Tempahan menunggu semakan",
+      pushBody: `Tempahan anda${invoiceSuffix} sedang disemak.`,
     },
     approved: {
-      subject: `Pesanan anda telah diluluskan${invoiceNo ? ` — ${invoiceNo}` : ""}`,
-      heading: "Pesanan Diluluskan",
-      message: `Berita baik ${who}! Tempahan katering anda${invoiceSuffix} telah diluluskan dan harga telah ditetapkan. Kami menantikan peluang untuk berkhidmat kepada anda.`,
-      pushTitle: "Pesanan diluluskan",
-      pushBody: `Pesanan anda${invoiceSuffix} telah diluluskan.`,
+      subject: `Tempahan anda telah diluluskan${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      heading: "Tempahan Diluluskan",
+      message: `Berita baik ${who}! Tempahan katering anda${invoiceSuffix} telah diluluskan${priced ? " dan harga telah ditetapkan" : ""}. ${priced ? "" : "Kami akan maklumkan harga kemudian. "}Kami menantikan peluang untuk berkhidmat kepada anda.`,
+      pushTitle: "Tempahan diluluskan",
+      pushBody: `Tempahan anda${invoiceSuffix} telah diluluskan.`,
     },
     billed: {
       subject: `Invois anda telah sedia${invoiceNo ? ` — ${invoiceNo}` : ""}`,
@@ -153,31 +168,38 @@ export function getStatusCopy(
     },
     cancel_requested: {
       subject: `Permintaan pembatalan anda sedang disemak${invoiceNo ? ` — ${invoiceNo}` : ""}`,
-      heading: "Pembatalan Diminta — Menunggu Semakan",
-      message: `Salam ${who}, kami telah menerima permintaan pembatalan tempahan katering anda${invoiceSuffix} dan ia sedang menunggu kelulusan daripada admin. Kami akan maklumkan tidak lama lagi.`,
-      pushTitle: "Pembatalan menunggu semakan",
+      heading: "Minta Batal, Menunggu Jawapan",
+      message: `Salam ${who}, kami telah menerima permintaan pembatalan tempahan katering anda${invoiceSuffix} dan restoran akan menjawabnya. Kami akan maklumkan tidak lama lagi.`,
+      pushTitle: "Permintaan batal sedang disemak",
       pushBody: `Permintaan pembatalan anda${invoiceSuffix} sedang disemak.`,
     },
     cancelled: {
-      subject: `Pesanan anda telah dibatalkan${invoiceNo ? ` — ${invoiceNo}` : ""}`,
-      heading: "Pesanan Dibatalkan",
-      message: `Salam ${who}, tempahan katering anda${invoiceSuffix} telah berjaya dibatalkan.`,
-      pushTitle: "Pesanan dibatalkan",
-      pushBody: `Pesanan anda${invoiceSuffix} telah dibatalkan.`,
+      subject: `Tempahan anda telah dibatalkan${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      heading: "Tempahan Dibatalkan",
+      message: `Salam ${who}, tempahan katering anda${invoiceSuffix} telah dibatalkan.${chargeNote}`,
+      pushTitle: "Tempahan dibatalkan",
+      pushBody: `Tempahan anda${invoiceSuffix} telah dibatalkan.${chargePush}`,
+    },
+    cancel_declined: {
+      subject: `Tempahan anda diteruskan${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      heading: "Tempahan Anda Diteruskan",
+      message: `Salam ${who}, permintaan pembatalan tempahan katering anda${invoiceSuffix} tidak dapat diterima. Tempahan diteruskan seperti biasa. Sila hubungi restoran jika anda ingin berbincang.`,
+      pushTitle: "Tempahan anda diteruskan",
+      pushBody: `Permintaan batal${invoiceSuffix} tidak diterima. Tempahan diteruskan.`,
     },
     in_transit: {
-      subject: `Pesanan anda dalam perjalanan${invoiceNo ? ` — ${invoiceNo}` : ""}`,
+      subject: `Tempahan anda dalam perjalanan${invoiceNo ? ` — ${invoiceNo}` : ""}`,
       heading: "Dalam Perjalanan",
       message: `Salam ${who}, tempahan katering anda${invoiceSuffix} sedang dalam perjalanan.`,
       pushTitle: "Dalam perjalanan",
-      pushBody: `Pesanan anda${invoiceSuffix} sedang dalam perjalanan.`,
+      pushBody: `Tempahan anda${invoiceSuffix} sedang dalam perjalanan.`,
     },
     delivered: {
       subject: `Tempahan anda telah dihantar! Selamat menjamu selera!${invoiceNo ? ` — ${invoiceNo}` : ""}`,
-      heading: "Pesanan Dihantar",
+      heading: "Tempahan Dihantar",
       message: `Salam ${who}, tempahan katering anda${invoiceSuffix} telah berjaya dihantar dan disediakan. Kami berharap anda dan para tetamu menikmati hidangan ini! Terima kasih kerana memilih Restoran Wawasan.`,
-      pushTitle: "Pesanan dihantar!",
-      pushBody: `Pesanan anda${invoiceSuffix} telah selamat dihantar. Selamat menjamu selera!`,
+      pushTitle: "Tempahan dihantar!",
+      pushBody: `Tempahan anda${invoiceSuffix} telah selamat dihantar. Selamat menjamu selera!`,
     },
   };
 
@@ -191,7 +213,7 @@ export function getStatusCopy(
         heading: "Kemas Kini Status Tempahan",
         message: `Salam ${who}, status tempahan katering anda${invoiceSuffix} kini ialah: ${prettyStatus}.`,
         pushTitle: "Kemas kini status tempahan",
-        pushBody: `Status pesanan anda${invoiceSuffix}: ${prettyStatus}.`,
+        pushBody: `Status tempahan anda${invoiceSuffix}: ${prettyStatus}.`,
       }
     : {
         subject: `Your order status was updated${invoiceNo ? ` — ${invoiceNo}` : ""}`,
@@ -230,6 +252,12 @@ export function buildStatusEmailHtml(copy: StatusCopy, lang: NotifyLang): string
 </html>`;
 }
 
+/** Which message a status change calls for: an order kept after a cancellation request is not good news to celebrate. */
+export function statusNotice(newStatus: string, previousStatus?: string): string {
+  return previousStatus === 'cancel_requested' && ['pending', 'approved', 'billed'].includes(newStatus)
+    ? 'cancel_declined' : newStatus;
+}
+
 /** Statuses a customer can cause without anyone at the restaurant acting. */
 const CUSTOMER_TRIGGERED_STATUSES = new Set(['cancel_requested']);
 
@@ -253,7 +281,8 @@ export async function sendOrderStatusEmail(
   newStatus: string,
   senderEmail: string,
   smtpUser?: string,
-  smtpPass?: string
+  smtpPass?: string,
+  previousStatus?: string,
 ): Promise<boolean> {
   const to = statusEmailRecipient(order, newStatus);
   if (!to) {
@@ -266,7 +295,9 @@ export async function sendOrderStatusEmail(
   }
 
   const lang: NotifyLang = order.lang === "bm" ? "bm" : "en";
-  const copy = getStatusCopy(newStatus, order.name || "", order.invoiceNo || "", lang, order.rejectionReason);
+  const copy = getStatusCopy(statusNotice(newStatus, previousStatus), order.name || "", order.invoiceNo || "", lang, {
+    rejectionReason: order.rejectionReason, cancellationCharge: order.cancellationCharge, priced: hasPositiveOrderPricing(order),
+  });
 
   await transporter.sendMail({
     from: `"Restoran Wawasan" <${senderEmail}>`,
@@ -334,7 +365,8 @@ export function getOrderStatusNotificationIcon(status: string): string {
 
 export async function sendOrderStatusPush(
   order: Partial<OrderData> & { uid?: string; email?: string; name?: string; invoiceNo?: string; lang?: string; id?: string; fcmToken?: string },
-  newStatus: string
+  newStatus: string,
+  previousStatus?: string,
 ): Promise<boolean> {
   const device = await resolveCustomerDevice(order);
   if (!device) {
@@ -346,7 +378,7 @@ export async function sendOrderStatusPush(
     return false;
   }
   const lang: NotifyLang = order.lang === "bm" ? "bm" : "en";
-  const copy = getStatusCopy(newStatus, order.name || "", order.invoiceNo || "", lang);
+  const copy = getStatusCopy(statusNotice(newStatus, previousStatus), order.name || "", order.invoiceNo || "", lang, { cancellationCharge: order.cancellationCharge });
   try {
     const app = getAdminApp();
     const notificationIcon = getOrderStatusNotificationIcon(newStatus);
@@ -428,6 +460,30 @@ export async function customerWantsStatusUpdate(
   }
 }
 
+/**
+ * Keeps a status change in the customer's in-app inbox, in both languages. The profile
+ * switches do not apply: they stop interruptions, and an inbox interrupts nobody.
+ */
+export async function saveStatusMessage(
+  order: Partial<OrderData> & { id?: string; uid?: string; rejectionReasonCode?: unknown },
+  newStatus: string,
+  previousStatus?: string,
+): Promise<void> {
+  const uid = order.userId || order.uid;
+  if (!uid || !order.id) return;
+  const notice = statusNotice(newStatus, previousStatus);
+  const text = (lang: NotifyLang) => {
+    const reason = rejectionReasonText(order.rejectionReasonCode, lang);
+    const copy = getStatusCopy(notice, order.name || "", order.invoiceNo || "", lang, { cancellationCharge: order.cancellationCharge });
+    return notice === 'rejected'
+      ? { title: copy.heading, body: reason || copy.pushBody }
+      : { title: copy.pushTitle, body: copy.pushBody };
+  };
+  // A new order is announced once, even when its job is retried; any later step may happen again.
+  const id = notice === 'pending' ? `${order.id}:pending` : `${order.id}:${notice}:${Date.now()}`;
+  await addInboxMessage(uid, { id, orderId: order.id, status: notice, bm: text('bm'), en: text('en') });
+}
+
 /** Delivery news is a notification only, never an email (owner, 2026-12-23). */
 const PUSH_ONLY_STATUSES = new Set(['in_transit', 'delivered']);
 
@@ -444,15 +500,16 @@ export async function notifyCustomerOfStatusChange(
     console.log("[StatusNotify] Disabled via ENABLE_ORDER_STATUS_NOTIFICATIONS=false; skipping.");
     return;
   }
+  await saveStatusMessage(order, newStatus, previousStatus).catch((err) => console.error("[StatusNotify] Inbox message not saved:", err));
   if (!(await customerWantsStatusUpdate(order, newStatus, previousStatus))) {
     console.log("[StatusNotify] Customer turned off %s updates; skipping.", newStatus);
     return;
   }
   await Promise.allSettled([
-    PUSH_ONLY_STATUSES.has(newStatus) ? null : sendOrderStatusEmail(transporter, order, newStatus, senderEmail, smtpUser, smtpPass).catch((err) =>
+    PUSH_ONLY_STATUSES.has(newStatus) ? null : sendOrderStatusEmail(transporter, order, newStatus, senderEmail, smtpUser, smtpPass, previousStatus).catch((err) =>
       console.error("[StatusNotify] Email send failed:", err)
     ),
-    sendOrderStatusPush(order, newStatus).catch((err) =>
+    sendOrderStatusPush(order, newStatus, previousStatus).catch((err) =>
       console.error("[StatusNotify] Push send failed:", err)
     ),
   ]);

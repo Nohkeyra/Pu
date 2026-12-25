@@ -62,7 +62,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { CURRENT_APP_VERSION, getInstalledAppInfo, type AppVersionConfig } from '@/services/updateService';
 import { AdminDiagnosticsTab } from '@/components/admin/AdminDiagnosticsTab';
 import { AdminUpdatesTab } from '@/components/admin/AdminUpdatesTab';
-import { DeviceNotificationRows } from '@/components/system/DeviceNotificationRows';
+import { DeviceNotificationRows, DeviceNotificationSwitch } from '@/components/system/DeviceNotificationRows';
+import { useDeviceNotificationPermission } from '@/hooks/native/useDeviceNotificationPermission';
 import { SettingsRow } from '@/components/ui/SettingsRow';
 import InAppUpdateModal from '@/components/system/InAppUpdateModal';
 import { useAdminClaim } from '@/hooks/admin/useAdminClaim';
@@ -118,8 +119,6 @@ export default function SettingsPage() {
   const { language, setLanguage, t } = useLanguage();
   const { theme, setTheme } = useTheme();
   const {
-    notificationsEnabled,
-    setNotificationsEnabled,
     developerMode,
     setDeveloperMode,
     keepAwakeEnabled,
@@ -802,10 +801,7 @@ export default function SettingsPage() {
     setLanguage(lang);
   };
 
-  const handleToggleNotifications = async (checked: boolean) => {
-    await triggerLightImpact();
-    setNotificationsEnabled(checked);
-  };
+  const notificationPermission = useDeviceNotificationPermission();
 
   const handleToggleDeveloper = async (checked: boolean) => {
     await triggerLightImpact();
@@ -1207,19 +1203,7 @@ export default function SettingsPage() {
 
           {/* SECTION 5: NOTIFICATIONS */}
           <SettingsSection id="settings-notifications" title={language === 'bm' ? 'Pemberitahuan' : 'Notifications'}>
-            <SettingsRow
-              icon={Bell}
-              iconBg="bg-rose-500/10"
-              iconColor="text-rose-600 dark:text-rose-400"
-              title={language === 'bm' ? 'Notifikasi pada peranti ini' : 'Notifications on this device'}
-              action={
-                <Switch
-                  checked={notificationsEnabled}
-                  onCheckedChange={handleToggleNotifications}
-                  aria-label={language === 'bm' ? 'Notifikasi pada peranti ini' : 'Notifications on this device'}
-                />
-              }
-            />
+            <DeviceNotificationSwitch permission={notificationPermission} />
             {hasCustomerAccount && (
               <SettingsRow
                 icon={Bell}
@@ -1235,7 +1219,7 @@ export default function SettingsPage() {
                 }
               />
             )}
-            <DeviceNotificationRows />
+            <DeviceNotificationRows permission={notificationPermission} />
           </SettingsSection>
 
 

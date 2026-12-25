@@ -1,139 +1,57 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { App } from '@capacitor/app';
-import { BatteryCharging, BellRing, ChevronDown, Smartphone } from 'lucide-react';
+import { BatteryCharging, Bell, BellRing, ChevronDown, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SettingsRow } from '@/components/ui/SettingsRow';
+import { Switch } from '@/components/ui/switch';
+import { useSettings } from '@/context/SettingsContext';
+import type { DevicePermission } from '@/hooks/native/useDeviceNotificationPermission';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
-import { triggerLightImpact, triggerMediumImpact } from '@/lib/haptics';
+import { triggerLightImpact } from '@/lib/haptics';
+
+/**
+ * On only when notifications can really arrive: in the app the phone's permission counts too.
+ * Turning it on asks for that permission, or opens the phone's settings when it is blocked.
+ */
+export function DeviceNotificationSwitch({ permission }: { permission: DevicePermission }) {
+  const { language } = useLanguage();
+  const { notificationsEnabled, setNotificationsEnabled } = useSettings();
+  const { permState, handleGrantPermission, handleOpenOsSettings } = permission;
+  const missing = Capacitor.isNativePlatform() && (permState === 'denied' || permState === 'prompt');
+  const title = language === 'bm' ? 'Notifikasi pada peranti ini' : 'Notifications on this device';
+  const toggle = async (checked: boolean) => {
+    await triggerLightImpact();
+    setNotificationsEnabled(checked);
+    if (!checked || !missing) return;
+    if (permState === 'denied') await handleOpenOsSettings();
+    else await handleGrantPermission();
+  };
+  return (
+    <SettingsRow
+      icon={Bell}
+      iconBg="bg-rose-500/10"
+      iconColor="text-rose-600 dark:text-rose-400"
+      title={title}
+      action={<Switch checked={notificationsEnabled && !missing} onCheckedChange={(checked) => void toggle(checked)} aria-label={title} />}
+    />
+  );
+}
 
 /**
  * Rows for the Settings "Notifications" card: the phone's own notification permission, a test
  * notification and, in the Android app, battery-saver guidance. They render inside the same card
  * as the in-app notification switch, so the section reads as one group.
  */
-export function DeviceNotificationRows() {
+export function DeviceNotificationRows({ permission: device }: { permission: DevicePermission }) {
   const { language } = useLanguage();
   const { toast } = useToast();
   const isBm = language === 'bm';
-
-  const [permState, setPermState] = useState<'granted' | 'denied' | 'prompt' | 'unknown'>('unknown');
-  const [checking, setChecking] = useState(false);
+  const { permState, checking, handleGrantPermission, handleOpenOsSettings } = device;
   const [testingLocal, setTestingLocal] = useState(false);
   const [showBatteryGuide, setShowBatteryGuide] = useState(false);
   const isAndroidApp = Capacitor.getPlatform() === 'android';
-
-  const checkDevicePermissions = useCallback(async () => {
-    setChecking(true);
-    try {
-      if (!Capacitor.isNativePlatform()) {
-        if ('Notification' in window) {
-          const webPerm = Notification.permission;
-          if (webPerm === 'granted') setPermState('granted');
-          else if (webPerm === 'denied') setPermState('denied');
-          else setPermState('prompt');
-        } else {
-          setPermState('unknown');
-        }
-        return;
-      }
-
-      const status = await PushNotifications.checkPermissions();
-      const stateVal = status.receive;
-      if (stateVal === 'granted') {
-        setPermState('granted');
-      } else if (stateVal === 'denied') {
-        setPermState('denied');
-      } else {
-        setPermState('prompt');
-      }
-    } catch (err) {
-      console.warn('Error checking device notification permissions:', err);
-      setPermState('unknown');
-    } finally {
-      setChecking(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    checkDevicePermissions();
-
-    const handleResume = () => {
-      checkDevicePermissions();
-    };
-
-    window.addEventListener('wawasan_app_resumed', handleResume);
-    return () => {
-      window.removeEventListener('wawasan_app_resumed', handleResume);
-    };
-  }, [checkDevicePermissions]);
-
-  const handleGrantPermission = async () => {
-    await triggerMediumImpact();
-    try {
-      if (!Capacitor.isNativePlatform()) {
-        if ('Notification' in window) {
-          const res = await Notification.requestPermission();
-          if (res === 'granted') setPermState('granted');
-          else if (res === 'denied') setPermState('denied');
-        }
-        return;
-      }
-
-      const res = await PushNotifications.requestPermissions();
-      if (res.receive === 'granted') {
-        setPermState('granted');
-        toast({
-          title: isBm ? 'Kebenaran Diberikan' : 'Permission Granted',
-          description: isBm ? 'Pemberitahuan push kini aktif pada peranti anda.' : 'Push notifications are now enabled on your device.',
-          variant: 'success'
-        });
-      } else {
-        setPermState('denied');
-        toast({
-          title: isBm ? 'Kebenaran Ditolak' : 'Permission Denied',
-          description: isBm ? 'Sila buka Tetapan OS Peranti untuk mendayakan.' : 'Please open Device OS Settings to enable notifications.',
-          variant: 'error'
-        });
-      }
-    } catch (err) {
-      console.error('Error requesting permissions:', err);
-    }
-  };
-
-  const handleOpenOsSettings = async () => {
-    await triggerMediumImpact();
-    try {
-      if (Capacitor.isNativePlatform()) {
-        const appWithSettings = App as unknown as { openAppSettings?: () => Promise<void> };
-        if (typeof appWithSettings.openAppSettings === 'function') {
-          await appWithSettings.openAppSettings();
-        } else {
-          toast({
-            title: isBm ? 'Tetapan OS Peranti' : 'Device OS Settings',
-            description: isBm ? 'Buka Tetapan > Aplikasi > Wawasan Pak Usop > Kebenaran / Notifikasi' : 'Go to Settings > Apps > Wawasan Pak Usop > Permissions / Notifications',
-            variant: 'success'
-          });
-        }
-      } else {
-        toast({
-          title: isBm ? 'Laman Web Browser' : 'Web Environment',
-          description: isBm ? 'Sila benarkan kebenaran dalam tetapan penyemak imbas anda.' : 'Please adjust site permissions in your browser settings.',
-          variant: 'success'
-        });
-      }
-    } catch (err) {
-      console.warn('Could not open App Settings directly:', err);
-      toast({
-        title: isBm ? 'Tetapan OS Peranti' : 'Device OS Settings',
-        description: isBm ? 'Buka Tetapan > Aplikasi > Wawasan Pak Usop > Kebenaran / Notifikasi' : 'Go to Settings > Apps > Wawasan Pak Usop > Permissions / Notifications',
-        variant: 'success'
-      });
-    }
-  };
 
   const handleTestLocalNotification = async () => {
     await triggerLightImpact();

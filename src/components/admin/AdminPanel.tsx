@@ -1,5 +1,6 @@
 import { getOrderStatus } from '@/lib/orderStatus';
 import { showConfirm } from '@/lib/nativeService';
+import { billingConfirmation } from '@/lib/adminConfirmations';
 import { calculateOrderCharges, isSelfPickup, mealGuestCount, validCharge, validServiceRate } from '@/lib/orderCharges';
 import {
   useRememberedState,
@@ -43,6 +44,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { useAdminPdf } from '@/hooks/admin/useAdminPdf';
 import { useAdminMessaging } from '@/hooks/admin/useAdminMessaging';
 import { useBillingDefaults } from '@/hooks/admin/useBillingDefaults';
+import { CancelOrderDialog } from './CancelOrderDialog';
 import { InvoiceBatchDialog } from './InvoiceBatchDialog';
 import { hasIndividualInvoice, orderBillingMode, type BillingMode } from '@/lib/billingMode';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -204,17 +206,14 @@ export default function AdminPanel({
   const trackingOrigin = useRef<HTMLElement | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const cancelOrder = async (orderId: string) => {
-    const confirmed = await showConfirm({
-      title: t('admin_cancel_order_title'),
-      message: t('admin_cancel_order_confirm'),
-      okButtonTitle: t('admin_cancel_order_yes'),
-      cancelButtonTitle: t('admin_cancel_order_no'),
-    });
-    if (confirmed) await handleUpdateOrderStatus(orderId, { status: 'cancelled' }, t('admin_order_cancelled'));
+  const [cancelling, setCancelling] = useState<Order | null>(null);
+  const openCancelDialog = (orderId: string) => {
+    const order = orders.find((candidate) => candidate.id === orderId);
+    if (!order) return;
+    // The detail sheet lies above every dialog.
+    setIsDetailOpen(false);
+    setCancelling(order);
   };
-  const rejectCancellation = (orderId: string) =>
-    handleUpdateOrderStatus(orderId, { status: 'approved' }, t('admin_cancellation_rejected'));
   const openSendDialog = (order: Order) => {
     setIsDetailOpen(false);
     openInvoiceSender(order);
@@ -400,6 +399,7 @@ export default function AdminPanel({
     const existingNonQtInvoiceNo =
       order.invoiceNo && !order.invoiceNo.startsWith('QT') ? order.invoiceNo : undefined;
     let allocatedInvoiceNo = existingNonQtInvoiceNo;
+    if (!(await showConfirm(billingConfirmation(order, charges.totalAmount, heldForConsolidation ? 'consolidated' : 'individual', language)))) return;
 
     const success = await handleUpdateOrderStatus(
       orderId,
@@ -747,12 +747,13 @@ export default function AdminPanel({
             openSendDialog={openSendDialog}
             handleDelete={handleDeleteOrder}
             handleBatchDelete={handleBatchDelete}
-            handleRejectCancellation={rejectCancellation}
-            handleUpdateStatus={(id, status) =>
-              status === 'cancelled'
-                ? cancelOrder(id)
-                : handleUpdateOrderStatus(id, { status: status as any }, `${t('admin_status_updated')}: ${getOrderStatus(status, language).label}`)
-            }
+            handleAnswerCancellation={openCancelDialog}
+            handleUpdateStatus={async (id, status) => {
+              const order = orders.find((candidate) => candidate.id === id);
+              if (status === 'billed' && order
+                && !(await showConfirm(billingConfirmation(order, order.totalAmount ?? 0, orderBillingMode(order), language)))) return;
+              void handleUpdateOrderStatus(id, { status: status as any }, `${t('admin_status_updated')}: ${getOrderStatus(status, language).label}`);
+            }}
             toast={toast}
           />
         )}
@@ -777,6 +778,7 @@ export default function AdminPanel({
             getApiUrl={getApiUrl}
             toast={toast}
             onSendInvoice={openSendDialog}
+            onCancelOrder={openCancelDialog}
             prepareConsolidateModal={prepareConsolidateModal}
             consolidatedInvoiceNo={consolidatedInvoiceNo}
             setConsolidatedInvoiceNo={setConsolidatedInvoiceNo}
@@ -849,8 +851,7 @@ export default function AdminPanel({
               savingClientDefault={savingDefault}
               getStatusBadge={getStatusBadge}
               isApproving={isApproving}
-              handleCancelOrderAdmin={cancelOrder}
-              handleRejectCancellation={async (id: string) => { await rejectCancellation(id); }}
+              handleCancelOrderAdmin={openCancelDialog}
               handleApprove={(id: string) => {
                 handleApprove(id);
               }}
@@ -891,6 +892,20 @@ export default function AdminPanel({
                 const updated = await handleUpdateDeliveryStage(id, 'delivered');
                 if (!updated) throw new Error('Delivery was not saved');
                 setTrackingOrder((prev) => (prev ? { ...prev, deliveryStage: 'delivered' } : null));
+              }}
+            />
+          )}
+          {cancelling?.id && (
+            <CancelOrderDialog
+              order={cancelling}
+              busy={isApproving}
+              onClose={() => setCancelling(null)}
+              onCancelOrder={async (cancellationCharge) => {
+                const data = { status: 'cancelled' as const, ...(cancellationCharge ? { cancellationCharge } : {}) };
+                if (await handleUpdateOrderStatus(cancelling.id!, data, t('admin_order_cancelled'))) setCancelling(null);
+              }}
+              onKeepOrder={async () => {
+                if (await handleUpdateOrderStatus(cancelling.id!, { status: 'approved' }, t('admin_cancellation_rejected'))) setCancelling(null);
               }}
             />
           )}

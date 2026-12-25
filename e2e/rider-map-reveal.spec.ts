@@ -36,7 +36,7 @@ function Fixture() {
           orders: [order], isLoadingOrders: false, language: 'en', selectedOrders: new Set(),
           isSelectMode: false, setIsSelectMode: noop, setShowCombineModal: noop,
           handleToggleOrderSelect: noop, handleSelectAllForCombine: noop, onReorder: noop,
-          handleRequestInvoiceEmail: asyncNoop, pokingOrderId: null, setPreviewOrder: noop,
+          handleRemindRestaurant: asyncNoop, pokingOrderId: null, setPreviewOrder: noop,
           setConfirmDialog: noop, cancellingOrderId: null, deletingOrderId: null,
           setTrackingOrder: (order, origin) => setTracking({ order, origin }), t: en => en,
         })),

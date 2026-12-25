@@ -37,6 +37,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { getApiUrl } from '@/lib/api';
 
+import { CustomerInbox } from './CustomerInbox';
 import { ProfileNavigation, type ProfileTab } from '@/components/profile/ProfileNavigation';
 import '@/components/profile/profile-dashboard.css';
 
@@ -374,7 +375,7 @@ export default function UserProfileDashboard({
     }
   };
 
-  const handleRequestInvoiceEmail = async (order: Order) => {
+  const handleRemindRestaurant = async (order: Order) => {
     if (!order.id) return;
     setPokingOrderId(order.id);
     try {
@@ -398,14 +399,18 @@ export default function UserProfileDashboard({
 
       const data = await response.json();
       if (!response.ok || !data.success) {
+        if (data.code === 'REMINDED_ALREADY') {
+          toast({ title: t('Already reminded', 'Sudah diingatkan'), description: data.error, variant: 'info' });
+          return;
+        }
         throw new Error(data.error || 'Failed to nudge admin');
       }
 
       toast({
-        title: t('Admin Nudged!', 'Admin Telah Diberitahu!'),
+        title: t('The restaurant has been reminded', 'Restoran sudah diingatkan'),
         description: t(
-          'We notified restaurant management to send your official invoice email.',
-          'Pengurusan restoran telah diminta menghantar e-mel invois rasmi anda.'
+          'You will hear from us when there is an answer.',
+          'Kami akan maklumkan apabila ada jawapan.'
         ),
         variant: 'success',
       });
@@ -417,7 +422,7 @@ export default function UserProfileDashboard({
       console.error('Poke error:', err);
       toast({
         title: t('Request Failed', 'Permintaan Gagal'),
-        description: t('Could not notify admin right now.', 'Gagal memberitahu admin.'),
+        description: t('Could not remind the restaurant right now. Try again.', 'Restoran belum dapat diingatkan. Cuba lagi.'),
         variant: 'error',
       });
     } finally {
@@ -504,21 +509,21 @@ export default function UserProfileDashboard({
       }
 
       toast({
-        title: t('Order Deleted', 'Tempahan Dipadam'),
+        title: t('Order hidden', 'Tempahan disorok'),
         description: t(
-          'The order has been removed from your history.',
-          'Tempahan telah dipadam daripada sejarah anda.'
+          'It is no longer in your list.',
+          'Ia tiada lagi dalam senarai anda.'
         ),
         variant: 'success',
       });
     } catch (err) {
       console.error('Error deleting order:', err);
       toast({
-        title: t('Deletion Failed', 'Padam Gagal'),
+        title: t('Could not hide the order', 'Tempahan tidak dapat disorok'),
         description:
           err instanceof Error
             ? err.message
-            : t('Failed to delete order.', 'Gagal memadamkan tempahan.'),
+            : t('Try again.', 'Cuba lagi.'),
         variant: 'error',
       });
     } finally {
@@ -737,6 +742,7 @@ export default function UserProfileDashboard({
         >
           {activeTab === 'orders' && (
             <ProfileOrdersTab
+              inbox={currentUser ? <CustomerInbox /> : null}
               orders={orders}
               isLoadingOrders={isLoadingOrders}
               ordersError={ordersError}
@@ -750,7 +756,7 @@ export default function UserProfileDashboard({
               handleToggleOrderSelect={handleToggleOrderSelect}
               handleSelectAllForCombine={handleSelectAllForCombine}
               onReorder={onReorder}
-              handleRequestInvoiceEmail={handleRequestInvoiceEmail}
+              handleRemindRestaurant={handleRemindRestaurant}
               pokingOrderId={pokingOrderId}
               setPreviewOrder={setPreviewOrder}
               setConfirmDialog={setConfirmDialog}
@@ -911,24 +917,21 @@ export default function UserProfileDashboard({
         <DialogHeader>
           <DialogTitle>
             {confirmDialog?.type === 'cancel'
-              ? t('Request Cancellation?', 'Minta Pembatalan?')
-              : t('Delete Order?', 'Padam Tempahan?')}
+              ? tGlobal('customer_cancel_title')
+              : t('Hide this order?', 'Sorok tempahan ini?')}
           </DialogTitle>
           <DialogDescription>
             {confirmDialog?.type === 'cancel'
-              ? t(
-                  'Are you sure you want to request cancellation for this order?',
-                  'Adakah anda pasti ingin meminta pembatalan untuk tempahan ini?'
-                )
+              ? tGlobal('customer_cancel_cost_warning')
               : t(
-                  'Are you sure you want to permanently delete this order from your history?',
-                  'Adakah anda pasti ingin memadamkan tempahan ini secara kekal daripada sejarah anda?'
+                  'It leaves your list. The restaurant keeps its record.',
+                  'Ia hilang dari senarai anda. Restoran tetap menyimpan rekodnya.'
                 )}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => setConfirmDialog(null)}>
-            {confirmDialog?.type === 'cancel' ? t('Keep order', 'Kekalkan tempahan') : t('Cancel', 'Batal')}
+            {confirmDialog?.type === 'cancel' ? tGlobal('customer_cancel_keep') : t('Cancel', 'Batal')}
           </Button>
           <Button
             variant="destructive"
@@ -942,8 +945,8 @@ export default function UserProfileDashboard({
             }}
           >
             {confirmDialog?.type === 'cancel'
-              ? t('Request Cancellation', 'Minta Pembatalan')
-              : t('Delete', 'Padam')}
+              ? tGlobal('customer_cancel_send')
+              : t('Hide', 'Sorok')}
           </Button>
         </DialogFooter>
       </DialogContent>

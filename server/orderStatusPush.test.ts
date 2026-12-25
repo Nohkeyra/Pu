@@ -20,7 +20,7 @@ describe('sendOrderStatusPush', () => {
     expect(await sendOrderStatusPush(order('push-hub'), 'delivered')).toBe(true);
     const message = send.mock.calls[0][0];
     expect(message.token).toBe('hub-device-token');
-    expect(message.notification.title).toBe('Pesanan dihantar!');
+    expect(message.notification.title).toBe('Tempahan dihantar!');
     expect(message.android.notification.channelId).toBe('order_status');
     expect(Object.keys(message.data).sort()).toEqual(['invoiceNo', 'notificationIcon', 'orderId', 'status', 'timestamp', 'type']);
   });
@@ -46,7 +46,7 @@ describe('notifyCustomerOfStatusChange', () => {
     return sendMail;
   };
 
-  it.each([['in_transit', 'Dalam perjalanan'], ['delivered', 'Pesanan dihantar!']])('sends %s as a notification only', async (status, title) => {
+  it.each([['in_transit', 'Dalam perjalanan'], ['delivered', 'Tempahan dihantar!']])('sends %s as a notification only', async (status, title) => {
     expect(await notify(status)).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0].notification.title).toBe(title);
@@ -56,5 +56,39 @@ describe('notifyCustomerOfStatusChange', () => {
   it('still emails the other statuses', async () => {
     expect(await notify('approved')).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  const answerCancellation = async (status: string, extra: object = {}) => {
+    await getFirestore().collection('users').doc('push-news').set({ fcmToken: 'news-device-token' });
+    const sendMail = vi.fn<(message: { subject: string; html: string }) => Promise<object>>(async () => ({}));
+    await notifyCustomerOfStatusChange({ sendMail } as never, { ...order('push-news'), email: 'customer@example.invalid', ...extra },
+      status, 'restaurant@example.invalid', 'user', 'pass', 'cancel_requested');
+    return { mail: sendMail.mock.calls[0][0], push: send.mock.calls[0][0].notification };
+  };
+
+  it.each(['pending', 'approved', 'billed'])('tells the customer that the booking goes on when a cancellation is turned down (%s)', async status => {
+    const { mail, push } = await answerCancellation(status);
+    expect(mail.html).toContain('Tempahan Anda Diteruskan');
+    expect(push.title).toBe('Tempahan anda diteruskan');
+    expect(mail.html).not.toContain('diluluskan');
+  });
+
+  it('names the charge only when there is one', async () => {
+    expect((await answerCancellation('cancelled', { cancellationCharge: 150 })).mail.html).toContain('RM 150.00');
+    send.mockClear();
+    expect((await answerCancellation('cancelled')).mail.html).not.toContain('RM ');
+  });
+
+  it('says that the price is set only when it is', async () => {
+    const approve = async (extra: object) => {
+      const sendMail = vi.fn<(message: { html: string }) => Promise<object>>(async () => ({}));
+      await notifyCustomerOfStatusChange({ sendMail } as never, { ...order('push-news'), email: 'customer@example.invalid', ...extra },
+        'approved', 'restaurant@example.invalid', 'user', 'pass');
+      return sendMail.mock.calls[0][0].html;
+    };
+    expect(await approve({ prices: { lunch: 15 }, totalAmount: 900 })).toContain('harga telah ditetapkan');
+    const unpriced = await approve({});
+    expect(unpriced).not.toContain('harga telah ditetapkan');
+    expect(unpriced).toContain('Kami akan maklumkan harga kemudian');
   });
 });

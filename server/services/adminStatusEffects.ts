@@ -1,5 +1,5 @@
 import type { OrderData } from '../firebaseAdmin.js';
-import { customerWantsStatusUpdate, notifyCustomerOfStatusChange, sendOrderStatusPush, createBrevoTransporter } from '../emailService.js';
+import { customerWantsStatusUpdate, notifyCustomerOfStatusChange, saveStatusMessage, sendOrderStatusPush, createBrevoTransporter } from '../emailService.js';
 import { sendDataToTopic } from '../firebaseAdmin.js';
 import { rejectionReasonText } from '../../src/lib/rejectionReasons.js';
 
@@ -21,6 +21,8 @@ export async function announceAdminStatusChange(
   if (updates.status === 'billed' && updates.invoiceDeliveryStatus === 'queued') {
     // The invoice email itself is always sent; only this push follows the customer's switch.
     const order = { ...oldData, ...updates, id: orderId };
+    void saveStatusMessage(order, 'billed', oldData.status)
+      .catch(err => console.error('[StatusNotify] Inbox message not saved:', err));
     void customerWantsStatusUpdate(order, 'billed', oldData.status)
       .then(wanted => (wanted ? sendOrderStatusPush(order, 'billed') : false))
       .catch(err => console.error('[Push] Status notification failed:', err));

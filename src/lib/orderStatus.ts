@@ -15,13 +15,13 @@ const statusToneClass = {
 const statusSurfaceClass = 'bg-[color-mix(in_srgb,var(--order-status-accent)_9%,var(--ui-surface))] text-[color:var(--ui-ink)] border-[color:color-mix(in_srgb,var(--order-status-accent)_53%,var(--ui-surface))]';
 
 const statuses: Record<OrderStatusKey, { en: string; bm: string; tone: keyof typeof statusToneClass }> = {
-  pending: { en: 'Pending review', bm: 'Dalam semakan', tone: 'pending' },
+  pending: { en: 'Pending', bm: 'Menunggu', tone: 'pending' },
   approved: { en: 'Approved', bm: 'Diluluskan', tone: 'success' },
-  billed: { en: 'Billed', bm: 'Telah diinvois', tone: 'neutral' },
-  in_transit: { en: 'In transit', bm: 'Dalam perjalanan', tone: 'neutral' },
+  billed: { en: 'Billed', bm: 'Dibilkan', tone: 'neutral' },
+  in_transit: { en: 'On the way', bm: 'Dalam perjalanan', tone: 'neutral' },
   delivered: { en: 'Delivered', bm: 'Dihantar', tone: 'success' },
   completed: { en: 'Completed', bm: 'Selesai', tone: 'neutral' },
-  cancel_requested: { en: 'Cancellation requested', bm: 'Pembatalan dimohon', tone: 'danger' },
+  cancel_requested: { en: 'Cancel requested', bm: 'Minta batal', tone: 'danger' },
   cancelled: { en: 'Cancelled', bm: 'Dibatalkan', tone: 'neutral' },
   rejected: { en: 'Rejected', bm: 'Ditolak', tone: 'danger' },
   unknown: { en: 'Status unavailable', bm: 'Status belum tersedia', tone: 'neutral' },
@@ -41,6 +41,11 @@ export const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
   rejected: [],
   cancelled: [],
 };
+
+/** "Ingatkan restoran" is for an order that still waits for the restaurant: an answer, or the invoice. */
+export function canRemindRestaurant(status: string | undefined): boolean {
+  return ['pending', 'approved'].includes((status || 'pending').toLowerCase());
+}
 
 /** Display metadata only; does not change stored statuses or action eligibility. */
 export function getOrderStatus(status: string | undefined, language: 'en' | 'bm') {

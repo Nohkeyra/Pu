@@ -76,7 +76,7 @@ const fixture = `
           React.createElement(OrderDetailModal, {
             isOpen: modalOpen, onClose: () => setModalOpen(false), selectedOrder: order,
             t, language: 'en', prices, setPrices, getStatusBadge: () => 'Pending',
-            isApproving: false, handleCancelOrderAdmin: noop, handleRejectCancellation: noop,
+            isApproving: false, handleCancelOrderAdmin: noop,
             handleApprove: noop, handleRejectOrder: noop, openSendDialog: noop,
           })
         )
