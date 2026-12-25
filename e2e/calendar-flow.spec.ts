@@ -210,3 +210,37 @@ test('a future date with public session totals still opens a dated booking draft
   await page.locator('[data-tour="step2-next"]').click();
   await expect(page.locator('#event-date')).toHaveValue('2026-11-26');
 });
+
+for (const language of ['bm', 'en'] as const) {
+  test(`${language}: a note changed on another device keeps the admin's text and says what to do`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 10, 23, 12));
+    const day = '2026-11-26';
+    // Written on another phone after this page had loaded, so the page still shows no note.
+    let saved = { id: `admin_${day}`, date: day, note: 'Nota daripada telefon lain', userId: 'admin', userName: 'Admin', updatedAt: '2026-11-21T01:00:00.000Z' };
+    const sent: Array<{ note: string; expectedUpdatedAt: string | null }> = [];
+    await page.addInitScript(() => localStorage.setItem('wawasan_admin_token', 'local-fixture-token'));
+    await openCalendar(page, 'light', { unavailable: false, language });
+    await page.route('**/api/calendar-notes**', async route => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: { success: true, notes: [saved] } });
+      const body = route.request().postDataJSON() as { note: string; expectedUpdatedAt: string | null };
+      sent.push(body);
+      if (body.expectedUpdatedAt !== saved.updatedAt) return route.fulfill({ status: 409, json: { success: false, code: 'CALENDAR_NOTE_CONFLICT' } });
+      saved = { ...saved, note: body.note, updatedAt: '2026-11-22T01:00:00.000Z' };
+      return route.fulfill({ json: { success: true, updatedAt: saved.updatedAt } });
+    });
+    const notes = page.locator('.customer-calendar-internal-notes');
+    await page.locator('.customer-calendar-day[aria-label*=", 26 "]').click();
+    await notes.getByRole('textbox').fill('Teks saya');
+    const save = notes.getByRole('button', { name: language === 'bm' ? 'Simpan' : 'Save Note', exact: true });
+    await save.click();
+
+    await expect(page.getByText(language === 'bm' ? 'Teks awak masih di sini.' : 'Your text is still here.')).toBeVisible();
+    await expect(notes.getByText('Nota daripada telefon lain')).toBeVisible();
+    await expect(notes.getByRole('textbox')).toHaveValue('Teks saya');
+
+    // Pressing save again, as the message says, replaces the note that is now on screen.
+    await save.click();
+    await expect(notes.locator('p').getByText('Teks saya')).toBeVisible();
+    expect(sent.map(body => body.expectedUpdatedAt)).toEqual([null, '2026-11-21T01:00:00.000Z']);
+  });
+}
