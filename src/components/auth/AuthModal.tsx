@@ -35,6 +35,7 @@ import { triggerNotification, NotificationType } from '@/lib/haptics';
 import '../ui/presentation.css';
 import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
 import { useAdminBiometric } from '@/hooks/admin/useAdminBiometric';
+import { useCustomerGoogleSignIn } from '@/hooks/auth/useCustomerGoogleSignIn';
 import { 
   checkBiometricAvailability, 
   storeCustomerBiometricCredentials,
@@ -52,6 +53,8 @@ interface AuthModalProps {
   onSuccess?: () => void;
   initialMode?: 'signin' | 'signup' | 'forgot';
   isAdminAuth?: boolean;
+  /** Customer sheet only: a line under the title in place of the usual one. */
+  intro?: string;
   /**
    * Show the fingerprint / Face ID prompt automatically when the sign-in form
    * opens and biometrics are enabled for this role (default true). The admin
@@ -62,9 +65,10 @@ interface AuthModalProps {
 
 type AuthMode = 'signin' | 'signup' | 'forgot';
 
-export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'signin', isAdminAuth = false, autoPromptBiometric = true }: AuthModalProps) {
-  const { language } = useLanguage();
+export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'signin', isAdminAuth = false, intro, autoPromptBiometric = true }: AuthModalProps) {
+  const { language, t: tKey } = useLanguage();
   const { toast } = useToast();
+  const signInCustomerWithGoogle = useCustomerGoogleSignIn();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [isLoading, setIsLoading] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -347,28 +351,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
     }
     setIsLoading(true);
     try {
-      const { profileReady, isAdmin } = await signInWithGoogle();
-      toast({
-        title: t('Signed in with Google', 'Log Masuk Google Berjaya'),
-        description: isAdmin
-          ? t('Administrator access verified.', 'Akses pentadbir telah disahkan.')
-          : profileReady
-            ? t('You can now use your Wawasan account.', 'Akaun Wawasan anda kini boleh digunakan.')
-            : t('Signed in. Your profile could not be synced; check your details in Profile.', 'Log masuk berjaya. Profil belum dapat disegerakkan; semak maklumat anda di Profil.'),
-        variant: profileReady ? 'success' : 'warning',
-      });
+      if (!await signInCustomerWithGoogle({ successMessage: intro })) return;
       resetForm();
       onSuccess?.();
       onClose();
-    } catch (error) {
-      if (!isGooglePopupDismissed(error)) {
-        toast({
-          title: t('Google Sign-In Failed', 'Log Masuk Google Gagal'),
-          description: googleAuthErrorMessage(error, language, 'signin'),
-          variant: 'error',
-          duration: 7000,
-        });
-      }
     } finally {
       setIsLoading(false);
     }
@@ -565,7 +551,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
               <p className="text-sm leading-relaxed text-muted-foreground mt-2 font-sans">
                 {mode === 'signin' && (isAdminAuth
                   ? t('Use an administrator email or Google account', 'Guna e-mel atau akaun Google pentadbir')
-                  : t('Access your saved profile & catering invoice history', 'Akses profil & sejarah invois katering anda'))}
+                  : intro ?? t('Access your saved profile & catering invoice history', 'Akses profil & sejarah invois katering anda'))}
                 {mode === 'signup' && t('Create a profile for instant billing auto-population', 'Daftar profil untuk automasi maklumat bil tempahan')}
                 {mode === 'forgot' && t('Enter your registered email to receive reset instructions', 'Masukkan e-mel anda untuk menerima arahan set semula')}
               </p>
@@ -573,6 +559,24 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
             {/* Auth Form */}
             <form onSubmit={handleSubmit} className="space-y-4 font-sans text-foreground">
+              {/* Customers: Google first. It is one tap, needs no password and its e-mail is
+                  already verified, so the order can be sent straight away. */}
+              {mode === 'signin' && !isAdminAuth && (
+                <div className="space-y-4">
+                  <GoogleAuthButton
+                    prominent
+                    label={tKey('auth_google_continue')}
+                    busy={isLoading}
+                    onClick={handleGoogleSignIn}
+                  />
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
+                    <span className="h-px flex-1 bg-border" />
+                    <span>{tKey('auth_or_email')}</span>
+                    <span className="h-px flex-1 bg-border" />
+                  </div>
+                </div>
+              )}
+
               {/* Registration Fields */}
               {mode === 'signup' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -846,7 +850,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                 </Button>
               )}
 
-              {mode === 'signin' && (
+              {mode === 'signin' && isAdminAuth && (
                 <div className="mt-4 space-y-3">
                   <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
                     <span className="h-px flex-1 bg-border" />

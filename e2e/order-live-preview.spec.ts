@@ -447,7 +447,7 @@ test('light: final order review opens the selected paper bowl already folded', a
   // Keep reduced motion through this transition so the step's scroll reset
   // cannot race the docking scroll and hide the compact preview trigger.
   await page.locator('[data-tour="step3-next"]').click();
-  await expect(page.locator('[data-tour="step4-submit"]')).toBeVisible();
+  await expect(page.locator('[data-tour="step4-sign-in"]')).toBeVisible();
   await scrollPastScene(page);
   const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
   await expect(trigger).toBeVisible({ timeout: 15_000 });

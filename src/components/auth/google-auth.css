@@ -18,12 +18,31 @@
   transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
 @media (hover: hover) {
+  :root:not(.dark) .google-auth-button.google-auth-button--prominent:hover:not(:disabled) {
+    background: #2d2e30;
+    border-color: #2d2e30;
+  }
   .google-auth-button:hover:not(:disabled) {
     background: #f8fafd;
     border-color: #a8c7fa;
     box-shadow: 0 1px 4px rgba(60, 64, 67, .14);
   }
 }
+/* Google's own dark button colours (brand guidelines), so the first choice also looks first
+   in light mode. On dark, the label rule must outrank the order page's own dark text rule
+   (customer-pages.css), which would paint it white on white. */
+.google-auth-button.google-auth-button--prominent {
+  min-height: 52px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+:root:not(.dark) .google-auth-button.google-auth-button--prominent {
+  border-color: #131314;
+  background: #131314;
+  color: #fff;
+}
+.dark .google-auth-button.google-auth-button--prominent,
+.dark .google-auth-button.google-auth-button--prominent > span:last-child { color: #1f1f1f; }
 .google-auth-button:focus-visible {
   outline: 3px solid #4285f4;
   outline-offset: 2px;
