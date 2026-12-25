@@ -15,7 +15,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { usePullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
-import { AlertTriangle, ArrowRight, CalendarDays, Ellipsis, FileText, House, Mail, RefreshCw, Share2, Utensils, X } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronRight, Ellipsis, FileText, House, Mail, RefreshCw, Share2, Utensils, X } from 'lucide-react';
 import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import { useToast } from '@/components/ui/Toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -283,6 +283,7 @@ export default function AdminPanel({
   useLayoutEffect(() => {
     selectedOrderIdsRef.current = selectedOrderIds;
   }, [selectedOrderIds]);
+  const [orderToolsSlot, setOrderToolsSlot] = useState<HTMLElement | null>(null);
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [filterBySameEmail, setFilterBySameEmail] = useState(true);
 
@@ -560,8 +561,6 @@ export default function AdminPanel({
           <div className="admin-page-heading">
             <h1>{t(pageTitleKey)}</h1>
             {activeTab === 'schedule' && <p>{t('admin_schedule_description')}</p>}
-            {activeTab === 'menu' && <p>{t('admin_menu_description')}</p>}
-            {activeTab === 'payment-advice' && <p>{t('admin_payment_advice_description')}</p>}
           </div>
         )}
         {activeTab !== 'menu' && activeTab !== 'more' && activeTab !== 'payment-advice' && loading && !showOrderData && (
@@ -582,62 +581,43 @@ export default function AdminPanel({
         {activeTab === 'today' && showOrderData && <AdminOverview {...overviewProps} compact />}
         {activeTab === 'schedule' && showOrderData && <AdminOverview {...overviewProps} />}
         {activeTab === 'more' && (
-          <div className="admin-more">
-            <section className="admin-overview-panel admin-more-card">
-              <Utensils aria-hidden="true" size={22} />
-              <div><h2>{t('admin_menu')}</h2><p>{t('admin_menu_description')}</p></div>
-              <button type="button" className="admin-text-button" onClick={() => goTo('menu')}>
-                {t('admin_open_menu')} <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </section>
-            <section className="admin-overview-panel admin-more-card">
-              <FileText aria-hidden="true" size={22} />
-              <div>
-                <h2>{t('admin_filter_invoiced')}</h2>
-                <p>{t('admin_invoiced_description')}</p>
+          <div className="admin-rows">
+            <button type="button" className="admin-row-button" onClick={() => goTo('menu')}>
+              <Utensils aria-hidden="true" size={20} />
+              <strong>{t('admin_menu')}</strong>
+              <ChevronRight aria-hidden="true" size={18} />
+            </button>
+            <button type="button" className="admin-row-button" onClick={() => openFilteredOrders('invoiced')}>
+              <FileText aria-hidden="true" size={20} />
+              <span>
+                <strong>{t('admin_filter_invoiced')}</strong>
                 {showOrderData && !ordersError && (
-                  <dl className="admin-invoice-counts">
-                    <div><dt>{t('admin_billed_count')}</dt><dd>{orders.filter((order) => matchesAdminOrderFilter(order, 'invoiced', today)).length}</dd></div>
-                    <div><dt>{t('admin_official_invoice_count')}</dt><dd>{new Set(orders.filter((order) => !order.deletedByAdmin).map(getAdminOfficialInvoiceNo).filter(Boolean)).size}</dd></div>
-                  </dl>
+                  <small>
+                    {orders.filter((order) => matchesAdminOrderFilter(order, 'invoiced', today)).length} {t('admin_billed_count')}
+                    {' · '}
+                    {new Set(orders.filter((order) => !order.deletedByAdmin).map(getAdminOfficialInvoiceNo).filter(Boolean)).size} {t('admin_official_invoice_count')}
+                  </small>
                 )}
-              </div>
-              <button type="button" className="admin-text-button" onClick={() => openFilteredOrders('invoiced')}>
-                {t('admin_open_orders')} <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </section>
-            <section className="admin-overview-panel admin-more-card">
-              <Mail aria-hidden="true" size={22} />
-              <div>
-                <h2>
-                  {t('admin_payment_advice')}
-                  {paymentAdvice.unreviewedCount > 0 && (
-                    <span className="admin-advice-count" aria-label={`${paymentAdvice.unreviewedCount} ${t('admin_advice_unreviewed')}`}>
-                      {paymentAdvice.unreviewedCount}
-                    </span>
-                  )}
-                </h2>
-                <p>{t('admin_payment_advice_description')}</p>
-              </div>
-              <button type="button" className="admin-text-button" onClick={() => goTo('payment-advice')}>
-                {t('admin_open_monitor')} <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </section>
-            <section className="admin-overview-panel admin-more-card">
-              <Share2 aria-hidden="true" size={22} />
-              <div>
-                <h2>{t('share_order_btn')}</h2>
-                <p>{t('share_order_card_desc')}</p>
-              </div>
-              <button
-                type="button"
-                className="admin-text-button"
-                disabled={isSharing}
-                onClick={() => { void shareOrder(); }}
-              >
-                {t('share_order_btn')} <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </section>
+              </span>
+              <ChevronRight aria-hidden="true" size={18} />
+            </button>
+            <button type="button" className="admin-row-button" onClick={() => goTo('payment-advice')}>
+              <Mail aria-hidden="true" size={20} />
+              <strong>
+                {t('admin_payment_advice')}
+                {paymentAdvice.unreviewedCount > 0 && (
+                  <span className="admin-advice-count" aria-label={`${paymentAdvice.unreviewedCount} ${t('admin_advice_unreviewed')}`}>
+                    {paymentAdvice.unreviewedCount}
+                  </span>
+                )}
+              </strong>
+              <ChevronRight aria-hidden="true" size={18} />
+            </button>
+            <button type="button" className="admin-row-button" disabled={isSharing} onClick={() => { void shareOrder(); }}>
+              <Share2 aria-hidden="true" size={20} />
+              <strong>{t('share_order_btn')}</strong>
+              <ChevronRight aria-hidden="true" size={18} />
+            </button>
           </div>
         )}
 
@@ -652,6 +632,7 @@ export default function AdminPanel({
               if (selectedOrderIds.size > 0 && mode === 'list') setIsSelectMode(true);
               setPreferredLayout(mode);
             }}
+            toolsRef={setOrderToolsSlot}
           />
         )}
         {activeTab === 'orders' && statusFilter === 'conflict' && conflicts.length > 0 && (
@@ -719,6 +700,7 @@ export default function AdminPanel({
               const ids = selectedOrderIdsRef.current;
               void prepareConsolidateModal(orders.filter((order) => order.id && ids.has(order.id)));
             }}
+            toolsSlot={orderToolsSlot}
             viewScope={viewScope}
             onReadOrder={setReadingOrder}
             t={t}
@@ -760,6 +742,7 @@ export default function AdminPanel({
 
         {activeTab === 'orders' && layout === 'table' && showOrderData && (
           <AdminTablesTab
+            toolsSlot={orderToolsSlot}
             viewScope={viewScope}
             onReadOrder={setReadingOrder}
             orders={orders}
