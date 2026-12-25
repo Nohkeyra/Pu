@@ -9,8 +9,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth, isNative } from '@/firebaseConfig';
-import { getApiUrl } from '@/lib/api';
-import { saveAdminToken } from '@/services/authService';
+import { verifyAndStoreAdminSession } from '@/services/adminSessionService';
 import { createCustomerProfileIfMissing } from '@/services/customerProfile';
 
 type Language = 'bm' | 'en';
@@ -58,21 +57,9 @@ export async function getNativeGoogleCredential(): Promise<AuthCredential> {
  * just done so, a fresh ID token carries it. No custom token or second session is used.
  */
 async function establishGoogleAdminSession(user: User): Promise<{ user: User; isAdmin: boolean }> {
-  try {
-    const idToken = await user.getIdToken(true);
-    const response = await fetch(getApiUrl('/api/admin/verify'), {
-      headers: { Authorization: `Bearer ${idToken}` },
-    });
-    if (!response.ok) return { user, isAdmin: false };
+  const session = await verifyAndStoreAdminSession(user);
+  return { user, isAdmin: session.isAdmin };
 
-    const data = await response.json().catch(() => ({})) as { claimsUpdated?: unknown };
-    await saveAdminToken(data.claimsUpdated === true ? await user.getIdToken(true) : idToken);
-    return { user, isAdmin: true };
-  } catch (error) {
-    // A backend/network problem must never create a client-side admin session.
-    console.warn('[Google Auth] Could not verify Google identity as admin:', error);
-    return { user, isAdmin: false };
-  }
 }
 
 export interface GoogleSignInOptions {
