@@ -33,6 +33,8 @@ export interface InvoiceEmailPreview {
 const MAX_SUPPORTING_FILES = 10;
 const MAX_COLLECTOR_TOTAL_BYTES = 20 * 1024 * 1024;
 
+export type InvoiceSendMode = 'standard' | 'petronas_collector' | 'payment_reminder';
+
 interface UseAdminMessagingProps {
   t: (key: string) => string;
   toast: (opts: {
@@ -56,9 +58,7 @@ export function useAdminMessaging({
   const [recipientEmail, setRecipientEmail] = useState('');
   const [recipientCc, setRecipientCc] = useState('');
   const [recipientPhone, setRecipientPhone] = useState('');
-  const [submissionMode, setSubmissionMode] = useState<'standard' | 'petronas_collector'>(
-    'standard'
-  );
+  const [submissionMode, setSubmissionMode] = useState<InvoiceSendMode>('standard');
   const [collectorEligible, setCollectorEligible] = useState(false);
   const [supportingFiles, setSupportingFiles] = useState<SupportingPdfFile[]>([]);
   const [sendingEmail, setSendingEmail] = useState(false),
@@ -66,7 +66,9 @@ export function useAdminMessaging({
     [emailPdfUrl, setEmailPdfUrl] = useState(''),
     [preparingEmail, setPreparingEmail] = useState(false);
   const requestId = useRef(0),
-    sendLock = useRef(false);
+    sendLock = useRef(false),
+    // A reminder opens ready to read: its preview is prepared once, without a button.
+    prepareOnOpen = useRef(false);
   useEffect(() => {
     requestId.current++;
     setEmailPreview(null);
@@ -191,7 +193,7 @@ export function useAdminMessaging({
             orderId: sendOrder.id,
             batchNo: sendOrder.invoiceBatchNo,
             email: recipientEmail,
-            cc: submissionMode === 'standard' ? recipientCc : undefined,
+            cc: submissionMode === 'petronas_collector' ? undefined : recipientCc,
             lang: language,
             submissionMode,
             collectorEligible:
@@ -225,13 +227,20 @@ export function useAdminMessaging({
     }
   };
 
-  const openSendDialog = (order: Order) => {
+  useEffect(() => {
+    if (!isSendDialogOpen || !prepareOnOpen.current) return;
+    prepareOnOpen.current = false;
+    void prepareEmailPreview();
+  });
+
+  const openSendDialog = (order: Order, mode: InvoiceSendMode = 'standard') => {
     setSendOrder(order);
     const { to, cc } = invoiceRecipients(order);
     setRecipientEmail(to);
     setRecipientCc(cc);
     setRecipientPhone(order.contact || '');
-    setSubmissionMode('standard');
+    setSubmissionMode(mode);
+    prepareOnOpen.current = mode === 'payment_reminder' && Boolean(to);
     setCollectorEligible(false);
     setSupportingFiles([]);
     setIsSendDialogOpen(true);

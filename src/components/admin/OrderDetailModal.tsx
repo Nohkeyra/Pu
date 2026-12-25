@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { Ban, CheckCircle, Copy, FileText, Loader2, MapPin, MessageSquare, MoreHorizontal, Send, Trash2, Truck, X } from 'lucide-react';
+import { BadgeCheck, Ban, BellRing, CheckCircle, Copy, FileText, Loader2, MapPin, MessageSquare, MoreHorizontal, Send, Trash2, Truck, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LitCheck } from '@/components/ui/LitCheck';
@@ -25,6 +25,7 @@ import { calculateOrderCharges, isSelfPickup, mealGuestCount, mealPaxSummary, or
 import { getOrderStatus } from '@/lib/orderStatus';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
+import { canSendReminder, lastReminderMs, reminderDueDays } from '@/lib/paymentReminder';
 import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
 import { REJECTION_REASON_CODES, rejectionReasonText, type RejectionReasonCode } from '@/lib/rejectionReasons';
 import { canViewRiderTracking, getDeliveryStage, type DeliveryStage } from '@/lib/riderTracking';
@@ -50,7 +51,7 @@ interface OrderDetailModalProps {
   handleApprove: (id: string) => Promise<void> | void;
   handleRejectOrder: (id: string, reasonCode?: RejectionReasonCode) => Promise<void> | void;
   handleUpdateDeliveryStage?: (id: string, stage: DeliveryStage) => Promise<boolean> | void;
-  openSendDialog: (order: Order) => void;
+  openSendDialog: (order: Order, mode?: 'payment_reminder') => void;
   handleTrack?: (order: Order) => void;
   onPreviewInvoice?: (order: Order) => void;
   onPreviewRevision?: (order: Order, revisionId: string) => void;
@@ -426,6 +427,9 @@ export function OrderDetailModal({
     );
 
     const paid = order.paymentStatus === 'paid';
+    const waitingDays = reminderDueDays(order);
+    const remindedAt = lastReminderMs(order);
+    const reminderProblem = !paid && (order.paymentReminderStatus === 'failed' || order.paymentReminderStatus === 'uncertain');
     const togglePayment = async () => {
       if (!order.id || !onUpdatePaymentStatus || isUpdatingPayment) return;
       if (!(await showConfirm(paymentConfirmation(order, invoiceNo || '', !paid, lang)))) return;
@@ -488,7 +492,23 @@ export function OrderDetailModal({
                             {order.paidAt ? ` · ${formatDateTimeDisplay(order.paidAt)}` : ''}
                           </small>
                         )}
+                        {waitingDays > 0 && (
+                          <small>
+                            {waitingDays} {t('payment_days_unpaid')}
+                            {remindedAt > 0 ? ` · ${t('payment_reminder_sent')} ${formatEventDay(getMalaysiaTodayISO(new Date(remindedAt)), lang).short}` : ''}
+                          </small>
+                        )}
+                        {reminderProblem && (
+                          <small role="alert">
+                            {t(`payment_reminder_${order.paymentReminderStatus}`)} {order.paymentReminderError}
+                          </small>
+                        )}
                       </p>
+                      {canSendReminder(order) && (
+                        <Button type="button" id="btn-payment-reminder" variant="primary" size="sm" onClick={() => openSendDialog(order, 'payment_reminder')}>
+                          <BellRing className="size-4" aria-hidden="true" />{t('payment_reminder')}
+                        </Button>
+                      )}
                       {onUpdatePaymentStatus && order.id && (
                         <Button type="button" variant={paid ? 'ghost' : 'outline'} size="sm" disabled={isUpdatingPayment} onClick={() => void togglePayment()}>
                           {isUpdatingPayment && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
