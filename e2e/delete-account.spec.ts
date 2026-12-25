@@ -449,7 +449,7 @@ for (const theme of ['dark', 'light'] as const) {
 
     await page.goto('/#/profile');
     await expect(page.getByRole('tab', { name: 'Notifications', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Share Form', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Share form', exact: true })).toHaveCount(0);
   });
 }
 
@@ -524,7 +524,7 @@ for (const theme of ['dark', 'light'] as const) {
         return { panelScroll: panel.scrollTop, headerInside: header.top >= box.top, closeInside: close.bottom <= box.bottom && close.bottom <= innerHeight };
       });
       expect(layout, title).toEqual({ panelScroll: 0, headerInside: true, closeInside: true });
-      if (title === 'Terms of Service') expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      if (title === 'Terms of service') expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
       await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
       await expect(dialog).toHaveCount(0);
     }
@@ -725,7 +725,7 @@ test('delete account flow handles offline guard, wrong password error, and order
   await passwordInput.fill('KataLaluanBetul123!');
   await confirmBtn.click();
 
-  await expect(page.getByText('Akaun Dipadamkan')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Akaun dipadamkan')).toBeVisible({ timeout: 10_000 });
   events = await page.evaluate(
     () => (window as unknown as { __e2eDeleteEvents?: string[] }).__e2eDeleteEvents || []
   );
@@ -757,12 +757,12 @@ for (const [language, theme, width] of [
     await dialog.getByRole('button', { name: bm ? 'Guna kata laluan' : 'Use a password' }).click();
     const email = dialog.locator('#auth-email');
     await expect(email).toHaveAttribute('placeholder', bm ? 'cth. nama@organisasi.gov.my' : 'e.g. name@organisation.gov.my');
-    await dialog.getByRole('button', { name: bm ? 'Lupa Kata Laluan?' : 'Forgot Password?' }).click();
-    await expect(dialog.getByRole('heading', { name: bm ? 'Set Semula Kata Laluan' : 'Reset Password' })).toBeFocused();
+    await dialog.getByRole('button', { name: bm ? 'Lupa kata laluan?' : 'Forgot password?' }).click();
+    await expect(dialog.getByRole('heading', { name: bm ? 'Set semula kata laluan' : 'Reset password' })).toBeFocused();
     await dialog.getByRole('button', { name: bm ? 'Kembali ke log masuk' : 'Back to sign in' }).click();
     await expect(dialog.getByRole('heading', { name: bm ? 'Log masuk' : 'Sign in' })).toBeFocused();
     await dialog.getByRole('button', { name: bm ? 'Daftar akaun' : 'Register account', exact: true }).click();
-    await expect(dialog.getByRole('heading', { name: bm ? 'Daftar Akaun Baru' : 'Register Account' })).toBeFocused();
+    await expect(dialog.getByRole('heading', { name: bm ? 'Daftar akaun baru' : 'Register account' })).toBeFocused();
     await expect(dialog.locator('#signup-name')).toHaveAttribute('placeholder', bm ? 'cth. Dato’ Ahmad' : 'e.g. Dato’ Ahmad');
     await expect(dialog.locator('#signup-contact')).toHaveAttribute('placeholder', bm ? 'cth. 012-345 6789' : 'e.g. 012-345 6789');
     await page.keyboard.press('Escape');
@@ -790,7 +790,7 @@ for (const [language, theme, width] of [
     }
     await expect(page).toHaveURL(/#\/settings$/);
     await page.locator('.settings-advanced summary').click();
-    const haptics = page.getByRole('switch', { name: bm ? 'Getaran Maklum Balas (Haptic)' : 'Haptic Feedback' });
+    const haptics = page.getByRole('switch', { name: bm ? 'Getaran maklum balas (haptic)' : 'Haptic Feedback' });
     const checked = await haptics.getAttribute('aria-checked');
     await haptics.focus();
     await page.keyboard.press('Space');
@@ -904,7 +904,7 @@ for (const [width, height, theme] of [[320, 640, 'dark'], [393, 780, 'light'], [
 
     // Today covers today only; ranges and form sharing live on Schedule and More.
     await expect(main.getByRole('button', { name: 'Tomorrow', exact: true })).toHaveCount(0);
-    await expect(main.getByRole('button', { name: 'Share Form', exact: true })).toHaveCount(0);
+    await expect(main.getByRole('button', { name: 'Share form', exact: true })).toHaveCount(0);
     // Needs attention lists only what is waiting.
     await expect(main.getByRole('button', { name: /^Cancel requests/ })).toHaveCount(0);
     await nav.getByRole('button', { name: 'Schedule', exact: true }).click();
@@ -1603,7 +1603,7 @@ test('returning Android administrator cannot restore a rejected stored token', a
     page.goto('/#/'),
   ]);
   expect(await verification.json()).toMatchObject({ success: false, error: 'Unauthorized' });
-  await expect(page.getByRole('heading', { name: 'Admin Access Restricted' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Admin access restricted' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Admin navigation' })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('wawasan_admin_token'))).toBeNull();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('CapacitorStorage.wawasan_admin_token'))).toBeNull();
@@ -1721,7 +1721,7 @@ for (const width of [320, 390]) {
     expect(response?.headers()['content-security-policy']).toContain("connect-src 'self' https: wss: ws:");
     await page.locator('.profile-order-card').getByRole('button', { name: 'View details' }).click();
     await page.getByRole('dialog', { name: /^Booking details/ }).getByRole('button', { name: 'View invoice' }).click();
-    const modal = page.getByRole('dialog', { name: 'Official Invoice' });
+    const modal = page.getByRole('dialog', { name: 'Official invoice' });
     const retry = modal.getByRole('button', { name: 'Retry' });
     const download = modal.getByRole('button', { name: 'Download PDF' });
     await expect(retry).toBeVisible();
@@ -1750,7 +1750,7 @@ test('local sign-in fixture covers reset, invalid credentials and successful ent
   await page.getByRole('button', { name: 'Sign in / Register', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Use a password' }).click();
-  await dialog.getByRole('button', { name: 'Forgot Password?' }).click();
+  await dialog.getByRole('button', { name: 'Forgot password?' }).click();
   const email = dialog.locator('#auth-email');
   await email.fill('invalid');
   expect(await email.evaluate((input: HTMLInputElement) => input.validity.typeMismatch)).toBe(true);
@@ -1783,7 +1783,7 @@ test('customer booking filters separate active and history without changing invo
   await expect(page.locator('.profile-order-card')).toHaveCount(1);
   await filters.getByRole('button', { name: 'History 1' }).click();
   await expect(page.locator('.profile-order-card')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Combine Invoices' }).click();
+  await page.getByRole('button', { name: 'Combine invoices' }).click();
   await expect(page.locator('.profile-order-card')).toHaveCount(2);
   // The tick stands where "View details" was, so choosing adds no line to a card.
   await expect(page.getByRole('button', { name: 'View details' })).toHaveCount(0);
@@ -1891,7 +1891,7 @@ for (const [theme, width, height, textScale] of [
 
     // The document opens on its own, and closing it comes back to the details.
     await invoice.click();
-    const preview = page.getByRole('dialog', { name: 'Invois Rasmi' });
+    const preview = page.getByRole('dialog', { name: 'Invois rasmi' });
     await expect(preview).toBeVisible();
     await expect(sheet).toHaveCount(0);
     await preview.getByRole('button', { name: 'Tutup', exact: true }).click();
@@ -2017,7 +2017,7 @@ test('signed-in customer can open Settings from the mobile navigation', async ({
   await expect(page).toHaveURL(/#\/settings$/);
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeAttached();
   await expect(page.getByRole('button', { name: 'Account notification preferences', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Admin Controls' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Admin controls' })).toHaveCount(0);
 });
 
 test('customer settings opens the existing preferences and saves notification fields only', async ({ page }) => {

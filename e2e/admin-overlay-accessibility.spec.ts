@@ -172,7 +172,7 @@ for (const theme of ['light', 'dark'] as const) {
 
       const columnTrigger = page.getByRole('button', { name: 'Columns' });
       await columnTrigger.click();
-      const columnPanel = page.getByRole('group', { name: 'Customize Columns' });
+      const columnPanel = page.getByRole('group', { name: 'Customize columns' });
       await expect(columnPanel).toBeVisible();
       const panelStyles = await columnPanel.evaluate(el => {
         const s = getComputedStyle(el);

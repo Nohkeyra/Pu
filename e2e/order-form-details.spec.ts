@@ -67,7 +67,7 @@ test('a typed billing address survives picking a company and is shown for review
   await page.getByRole('option').nth(1).click();
   await expect(billing).toHaveValue('Aras 5, Menara Contoh, Putrajaya');
 
-  for (const name of ['Pusatkan pin', 'Besarkan peta', 'Kesan Lokasi GPS', 'Zoom in', 'Zoom out']) {
+  for (const name of ['Pusatkan pin', 'Besarkan peta', 'Kesan lokasi GPS', 'Zoom in', 'Zoom out']) {
     const box = (await page.getByRole('button', { name }).boundingBox())!;
     expect(box.height, name).toBeGreaterThanOrEqual(44);
     expect(box.width, name).toBeGreaterThanOrEqual(44);

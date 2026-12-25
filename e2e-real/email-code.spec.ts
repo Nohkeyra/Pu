@@ -89,12 +89,12 @@ test('a new customer orders with only a code, and can delete that account with a
   await expect(page.locator('#booking-sent-heading')).toBeVisible({ timeout: 20_000 });
 
   await page.goto('/#/settings');
-  await page.getByRole('button', { name: 'Delete Account', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete account', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Send me a code' }).click();
   await expect(dialog.locator('#delete-account-code')).toBeVisible({ timeout: 20_000 });
   await dialog.locator('#delete-account-code').fill(await codeFor(request, email, 2));
-  await dialog.getByRole('button', { name: 'Delete Permanently' }).click();
+  await dialog.getByRole('button', { name: 'Delete permanently' }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   const lookup = await request.post(`${AUTH_EMULATOR_URL}/identitytoolkit.googleapis.com/v1/projects/demo-wawasan/accounts:lookup`, {
     headers: { Authorization: 'Bearer owner' }, data: { email: [email] },

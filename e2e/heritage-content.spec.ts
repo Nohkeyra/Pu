@@ -65,9 +65,9 @@ for (const theme of ['light', 'dark'] as const) {
     const advanced = page.locator('.settings-advanced');
     await expect(advanced).toBeVisible();
     await expect(advanced).not.toHaveAttribute('open', '');
-    await expect(page.getByRole('switch', { name: 'Mod Skrin Penuh (Imersif)' })).toBeHidden();
+    await expect(page.getByRole('switch', { name: 'Mod skrin penuh (imersif)' })).toBeHidden();
     await advanced.locator('summary').click();
-    await expect(page.getByRole('switch', { name: 'Mod Skrin Penuh (Imersif)' })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Mod skrin penuh (imersif)' })).toBeVisible();
     await page.keyboard.press('Tab');
     await page.screenshot({ path: info.outputPath(`advanced-${theme}.png`) });
     await page.goto('/#/calendar');

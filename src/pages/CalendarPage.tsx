@@ -628,7 +628,7 @@ export default function CalendarPage() {
         await loadNotesFromApi();
         toast({
           title: tl('Note changed on another device', 'Nota dah berubah pada peranti lain'),
-          description: tl('Your text is still here. Check the new note, then press Save Note again to replace it.', 'Teks awak masih di sini. Semak nota baharu, kemudian tekan Simpan lagi untuk menggantikannya.'),
+          description: tl('Your text is still here. Check the new note, then press Save note again to replace it.', 'Teks awak masih di sini. Semak nota baharu, kemudian tekan Simpan lagi untuk menggantikannya.'),
           variant: 'error',
           duration: 6000,
         });
