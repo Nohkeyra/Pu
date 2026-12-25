@@ -503,7 +503,8 @@ for (const theme of ['dark', 'light'] as const) {
       ['Open-Source Licenses', 'Open-Source Licenses'],
       ['FAQ', 'Frequently Asked Questions'],
     ] as const) {
-      await page.locator('.settings-row', { has: page.getByText(row, { exact: true }) }).getByRole('button').click();
+      // The words of a row open it too, not only its small button.
+      await page.locator('.settings-row', { has: page.getByText(row, { exact: true }) }).click({ position: { x: 90, y: 24 } });
       const dialog = page.getByRole('dialog', { name: title });
       await expect(dialog).toBeVisible();
       const body = dialog.locator('[data-slot=dialog-header] + div');

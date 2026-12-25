@@ -566,7 +566,7 @@ export function Step3ContactDetails({
                   {tText('Self Pickup', 'Ambil di Restoran')}
                 </span>
                 <span className="text-xs text-[var(--ui-muted)] leading-tight font-normal block mt-0.5">
-                  {tText('Collect at Presint 2', 'Ambil di Restoran')}
+                  {tText('Collect at Presint 2', 'Di Presint 2, Putrajaya')}
                 </span>
               </div>
             </button>
