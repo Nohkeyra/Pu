@@ -491,8 +491,9 @@ body :has(.landing-page) { overflow-x: clip; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* Only the lower edge melts into the card: a taller fade laid a white veil over the food in light mode. */
-  background: linear-gradient(to top, var(--landing-surface), transparent 32%);
+  /* Only the lower edge melts into the card: a taller fade laid a white veil over the food in light mode.
+     The large first photo is much taller, so its fade is held to the same height as the others. */
+  background: linear-gradient(to top, var(--landing-surface), transparent min(32%, 64px));
 }
 .dark .landing-menu-photo::after { background: linear-gradient(to top, var(--landing-surface), transparent 60%); }
 .landing-menu-photo img {
@@ -1134,10 +1135,12 @@ body :has(.landing-page) { overflow-x: clip; }
 .landing-visit-info dd { margin: 0; font-size: 14px; line-height: 1.7; color: var(--landing-ink); }
 /* 44px tall for a finger; the negative margin keeps the lines as close as plain text. */
 .landing-visit-link {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-block: -6px; overflow-wrap: anywhere;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; overflow-wrap: anywhere;
   color: var(--landing-ink); text-decoration: underline; text-decoration-color: var(--landing-accent-text);
   text-decoration-thickness: 1px; text-underline-offset: 4px;
 }
+/* Two links under each other keep 44px each; the row takes back the empty edge around them. */
+.landing-visit-info dd:has(.landing-visit-link) { margin-block: -10px; }
 @media (hover: hover) { .landing-visit-link:hover { color: var(--landing-accent-text); } }
 .landing-visit-info .landing-button-gold { margin-top: auto; }
 .landing-visit-media { display: grid; grid-template-rows: auto minmax(280px, 1fr); gap: 24px; }
