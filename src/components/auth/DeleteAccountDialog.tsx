@@ -20,6 +20,7 @@ import {
   deleteCustomerAccountAndData,
   resolveReauthStrategy,
 } from '@/services/accountDeletionService';
+import { EmailCodeError, requestEmailCode, type EmailCodeRequest } from '@/services/emailCodeService';
 
 interface DeleteAccountDialogProps {
   open: boolean;
@@ -40,11 +41,13 @@ export function DeleteAccountDialog({
   onCleanupLocalCache,
   onDeleted,
 }: DeleteAccountDialogProps) {
-  const { language } = useLanguage();
+  const { language, t: tKey } = useLanguage();
   const { toast } = useToast();
   const t = (en: string, bm: string) => (language === 'bm' ? bm : en);
 
   const [password, setPassword] = useState('');
+  const [codeRequest, setCodeRequest] = useState<EmailCodeRequest | null>(null);
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [isOnline, setIsOnline] = useState(() =>
@@ -53,6 +56,7 @@ export function DeleteAccountDialog({
 
   const strategy = resolveReauthStrategy(providerIds);
   const requiresPassword = strategy.kind === 'password';
+  const usesCode = strategy.kind === 'email_code';
   const usesGoogle = strategy.kind === 'google';
   const usesFederated = strategy.kind === 'federated';
   const isSupportedProvider = strategy.kind !== 'unsupported';
@@ -65,6 +69,8 @@ export function DeleteAccountDialog({
       setIsOnline(typeof navigator === 'undefined' ? true : navigator.onLine);
     } else {
       setPassword('');
+      setCode('');
+      setCodeRequest(null);
       setError('');
       setBusy(false);
     }
@@ -78,6 +84,15 @@ export function DeleteAccountDialog({
   }, [open]);
 
   const mapErrorToMessage = (err: unknown): string => {
+    if (err instanceof EmailCodeError) {
+      switch (err.code) {
+        case 'CODE_INVALID': return tKey('email_code_wrong');
+        case 'CODE_EXPIRED': return tKey('email_code_expired');
+        case 'OFFLINE': return tKey('email_code_offline');
+        case 'TOO_MANY_REQUESTS': return t('Too many codes for now. Try again later.', 'Terlalu banyak kod diminta. Cuba lagi nanti.');
+        default: return t('We could not send a code right now. Try again later.', 'Kod tidak dapat dihantar sekarang. Cuba lagi nanti.');
+      }
+    }
     if (err instanceof AccountDeletionError) {
       switch (err.code) {
         case 'PASSWORD_REQUIRED':
@@ -129,6 +144,20 @@ export function DeleteAccountDialog({
       return;
     }
 
+    if (usesCode && !codeRequest) {
+      // First press sends the code; nothing is deleted until it is typed back.
+      setBusy(true);
+      setError('');
+      try {
+        setCodeRequest(await requestEmailCode(userEmail, language));
+      } catch (err) {
+        setError(mapErrorToMessage(err));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     await triggerMediumImpact();
     setBusy(true);
     setError('');
@@ -136,6 +165,7 @@ export function DeleteAccountDialog({
     try {
       await deleteCustomerAccountAndData({
         password,
+        emailCode: codeRequest ? { requestId: codeRequest.requestId, code } : undefined,
         isAdminSession,
         onCleanupLocalCache,
       });
@@ -152,13 +182,18 @@ export function DeleteAccountDialog({
       onDeleted?.();
     } catch (err) {
       setError(mapErrorToMessage(err));
+      if (usesCode && !(err instanceof EmailCodeError && (err.code === 'CODE_INVALID' || err.code === 'OFFLINE'))) {
+        // The code is spent or no longer valid: the next press sends a new one.
+        setCodeRequest(null);
+        setCode('');
+      }
     } finally {
       setBusy(false);
     }
   };
 
   const isSubmitDisabled =
-    busy || !isOnline || !isSupportedProvider || (requiresPassword && !password);
+    busy || !isOnline || !isSupportedProvider || (requiresPassword && !password) || (codeRequest !== null && code.length !== 6);
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => { if (!busy) onOpenChange(nextOpen); }}>
@@ -175,6 +210,11 @@ export function DeleteAccountDialog({
                     'Confirm your password to permanently delete your Restoran Wawasan account and personal data.',
                     'Sahkan kata laluan anda untuk memadam akaun serta data peribadi Restoran Wawasan secara kekal.'
                   )
+                : usesCode
+                  ? t(
+                      'We email you a code to confirm it is you before your account and personal data are deleted.',
+                      'Kami hantar kod ke e-mel anda untuk pengesahan sebelum akaun dan data peribadi dipadam.'
+                    )
                 : usesGoogle
                   ? t(
                       'Re-verify your Google account to permanently delete your Restoran Wawasan account and personal data.',
@@ -256,6 +296,24 @@ export function DeleteAccountDialog({
                   disabled={busy || !isOnline}
                 />
               </div>
+            ) : codeRequest ? (
+              <div className="space-y-1.5 pt-1">
+                <Label htmlFor="delete-account-code">{tKey('email_code_label')}</Label>
+                <Input
+                  id="delete-account-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={code}
+                  onChange={(ev) => {
+                    setCode(ev.target.value.replace(/\D/g, '').slice(0, 6));
+                    if (error) setError('');
+                  }}
+                  aria-invalid={Boolean(error)}
+                  disabled={busy || !isOnline}
+                />
+                <p className="text-xs text-[var(--ui-muted)]">{tKey('email_code_spam_hint')}</p>
+              </div>
             ) : !isSupportedProvider ? (
               <p className="text-xs font-medium text-[var(--ui-danger)]">
                 {t(
@@ -284,14 +342,16 @@ export function DeleteAccountDialog({
             </Button>
             <Button
               type="submit"
-              variant="danger"
+              variant={usesCode && !codeRequest ? 'primary' : 'danger'}
               isLoading={busy}
               disabled={isSubmitDisabled}
               className="rounded-xl text-xs font-bold gap-1.5"
             >
-              {!busy && <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+              {!busy && !(usesCode && !codeRequest) && <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>
-                {usesGoogle
+                {usesCode && !codeRequest
+                  ? tKey('email_code_send')
+                  : usesGoogle
                   ? t('Verify Google & Delete', 'Sahkan Google & Padam')
                   : usesFederated
                     ? t('Verify Account & Delete', 'Sahkan Akaun & Padam')
