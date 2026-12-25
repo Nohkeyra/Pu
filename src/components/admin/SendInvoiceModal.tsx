@@ -147,7 +147,14 @@ export function SendInvoiceModal({
         if (!open && !sendingEmail) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-4xl max-h-[94dvh] overflow-y-auto bg-background text-foreground">
+      <DialogContent
+        className="sm:max-w-4xl max-h-[94dvh] overflow-y-auto bg-background text-foreground"
+        onOpenAutoFocus={(event) => {
+          // The dialog itself takes the focus. In the first field, one stray key would replace the address.
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>
             {reminder ? (bm ? 'Ingatan bayaran' : 'Payment reminder') : bm ? 'Semak & hantar invois' : 'Review & send invoice'}
