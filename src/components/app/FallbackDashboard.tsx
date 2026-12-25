@@ -35,7 +35,7 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
         const cacheNames = await caches.keys();
         await Promise.all(cacheNames.filter(name => name.startsWith('wawasan-')).map(name => caches.delete(name)));
       }
-      setStatusMsg('Cache sementara dibersihkan. Draf, pesanan luar talian dan sesi dikekalkan.');
+      setStatusMsg('Cache sementara dibersihkan. Draf, tempahan luar talian dan sesi dikekalkan.');
     } catch (err) {
       setStatusMsg('Gagal membersihkan cache: ' + String(err));
     }
@@ -76,7 +76,7 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
             <AlertTriangle className="w-8 h-8 text-[var(--ui-action-text)]" />
           </div>
           <h1 className="text-2xl font-bold text-deep-forest dark:text-foreground tracking-tight uppercase">
-            Wawasan <span className="text-[var(--ui-action-text)]">Safe Mode</span>
+            Wawasan <span className="text-[var(--ui-action-text)]">Safe mode</span>
           </h1>
           <p className="microcopy-14-upper text-stone">
             Diagnostic & Fallback Console
@@ -89,12 +89,12 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
         </div>
 
         <Card className="bg-card dark:bg-background border border-border p-5 rounded-3xl shadow-sm space-y-3">
-          <h2 className="microcopy-14-upper font-bold text-deep-forest dark:text-amber-400">
+          <h2 className="microcopy-14-upper font-semibold text-deep-forest dark:text-amber-400">
             Sistem Diagnostik Semasa
           </h2>
           <div className="grid grid-cols-2 gap-3 text-xs font-mono">
             <Card variant="outlined" className="bg-cream dark:bg-background p-2.5 rounded-xl border border-border shadow-none">
-              <span className="block microcopy-12-upper text-stone font-bold">Status Internet</span>
+              <span className="block microcopy-12-upper text-stone font-bold">Status internet</span>
               <span className={stats.online ? "text-emerald-600 font-bold" : "text-tomato-burst font-bold"}>
                 {stats.online ? 'ONLINE' : 'OFFLINE'}
               </span>
@@ -104,11 +104,11 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
               <span className="text-deep-forest dark:text-foreground font-bold uppercase">{stats.platform}</span>
             </Card>
             <Card variant="outlined" className="bg-cream dark:bg-background p-2.5 rounded-xl border border-border shadow-none">
-              <span className="block microcopy-12-upper text-stone font-bold">Capacitor Native</span>
+              <span className="block microcopy-12-upper text-stone font-bold">Capacitor native</span>
               <span className="text-deep-forest dark:text-foreground font-bold">{stats.native ? 'YES' : 'NO'}</span>
             </Card>
             <Card variant="outlined" className="bg-cream dark:bg-background p-2.5 rounded-xl border border-border shadow-none">
-              <span className="block microcopy-12-upper text-stone font-bold">Dimensi Skrin</span>
+              <span className="block microcopy-12-upper text-stone font-bold">Dimensi skrin</span>
               <span className="text-deep-forest dark:text-foreground font-bold">{stats.width}x{stats.height}</span>
             </Card>
           </div>
@@ -118,10 +118,10 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
           <button
             type="button"
             onClick={() => handleBypassSession('guest')}
-            className="touch-target-row w-full min-h-[52px] px-5 bg-card dark:bg-background hover:bg-cream dark:hover:bg-secondary border border-border rounded-2xl font-bold flex items-center justify-between text-left shadow-sm transition-all duration-200"
+            className="touch-target-row w-full min-h-[52px] px-5 bg-card dark:bg-background hover:bg-cream dark:hover:bg-secondary border border-border rounded-xl font-semibold flex items-center justify-between text-left shadow-sm transition-all duration-200"
           >
             <div>
-              <span className="block text-sm text-deep-forest dark:text-foreground">Log Masuk Pelanggan (Guest)</span>
+              <span className="block text-sm text-deep-forest dark:text-foreground">Log masuk pelanggan (guest)</span>
               <span className="microcopy-14 text-stone font-medium">Teruskan sebagai tetamu untuk tempahan katering</span>
             </div>
             <User className="w-5 h-5 text-[var(--ui-action-text)]" />
@@ -130,11 +130,11 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
           <button
             type="button"
             onClick={() => handleBypassSession('admin')}
-            className="touch-target-row w-full min-h-[52px] px-5 bg-card dark:bg-background hover:bg-cream dark:hover:bg-secondary border border-border rounded-2xl font-bold flex items-center justify-between text-left shadow-sm transition-all duration-200"
+            className="touch-target-row w-full min-h-[52px] px-5 bg-card dark:bg-background hover:bg-cream dark:hover:bg-secondary border border-border rounded-xl font-semibold flex items-center justify-between text-left shadow-sm transition-all duration-200"
           >
             <div>
-              <span className="block text-sm text-deep-forest dark:text-foreground">Panel Pentadbir (Admin)</span>
-              <span className="microcopy-14 text-stone font-medium">Urus pesanan dan jana invois (RM)</span>
+              <span className="block text-sm text-deep-forest dark:text-foreground">Panel admin (admin)</span>
+              <span className="microcopy-14 text-stone font-medium">Urus tempahan dan jana invois (RM)</span>
             </div>
             <Shield className="w-5 h-5 text-[var(--ui-action-text)]" />
           </button>
@@ -143,7 +143,7 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
             <button
               type="button"
               onClick={handleClearCache}
-              className="touch-target-row min-h-[44px] py-3.5 px-4 bg-tomato-burst/10 hover:bg-tomato-burst/15 border border-tomato-burst/20 text-tomato-burst font-bold rounded-2xl text-xs flex items-center justify-center gap-2 transition-all duration-200"
+              className="touch-target-row min-h-[44px] py-3.5 px-4 bg-tomato-burst/10 hover:bg-tomato-burst/15 border border-tomato-burst/20 text-tomato-burst font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition-all duration-200"
             >
               <Trash2 className="w-4 h-4" />
               Clear Temporary Cache
@@ -152,7 +152,7 @@ export default function FallbackDashboard({ onExit }: FallbackDashboardProps) {
             <button
               type="button"
               onClick={handleLaunchStandard}
-              className="btn-cta touch-target-row min-h-[44px] py-3.5 px-4 font-bold rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm transition-all duration-200"
+              className="btn-cta touch-target-row min-h-[44px] py-3.5 px-4 font-semibold rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition-all duration-200"
             >
               <Home className="w-4 h-4" />
               Standard Mode

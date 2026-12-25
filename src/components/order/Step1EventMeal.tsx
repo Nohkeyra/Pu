@@ -58,7 +58,7 @@ export function Step1EventMeal({
   const hasFieldError = Object.values(fieldErrors).some(Boolean);
   const perMeal = usesMealGuests(orderState.mealTypes, orderState.mealGuests);
   const mealLabel = (meal: FormMealId) =>
-    meal === 'sarapan' ? tText('Breakfast', 'Sarapan') : meal === 'tengahari' ? tText('Lunch', 'Tengah Hari') : tText('Hi-Tea', 'Hi-Tea');
+    meal === 'sarapan' ? tText('Breakfast', 'Sarapan') : meal === 'tengahari' ? tText('Lunch', 'Tengah hari') : tText('Hi-Tea', 'Hi-Tea');
 
   const validateAndNext = async () => {
     const next: typeof fieldErrors = {};
@@ -104,7 +104,7 @@ export function Step1EventMeal({
 
       {/* Event Type option cards */}
       <div className="space-y-1.5">
-        <Label className="order-field-label">
+        <Label className="field-label">
           {tText('Event type *', 'Jenis majlis *')}
         </Label>
         <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={tText('Event type', 'Jenis majlis')} aria-required="true" aria-invalid={Boolean(fieldErrors.eventType)} aria-describedby={fieldErrors.eventType ? 'event-type-error' : undefined} onKeyDown={handleRadioGroupKeyDown} data-tour="step1-event-type">
@@ -116,7 +116,7 @@ export function Step1EventMeal({
             tabIndex={orderState.eventType === 'lain' ? -1 : 0}
             onClick={() => { setOrderState((prev: any) => ({ ...prev, eventType: 'pejabat' })); setFieldErrors((e) => ({ ...e, eventType: undefined })); }}
             className={cn(
-              "customer-choice p-3 h-auto rounded-2xl border text-center transition-colors duration-[180ms] flex flex-col items-center justify-between min-h-[110px] cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
+              "customer-choice p-3 h-auto border text-center transition-colors duration-[180ms] flex flex-col items-center justify-between min-h-[110px] cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
               orderState.eventType === 'pejabat' 
                 ? "bg-crisp-carrot/10 border-crisp-carrot text-crisp-carrot shadow-sm ring-1 ring-crisp-carrot/30" 
                 : "bg-muted/70 hover:bg-muted border-stone/15 text-stone dark:bg-secondary/50"
@@ -134,7 +134,7 @@ export function Step1EventMeal({
               <Briefcase className="w-4.5 h-4.5" />
             </div>
             <div className="w-full">
-              <span className="customer-choice-title text-xs sm:text-sm font-bold block text-deep-forest dark:text-foreground leading-tight">{tText('Office Feast', 'Jamuan Pejabat')}</span>
+              <span className="customer-choice-title text-xs sm:text-sm font-bold block text-deep-forest dark:text-foreground leading-tight">{tText('Office feast', 'Jamuan pejabat')}</span>
               <span className="customer-choice-description text-xs text-deep-forest/70 dark:text-foreground/75 leading-tight font-normal block mt-0.5 line-clamp-2">{tText('Meetings & corporate', 'Urusan rasmi & mesyuarat')}</span>
             </div>
           </Button>
@@ -147,7 +147,7 @@ export function Step1EventMeal({
             tabIndex={orderState.eventType === 'lain' ? 0 : -1}
             onClick={() => { setOrderState((prev: any) => ({ ...prev, eventType: 'lain' })); setFieldErrors((e) => ({ ...e, eventType: undefined })); }}
             className={cn(
-              "customer-choice p-3 h-auto rounded-2xl border text-center transition-colors duration-[180ms] flex flex-col items-center justify-between min-h-[110px] cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
+              "customer-choice p-3 h-auto border text-center transition-colors duration-[180ms] flex flex-col items-center justify-between min-h-[110px] cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
               orderState.eventType === 'lain' 
                 ? "bg-crisp-carrot/10 border-crisp-carrot text-crisp-carrot shadow-sm ring-1 ring-crisp-carrot/30" 
                 : "bg-muted/70 hover:bg-muted border-stone/15 text-stone dark:bg-secondary/50"
@@ -165,7 +165,7 @@ export function Step1EventMeal({
               <Smile className="w-4.5 h-4.5" />
             </div>
             <div className="w-full">
-              <span className="customer-choice-title text-xs sm:text-sm font-bold block text-deep-forest dark:text-foreground leading-tight">{tText('Private Events', 'Majlis Katering')}</span>
+              <span className="customer-choice-title text-xs sm:text-sm font-bold block text-deep-forest dark:text-foreground leading-tight">{tText('Catering event', 'Majlis katering')}</span>
               <span className="customer-choice-description text-xs text-deep-forest/70 dark:text-foreground/75 leading-tight font-normal block mt-0.5 line-clamp-2">{tText('Birthday & gatherings', 'Sambutan & kenduri')}</span>
             </div>
           </Button>
@@ -176,7 +176,7 @@ export function Step1EventMeal({
       {/* Meal Type selection */}
       <div className="space-y-1.5 pt-1">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <Label className="order-field-label shrink-0">
+          <Label className="field-label shrink-0">
             {tText('Meals *', 'Sajian *')}
           </Label>
           <span className="text-xs text-stone font-normal">
@@ -187,7 +187,7 @@ export function Step1EventMeal({
         <div className="grid grid-cols-3 gap-2" role="group" aria-label={tText('Meal type', 'Hidangan')} aria-invalid={Boolean(fieldErrors.mealTypes)} aria-describedby={fieldErrors.mealTypes ? 'meal-types-error' : undefined}>
           {[
             { id: 'sarapan', label: () => tText('Breakfast', 'Sarapan'), time: '7 - 10 AM', icon: Coffee },
-            { id: 'tengahari', label: () => tText('Lunch', 'Tengah Hari'), time: '12 - 3 PM', icon: Sun },
+            { id: 'tengahari', label: () => tText('Lunch', 'Tengah hari'), time: '12 - 3 PM', icon: Sun },
             { id: 'hitea', label: () => tText('Hi-Tea', 'Hi-Tea'), time: '3 - 6 PM', icon: Utensils }
           ].map(m => {
             const Icon = m.icon;
@@ -201,7 +201,7 @@ export function Step1EventMeal({
                 aria-pressed={isSelected}
                 onClick={() => { handleToggleMeal(mealId); setFieldErrors((e) => ({ ...e, mealTypes: undefined })); }}
                 className={cn(
-                  "customer-choice customer-meal-choice p-2.5 rounded-2xl border text-center transition-colors duration-[180ms] flex flex-col items-center justify-between min-h-[96px] cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
+                  "customer-choice customer-meal-choice p-2.5 rounded-xl border text-center transition-colors duration-[180ms] flex flex-col items-center justify-between min-h-[96px] cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
                   isSelected 
                     ? "bg-crisp-carrot/12 border-crisp-carrot text-crisp-carrot shadow-sm ring-1 ring-crisp-carrot/20" 
                     : "bg-muted/70 hover:bg-muted border-stone/15 text-stone dark:bg-secondary/50"
@@ -233,7 +233,7 @@ export function Step1EventMeal({
       <div className="customer-quantity space-y-3">
         <div className="flex justify-between items-center flex-wrap gap-2">
           <div>
-            <Label htmlFor="guests-input" className="order-field-label">
+            <Label htmlFor="guests-input" className="field-label">
               {tText('Quantity', 'Kuantiti')}
             </Label>
             <span className="microcopy-12 text-stone font-normal block leading-none mt-1">
@@ -252,7 +252,7 @@ export function Step1EventMeal({
               aria-label={tText('Decrease quantity', 'Kurangkan kuantiti')}
               disabled={perMeal}
               onClick={() => { triggerLightImpact(); adjustGuests(-1); }}
-              className="w-11 h-11 rounded-xl bg-card dark:bg-secondary border border-stone/15 dark:border-foreground/10 flex items-center justify-center font-bold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-[0.96] text-deep-forest dark:text-foreground disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+              className="w-11 h-11 rounded-xl bg-card dark:bg-secondary border border-stone/15 dark:border-foreground/10 flex items-center justify-center font-semibold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-[0.96] text-deep-forest dark:text-foreground disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
             >
               –
             </button>
@@ -289,7 +289,7 @@ export function Step1EventMeal({
               aria-label={tText('Increase quantity', 'Tambah kuantiti')}
               disabled={perMeal}
               onClick={() => { triggerLightImpact(); adjustGuests(1); }}
-              className="w-11 h-11 rounded-xl bg-card dark:bg-secondary border border-stone/15 dark:border-foreground/10 flex items-center justify-center font-bold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-[0.96] text-deep-forest dark:text-foreground disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+              className="w-11 h-11 rounded-xl bg-card dark:bg-secondary border border-stone/15 dark:border-foreground/10 flex items-center justify-center font-semibold text-xl hover:border-crisp-carrot hover:text-crisp-carrot cursor-pointer transition-colors shadow-sm select-none active:scale-[0.96] text-deep-forest dark:text-foreground disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
             >
               +
             </button>
@@ -311,12 +311,12 @@ export function Step1EventMeal({
             {perMeal && (
               <>
                 <p className="microcopy-12 text-stone dark:text-muted-foreground">
-                  {tText('The order quantity is the largest of these.', 'Kuantiti pesanan ialah pax terbesar antara hidangan ini.')}
+                  {tText('The order quantity is the largest of these.', 'Kuantiti tempahan ialah pax terbesar antara hidangan ini.')}
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   {orderState.mealTypes.map((meal) => (
                     <div key={meal} className="space-y-1">
-                      <Label htmlFor={`meal-guests-${meal}`} className="order-field-label">
+                      <Label htmlFor={`meal-guests-${meal}`} className="field-label">
                         {mealLabel(meal)}
                       </Label>
                       <input
@@ -344,7 +344,7 @@ export function Step1EventMeal({
 
       {/* Serving Style / Preparation Type */}
       <div className="customer-serving space-y-1.5">
-        <Label className="order-field-label">
+        <Label className="field-label">
           {tText('Serving style *', 'Gaya hidangan *')}
         </Label>
         <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={tText('Serving style', 'Gaya hidangan')} onKeyDown={handleRadioGroupKeyDown}>
@@ -356,7 +356,7 @@ export function Step1EventMeal({
             tabIndex={orderState.preparationType === 'buffet' ? 0 : -1}
             onClick={() => setOrderState((prev: any) => ({ ...prev, preparationType: 'buffet' }))}
             className={cn(
-              "customer-choice customer-serving-choice p-3 rounded-2xl border transition-colors duration-[180ms] flex items-center gap-2.5 text-left cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
+              "customer-choice customer-serving-choice p-3 rounded-xl border transition-colors duration-[180ms] flex items-center gap-2.5 text-left cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
               orderState.preparationType === 'buffet'
                 ? "bg-crisp-carrot/12 border-crisp-carrot text-crisp-carrot shadow-sm ring-1 ring-crisp-carrot/20"
                 : "bg-muted/70 hover:bg-muted border-stone/15 text-stone dark:bg-secondary/50"
@@ -374,7 +374,7 @@ export function Step1EventMeal({
               <UtensilsCrossed className="w-4 h-4" />
             </div>
             <div className="min-w-0 pr-2">
-              <span className="customer-choice-title text-xs sm:text-sm font-bold block leading-tight text-deep-forest dark:text-foreground whitespace-normal break-words">{tText('Buffet Style', 'Hidangan Bufet')}</span>
+              <span className="customer-choice-title text-xs sm:text-sm font-bold block leading-tight text-deep-forest dark:text-foreground whitespace-normal break-words">{tText('Buffet', 'Bufet')}</span>
               <span className="customer-choice-description text-xs text-stone/85 dark:text-muted-foreground/85 font-normal block whitespace-normal break-words mt-0.5">{tText('Tray / buffet setup', 'Dulang & meja bufet')}</span>
             </div>
           </button>
@@ -387,7 +387,7 @@ export function Step1EventMeal({
             tabIndex={orderState.preparationType === 'meal_box' ? 0 : -1}
             onClick={() => setOrderState((prev: any) => ({ ...prev, preparationType: 'meal_box' }))}
             className={cn(
-              "customer-choice customer-serving-choice p-3 rounded-2xl border transition-colors duration-[180ms] flex items-center gap-2.5 text-left cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
+              "customer-choice customer-serving-choice p-3 rounded-xl border transition-colors duration-[180ms] flex items-center gap-2.5 text-left cursor-pointer relative select-none motion-safe:active:scale-[0.99]",
               orderState.preparationType === 'meal_box'
                 ? "bg-crisp-carrot/12 border-crisp-carrot text-crisp-carrot shadow-sm ring-1 ring-crisp-carrot/20"
                 : "bg-muted/70 hover:bg-muted border-stone/15 text-stone dark:bg-secondary/50"
@@ -405,7 +405,7 @@ export function Step1EventMeal({
               <Package className="w-4 h-4" />
             </div>
             <div className="min-w-0 pr-2">
-              <span className="customer-choice-title text-xs sm:text-sm font-bold block leading-tight text-deep-forest dark:text-foreground whitespace-normal break-words">{tText('Pre-Pack Box', 'Set Box')}</span>
+              <span className="customer-choice-title text-xs sm:text-sm font-bold block leading-tight text-deep-forest dark:text-foreground whitespace-normal break-words">{'Set box'}</span>
               <span className="customer-choice-description text-xs text-stone/85 dark:text-muted-foreground/85 font-normal block whitespace-normal break-words mt-0.5">{tText('Packed boxes', 'Bungkus individu')}</span>
             </div>
           </button>
@@ -425,9 +425,9 @@ export function Step1EventMeal({
         <Button
           onClick={validateAndNext}
           data-tour="step1-next"
-          className="customer-next-button customer-step-next w-full bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] h-12 rounded-2xl font-bold text-sm tracking-wide shadow-crisp cursor-pointer transition-all motion-safe:active:scale-[0.96]"
+          className="customer-next-button customer-step-next w-full bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] h-12 text-sm tracking-wide shadow-crisp cursor-pointer transition-all motion-safe:active:scale-[0.96]"
         >
-          {tText('Next: Choose Menu', 'Seterusnya: Pilih Menu')}
+          {tText('Next: choose menu', 'Seterusnya: pilih menu')}
           <ArrowRight className="w-4 h-4 ml-1.5" />
         </Button>
       </div>

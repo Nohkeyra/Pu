@@ -70,7 +70,7 @@ export default function AdminMenuTab({
       const data = await response.json();
       if (data.success) {
         toast({
-          title: tText('Image Health Check Complete', 'Pemeriksaan Imej Selesai'),
+          title: tText('Image health check complete', 'Pemeriksaan imej selesai'),
           description: data.message || tText('Menu images checked and repaired.', 'Semua imej menu telah diperiksa dan dibaik pulih.'),
           variant: 'success'
         });
@@ -81,7 +81,7 @@ export default function AdminMenuTab({
       }
     } catch (err) {
       toast({
-        title: tText('Repair Failed', 'Gagal Membaiki Imej'),
+        title: tText('Repair failed', 'Gagal membaiki imej'),
         description: String(err),
         variant: 'error'
       });
@@ -188,8 +188,8 @@ export default function AdminMenuTab({
 
       toast({
         title: newStatus 
-          ? tText('Menu Item Visible', 'Menu Ditayangkan') 
-          : tText('Menu Item Hidden', 'Menu Disembunyikan'),
+          ? tText('Menu item visible', 'Menu ditayangkan') 
+          : tText('Menu item hidden', 'Menu disembunyikan'),
         description: newStatus 
           ? tText(`"${tText(item.nameEn, item.nameBm)}" is now shown in the order form.`, `"${tText(item.nameEn, item.nameBm)}" kini dipaparkan dalam borang tempahan.`)
           : tText(`"${tText(item.nameEn, item.nameBm)}" is hidden from the order form.`, `"${tText(item.nameEn, item.nameBm)}" telah disembunyikan daripada borang tempahan.`),
@@ -202,7 +202,7 @@ export default function AdminMenuTab({
       // Revert optimistic update
       setMenuItems(prev => prev.map(i => i.id === item.id ? { ...i, available: item.available !== false } : i));
       toast({
-        title: tText('Toggle Failed', 'Gagal Menukar Status'),
+        title: tText('Toggle failed', 'Gagal menukar status'),
         description: String(err),
         variant: 'error'
       });
@@ -215,7 +215,7 @@ export default function AdminMenuTab({
     e.preventDefault();
     if (!formState.nameEn.trim() || !formState.nameBm.trim() || !Number.isFinite(formState.price) || formState.price <= 0 || formState.price > 9999) {
       toast({
-        title: tText('Validation Error', 'Ralat Pengesahan'),
+        title: tText('Validation error', 'Ralat pengesahan'),
         description: tText('Please fill in both name fields and set a valid price.', 'Sila isi kedua-dua medan nama dan tetapkan harga yang sah.'),
         variant: 'warning'
       });
@@ -251,8 +251,8 @@ export default function AdminMenuTab({
 
       toast({
         title: editingItem 
-          ? tText('Menu Item Updated', 'Menu Berjaya Dikemas kini') 
-          : tText('Menu Item Added', 'Menu Berjaya Ditambah'),
+          ? tText('Menu item updated', 'Menu berjaya dikemas kini') 
+          : tText('Menu item added', 'Menu berjaya ditambah'),
         description: editingItem 
           ? tText('The menu item has been successfully updated.', 'Sajian menu telah berjaya dikemas kini.')
           : tText('The menu item has been successfully added to the system.', 'Sajian menu baru telah berjaya disimpan ke dalam sistem.'),
@@ -276,7 +276,7 @@ export default function AdminMenuTab({
 
   const handleDeleteItem = async (id: string, name: string) => {
     const isConfirmed = await showConfirm({
-      title: tText('Confirm Deletion', 'Sahkan Pemadaman'),
+      title: tText('Confirm deletion', 'Sahkan pemadaman'),
       message: tText(`Are you sure you want to delete ${name}?`, `Adakah anda pasti mahu memadam hidangan ${name}?`),
       okButtonTitle: tText('Delete', 'Padam'),
       cancelButtonTitle: tText('Cancel', 'Batal')
@@ -297,7 +297,7 @@ export default function AdminMenuTab({
       }
 
       toast({
-        title: tText('Item Deleted', 'Hidangan Dipadam'),
+        title: tText('Item deleted', 'Hidangan dipadam'),
         description: tText('The item has been deleted successfully.', 'Hidangan telah berjaya dipadam.'),
         variant: 'success'
       });
@@ -307,7 +307,7 @@ export default function AdminMenuTab({
     } catch (err) {
       console.error(err);
       toast({
-        title: tText('Delete Failed', 'Gagal Memadam'),
+        title: tText('Delete failed', 'Gagal memadam'),
         description: String(err),
         variant: 'error'
       });
@@ -341,7 +341,7 @@ export default function AdminMenuTab({
 
   const categories = [
     { key: 'breakfast', label: tText('Breakfast', 'Sarapan') },
-    { key: 'lunch', label: tText('Lunch', 'Tengahari') },
+    { key: 'lunch', label: tText('Lunch', 'Tengah hari') },
     { key: 'hi tea', label: 'Hi-Tea' },
     { key: 'drinks', label: tText('Drinks', 'Minuman') },
   ] as const;
@@ -399,7 +399,7 @@ export default function AdminMenuTab({
       ) : filteredMenuItems.length === 0 ? (
         <div className="admin-overview-panel px-4 py-10 text-center">
           <Info className="mx-auto mb-2 size-6 text-[color:var(--ui-muted)]" aria-hidden="true" />
-          <h2 className="text-base font-bold">{tText('Nothing found', 'Tiada hidangan ditemui')}</h2>
+          <h2 className="text-base font-semibold">{tText('Nothing found', 'Tiada hidangan ditemui')}</h2>
           <p className="mt-1 text-sm text-[color:var(--ui-muted)]">
             {tText('Clear the search or choose another category.', 'Kosongkan carian atau pilih kategori lain.')}
           </p>
@@ -511,7 +511,7 @@ export default function AdminMenuTab({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="text-[var(--ui-danger-text)] dark:text-[var(--ui-danger-text)] sm:mr-auto"
+                  className="text-[var(--ui-delete-text)] dark:text-[var(--ui-delete-text)] sm:mr-auto"
                   onClick={() => {
                     setIsModalOpen(false);
                     void handleDeleteItem(editingItem.id, nameOf(editingItem));
@@ -567,7 +567,7 @@ export default function AdminMenuTab({
             </Button>
             <Button
               variant="ghost"
-              className="mt-2 justify-start text-[var(--ui-danger-text)] dark:text-[var(--ui-danger-text)]"
+              className="mt-2 justify-start text-[var(--ui-delete-text)] dark:text-[var(--ui-delete-text)]"
               onClick={() => {
                 if (!longPressedItem) return;
                 handleDeleteItem(longPressedItem.id, nameOf(longPressedItem));

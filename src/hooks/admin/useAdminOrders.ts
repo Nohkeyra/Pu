@@ -98,7 +98,7 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
         if (unseen.length > 0) {
           unseen.forEach((c) => notifiedConflictIds.current.add(c.id));
           toastRef.current({
-            title: language === 'bm' ? 'Konflik Harga Luar Talian' : 'Offline Pricing Conflict',
+            title: language === 'bm' ? 'Konflik harga luar talian' : 'Offline pricing conflict',
             description:
               language === 'bm'
                 ? `${unseen.length} kemas kini harga luar talian ditolak kerana rekod pelayan lebih baharu.`
@@ -310,7 +310,7 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
 
   const handleDeleteOrder = async (orderId: string) => {
     const isConfirmed = await showConfirm({
-      title: tRef.current('confirm_action') || 'Confirm Action',
+      title: tRef.current('confirm_action') || 'Confirm action',
       message: tRef.current('delete_order_confirm') || 'Are you sure you want to delete this order?'
     });
     if (!isConfirmed) return;
@@ -352,9 +352,9 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
   const handleBatchDelete = async (orderIds: string[]) => {
     if (orderIds.length === 0) return;
     const isConfirmed = await showConfirm({
-      title: tRef.current('confirm_action') || 'Confirm Action',
+      title: tRef.current('confirm_action') || 'Confirm action',
       message: language === 'bm'
-        ? `Adakah anda pasti mahu memadam ${orderIds.length} pesanan yang dipilih?`
+        ? `Adakah anda pasti mahu memadam ${orderIds.length} tempahan yang dipilih?`
         : `Are you sure you want to delete ${orderIds.length} selected orders?`
     });
     if (!isConfirmed) return;
@@ -376,7 +376,7 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
       toastRef.current({
         title: tRef.current('success'),
         description: language === 'bm'
-          ? `${successCount} pesanan berjaya dipadam.`
+          ? `${successCount} tempahan berjaya dipadam.`
           : `${successCount} orders successfully deleted.`,
         variant: 'success'
       });

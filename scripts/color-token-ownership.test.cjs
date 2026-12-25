@@ -13,7 +13,8 @@ test('master colors, semantic values and compatibility scales have one runtime o
   assert.doesNotMatch(index, /--(?:ui-[\w-]+|wawasan-source-color-[\w-]+)\s*:/);
   assert.doesNotMatch(adapter, /--(?:ui-[\w-]+|wawasan-source-color-[\w-]+)\s*:/);
   assert.match(read('styles.css'), /@import '\.\/tokens\/colors\.css';/);
-  const declared = new Set([...palette.matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1]));
+  // Corners are owned by tokens/radius.css, colours by tokens/colors.css.
+  const declared = new Set([...(palette + read('tokens/radius.css')).matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1]));
   for (const css of [palette, index, adapter]) {
     for (const [, token] of css.matchAll(/var\((--(?:ui-|wawasan-source-color-)[\w-]+)\)/g)) {
       assert.ok(declared.has(token), 'Missing canonical token: ' + token);

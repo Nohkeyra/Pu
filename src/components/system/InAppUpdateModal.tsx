@@ -158,13 +158,13 @@ export default function InAppUpdateModal({
               )}
             </div>
             <div>
-              <span className={`text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-block ${isForceUpdate ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-[var(--color-sunshine-cta)]/20 text-[var(--ui-action-text)]'}`}>
+              <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full inline-block ${isForceUpdate ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-[var(--color-sunshine-cta)]/20 text-[var(--ui-action-text)]'}`}>
                 {isForceUpdate 
-                  ? (isBM ? 'Kemaskini Penting Diperlukan' : 'Critical Update Required') 
-                  : (isBM ? 'Kemaskini Terus Aplikasi' : 'Live In-App Update')}
+                  ? (isBM ? 'Kemas kini penting diperlukan' : 'Critical update required') 
+                  : (isBM ? 'Kemas kini terus aplikasi' : 'Live In-App update')}
               </span>
               <h2 id="app-update-title" className="text-xl font-display font-bold text-deep-forest dark:text-foreground mt-0.5">
-                {isBM ? 'Versi Baru Tersedia!' : 'New Version Available!'}
+                {isBM ? 'Versi baru tersedia!' : 'New version available!'}
               </h2>
             </div>
           </div>
@@ -172,10 +172,10 @@ export default function InAppUpdateModal({
           {/* Version Pill Badges */}
           <div className="flex items-center justify-between p-3.5 rounded-2xl bg-cream/70 dark:bg-stone/10 border border-border/60 text-xs font-semibold">
             <div className="space-y-0.5">
-              <span className="text-stone dark:text-stone/70 block text-xs uppercase tracking-wider">
-                {isBM ? 'Versi Semasa' : 'Current Version'}
+              <span className="text-stone dark:text-stone/70 block text-xs">
+                {isBM ? 'Versi semasa' : 'Current version'}
               </span>
-              <span className="text-stone dark:text-stone/80 font-mono text-sm">
+              <span className="text-stone dark:text-stone/80 tabular-nums text-sm">
                 v{displayCurrentVersion}
               </span>
             </div>
@@ -183,10 +183,10 @@ export default function InAppUpdateModal({
             <ArrowRight className="w-4 h-4 text-[var(--ui-action-text)]" />
 
             <div className="space-y-0.5 text-right">
-              <span className="text-stone dark:text-stone/70 block text-xs uppercase tracking-wider">
-                {isBM ? 'Versi Terkini' : 'Latest Version'}
+              <span className="text-stone dark:text-stone/70 block text-xs">
+                {isBM ? 'Versi terkini' : 'Latest version'}
               </span>
-              <span className="text-[var(--ui-action-text)] font-mono text-sm font-bold">
+              <span className="text-[var(--ui-action-text)] tabular-nums text-sm font-bold">
                 v{config.latestVersion}
               </span>
             </div>
@@ -194,9 +194,9 @@ export default function InAppUpdateModal({
 
           {/* Release Notes */}
           <div className="space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-deep-forest dark:text-foreground flex items-center gap-1.5">
+            <span className="text-xs font-bold text-deep-forest dark:text-foreground flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-[var(--ui-action-text)]" />
-              {isBM ? 'Perubahan & Penambahbaikan:' : 'What\'s New in this Release:'}
+              {isBM ? 'Perubahan & penambahbaikan:' : 'What\'s new in this release:'}
             </span>
             <ul className="space-y-2 text-xs text-stone dark:text-stone/80 leading-relaxed max-h-36 overflow-y-auto pr-1">
               {(config.releaseNotes || []).map((note, index) => (
@@ -226,7 +226,7 @@ export default function InAppUpdateModal({
               type="button"
               disabled={downloading}
               onClick={handleStartUpdate}
-              className="btn-cta w-full min-h-[48px] rounded-2xl font-bold flex items-center justify-center gap-2 text-sm shadow-md"
+              className="btn-cta w-full min-h-[48px] flex items-center justify-center gap-2 text-sm shadow-md"
             >
               {downloading ? (
                 <>
@@ -236,12 +236,12 @@ export default function InAppUpdateModal({
               ) : hasCapgoBundle ? (
                 <>
                   <Zap className="w-4 h-4 text-amber-300 animate-bounce" />
-                  {isBM ? 'Kemaskini Terus Selekas-Lekasnya (Capgo OTA)' : 'Instant Live Update (Capgo OTA)'}
+                  {isBM ? 'Kemas kini terus' : 'Instant live update'}
                 </>
               ) : (
                 <>
                   <Download className="w-4 h-4" />
-                  {isBM ? 'Kemaskini Sekarang (Muat Turun APK)' : 'Update Now (Download APK)'}
+                  {isBM ? 'Kemas kini sekarang (muat turun APK)' : 'Update now (download APK)'}
                 </>
               )}
             </Button>
@@ -254,16 +254,16 @@ export default function InAppUpdateModal({
                   await triggerLightImpact();
                   onDismiss();
                 }}
-                className="w-full text-xs font-semibold text-stone hover:text-deep-forest dark:hover:text-foreground min-h-[40px] rounded-xl"
+                className="w-full text-stone hover:text-deep-forest dark:hover:text-foreground min-h-[40px] "
               >
-                {isBM ? 'Ingatkan Saya Nanti' : 'Remind Me Later'}
+                {isBM ? 'Ingatkan saya nanti' : 'Remind me later'}
               </Button>
             )}
 
             {isForceUpdate && (
               <p className="text-xs text-center text-amber-600 dark:text-amber-400 font-medium">
                 {isBM
-                  ? 'Kemaskini ini adalah wajib untuk memastikan kelancaran aplikasi.'
+                  ? 'Kemas kini ini adalah wajib untuk memastikan kelancaran aplikasi.'
                   : 'This critical update is mandatory to ensure application functionality.'}
               </p>
             )}

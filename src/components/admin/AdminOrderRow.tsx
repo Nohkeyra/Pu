@@ -90,7 +90,7 @@ export function AdminOrderRow({
               {isStarred && <Star className="mr-1 inline size-3.5 fill-current text-[var(--ui-action-text)]" aria-label={language === 'bm' ? 'Penting' : 'Starred'} />}
               {clientName}
             </h3>
-            <p>{formattedHeaderDate} · {pax || '–'} {language === 'bm' ? 'orang' : 'pax'}</p>
+            <p>{formattedHeaderDate} · {pax || '–'} pax</p>
           </div>
           <div className="admin-order-line-state">
             {/* Paid is the last word on an order: its stamp takes the place of the status. */}
@@ -106,7 +106,7 @@ export function AdminOrderRow({
         {isSelectMode ? (
           <label className="admin-order-line-tool">
             <input type="checkbox" checked={isSelected} onChange={() => handleToggleOrderSelect(order.id)}
-              aria-label={`${language === 'bm' ? 'Pilih pesanan' : 'Select order'} ${clientName}`} />
+              aria-label={`${language === 'bm' ? 'Pilih tempahan' : 'Select order'} ${clientName}`} />
           </label>
         ) : (
           <DialogTrigger asChild>
@@ -118,29 +118,27 @@ export function AdminOrderRow({
       </div>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{language === 'bm' ? 'Tindakan pesanan' : 'Order actions'}</DialogTitle>
+          <DialogTitle>{language === 'bm' ? 'Tindakan tempahan' : 'Order actions'}</DialogTitle>
           <DialogDescription className="break-words">{clientName}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-2">
+        <div className="action-list">
           {onReadOrder && (
             <Button
               type="button"
               variant="outline"
-              className="justify-start"
               onClick={() => {
                 setActionsOpen(false);
                 onReadOrder(order);
               }}
             >
               <ScanText className="h-4 w-4" aria-hidden="true" />
-              {language === 'bm' ? 'Ringkasan pesanan' : 'Order summary'}
+              {language === 'bm' ? 'Ringkasan tempahan' : 'Order summary'}
             </Button>
           )}
 
           <Button
             type="button"
             variant="outline"
-            className="justify-start"
             onClick={() => {
               setActionsOpen(false);
               openSendDialog(order);
@@ -152,7 +150,6 @@ export function AdminOrderRow({
           <Button
             type="button"
             variant="outline"
-            className="justify-start"
             aria-pressed={isStarred}
             disabled={!order.id}
             onClick={() => {
@@ -171,8 +168,8 @@ export function AdminOrderRow({
           </Button>
           <Button
             type="button"
-            variant="ghost"
-            className="mt-2 justify-start text-[var(--ui-danger-text)] dark:text-[var(--ui-danger-text)]"
+            variant="outline"
+            data-danger
             disabled={!order.id}
             onClick={() => {
               setActionsOpen(false);
@@ -180,7 +177,7 @@ export function AdminOrderRow({
             }}
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
-            {language === 'bm' ? 'Padam pesanan' : 'Delete order'}
+            {language === 'bm' ? 'Padam tempahan' : 'Delete order'}
           </Button>
         </div>
       </DialogContent>

@@ -281,7 +281,7 @@ for (const theme of ['light', 'dark']) {
       await trigger.click();
       const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
       await expect(sheet).toBeVisible();
-      await expect(sheet).toContainText('75 orang');
+      await expect(sheet).toContainText('75 pax');
       const sheetBox = (await sheet.boundingBox())!;
       expect(sheetBox.y).toBeGreaterThanOrEqual(0);
       expect(sheetBox.y + sheetBox.height).toBeLessThanOrEqual(845);
@@ -296,7 +296,7 @@ for (const theme of ['light', 'dark']) {
       await expect(trigger).toContainText('Bufet');
       await expect(page.locator('.lc-preview-mini-art svg[data-serving-style]')).toHaveAttribute('data-serving-style', 'buffet');
       await trigger.click();
-      await expect(sheet).toContainText('75 orang · Bufet');
+      await expect(sheet).toContainText('75 pax · Bufet');
       await expect(sheet.getByRole('button', { name: 'Tekan untuk lihat isinya', exact: true })).toHaveCount(0);
       await page.screenshot({ path: info.outputPath('buffet-sheet.png') });
       await page.keyboard.press('Escape');

@@ -104,13 +104,13 @@ export function DeleteAccountDialog({
         case 'NETWORK_ERROR':
           return t('Internet connection is required. Please reconnect and try again.', 'Sambungan internet diperlukan. Sila sambung semula dan cuba lagi.');
         case 'ADMIN_ACCOUNT_PROTECTED':
-          return t('Administrator accounts cannot be deleted here.', 'Akaun pentadbir tidak boleh dipadam di sini.');
+          return t('Administrator accounts cannot be deleted here.', 'Akaun admin tidak boleh dipadam di sini.');
         case 'ACCOUNT_NOT_SIGNED_IN':
           return t('Your session has ended. Please sign in again.', 'Sesi anda telah tamat. Sila log masuk semula.');
         case 'MISSING_EMAIL':
           return t(
             `This account has no email attached. Please contact ${RESTORAN_CONTACT.email} for assistance.`,
-            `Akaun ini tiada alamat emel berdaftar. Sila hubungi ${RESTORAN_CONTACT.email} untuk bantuan.`
+            `Akaun ini tiada alamat e-mel berdaftar. Sila hubungi ${RESTORAN_CONTACT.email} untuk bantuan.`
           );
         case 'REAUTH_CANCELLED':
           return t('Verification was cancelled before deleting your account.', 'Pengesahan identiti dibatalkan sebelum akaun dipadam.');
@@ -171,7 +171,7 @@ export function DeleteAccountDialog({
       });
 
       toast({
-        title: t('Account Deleted', 'Akaun Dipadamkan'),
+        title: t('Account deleted', 'Akaun dipadamkan'),
         description: t(
           'Your account and personal data have been permanently removed.',
           'Akaun dan data peribadi anda telah dipadamkan secara kekal.'
@@ -200,9 +200,9 @@ export function DeleteAccountDialog({
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleConfirmDelete} className="space-y-4">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-[var(--ui-danger)]">
+            <DialogTitle className="flex items-center gap-2 text-[var(--ui-delete-text)]">
               <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>{t('Delete Account & Data', 'Pemadaman Akaun & Data')}</span>
+              <span>{t('Delete account & data', 'Pemadaman akaun & data')}</span>
             </DialogTitle>
             <DialogDescription>
               {requiresPassword
@@ -238,7 +238,7 @@ export function DeleteAccountDialog({
                 <span className="text-[var(--ui-muted)] font-medium shrink-0">
                   {t('Account:', 'Akaun:')}
                 </span>
-                <span className="font-mono font-semibold text-[var(--ui-ink)] truncate">
+                <span className="tabular-nums font-semibold text-[var(--ui-ink)] truncate">
                   {userEmail}
                 </span>
               </div>
@@ -247,9 +247,9 @@ export function DeleteAccountDialog({
             {!isOnline && (
               <div
                 role="status"
-                className="rounded-xl bg-[var(--color-warning-soft)] border border-[var(--ui-danger)]/35 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[var(--ui-ink)]"
+                className="rounded-xl bg-[var(--color-warning-soft)] border border-[var(--ui-delete-text)]/35 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[var(--ui-ink)]"
               >
-                <WifiOff className="w-4 h-4 text-[var(--ui-danger)] shrink-0 mt-0.5" aria-hidden="true" />
+                <WifiOff className="w-4 h-4 text-[var(--ui-delete-text)] shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   {t(
                     'You appear to be offline. Connect to the internet to permanently delete your account and cloud data.',
@@ -259,8 +259,8 @@ export function DeleteAccountDialog({
               </div>
             )}
 
-            <div className="p-3.5 rounded-2xl bg-[var(--color-danger-soft)] border border-[var(--ui-danger)]/25 text-[var(--ui-ink)] text-xs space-y-1.5 leading-relaxed">
-              <p className="font-bold text-[var(--ui-danger)]">
+            <div className="p-3.5 rounded-2xl bg-[var(--color-danger-soft)] border border-[var(--ui-delete-text)]/25 text-[var(--ui-ink)] text-xs space-y-1.5 leading-relaxed">
+              <p className="font-bold text-[var(--ui-delete-text)]">
                 {t('This action is permanent:', 'Tindakan ini adalah kekal:')}
               </p>
               <p>
@@ -269,10 +269,10 @@ export function DeleteAccountDialog({
                   'Profil, alamat tersimpan, nota kalendar peribadi, biometrik peranti dan akses log masuk anda akan dipadamkan secara kekal.'
                 )}
               </p>
-              <p className="text-[var(--ui-muted)] pt-1 border-t border-[var(--ui-danger)]/15">
+              <p className="text-[var(--ui-muted)] pt-1 border-t border-[var(--ui-delete-text)]/15">
                 {t(
                   `Issued official order & invoice records remain archived for restaurant accounting. Contact ${RESTORAN_CONTACT.email} for archival inquiries.`,
-                  `Rekod pesanan & invois rasmi yang telah dikeluarkan dikekalkan untuk arkib perakaunan restoran. Hubungi ${RESTORAN_CONTACT.email} untuk semakan lanjut.`
+                  `Rekod tempahan & invois rasmi yang telah dikeluarkan dikekalkan untuk arkib perakaunan restoran. Hubungi ${RESTORAN_CONTACT.email} untuk semakan lanjut.`
                 )}
               </p>
             </div>
@@ -280,7 +280,7 @@ export function DeleteAccountDialog({
             {requiresPassword ? (
               <div className="space-y-1.5 pt-1">
                 <Label htmlFor="delete-account-password">
-                  {t('Confirm Password', 'Sahkan Kata Laluan')}
+                  {t('Confirm password', 'Sahkan kata laluan')}
                 </Label>
                 <Input
                   id="delete-account-password"
@@ -315,16 +315,16 @@ export function DeleteAccountDialog({
                 <p className="text-xs text-[var(--ui-muted)]">{tKey('email_code_spam_hint')}</p>
               </div>
             ) : !isSupportedProvider ? (
-              <p className="text-xs font-medium text-[var(--ui-danger)]">
+              <p className="text-xs font-medium text-[var(--ui-delete-text)]">
                 {t(
                   `Automatic deletion is unavailable for this sign-in method. Please email ${RESTORAN_CONTACT.email}.`,
-                  `Pemadaman automatik tidak tersedia untuk kaedah log masuk ini. Sila emel ${RESTORAN_CONTACT.email}.`
+                  `Pemadaman automatik tidak tersedia untuk kaedah log masuk ini. Sila e-mel ${RESTORAN_CONTACT.email}.`
                 )}
               </p>
             ) : null}
 
             {error && (
-              <p role="alert" className="text-xs font-medium text-[var(--ui-danger)] pt-0.5">
+              <p role="alert" className="text-xs font-medium text-[var(--ui-delete-text)] pt-0.5">
                 {error}
               </p>
             )}
@@ -336,7 +336,7 @@ export function DeleteAccountDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={busy}
-              className="rounded-xl text-xs font-semibold"
+              className=" "
             >
               {t('Cancel', 'Batal')}
             </Button>
@@ -345,17 +345,17 @@ export function DeleteAccountDialog({
               variant={usesCode && !codeRequest ? 'primary' : 'danger'}
               isLoading={busy}
               disabled={isSubmitDisabled}
-              className="rounded-xl text-xs font-bold gap-1.5"
+              className=" gap-1.5"
             >
               {!busy && !(usesCode && !codeRequest) && <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>
                 {usesCode && !codeRequest
                   ? tKey('email_code_send')
                   : usesGoogle
-                  ? t('Verify Google & Delete', 'Sahkan Google & Padam')
+                  ? t('Verify Google & delete', 'Sahkan Google & padam')
                   : usesFederated
-                    ? t('Verify Account & Delete', 'Sahkan Akaun & Padam')
-                    : t('Delete Permanently', 'Padam Akaun Kekal')}
+                    ? t('Verify account & delete', 'Sahkan akaun & padam')
+                    : t('Delete permanently', 'Padam akaun kekal')}
               </span>
             </Button>
           </DialogFooter>

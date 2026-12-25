@@ -120,7 +120,7 @@ export function OrganizationCombobox({
         className="flex items-center gap-2 py-2.5 px-2.5 my-0.5 rounded-lg cursor-pointer text-left text-deep-forest dark:text-foreground data-[active]:bg-amber-500/10 dark:data-[active]:bg-amber-500/15"
       >
         {option.code ? (
-          <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300 shrink-0">{option.code}</span>
+          <span className="tabular-nums text-xs font-bold text-amber-700 dark:text-amber-300 shrink-0">{option.code}</span>
         ) : null}
         <span className="flex flex-col min-w-0 flex-1">
           <span className="font-semibold text-xs sm:text-sm text-foreground dark:text-muted-foreground leading-snug truncate">{option.title}</span>
@@ -137,7 +137,7 @@ export function OrganizationCombobox({
   const petronas = results.filter((option) => option.group === 'petronas');
   const otherIndex = choices.length - 1;
   const triggerLabel = value === OTHER_ORGANIZATION
-    ? tText('Other Organization (Type Manually)', 'Syarikat Lain (Taip Manual)')
+    ? tText('Other organization (type manually)', 'Syarikat lain (taip manual)')
     : selected
       ? [selected.code, selected.title].filter(Boolean).join(' · ')
       : value;
@@ -154,7 +154,7 @@ export function OrganizationCombobox({
         aria-invalid={invalid}
         aria-describedby={describedBy}
         onClick={() => (open ? close(true) : openList())}
-        className="flex w-full h-11 items-center justify-between gap-2 rounded-xl border border-secondary dark:border-secondary/80 bg-card dark:bg-background/60 px-3 text-left text-sm font-medium text-deep-forest dark:text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/25 focus-visible:border-amber-500 aria-[invalid=true]:border-red-500"
+        className="flex w-full h-12 items-center justify-between gap-2 rounded-xl border border-secondary dark:border-secondary/80 bg-card dark:bg-background/60 px-3 text-left text-sm font-medium text-deep-forest dark:text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/25 focus-visible:border-amber-500 aria-[invalid=true]:border-red-500"
       >
         <span className={cn('truncate', !triggerLabel && 'text-muted-foreground')}>
           {triggerLabel || `-- ${tText('Select Organization', 'Pilih Jabatan')} --`}
@@ -181,14 +181,14 @@ export function OrganizationCombobox({
               value={query}
               onChange={(event) => { setQuery(event.target.value); setActive(0); if (list.current) list.current.scrollTop = 0; }}
               onKeyDown={onSearchKey}
-              className="w-full h-11 rounded-lg border border-secondary dark:border-secondary/80 bg-card dark:bg-background/60 pl-9 pr-10 text-base sm:text-sm text-deep-forest dark:text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 [&::-webkit-search-cancel-button]:hidden"
+              className="w-full h-12 rounded-xl border border-secondary dark:border-secondary/80 bg-card dark:bg-background/60 pl-9 pr-10 text-base sm:text-sm text-deep-forest dark:text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 [&::-webkit-search-cancel-button]:hidden"
             />
             {query ? (
               <button
                 type="button"
                 aria-label={tText('Clear search', 'Kosongkan carian')}
                 onClick={() => { setQuery(''); setActive(0); search.current?.focus(); }}
-                className="absolute right-1 top-1/2 -translate-y-1/2 grid place-items-center w-9 h-9 rounded-md text-muted-foreground hover:bg-amber-500/10"
+                className="absolute right-1 top-1/2 -translate-y-1/2 grid place-items-center w-9 h-9 rounded-xl text-muted-foreground hover:bg-amber-500/10"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -204,7 +204,7 @@ export function OrganizationCombobox({
             {panels.map((option) => renderOption(option, results.indexOf(option)))}
             {petronas.length > 0 ? (
               <li role="presentation" className="px-2.5 py-1.5 mt-1 border-t border-card dark:border-secondary/70 text-xs font-semibold text-muted-foreground">
-                {tText('PETRONAS Group Entities', 'Entiti Kumpulan PETRONAS')}
+                {tText('PETRONAS group entities', 'Entiti kumpulan PETRONAS')}
               </li>
             ) : null}
             {petronas.map((option) => renderOption(option, results.indexOf(option)))}
@@ -221,10 +221,10 @@ export function OrganizationCombobox({
               onPointerDown={(event) => event.preventDefault()}
               onPointerMove={() => setActive(otherIndex)}
               onClick={() => choose(OTHER_ORGANIZATION)}
-              className="flex items-center gap-2 mt-1 border-t border-card dark:border-secondary/70 py-2.5 px-2.5 rounded-lg cursor-pointer text-sm font-bold text-amber-600 dark:text-amber-400 data-[active]:bg-amber-500/10 dark:data-[active]:bg-amber-500/15"
+              className="flex items-center gap-2 mt-1 border-t border-card dark:border-secondary/70 py-2.5 px-2.5 rounded-xl cursor-pointer text-sm font-bold text-amber-600 dark:text-amber-400 data-[active]:bg-amber-500/10 dark:data-[active]:bg-amber-500/15"
             >
               <PlusCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{tText('Other Organization (Type Manually)', 'Syarikat Lain (Taip Manual)')}</span>
+              <span>{tText('Other organization (type manually)', 'Syarikat lain (taip manual)')}</span>
             </li>
           </ul>
         </div>

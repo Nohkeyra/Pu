@@ -61,7 +61,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(summary).not.toHaveAttribute('open', '');
     await page.goto('/#/settings');
     await expect(page.locator('.settings-app-info-name')).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Semak Kemaskini', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Semak kemas kini', exact: true })).toBeVisible();
     const advanced = page.locator('.settings-advanced');
     await expect(advanced).toBeVisible();
     await expect(advanced).not.toHaveAttribute('open', '');
@@ -73,7 +73,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/#/calendar');
     await expect(page.locator('.customer-calendar-day').first()).toBeVisible({ timeout: 20000 });
     await expect(page.locator('.customer-calendar-internal-notes')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Bulan Seterusnya', exact: true }).click();
+    await page.getByRole('button', { name: 'Bulan seterusnya', exact: true }).click();
     await page.locator('.customer-calendar-day').nth(3).click();
     await expect(page.getByRole('button', { name: 'Tempah untuk tarikh ini' })).toBeVisible();
   });

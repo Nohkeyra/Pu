@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, Loader2, MessageCircle, Send } from 'lucide-react';
 import type { Order } from '@/types';
 import { useLanguage } from '@/context/LanguageContext';
+import { formatMoment } from '@/lib/dateUtils';
 import { useOrderMessages, type SendProblem } from '@/hooks/admin/useOrderMessages';
 import { isValidOrderMessage, ORDER_MESSAGE_MAX_LENGTH, type OrderMessage } from '@/lib/orderMessages';
 import { launchWhatsApp } from '@/lib/nativeService';
@@ -35,9 +36,7 @@ export function OrderMessageDialog({ order, authHeaders, onClose }: Props) {
 
   const name = recipient?.name || order.name || recipient?.company || order.to || t('admin_message_customer');
   const phone = (order.contact || '').replace(/\D/g, '').replace(/^0/, '60');
-  const when = (at: string) => new Intl.DateTimeFormat(language === 'bm' ? 'ms-MY' : 'en-MY', {
-    day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur',
-  }).format(new Date(at));
+  const when = (at: string) => formatMoment(at, language);
 
   const confirm = async () => {
     setProblem(null);

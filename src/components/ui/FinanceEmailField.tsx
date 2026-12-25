@@ -49,7 +49,7 @@ export function FinanceEmailField({ id, email, state, onChange, onBlur, error, c
       <div
         data-finance-state={state}
         className={cn(
-          'touch-target-row flex items-center justify-between gap-3 rounded-xl border bg-[var(--ui-surface)] px-4',
+          'flex min-h-12 items-center justify-between gap-3 rounded-xl border bg-[var(--ui-surface)] px-4',
           'border-[var(--ui-border)] transition-shadow duration-200 dark:border-white/12',
           'focus-within:border-[var(--color-sunshine-cta)]/50 focus-within:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]',
           error && 'border-tomato-burst shadow-[0_0_0_3px_var(--color-danger-soft)] dark:border-tomato-burst',

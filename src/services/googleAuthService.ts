@@ -179,7 +179,7 @@ export function googleAuthErrorMessage(error: unknown, language: Language, actio
       return bm ? 'Akaun Google sudah dihubungkan.' : 'Google is already connected.';
     case 'auth/not-admin':
       return bm
-        ? 'Akaun Google ini tiada akses pentadbir. Pilih akaun Google admin, atau log masuk dengan e-mel admin.'
+        ? 'Akaun Google ini tiada akses admin. Pilih akaun Google admin, atau log masuk dengan e-mel admin.'
         : 'This Google account has no administrator access. Choose the admin Google account, or sign in with the admin email.';
     case 'auth/already-authenticated':
       if (action === 'admin') {
@@ -203,7 +203,7 @@ export function googleAuthErrorMessage(error: unknown, language: Language, actio
       return bm ? 'Google Sign-In belum diaktifkan dalam Firebase Authentication.' : 'Google Sign-In is not enabled in Firebase Authentication.';
     case 'auth/missing-google-id-token':
     case 'auth/invalid-credential':
-      return bm ? 'Pengesahan Google tidak lengkap. Sila cuba lagi atau hubungi pentadbir aplikasi.' : 'Google authentication was incomplete. Try again or contact support.';
+      return bm ? 'Pengesahan Google tidak lengkap. Sila cuba lagi atau hubungi admin aplikasi.' : 'Google authentication was incomplete. Try again or contact support.';
     case 'auth/network-request-failed':
       return bm ? 'Sambungan internet terputus. Sila cuba semula.' : 'Network connection failed. Please try again.';
     default:

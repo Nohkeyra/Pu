@@ -58,9 +58,9 @@ export function validateOrderContactDetails(
   }
   const email = state.email?.trim() ?? '';
   if (!email) {
-    errors.email = tText('Please enter your email for invoices.', 'Sila masukkan emel untuk invois.');
+    errors.email = tText('Please enter your email for invoices.', 'Sila masukkan e-mel untuk invois.');
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = tText('Please enter a valid email address.', 'Sila masukkan alamat emel yang sah.');
+    errors.email = tText('Please enter a valid email address.', 'Sila masukkan alamat e-mel yang sah.');
   }
   // Asked for company orders only; a leftover value on a private event is never sent.
   if (state.eventType === 'pejabat' && isInvalidFinanceEmail(state.financeEmail)) {
@@ -73,7 +73,7 @@ export function validateOrderContactDetails(
     const issue = getBookingNoticeError(state.date, state.time, state.guests, now);
     if (issue === 'invalid') errors.time = tText('Please enter a valid event date and time.', 'Sila masukkan tarikh dan masa majlis yang sah.');
     if (issue === 'past') errors.time = tText('Event time cannot be in the past.', 'Masa majlis tidak boleh telah berlalu.');
-    if (issue === 'notice') errors.time = tText('Orders of 30 or more require at least 12 hours’ advance notice.', 'Tempahan 30 pack dan ke atas memerlukan sekurang-kurangnya 12 jam notis awal.');
+    if (issue === 'notice') errors.time = tText('Orders of 30 or more require at least 12 hours’ advance notice.', 'Tempahan 30 pax dan ke atas memerlukan sekurang-kurangnya 12 jam notis awal.');
   }
   // Self-pickup happens at the restaurant, so only a delivery needs an address.
   if (state.delivery !== 'pickup' && !state.location?.trim()) errors.location = tText('Please enter the delivery location.', 'Sila masukkan lokasi penghantaran.');

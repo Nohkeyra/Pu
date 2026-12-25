@@ -83,14 +83,6 @@ const scheduledStatuses = new Set(['approved', 'billed', 'in_transit', 'delivere
 const laterStatuses = new Set(['in_transit', 'delivered', 'completed']);
 const deliveryOpenStatuses = new Set(['approved', 'billed', 'in_transit']);
 
-export function formatAdminEvent(order: Order, language: string): string {
-  const eventDate = getAdminEventDate(order);
-  const date = eventDate && new Intl.DateTimeFormat(language === 'bm' ? 'ms-MY' : 'en-MY', {
-    dateStyle: 'medium', timeZone: 'Asia/Kuala_Lumpur',
-  }).format(new Date(`${eventDate}T00:00:00+08:00`));
-  return [date, getAdminEventTime(order)].filter(Boolean).join(' · ');
-}
-
 /** "28 Dis 26 · 12:30 PM", the same short form as the customer's booking card. */
 export function adminEventLabel(order: Order, language: string): string {
   const day = getAdminEventDate(order);

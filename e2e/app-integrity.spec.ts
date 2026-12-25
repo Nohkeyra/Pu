@@ -134,7 +134,7 @@ test('web download opens promptly without fabricated percent or a forced reload'
   await page.clock.install();
   await page.goto('/__app-integrity?screen=update-web');
   await page.getByRole('button', { name: 'Open fixture' }).click();
-  await page.getByRole('button', { name: 'Update Now (Download APK)', exact: true }).click();
+  await page.getByRole('button', { name: 'Update now (download APK)', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('APK link opened');
   expect(await page.evaluate(() => (window as unknown as { __downloads: string[] }).__downloads)).toEqual(['https://local.invalid/Wawasan.apk']);
   await expect(page.getByRole('dialog')).not.toContainText(/\d+%/);
@@ -148,17 +148,17 @@ test('failed native URL handoff exposes Retry rather than claiming a completed d
   await page.goto('/__app-integrity?screen=update-native');
   await page.evaluate(() => { (window as unknown as { __launchOK: boolean }).__launchOK = false; });
   await page.getByRole('button', { name: 'Open fixture' }).click();
-  await page.getByRole('button', { name: 'Update Now (Download APK)', exact: true }).click();
+  await page.getByRole('button', { name: 'Update now (download APK)', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Could not open');
   await page.evaluate(() => { (window as unknown as { __launchOK: boolean }).__launchOK = true; });
-  await page.getByRole('button', { name: 'Update Now (Download APK)', exact: true }).click();
+  await page.getByRole('button', { name: 'Update now (download APK)', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('APK link opened');
 });
 
 test('closing during delayed OTA does not open a fallback browser later', async ({ page }) => {
   await page.goto('/__app-integrity?screen=update-ota');
   await page.getByRole('button', { name: 'Open fixture' }).click();
-  await page.getByRole('button', { name: 'Instant Live Update (Capgo OTA)', exact: true }).click();
+  await page.getByRole('button', { name: 'Instant live update', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Downloading and applying');
   await expect(page.getByRole('dialog')).not.toContainText(/\d+%/);
   await page.evaluate(() => {

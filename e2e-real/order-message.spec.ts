@@ -27,7 +27,7 @@ async function signIn(page: Page, email: string) {
 async function openMessage(page: Page) {
   await page.goto('/#/admin?view=orders');
   await closeUpdateNotice(page);
-  await page.getByRole('button', { name: 'Log Masuk', exact: true }).click();
+  await page.getByRole('button', { name: 'Log masuk', exact: true }).click();
   await signIn(page, ADMIN_EMAIL);
   await page.getByRole('button', { name: `Lihat butiran ${COMPANY}` }).click({ timeout: 30_000 });
   await page.locator('#order-detail-dialog-container').getByRole('button', { name: 'Hantar mesej' }).click();
@@ -107,7 +107,7 @@ test('the customer reads the same words and answers on WhatsApp', async ({ page 
   // Where a tapped notification leads.
   await page.goto('/#/profile?inbox=open');
   await closeUpdateNotice(page);
-  await page.getByRole('button', { name: 'Log Masuk', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Log masuk', exact: true }).first().click();
   await signIn(page, CUSTOMER_EMAIL);
 
   const inbox = page.getByRole('dialog', { name: 'Mesej' });

@@ -38,16 +38,16 @@ export default function InAppUpdateBanner({
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--ui-action-text)]">
-                    {isBM ? 'Kemaskini Tersedia' : 'Update Ready'}
+                  <span className="text-xs font-extrabold text-[var(--ui-action-text)]">
+                    {isBM ? 'Kemas kini tersedia' : 'Update ready'}
                   </span>
-                  <span className="text-xs font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-bold">
+                  <span className="text-xs tabular-nums px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-bold">
                     v{config.latestVersion}
                   </span>
                 </div>
                 <p className="text-xs font-semibold text-stone-200 truncate">
                   {isBM
-                    ? 'Versi baru sedia dipasang (Kemaskini Terus)'
+                    ? 'Versi baru sedia dipasang (kemas kini terus)'
                     : 'New version ready to install'}
                 </p>
               </div>
@@ -61,7 +61,7 @@ export default function InAppUpdateBanner({
                   await triggerLightImpact();
                   onOpenModal();
                 }}
-                className="bg-[var(--color-sunshine-cta)] hover:brightness-105 text-[var(--ui-on-action)] font-bold text-xs min-h-[48px] px-3 rounded-xl flex items-center gap-1 shadow"
+                className="bg-[var(--color-sunshine-cta)] hover:brightness-105 text-[var(--ui-on-action)] min-h-[48px] px-3 flex items-center gap-1 shadow"
               >
                 <Zap className="w-3.5 h-3.5 fill-current" />
                 <span>{isBM ? 'Pasang' : 'Install'}</span>
@@ -76,7 +76,7 @@ export default function InAppUpdateBanner({
                   await triggerLightImpact();
                   onDismiss();
                 }}
-                className="h-8 w-8 rounded-lg text-muted-foreground hover:text-white hover:bg-stone-800 transition-colors"
+                className="h-8 w-8 text-muted-foreground hover:text-white hover:bg-stone-800 transition-colors"
                 aria-label="Close notification"
               >
                 <X className="w-4 h-4" />

@@ -9,7 +9,8 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'u
 
 const actionSurfaces = [
   'src/components/layout/Footer.tsx',
-  'src/components/admin/AdminPdfShareModal.tsx',
+  // The PDF preview's own yellow button is now the shared one (2026-12-25).
+  'src/components/ui/button.tsx',
   'src/components/profile/UserProfileDashboard.tsx',
   'src/pages/AdminPage.tsx',
 ];

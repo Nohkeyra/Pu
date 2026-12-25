@@ -296,11 +296,11 @@ export function useAdminMessaging({
         data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || 'Failed to queue email.');
       toast({
-        title: language === 'en' ? 'Email queued' : 'Emel dalam giliran',
+        title: language === 'en' ? 'Email queued' : 'E-mel dalam giliran',
         description:
           language === 'en'
             ? 'The mail server delivery result is recorded separately.'
-            : 'Keputusan penghantaran pelayan emel direkodkan secara berasingan.',
+            : 'Keputusan penghantaran pelayan e-mel direkodkan secara berasingan.',
         variant: 'success',
         duration: 5000,
       });

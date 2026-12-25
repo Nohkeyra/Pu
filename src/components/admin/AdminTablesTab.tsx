@@ -5,7 +5,7 @@ import { invoiceRecipient, invoiceMatchText, hasIssuedInvoice } from '@/lib/invo
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { getOrderStatus, VALID_STATUS_TRANSITIONS } from '@/lib/orderStatus';
 import { hasPositiveOrderPricing } from '@/lib/adminKpiStats';
-import { adminEventLabel, formatAdminEvent, getAdminEventDate, getAdminEventTime, getAdminOrderPax } from '@/lib/adminOrderFilters';
+import { adminEventLabel, getAdminEventDate, getAdminEventTime, getAdminOrderPax } from '@/lib/adminOrderFilters';
 import React, { useEffect, useState, useMemo, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { orderPlace } from '@/lib/orderCharges';
@@ -34,9 +34,9 @@ import { orderBillingMode } from '@/lib/billingMode';
 import {
   compareTimestampValues,
   getDisplayInvoiceNo,
-  formatDateDisplay,
   formatRinggit,
 } from '@/lib/utils';
+import { formatDay } from '@/lib/dateUtils';
 
 interface AdminTablesTabProps {
   /** Where Columns and CSV sit: the results line of the search bar. */
@@ -89,12 +89,12 @@ interface ColumnDef {
 }
 
 const ALL_COLUMNS: ColumnDef[] = [
-  { key: 'dateTime', labelEn: 'Event Date', labelBm: 'Tarikh Acara', defaultVisible: true },
+  { key: 'dateTime', labelEn: 'Event date', labelBm: 'Tarikh majlis', defaultVisible: true },
   { key: 'meals', labelEn: 'Meal', labelBm: 'Hidangan', defaultVisible: false },
   { key: 'quantity', labelEn: 'Pax', labelBm: 'Pax', defaultVisible: true },
   { key: 'menu', labelEn: 'Menu', labelBm: 'Menu', defaultVisible: false },
   { key: 'preparationType', labelEn: 'Prep', labelBm: 'Sajian', defaultVisible: false },
-  { key: 'pricePerPax', labelEn: 'Price per Pax', labelBm: 'Harga per Pax', defaultVisible: false },
+  { key: 'pricePerPax', labelEn: 'Price per pax', labelBm: 'Harga per pax', defaultVisible: false },
   { key: 'totalAmount', labelEn: 'Total', labelBm: 'Jumlah', defaultVisible: false },
   { key: 'status', labelEn: 'Status', labelBm: 'Status', defaultVisible: true },
   {
@@ -103,22 +103,22 @@ const ALL_COLUMNS: ColumnDef[] = [
     labelBm: 'No. Rujukan / Invois',
     defaultVisible: true,
   },
-  { key: 'createdAt', labelEn: 'Submitted Date', labelBm: 'Tarikh Hantar', defaultVisible: false },
+  { key: 'createdAt', labelEn: 'Submitted date', labelBm: 'Tarikh hantar', defaultVisible: false },
   {
     key: 'to',
     labelEn: 'Client / Organization',
-    labelBm: 'Klien / Organisasi',
+    labelBm: 'Pelanggan / Organisasi',
     defaultVisible: true,
   },
   {
     key: 'name',
-    labelEn: 'Contact Person',
-    labelBm: 'Pegawai Bertanggungjawab',
+    labelEn: 'Contact person',
+    labelBm: 'Pegawai bertanggungjawab',
     defaultVisible: false,
   },
-  { key: 'contact', labelEn: 'Phone Number', labelBm: 'No. Telefon', defaultVisible: false },
-  { key: 'email', labelEn: 'Email Address', labelBm: 'Alamat Emel', defaultVisible: false },
-  { key: 'location', labelEn: 'Event Location', labelBm: 'Lokasi Acara', defaultVisible: false },
+  { key: 'contact', labelEn: 'Phone number', labelBm: 'No. Telefon', defaultVisible: false },
+  { key: 'email', labelEn: 'Email address', labelBm: 'Alamat e-mel', defaultVisible: false },
+  { key: 'location', labelEn: 'Event location', labelBm: 'Lokasi majlis', defaultVisible: false },
   { key: 'actions', labelEn: 'Actions', labelBm: 'Tindakan', defaultVisible: true },
 ];
 
@@ -343,9 +343,9 @@ export function AdminTablesTab({
 
     if (newStatus === 'billed' && !hasPositiveOrderPricing(order)) {
       toast({
-        title: isBm ? 'Harga Diperlukan' : 'Pricing Required',
+        title: isBm ? 'Harga diperlukan' : 'Pricing required',
         description: isBm
-          ? 'Sila tetapkan harga per pax dan jumlah positif sebelum menandakan pesanan sebagai Dibilkan.'
+          ? 'Sila tetapkan harga per pax dan jumlah positif sebelum menandakan tempahan sebagai Dibilkan.'
           : 'Please set unit prices and a positive total before marking as Billed.',
         variant: 'warning',
       });
@@ -390,9 +390,9 @@ export function AdminTablesTab({
 
       if (res.ok) {
         toast({
-          title: isBm ? 'Status Dikemaskini' : 'Status Updated',
+          title: isBm ? 'Status dikemas kini' : 'Status updated',
           description: isBm
-            ? `Status pesanan telah bertukar ke ${getOrderStatus(newStatus, 'bm').label}`
+            ? `Status tempahan telah bertukar ke ${getOrderStatus(newStatus, 'bm').label}`
             : `Order status changed to ${getOrderStatus(newStatus, 'en').label}`,
           variant: 'success',
         });
@@ -423,8 +423,8 @@ export function AdminTablesTab({
     const targetOrders = filteredAndSortedOrders;
     if (targetOrders.length === 0) {
       toast({
-        title: isBm ? 'Tiada Rekod' : 'No Records',
-        description: isBm ? 'Tiada pesanan untuk dieksport' : 'There are no orders to export',
+        title: isBm ? 'Tiada rekod' : 'No Records',
+        description: isBm ? 'Tiada tempahan untuk dieksport' : 'There are no orders to export',
         variant: 'warning',
       });
       return;
@@ -436,9 +436,9 @@ export function AdminTablesTab({
   const handleOpenConsolidateModal = () => {
     if (selectedIds.size === 0) {
       toast({
-        title: isBm ? 'Tiada Rekod' : 'No Records',
+        title: isBm ? 'Tiada rekod' : 'No Records',
         description: isBm
-          ? 'Sila pilih sekurang-kurangnya satu pesanan'
+          ? 'Sila pilih sekurang-kurangnya satu tempahan'
           : 'Please select at least one order',
         variant: 'warning',
       });
@@ -508,18 +508,18 @@ export function AdminTablesTab({
                   <div
                     id="admin-column-picker-panel"
                     role="group"
-                    aria-label={isBm ? 'Sesuaikan Lajur' : 'Customize Columns'}
+                    aria-label={isBm ? 'Sesuaikan lajur' : 'Customize columns'}
                     className="absolute right-0 mt-2 w-60 max-w-[calc(100vw-2.5rem)] bg-card border border-stone/15 dark:border-foreground/10 rounded-2xl shadow-2xl z-30 p-3 space-y-2"
                   >
                     <div className="flex items-center justify-between border-b border-stone/10 dark:border-foreground/5 pb-2 px-1">
                       <span className="text-xs font-bold text-deep-forest dark:text-foreground">
-                        {isBm ? 'Sesuaikan Lajur' : 'Customize Columns'}
+                        {isBm ? 'Sesuaikan lajur' : 'Customize columns'}
                       </span>
                       <button
                         onClick={() => setVisibleColumns(new Set(ALL_COLUMNS.map((c) => c.key)))}
                         className="microcopy-12-upper text-[var(--ui-action-text)] hover:underline font-semibold"
                       >
-                        {isBm ? 'Pilih Semua' : 'Select All'}
+                        {isBm ? 'Pilih semua' : 'Select all'}
                       </button>
                     </div>
                     <div className="max-h-60 overflow-y-auto space-y-1 pr-1 scrollbar-thin">
@@ -549,8 +549,8 @@ export function AdminTablesTab({
             <div className="hidden md:flex items-center bg-cream/60 dark:bg-background/40 border border-stone/15 dark:border-foreground/10 rounded-xl p-1">
               <button
                 onClick={() => setDensity('compact')}
-                title="Compact View"
-                className={`min-h-11 min-w-11 px-2 py-1 text-xs font-semibold rounded-lg transition-all ${
+                title="Compact view"
+                className={`min-h-11 min-w-11 px-2 py-1 text-xs font-semibold rounded-xl transition-all ${
                   density === 'compact'
                     ? 'bg-[var(--color-sunshine-cta)] text-charcoal shadow-xs'
                     : 'text-deep-forest/60 dark:text-stone/60'
@@ -560,8 +560,8 @@ export function AdminTablesTab({
               </button>
               <button
                 onClick={() => setDensity('normal')}
-                title="Normal View"
-                className={`min-h-11 min-w-11 px-2 py-1 text-xs font-semibold rounded-lg transition-all ${
+                title="Normal view"
+                className={`min-h-11 min-w-11 px-2 py-1 text-xs font-semibold rounded-xl transition-all ${
                   density === 'normal'
                     ? 'bg-[var(--color-sunshine-cta)] text-charcoal shadow-xs'
                     : 'text-deep-forest/60 dark:text-stone/60'
@@ -571,8 +571,8 @@ export function AdminTablesTab({
               </button>
               <button
                 onClick={() => setDensity('spacious')}
-                title="Spacious View"
-                className={`min-h-11 min-w-11 px-2 py-1 text-xs font-semibold rounded-lg transition-all ${
+                title="Spacious view"
+                className={`min-h-11 min-w-11 px-2 py-1 text-xs font-semibold rounded-xl transition-all ${
                   density === 'spacious'
                     ? 'bg-[var(--color-sunshine-cta)] text-charcoal shadow-xs'
                     : 'text-deep-forest/60 dark:text-stone/60'
@@ -623,10 +623,10 @@ export function AdminTablesTab({
               <select
                 value={sortField}
                 onChange={(e) => setSortField(e.target.value as SortField)}
-                className="mt-1 block min-h-11 w-full rounded-lg border border-stone/20 bg-card px-3 text-sm text-deep-forest dark:border-foreground/10 dark:bg-background dark:text-foreground"
+                className="mt-1 block min-h-11 w-full rounded-xl border border-stone/20 bg-card px-3 text-sm text-deep-forest dark:border-foreground/10 dark:bg-background dark:text-foreground"
               >
                 <option value="createdAt">{isBm ? 'Tarikh hantar' : 'Submitted date'}</option>
-                <option value="date">{isBm ? 'Tarikh acara' : 'Event date'}</option>
+                <option value="date">{isBm ? 'Tarikh majlis' : 'Event date'}</option>
                 <option value="to">{isBm ? 'Organisasi' : 'Organization'}</option>
                 <option value="name">{isBm ? 'Nama' : 'Name'}</option>
                 <option value="quantity">Pax</option>
@@ -639,7 +639,7 @@ export function AdminTablesTab({
             <button
               type="button"
               onClick={() => setSortOrder((order) => (order === 'asc' ? 'desc' : 'asc'))}
-              className="min-h-11 rounded-lg border border-stone/20 px-3 text-sm font-semibold text-deep-forest dark:border-foreground/10 dark:text-foreground"
+              className="min-h-11 rounded-xl border border-stone/20 px-3 text-sm font-semibold text-deep-forest dark:border-foreground/10 dark:text-foreground"
               aria-label={isBm ? 'Tukar arah susunan' : 'Change sort direction'}
             >
               {sortOrder === 'asc' ? '↑' : '↓'}
@@ -670,7 +670,7 @@ export function AdminTablesTab({
                   const isFinal = hasIssuedInvoice(order);
                   const facts = [
                     visibleColumns.has('dateTime') && adminEventLabel(order, language),
-                    visibleColumns.has('quantity') && `${order.quantity || 0} ${isBm ? 'orang' : 'pax'}`,
+                    visibleColumns.has('quantity') && `${order.quantity || 0} pax`,
                   ].filter(Boolean).join(' · ');
                   return (
                     <article key={order.id || index} className="admin-record">
@@ -731,7 +731,7 @@ export function AdminTablesTab({
                                 {isBm ? 'Sajian' : 'Serving style'}
                               </dt>
                               <dd className="mt-1 text-deep-forest dark:text-foreground">
-                                {order.preparationType === 'meal_box' ? 'Meal Box' : 'Buffet'}
+                                {order.preparationType === 'meal_box' ? 'Set box' : 'Buffet'}
                               </dd>
                             </div>
                           )}
@@ -765,7 +765,7 @@ export function AdminTablesTab({
                                 {isBm ? 'Tarikh hantar' : 'Submitted'}
                               </dt>
                               <dd className="mt-1 text-deep-forest dark:text-foreground">
-                                {formatDateDisplay(order.createdAt)}
+                                {formatDay(order.createdAt, isBm ? 'bm' : 'en')}
                               </dd>
                             </div>
                           )}
@@ -814,7 +814,7 @@ export function AdminTablesTab({
                                 disabled={updatingId === order.id || isTerminal}
                                 value={order.status || currentKey}
                                 onChange={(e) => handleQuickStatusChange(order, e.target.value)}
-                                className="mt-1 block min-h-11 w-full rounded-lg border border-stone/20 bg-card px-3 text-sm text-deep-forest dark:border-foreground/10 dark:bg-background dark:text-foreground disabled:opacity-60"
+                                className="mt-1 block min-h-11 w-full rounded-xl border border-stone/20 bg-card px-3 text-sm text-deep-forest dark:border-foreground/10 dark:bg-background dark:text-foreground disabled:opacity-60"
                               >
                                 {statusOptions.map((st) => (
                                   <option key={st} value={st}>
@@ -830,21 +830,21 @@ export function AdminTablesTab({
                             <button
                               type="button"
                               onClick={() => openOrderDetail(order)}
-                              className="min-h-11 rounded-lg bg-[var(--color-sunshine-cta)] px-3 text-sm font-bold text-charcoal"
+                              className="min-h-11 rounded-xl bg-[var(--color-sunshine-cta)] px-3 text-sm font-semibold text-charcoal"
                             >
-                              {isBm ? 'Lihat pesanan' : 'View order'}
+                              {isBm ? 'Lihat tempahan' : 'View order'}
                             </button>
                             <button
                               type="button"
                               onClick={() => handlePreviewPDF(order, isFinal)}
-                              className="min-h-11 rounded-lg border border-stone/20 px-3 text-sm dark:border-foreground/15 dark:text-foreground"
+                              className="min-h-11 rounded-xl border border-stone/20 px-3 text-sm dark:border-foreground/15 dark:text-foreground"
                             >
                               {isBm ? 'Pratonton PDF' : 'Preview PDF'}
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDownloadPDF(order, isFinal)}
-                              className="min-h-11 rounded-lg border border-stone/20 px-3 text-sm dark:border-foreground/15 dark:text-foreground"
+                              className="min-h-11 rounded-xl border border-stone/20 px-3 text-sm dark:border-foreground/15 dark:text-foreground"
                             >
                               {isBm ? 'Muat turun' : 'Download'}
                             </button>
@@ -852,7 +852,7 @@ export function AdminTablesTab({
                               <button
                                 type="button"
                                 onClick={() => handleDelete(order.id!)}
-                                className="min-h-11 rounded-lg border border-rose-500/30 px-3 text-sm text-rose-600 dark:text-rose-400"
+                                className="min-h-11 rounded-xl border border-rose-500/30 px-3 text-sm text-[var(--ui-delete-text)]"
                               >
                                 {isBm ? 'Padam' : 'Delete'}
                               </button>
@@ -888,7 +888,7 @@ export function AdminTablesTab({
 
                 {visibleColumns.has('dateTime') && (
                   <SortableHeader className="p-0 min-w-[165px] whitespace-nowrap" field="date" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
-                      <span>{isBm ? 'Tarikh Acara' : 'Event Date'}</span>
+                      <span>{isBm ? 'Tarikh majlis' : 'Event date'}</span>
                   </SortableHeader>
                 )}
 
@@ -942,19 +942,19 @@ export function AdminTablesTab({
 
                 {visibleColumns.has('createdAt') && (
                   <SortableHeader className="p-0 min-w-[140px] whitespace-nowrap" field="createdAt" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
-                      <span>{isBm ? 'Tarikh Hantar' : 'Submitted'}</span>
+                      <span>{isBm ? 'Tarikh hantar' : 'Submitted'}</span>
                   </SortableHeader>
                 )}
 
                 {visibleColumns.has('to') && (
                   <SortableHeader className="p-0 min-w-[200px] whitespace-nowrap" field="to" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
-                      <span>{isBm ? 'Organisasi / Klien' : 'Organization'}</span>
+                      <span>{isBm ? 'Organisasi / Pelanggan' : 'Organization'}</span>
                   </SortableHeader>
                 )}
 
                 {visibleColumns.has('name') && (
                   <SortableHeader className="p-0 min-w-[160px] whitespace-nowrap" field="name" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
-                      <span>{isBm ? 'Pemohon' : 'Contact Person'}</span>
+                      <span>{isBm ? 'Pemohon' : 'Contact person'}</span>
                   </SortableHeader>
                 )}
 
@@ -966,7 +966,7 @@ export function AdminTablesTab({
 
                 {visibleColumns.has('email') && (
                   <th className="py-3 px-4 min-w-[180px] whitespace-nowrap">
-                    {isBm ? 'Emel' : 'Email'}
+                    {isBm ? 'E-mel' : 'Email'}
                   </th>
                 )}
 
@@ -1050,7 +1050,7 @@ export function AdminTablesTab({
                           <div className="flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5 text-[var(--ui-action-text)] shrink-0" />
                             <span>
-                              {formatAdminEvent(order, language) || '—'}
+                              {adminEventLabel(order, language)}
                             </span>
                           </div>
                         </td>
@@ -1101,7 +1101,7 @@ export function AdminTablesTab({
                                 : 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-800 dark:text-indigo-300'
                             }`}
                           >
-                            {order.preparationType === 'meal_box' ? 'Meal Box' : 'Buffet'}
+                            {order.preparationType === 'meal_box' ? 'Set box' : 'Buffet'}
                           </span>
                         </td>
                       )}
@@ -1109,7 +1109,7 @@ export function AdminTablesTab({
                       {/* Price per Pax */}
                       {visibleColumns.has('pricePerPax') && (
                         <td
-                          className={`${densityCellPadding} text-right font-mono font-bold text-deep-forest dark:text-foreground whitespace-nowrap`}
+                          className={`${densityCellPadding} text-right tabular-nums font-bold text-deep-forest dark:text-foreground whitespace-nowrap`}
                         >
                           {order.prices ? (
                             <div className="flex flex-col items-end">
@@ -1131,7 +1131,7 @@ export function AdminTablesTab({
                       {/* Total Amount */}
                       {visibleColumns.has('totalAmount') && (
                         <td
-                          className={`${densityCellPadding} text-right font-mono font-bold text-deep-forest dark:text-foreground whitespace-nowrap`}
+                          className={`${densityCellPadding} text-right tabular-nums font-bold text-deep-forest dark:text-foreground whitespace-nowrap`}
                         >
                           {order.totalAmount ? (
                             <span className="text-emerald-700 dark:text-emerald-400">
@@ -1161,7 +1161,7 @@ export function AdminTablesTab({
                                 value={order.status || currentKey}
                                 onChange={(e) => handleQuickStatusChange(order, e.target.value)}
                                 aria-label={isBm ? 'Tukar status tempahan' : 'Change order status'}
-                                className={`min-h-11 text-xs font-semibold rounded-lg px-2 py-1 border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:opacity-60 disabled:cursor-default ${getOrderStatus(order.status, language).className}`}
+                                className={`min-h-11 text-xs font-semibold rounded-xl px-2 py-1 border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:opacity-60 disabled:cursor-default ${getOrderStatus(order.status, language).className}`}
                               >
                                 {statusOptions.map((st) => (
                                   <option key={st} value={st}>
@@ -1177,7 +1177,7 @@ export function AdminTablesTab({
                       {/* Invoice / Ref */}
                       {visibleColumns.has('invoiceNo') && (
                         <td
-                          className={`${densityCellPadding} font-mono font-bold text-deep-forest dark:text-foreground whitespace-nowrap`}
+                          className={`${densityCellPadding} tabular-nums font-bold text-deep-forest dark:text-foreground whitespace-nowrap`}
                         >
                           <button
                             onClick={() => openOrderDetail(order)}
@@ -1193,7 +1193,7 @@ export function AdminTablesTab({
                         <td
                           className={`${densityCellPadding} text-deep-forest/70 dark:text-stone/70 whitespace-nowrap`}
                         >
-                          {formatDateDisplay(order.createdAt)}
+                          {formatDay(order.createdAt, isBm ? 'bm' : 'en')}
                         </td>
                       )}
 
@@ -1222,7 +1222,7 @@ export function AdminTablesTab({
                       {/* Phone */}
                       {visibleColumns.has('contact') && (
                         <td
-                          className={`${densityCellPadding} text-deep-forest/70 dark:text-stone/70 whitespace-nowrap font-mono text-xs`}
+                          className={`${densityCellPadding} text-deep-forest/70 dark:text-stone/70 whitespace-nowrap tabular-nums text-xs`}
                         >
                           {order.contact || '-'}
                         </td>
@@ -1231,7 +1231,7 @@ export function AdminTablesTab({
                       {/* Email */}
                       {visibleColumns.has('email') && (
                         <td
-                          className={`${densityCellPadding} text-deep-forest/70 dark:text-stone/70 max-w-[160px] truncate font-mono text-xs`}
+                          className={`${densityCellPadding} text-deep-forest/70 dark:text-stone/70 max-w-[160px] truncate tabular-nums text-xs`}
                         >
                           {order.email ? (
                             <a
@@ -1273,8 +1273,8 @@ export function AdminTablesTab({
                                 >
                                   <button
                                     onClick={() => openOrderDetail(order)}
-                                    className="flex flex-col items-center gap-0.5 p-1.5 hover:bg-stone/10 rounded-lg text-deep-forest/70 dark:text-stone/70 hover:text-[var(--ui-action-text)] transition-colors min-w-[44px]"
-                                    title="View Full Submission Details"
+                                    className="flex flex-col items-center gap-0.5 p-1.5 hover:bg-stone/10 rounded-xl text-deep-forest/70 dark:text-stone/70 hover:text-[var(--ui-action-text)] transition-colors min-w-[44px]"
+                                    title="View full submission details"
                                     aria-label={isBm ? 'Lihat' : 'View'}
                                   >
                                     <Eye className="w-4 h-4" />
@@ -1285,8 +1285,8 @@ export function AdminTablesTab({
 
                                   <button
                                     onClick={() => handlePreviewPDF(order, isFinal)}
-                                    className="flex flex-col items-center gap-0.5 p-1.5 hover:bg-stone/10 rounded-lg text-deep-forest/70 dark:text-stone/70 hover:text-blue-500 transition-colors min-w-[44px]"
-                                    title="Preview Official PDF Invoice"
+                                    className="flex flex-col items-center gap-0.5 p-1.5 hover:bg-stone/10 rounded-xl text-deep-forest/70 dark:text-stone/70 hover:text-blue-500 transition-colors min-w-[44px]"
+                                    title="Preview official PDF invoice"
                                     aria-label={isBm ? 'Pratonton' : 'Preview'}
                                   >
                                     <FileText className="w-4 h-4" />
@@ -1297,20 +1297,20 @@ export function AdminTablesTab({
 
                                   <button
                                     onClick={() => handleDownloadPDF(order, isFinal)}
-                                    className="flex flex-col items-center gap-0.5 p-1.5 hover:bg-stone/10 rounded-lg text-deep-forest/70 dark:text-stone/70 hover:text-emerald-500 transition-colors min-w-[44px]"
+                                    className="flex flex-col items-center gap-0.5 p-1.5 hover:bg-stone/10 rounded-xl text-deep-forest/70 dark:text-stone/70 hover:text-emerald-500 transition-colors min-w-[44px]"
                                     title="Download PDF"
-                                    aria-label={isBm ? 'Muat Turun' : 'Download'}
+                                    aria-label={isBm ? 'Muat turun' : 'Download'}
                                   >
                                     <Download className="w-4 h-4" />
                                     <span className="microcopy-12 leading-none">
-                                      {isBm ? 'Muat Turun' : 'Download'}
+                                      {isBm ? 'Muat turun' : 'Download'}
                                     </span>
                                   </button>
 
                                   <button
                                     onClick={() => handleDelete(order.id!)}
-                                    className="flex flex-col items-center gap-0.5 p-1.5 hover:bg-rose-100 dark:hover:bg-rose-900/30 rounded-lg text-rose-500 transition-colors min-w-[44px]"
-                                    title="Delete Submission"
+                                    className="flex flex-col items-center gap-0.5 p-1.5 hover:bg-rose-100 dark:hover:bg-rose-900/30 rounded-xl text-[var(--ui-delete-text)] transition-colors min-w-[44px]"
+                                    title="Delete submission"
                                     aria-label={isBm ? 'Padam' : 'Delete'}
                                   >
                                     <Trash2 className="w-4 h-4" />
@@ -1340,8 +1340,8 @@ export function AdminTablesTab({
                                     ? 'Tutup'
                                     : 'Close'
                                   : isBm
-                                    ? 'Buka Tindakan'
-                                    : 'Open Actions'
+                                    ? 'Buka tindakan'
+                                    : 'Open actions'
                               }
                             >
                               {openActionRowId === order.id ? (
@@ -1381,7 +1381,7 @@ export function AdminTablesTab({
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="min-h-11 bg-card border border-stone/15 dark:border-foreground/10 rounded-lg px-2 py-1 font-semibold text-deep-forest dark:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)]"
+                className="min-h-11 bg-card border border-stone/15 dark:border-foreground/10 rounded-xl px-2 py-1 font-semibold text-deep-forest dark:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)]"
               >
                 <option value={10}>10</option>
                 <option value={15}>15</option>
@@ -1398,7 +1398,7 @@ export function AdminTablesTab({
               aria-label={isBm ? 'Halaman sebelumnya' : 'Previous page'}
               disabled={currentPage === 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-stone/15 dark:border-foreground/10 bg-card text-deep-forest dark:text-foreground disabled:opacity-40 hover:bg-stone/10 transition-all"
+              className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-stone/15 dark:border-foreground/10 bg-card text-deep-forest dark:text-foreground disabled:opacity-40 hover:bg-stone/10 transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -1410,7 +1410,7 @@ export function AdminTablesTab({
               aria-label={isBm ? 'Halaman seterusnya' : 'Next page'}
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="grid min-h-11 min-w-11 place-items-center rounded-lg border border-stone/15 dark:border-foreground/10 bg-card text-deep-forest dark:text-foreground disabled:opacity-40 hover:bg-stone/10 transition-all"
+              className="grid min-h-11 min-w-11 place-items-center rounded-xl border border-stone/15 dark:border-foreground/10 bg-card text-deep-forest dark:text-foreground disabled:opacity-40 hover:bg-stone/10 transition-all"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -1431,14 +1431,14 @@ export function AdminTablesTab({
                 if (order) onReadOrder(order);
               }}
             >
-              {isBm ? 'Kad Bacaan Besar' : 'Large Reading Card'}
+              {isBm ? 'Kad bacaan besar' : 'Large reading card'}
             </Button>
           )}
         </div>
       )}
       {lastSaved && onSendInvoice && (
         <Button className="my-3" onClick={() => onSendInvoice(lastSaved)}>
-          {isBm ? 'Semak & emel PDF tersimpan' : 'Review & email saved PDF'}
+          {isBm ? 'Semak & e-mel PDF tersimpan' : 'Review & email saved PDF'}
         </Button>
       )}
       {isModalOpen && (

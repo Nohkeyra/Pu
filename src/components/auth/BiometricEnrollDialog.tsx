@@ -118,7 +118,7 @@ export function BiometricEnrollDialog({ open, onOpenChange, role, onEnabled }: B
           </DialogHeader>
 
           <div className="space-y-1.5">
-            <Label htmlFor="biometric-enroll-password">{t('Password', 'Kata Laluan')}</Label>
+            <Label htmlFor="biometric-enroll-password">{t('Password', 'Kata laluan')}</Label>
             <Input
               id="biometric-enroll-password"
               type="password"
@@ -129,7 +129,7 @@ export function BiometricEnrollDialog({ open, onOpenChange, role, onEnabled }: B
               disabled={busy}
             />
             {error && (
-              <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+              <p role="alert" className="text-xs font-medium text-[var(--ui-delete-text)]">
                 {error}
               </p>
             )}

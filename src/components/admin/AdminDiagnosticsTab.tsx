@@ -250,7 +250,7 @@ export function AdminDiagnosticsTab({
   return (
     <div className="grid gap-3 py-1">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base font-bold">{text('System health', 'Kesihatan sistem')}</h3>
+        <h3 className="text-base font-semibold">{text('System health', 'Kesihatan sistem')}</h3>
         <Button size="compact" onClick={runAllDiagnostics}>{text('Test everything', 'Uji semua')}</Button>
       </div>
 

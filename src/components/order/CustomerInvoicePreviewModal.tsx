@@ -19,7 +19,8 @@ import {
 import type { Order } from '@/types';
 import { auth } from '@/firebaseConfig';
 import { getApiUrl } from '@/lib/api';
-import { documentFileName, formatDateDisplay, getOrderDocumentNo } from '@/lib/utils';
+import { documentFileName, getOrderDocumentNo } from '@/lib/utils';
+import { formatDay } from '@/lib/dateUtils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import WawasanLoader from '@/components/brand/WawasanLoader';
 import { NotificationType, triggerLightImpact, triggerNotification } from '@/lib/haptics';
@@ -217,8 +218,9 @@ export function CustomerInvoicePreviewModal({
 
   const handleWhatsAppShare = useCallback(() => {
     triggerLightImpact();
-    const dateStr = formatDateDisplay(
-      order?.eventDate || order?.dateTime || order?.date || new Date()
+    const dateStr = formatDay(
+      order?.eventDate || order?.dateTime || order?.date || new Date(),
+      language
     );
     const customerName = order?.name || order?.to || 'Pelanggan';
     const qty = order?.quantity || order?.guests || 1;
@@ -239,18 +241,18 @@ export function CustomerInvoicePreviewModal({
   const badgeTitle =
     effectiveDocType === 'quotation'
       ? language === 'bm'
-        ? 'Sebut Harga Rasmi'
-        : 'Official Quotation'
+        ? 'Sebut harga rasmi'
+        : 'Official quotation'
       : language === 'bm'
-        ? 'Invois Rasmi'
-        : 'Official Invoice';
+        ? 'Invois rasmi'
+        : 'Official invoice';
 
   const canDownload = status === 'ready' && previewReady && Boolean(blobUrl);
   const downloadClass = 'inline-flex min-h-[44px] h-auto items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 shadow-sm';
   const downloadLabel = (
     <>
       <Download className="w-4 h-4" />
-      <span>{language === 'bm' ? 'Muat Turun PDF' : 'Download PDF'}</span>
+      <span>{language === 'bm' ? 'Muat turun PDF' : 'Download PDF'}</span>
     </>
   );
 
@@ -288,7 +290,7 @@ export function CustomerInvoicePreviewModal({
               <span>{badgeTitle}</span>
             </span>
 
-            <div className="flex items-center gap-1 text-xs sm:text-sm font-mono font-bold text-foreground">
+            <div className="flex items-center gap-1 text-xs sm:text-sm tabular-nums font-bold text-foreground">
               <span className="truncate">{displayInvoiceNo}</span>
               {invoiceNo && <Button
                 variant="ghost"
@@ -313,7 +315,7 @@ export function CustomerInvoicePreviewModal({
             type="button"
             onClick={() => onClose?.()}
             aria-label={language === 'bm' ? 'Tutup paparan' : 'Close preview'}
-            className="min-h-[44px] min-w-[44px] rounded-xl text-muted-foreground hover:text-foreground"
+            className="min-h-[44px] min-w-[44px] text-muted-foreground hover:text-foreground"
           >
             <X className="w-5 h-5" />
           </Button>
@@ -339,7 +341,7 @@ export function CustomerInvoicePreviewModal({
                 type="button"
                 variant="outline"
                 onClick={() => setReloadNonce((n) => n + 1)}
-                className="gap-2 rounded-xl"
+                className="gap-2 "
               >
                 <RotateCw className="w-4 h-4" />
                 <span>{language === 'bm' ? 'Cuba Lagi' : 'Retry'}</span>
@@ -373,7 +375,7 @@ export function CustomerInvoicePreviewModal({
                 type="button"
                 disabled={status !== 'ready' || !previewReady}
                 onClick={handlePrint}
-                className="inline-flex min-h-[44px] h-auto items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold"
+                className="inline-flex min-h-[44px] h-auto items-center gap-1.5 px-3.5 py-2 "
               >
                 <Printer className="w-4 h-4" />
                 <span>{language === 'bm' ? 'Cetak' : 'Print'}</span>
@@ -384,10 +386,10 @@ export function CustomerInvoicePreviewModal({
               variant="outline"
               type="button"
               onClick={handleWhatsAppShare}
-              className="inline-flex min-h-[44px] h-auto items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30"
+              className="inline-flex min-h-[44px] h-auto items-center gap-1.5 px-4 py-2 text-emerald-800 dark:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30"
             >
               <Share2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>{language === 'bm' ? 'WhatsApp' : 'WhatsApp Share'}</span>
+              <span>{language === 'bm' ? 'WhatsApp' : 'WhatsApp share'}</span>
             </Button>
           </div>
 
@@ -406,7 +408,7 @@ export function CustomerInvoicePreviewModal({
               variant="ghost"
               type="button"
               onClick={() => onClose?.()}
-              className="min-h-[44px] h-auto px-4 py-2 rounded-xl text-xs font-semibold"
+              className="min-h-[44px] h-auto px-4 py-2 "
             >
               {language === 'bm' ? 'Tutup' : 'Close'}
             </Button>

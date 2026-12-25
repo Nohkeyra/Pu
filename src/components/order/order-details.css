@@ -10,7 +10,7 @@
 @media (max-width: 639px) {
   .order-details-sheet.app-dialog-panel {
     inset: auto 0 0; translate: none; width: 100%; max-width: none;
-    max-height: calc(100dvh - 32px - var(--sat, 0px)); border-radius: 20px 20px 0 0; border-width: 1px 0 0;
+    max-height: calc(100dvh - 32px - var(--sat, 0px)); border-radius: var(--ui-radius-sheet) var(--ui-radius-sheet) 0 0; border-width: 1px 0 0;
   }
 }
 .order-details-top { padding: 20px 64px 16px 20px; background: var(--ui-raised); }
@@ -54,9 +54,9 @@
 .order-details-price > div, .order-details-charge { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
 .order-details-price dt span { display: block; font-size: 0.8125rem; }
 .order-details-price dd, .order-details-charge strong { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
-.order-details-total { padding-top: 8px; border-top: 1px solid var(--ui-border); font-size: 1.0625rem; font-weight: 600; }
+.order-details-total { padding-top: 8px; border-top: 1px solid var(--ui-border); font-size: 1rem; font-weight: 600; }
 .order-details-total:first-child { padding-top: 0; border-top: 0; }
-.order-details-notice { display: grid; gap: 4px; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--ui-raised); }
+.order-details-notice { display: grid; gap: 4px; margin-top: 16px; padding: 12px 14px; border-radius: var(--ui-radius-button); background: var(--ui-raised); }
 .order-details-foot { display: grid; gap: 8px; padding: 12px 20px calc(12px + var(--sab, 0px)); border-top: 1px solid var(--ui-border); }
 .order-details-ref { margin: 0; font-size: 0.8125rem; line-height: 1.4; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .order-details-actions { display: flex; flex-wrap: wrap; gap: 8px; }

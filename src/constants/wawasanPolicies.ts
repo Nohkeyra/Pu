@@ -60,20 +60,20 @@ export const WAWASAN_FAQ = [
   {
     "bm": "Adakah Wawasan menyediakan katering?",
     "en": "Do you cater?",
-    "bodyBm": "Ya, untuk majlis pejabat dan persendirian, dalam bentuk meal box atau bufet.",
-    "bodyEn": "Yes, for office and private events, as meal boxes or buffets."
+    "bodyBm": "Ya, untuk majlis pejabat dan persendirian, dalam bentuk set box atau bufet.",
+    "bodyEn": "Yes, for office and private events, as set boxes or buffets."
   },
   {
     "bm": "Berapa awal saya perlu memesan?",
     "en": "How early should I order?",
-    "bodyBm": "1–29 pack tiada minimum notis; 30 pack dan ke atas minimum 12 jam. Tempahan segera tertakluk kepada kemampuan penyediaan.",
-    "bodyEn": "1–29 packs have no minimum notice; 30 or more require 12 hours. Urgent orders depend on preparation capacity."
+    "bodyBm": "1–29 pax tiada minimum notis; 30 pax dan ke atas minimum 12 jam. Tempahan segera tertakluk kepada kemampuan penyediaan.",
+    "bodyEn": "1–29 pax have no minimum notice; 30 or more require 12 hours. Urgent orders depend on preparation capacity."
   },
   {
     "bm": "Berapakah kuantiti minimum?",
     "en": "What is the minimum quantity?",
-    "bodyBm": "Meal box: 1 pack. Bufet: 20 pax. Sabtu, Ahad dan cuti umum Putrajaya: 60 pax untuk semua tempahan.",
-    "bodyEn": "Meal boxes: 1 pack. Buffets: 20 pax. Saturdays, Sundays and Putrajaya public holidays: 60 pax for all orders."
+    "bodyBm": "Set box: 1 pax. Bufet: 20 pax. Sabtu, Ahad dan cuti umum Putrajaya: 60 pax untuk semua tempahan.",
+    "bodyEn": "Set box: 1 pax. Buffets: 20 pax. Saturdays, Sundays and Putrajaya public holidays: 60 pax for all orders."
   },
   {
     "bm": "Bagaimana saya membuat tempahan?",

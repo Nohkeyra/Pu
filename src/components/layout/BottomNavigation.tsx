@@ -81,7 +81,7 @@ export default function BottomNavigation() {
                 navigate(tab.path);
               }}
               className={cn(
-                'relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)] focus-visible:ring-offset-2 focus-visible:ring-offset-background min-h-[44px] px-1 sm:px-2 select-none cursor-pointer',
+                'relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)] focus-visible:ring-offset-2 focus-visible:ring-offset-background min-h-[44px] px-1 sm:px-2 select-none cursor-pointer',
                 isActive ? 'text-[var(--ui-action-text)]' : 'text-muted-foreground hover:text-deep-forest dark:hover:text-foreground'
               )}
             >

@@ -109,7 +109,7 @@ for (const theme of ['light', 'dark'] as const) {
     const day = page.locator('.customer-calendar-day[aria-label*=", 15 "]');
     await day.click();
     await expect(day).toHaveAttribute('aria-pressed', 'true');
-    await expect(toolbar.getByRole('status')).toContainText('15 Dis 2026');
+    await expect(toolbar.getByRole('status')).toContainText('15 Dis 26');
     await expect(book).toBeInViewport();
     await toolbar.locator('.customer-calendar-toolbar-foot').screenshot({ path: test.info().outputPath('selected-date.png') });
     await book.click();
@@ -137,7 +137,7 @@ for (const [theme, width] of [['light', 390], ['dark', 1280]] as const) {
     const trigger = page.getByRole('button', { name: /^Lihat butiran/ });
     await trigger.focus();
     await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: '20 Pax • Acara' });
+    const dialog = page.getByRole('dialog', { name: '20 pax · Majlis' });
     const close = dialog.getByRole('button', { name: 'Tutup', exact: true }).first();
     await expect(close).toBeFocused();
     const bounds = await close.boundingBox();
@@ -152,7 +152,7 @@ for (const [theme, width] of [['light', 390], ['dark', 1280]] as const) {
 
     const actions = page.getByRole('button', { name: 'Buka tindakan pantas' });
     await actions.click();
-    await page.getByRole('button', { name: 'Lihat Butiran Acara' }).click();
+    await page.getByRole('button', { name: 'Lihat butiran majlis' }).click();
     await expect(close).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(actions).toBeFocused();
@@ -188,7 +188,7 @@ test('a future date with public session totals still opens a dated booking draft
   await day.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await day.click();
   const toolbar = page.locator('.customer-calendar-toolbar');
-  await expect(toolbar.getByRole('status')).toContainText('40 servings booked');
+  await expect(toolbar.getByRole('status')).toContainText('40 pax booked');
   await expect(toolbar.getByRole('button', { name: 'View schedule', exact: true })).toBeVisible();
   const book = toolbar.getByRole('button', { name: 'Book for this date', exact: true });
   await expect(book).toBeInViewport({ ratio: 1 });

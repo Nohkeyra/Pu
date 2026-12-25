@@ -104,7 +104,7 @@ function SessionGuard({ children }: { children: ReactNode }) {
   if (loading) return (
     <div className="min-h-screen bg-cream dark:bg-background flex flex-col items-center justify-center p-6 space-y-3">
       <WawasanLoader size={80} />
-      <p className="text-xs font-semibold tracking-widest text-amber-800 dark:text-amber-400 uppercase animate-pulse">Memuatkan...</p>
+      <p className="text-xs font-semibold text-amber-800 dark:text-amber-400 animate-pulse">Memuatkan...</p>
     </div>
   );
 
@@ -185,7 +185,7 @@ class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBo
               <RefreshCw className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-semibold text-lg text-foreground">Gagal Memuatkan Halaman</h3>
+              <h3 className="font-semibold text-lg text-foreground">Gagal memuatkan halaman</h3>
               <p className="text-sm text-stone mt-1">
                 Sambungan rangkaian atau pembaharuan aplikasi terganggu. Sila cuba muat semula modul ini.
               </p>

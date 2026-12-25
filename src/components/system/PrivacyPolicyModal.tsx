@@ -68,7 +68,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
                   <div>
                     <div className="flex items-center gap-1.5">
                       <ShieldCheck className="w-4 h-4 text-[var(--ui-frame-accent)]" />
-                      <h2 id="privacy-policy-title" className="font-display font-bold text-lg text-white leading-tight">
+                      <h2 id="privacy-policy-title" className="font-display font-semibold text-lg text-white leading-tight">
                         {language === 'bm' ? 'Dasar Privasi & Terma' : 'Privacy Policy & Terms'}
                       </h2>
                     </div>
@@ -86,7 +86,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
                     await triggerLightImpact();
                     setLanguage(language === 'bm' ? 'en' : 'bm');
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 h-auto rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-colors shrink-0 touch-target"
+                  className="flex items-center gap-1.5 px-3 py-1.5 h-auto rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-colors shrink-0 touch-target"
                   aria-label="Tukar bahasa"
                 >
                   <Globe className="w-3.5 h-3.5 text-[var(--ui-frame-accent)]" />
@@ -113,7 +113,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
 
               {/* Section 1 */}
               <div className="space-y-1.5">
-                <h3 className="font-bold text-sm text-deep-forest dark:text-foreground flex items-center gap-2">
+                <h3 className="font-semibold text-sm text-deep-forest dark:text-foreground flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-[var(--ui-green)] text-white text-xs font-bold flex items-center justify-center shrink-0">
                     1
                   </span>
@@ -128,7 +128,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
 
               {/* Section 2 */}
               <div className="space-y-1.5">
-                <h3 className="font-bold text-sm text-deep-forest dark:text-foreground flex items-center gap-2">
+                <h3 className="font-semibold text-sm text-deep-forest dark:text-foreground flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-[var(--ui-green)] text-white text-xs font-bold flex items-center justify-center shrink-0">
                     2
                   </span>
@@ -143,7 +143,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
 
               {/* Section 3 */}
               <div className="space-y-1.5">
-                <h3 className="font-bold text-sm text-deep-forest dark:text-foreground flex items-center gap-2">
+                <h3 className="font-semibold text-sm text-deep-forest dark:text-foreground flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-[var(--ui-green)] text-white text-xs font-bold flex items-center justify-center shrink-0">
                     3
                   </span>
@@ -158,7 +158,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
 
               {/* Section 4 */}
               <div className="space-y-1.5">
-                <h3 className="font-bold text-sm text-deep-forest dark:text-foreground flex items-center gap-2">
+                <h3 className="font-semibold text-sm text-deep-forest dark:text-foreground flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-[var(--ui-green)] text-white text-xs font-bold flex items-center justify-center shrink-0">
                     4
                   </span>
@@ -173,7 +173,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
 
               {/* Section 5 */}
               <div className="space-y-1.5">
-                <h3 className="font-bold text-sm text-deep-forest dark:text-foreground flex items-center gap-2">
+                <h3 className="font-semibold text-sm text-deep-forest dark:text-foreground flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-[var(--ui-green)] text-white text-xs font-bold flex items-center justify-center shrink-0">
                     5
                   </span>
@@ -188,7 +188,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
 
               {/* Document badge footer */}
               <div className="pt-2 border-t border-secondary dark:border-foreground/10 flex items-center justify-between text-xs text-muted-foreground">
-                <span className="flex items-center gap-1 font-mono">
+                <span className="flex items-center gap-1 tabular-nums">
                   <FileText className="w-3.5 h-3.5 text-muted-foreground" />
                   PDPA-2010-MY-V1.4
                 </span>
@@ -202,7 +202,7 @@ export default function PrivacyPolicyModal({ isOpen, onUnderstood, onDismiss }: 
                 id="privacy-policy-understood-btn"
                 type="button"
                 onClick={handleUnderstoodClick}
-                className="btn-cta w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl font-bold text-sm min-h-[48px] shadow-lg shadow-amber-500/20 active:scale-[0.96] transition-all"
+                className="btn-cta w-full flex items-center justify-center gap-2 py-3.5 px-6 text-sm min-h-[48px] shadow-lg shadow-amber-500/20 active:scale-[0.96] transition-all"
               >
                 <CheckCircle2 className="w-5 h-5" />
                 <span>

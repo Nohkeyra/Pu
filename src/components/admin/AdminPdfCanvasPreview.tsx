@@ -251,7 +251,7 @@ export default function AdminPdfCanvasPreview({ pdfUrl, pdfBlob, language, fetch
           <div className="flex shrink-0 items-center gap-1" aria-label={language === 'bm' ? 'Kawalan zum PDF' : 'PDF zoom controls'}>
             <button type="button" onClick={() => setZoom((z) => Math.max(MIN_ZOOM, Number((z - 0.25).toFixed(2))))}
               disabled={zoom <= MIN_ZOOM}
-              className="rounded-lg p-2 hover:bg-card dark:hover:bg-secondary disabled:opacity-30"
+              className="rounded-xl p-2 hover:bg-card dark:hover:bg-secondary disabled:opacity-30"
               aria-label={language === 'bm' ? 'Zum keluar' : 'Zoom out'}>
               <Minus className="h-4 w-4" />
             </button>
@@ -260,12 +260,12 @@ export default function AdminPdfCanvasPreview({ pdfUrl, pdfBlob, language, fetch
             </span>
             <button type="button" onClick={() => setZoom((z) => Math.min(MAX_ZOOM, Number((z + 0.25).toFixed(2))))}
               disabled={zoom >= MAX_ZOOM}
-              className="rounded-lg p-2 hover:bg-card dark:hover:bg-secondary disabled:opacity-30"
+              className="rounded-xl p-2 hover:bg-card dark:hover:bg-secondary disabled:opacity-30"
               aria-label={language === 'bm' ? 'Zum masuk' : 'Zoom in'}>
               <Plus className="h-4 w-4" />
             </button>
             <button type="button" onClick={resetZoom}
-              className="ml-1 flex items-center gap-1 rounded-lg px-2 py-2 font-semibold hover:bg-card dark:hover:bg-secondary"
+              className="ml-1 flex items-center gap-1 rounded-xl px-2 py-2 font-semibold hover:bg-card dark:hover:bg-secondary"
               aria-label={language === 'bm' ? 'Muatkan seluruh halaman' : 'Fit entire page'}>
               <Scan className="h-4 w-4" />
               <span>{language === 'bm' ? 'Muat' : 'Fit'}</span>

@@ -10,7 +10,7 @@ import { FinanceEmailField } from '@/components/ui/FinanceEmailField';
 import { useLanguage } from '@/context/LanguageContext';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { User as UserIcon, Mail, Phone, Building, Briefcase, Edit3, Check, Loader2, MapPin, Send } from 'lucide-react';
+import { Edit3, Check, Loader2, Send } from 'lucide-react';
 import type { UserProfile } from '@/types';
 import { SAVED_COMPANIES } from '@/constants/companies';
 import { PetronasCompanyFieldNotice } from '@/components/order/PetronasCompanyFieldNotice';
@@ -92,7 +92,7 @@ export function ProfileInfoTab({
     <Card className="profile-section bg-card dark:bg-card/40 border border-secondary/80 dark:border-foreground/10 p-5 sm:p-6 shadow-sm space-y-5">
       <CardHeader className="profile-section-header batik-header flex flex-row items-center justify-between pb-4 border-b border-secondary/80 dark:border-foreground/10 p-0 space-y-0">
         <div>
-          <CardTitle className="text-base sm:text-lg font-bold text-deep-forest dark:text-foreground">
+          <CardTitle className="text-base sm:text-lg font-semibold text-deep-forest dark:text-foreground">
             {t('Your details', 'Maklumat anda')}
           </CardTitle>
           <CardDescription className="microcopy-12 font-normal mt-0.5">
@@ -104,10 +104,10 @@ export function ProfileInfoTab({
             onClick={() => setIsEditing(true)}
             variant="outline"
             size="sm"
-            className="rounded-lg border-secondary text-deep-forest dark:text-foreground hover:bg-secondary font-bold text-xs gap-1.5"
+            className="border-secondary text-deep-forest dark:text-foreground hover:bg-secondary gap-1.5"
           >
             <Edit3 className="w-3.5 h-3.5" />
-            <span>{t('Edit Profile', 'Kemaskini')}</span>
+            <span>{t('Edit profile', 'Kemas kini')}</span>
           </Button>
         ) : (
           <div className="profile-info-actions">
@@ -115,7 +115,7 @@ export function ProfileInfoTab({
               onClick={() => setIsEditing(false)}
               variant="ghost"
               size="sm"
-              className="rounded-lg text-stone hover:bg-secondary font-bold text-xs"
+              className="text-stone hover:bg-secondary "
             >
               {t('Cancel', 'Batal')}
             </Button>
@@ -123,7 +123,7 @@ export function ProfileInfoTab({
               onClick={handleSaveProfile}
               disabled={isSaving}
               size="sm"
-              className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs gap-1.5"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5"
             >
               {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               <span>{t('Save', 'Simpan')}</span>
@@ -135,20 +135,17 @@ export function ProfileInfoTab({
       <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 font-sans p-0 pt-0">
         {/* Full Name */}
         <div className="space-y-1.5">
-          <Label htmlFor="profile-fullname" className="text-xs font-bold text-stone dark:text-muted-foreground flex items-center gap-1.5">
-            <UserIcon className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
-            <span>{t('Full name *', 'Nama penuh *')}</span>
-          </Label>
+          <Label htmlFor="profile-fullname">{t('Full name *', 'Nama penuh *')}</Label>
           {isEditing ? (
             <Input
               id="profile-fullname"
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
               placeholder={t('Enter your full name', 'Masukkan nama penuh')}
-              className="rounded-lg bg-card border-secondary text-sm font-semibold h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+              className="bg-card border-secondary focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
             />
           ) : (
-            <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-lg border border-secondary/60 dark:border-foreground/5">
+            <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-xl border border-secondary/60 dark:border-foreground/5">
               {profile?.name || '—'}
             </p>
           )}
@@ -156,10 +153,7 @@ export function ProfileInfoTab({
 
         {/* Contact Phone */}
         <div className="space-y-1.5">
-          <Label htmlFor="profile-phone" className="text-xs font-bold text-stone dark:text-muted-foreground flex items-center gap-1.5">
-            <Phone className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
-            <span>{t('Phone number *', 'Nombor telefon *')}</span>
-          </Label>
+          <Label htmlFor="profile-phone">{t('Phone number *', 'Nombor telefon *')}</Label>
           {isEditing ? (
             <Input
               id="profile-phone"
@@ -177,10 +171,10 @@ export function ProfileInfoTab({
                 setEditContact(formatted.slice(0, 12));
               }}
               placeholder="e.g. 012-345 6789"
-              className="rounded-lg bg-card border-secondary text-sm font-semibold h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+              className="bg-card border-secondary focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
             />
           ) : (
-            <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-lg border border-secondary/60 dark:border-foreground/5">
+            <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-xl border border-secondary/60 dark:border-foreground/5">
               {profile?.contact || '—'}
             </p>
           )}
@@ -188,10 +182,7 @@ export function ProfileInfoTab({
 
         {/* Company / Ministry */}
         <div className="space-y-1.5">
-          <Label htmlFor="profile-company-select" className="text-xs font-bold text-stone dark:text-muted-foreground flex items-center gap-1.5">
-            <Building className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
-            <span>{t('Company / Ministry', 'Syarikat / kementerian')}</span>
-          </Label>
+          <Label htmlFor="profile-company-select">{t('Company or ministry', 'Syarikat atau kementerian')}</Label>
           {isEditing ? (
             <div className="space-y-2">
               <Select
@@ -207,7 +198,7 @@ export function ProfileInfoTab({
                   }
                 }}
               >
-                <SelectTrigger id="profile-company-select" className="rounded-lg bg-card border-secondary text-sm font-semibold h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]">
+                <SelectTrigger id="profile-company-select" className="bg-card border-secondary focus:ring-1 focus:ring-[var(--color-sunshine-cta)]">
                   <SelectValue placeholder={t('Select organization', 'Pilih organisasi')} />
                 </SelectTrigger>
                 <SelectContent className="w-[var(--radix-select-trigger-width)] max-h-64 sm:max-h-72 overflow-y-auto rounded-xl p-1.5 z-[100]">
@@ -232,14 +223,14 @@ export function ProfileInfoTab({
                   })}
                   <div className="h-px bg-secondary/80 dark:bg-secondary my-1" />
                   <div className="px-2.5 py-1 border-b border-card dark:border-secondary/70 mb-1">
-                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                      {t('PETRONAS Group Entities', 'Entiti Kumpulan PETRONAS')}
+                    <span className="text-xs font-bold text-muted-foreground">
+                      {t('PETRONAS group entities', 'Entiti kumpulan PETRONAS')}
                     </span>
                   </div>
                   {PETRONAS_COMPANIES.map((entity) => (
                     <SelectItem key={entity.code} value={entity.name} className="py-2 px-2.5 my-0.5 rounded-lg text-left">
                       <div className="flex items-center gap-2 text-left pr-2 max-w-full overflow-hidden">
-                        <span className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300 shrink-0">
+                        <span className="tabular-nums text-xs font-bold text-amber-700 dark:text-amber-300 shrink-0">
                           {entity.code}
                         </span>
                         <span className="font-medium text-xs sm:text-sm text-foreground truncate">
@@ -250,7 +241,7 @@ export function ProfileInfoTab({
                   ))}
                   <div className="h-px bg-secondary/80 dark:bg-secondary my-1" />
                   <SelectItem value="other" className="text-amber-600 dark:text-amber-400 font-semibold py-2 px-2.5 rounded-lg">
-                    {t('Other (Custom Entry)', 'Lain-lain (Taip Sendiri)')}
+                    {t('Other (custom entry)', 'Lain-lain (taip sendiri)')}
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -258,7 +249,7 @@ export function ProfileInfoTab({
               {selectedCompany === 'other' && (
                 <Input
                   id="profile-custom-company"
-                  aria-label={t('Custom Company Name', 'Nama Organisasi Custom')}
+                  aria-label={t('Custom company name', 'Nama organisasi custom')}
                   value={editTo}
                   onChange={(e) => {
                     const next = e.target.value;
@@ -266,7 +257,7 @@ export function ProfileInfoTab({
                     setEditCompanyCode?.(resolveVerifiedPetronasCode(next).companyCode);
                   }}
                   placeholder={t('Type company or agency name', 'Taip nama syarikat/agensi')}
-                  className="rounded-lg bg-card border-secondary text-sm font-semibold mt-2 h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+                  className="bg-card border-secondary text-sm mt-2 h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
                 />
               )}
 
@@ -287,7 +278,7 @@ export function ProfileInfoTab({
             </div>
           ) : (
             <div className="space-y-1.5">
-              <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-lg border border-secondary/60 dark:border-foreground/5">
+              <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-xl border border-secondary/60 dark:border-foreground/5">
                 {profile?.to || '—'}
               </p>
               {(() => {
@@ -299,8 +290,8 @@ export function ProfileInfoTab({
                   : '';
                 return verifiedCode ? (
                   <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 px-1">
-                    {t('PETRONAS Code:', 'Kod PETRONAS:')}{' '}
-                    <span className="font-mono">{verifiedCode}</span>
+                    {t('PETRONAS code:', 'Kod PETRONAS:')}{' '}
+                    <span className="tabular-nums">{verifiedCode}</span>
                   </p>
                 ) : null;
               })()}
@@ -310,20 +301,17 @@ export function ProfileInfoTab({
 
         {/* Division / Department */}
         <div className="space-y-1.5">
-          <Label htmlFor="profile-department" className="text-xs font-bold text-stone dark:text-muted-foreground flex items-center gap-1.5">
-            <Briefcase className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
-            <span>{t('Division / Department', 'Bahagian / jabatan')}</span>
-          </Label>
+          <Label htmlFor="profile-department">{tKey('order_department_field')}</Label>
           {isEditing ? (
             <Input
               id="profile-department"
               value={editDepartment}
               onChange={(e) => setEditDepartment(e.target.value)}
               placeholder={t('e.g. IT Department / Bahagian Sumber Manusia', 'Cth: Bahagian Teknologi Maklumat & Komunikasi')}
-              className="rounded-lg bg-card border-secondary text-sm font-semibold h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+              className="bg-card border-secondary focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
             />
           ) : (
-            <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-lg border border-secondary/60 dark:border-foreground/5">
+            <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-xl border border-secondary/60 dark:border-foreground/5">
               {profile?.department || profile?.division || '—'}
             </p>
           )}
@@ -331,20 +319,17 @@ export function ProfileInfoTab({
 
         {/* Attn: the head of the customer's company */}
         <div className="space-y-1.5">
-          <Label htmlFor="profile-attn" className="text-xs font-bold text-stone dark:text-muted-foreground flex items-center gap-1.5">
-            <UserIcon className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
-            <span>{isEditing ? t("Attn: head or boss's name (optional)", 'Attn: nama ketua atau boss (pilihan)') : 'Attn'}</span>
-          </Label>
+          <Label htmlFor="profile-attn">{isEditing ? t("Attn: head or boss's name (optional)", 'Attn: nama ketua atau boss (pilihan)') : 'Attn'}</Label>
           {isEditing ? (
             <Input
               id="profile-attn"
               value={editAttn}
               onChange={(e) => setEditAttn(e.target.value)}
               placeholder={t('e.g. Encik Ahmad / Puan Siti', 'Cth: Encik Ahmad / Puan Siti')}
-              className="rounded-lg bg-card border-secondary text-sm font-semibold h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+              className="bg-card border-secondary focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
             />
           ) : (
-            <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-lg border border-secondary/60 dark:border-foreground/5">
+            <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-xl border border-secondary/60 dark:border-foreground/5">
               {profile?.attn || '—'}
             </p>
           )}
@@ -352,10 +337,7 @@ export function ProfileInfoTab({
 
         {/* Finance office: gets the invoices once it accepted */}
         <div className="space-y-1.5">
-          <Label htmlFor="profile-finance-email" className="text-xs font-bold text-stone dark:text-muted-foreground flex items-center gap-1.5">
-            <Mail className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
-            <span>{tKey(isEditing ? 'order_finance_email' : 'order_review_finance_email')}</span>
-          </Label>
+          <Label htmlFor="profile-finance-email">{tKey(isEditing ? 'order_finance_email' : 'order_review_finance_email')}</Label>
           <FinanceEmailField
             id="profile-finance-email"
             email={isEditing ? editFinanceEmail : profile?.financeEmail || ''}
@@ -376,10 +358,7 @@ export function ProfileInfoTab({
 
         {/* Billing address: printed in the invoice "KEPADA / TO" box */}
         <div className="space-y-1.5">
-          <Label htmlFor="profile-billing-address" className="text-xs font-bold text-stone dark:text-muted-foreground flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
-            <span>{t('Company billing address', 'Alamat bil syarikat')}</span>
-          </Label>
+          <Label htmlFor="profile-billing-address">{t('Company billing address', 'Alamat bil syarikat')}</Label>
           {isEditing ? (
             <>
               <Textarea
@@ -390,14 +369,14 @@ export function ProfileInfoTab({
                 onChange={(e) => setEditBillingAddress(e.target.value)}
                 aria-describedby="profile-billing-address-hint"
                 placeholder={t('Full address, including postcode', 'Alamat penuh, termasuk poskod')}
-                className="rounded-lg bg-card border-secondary text-sm font-semibold resize-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+                className="bg-card border-secondary resize-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
               />
               <p id="profile-billing-address-hint" className="text-xs text-stone dark:text-muted-foreground">
                 {t('Printed on your invoice and filled in on your next order.', 'Dicetak pada invois anda dan diisi automatik pada tempahan seterusnya.')}
               </p>
             </>
           ) : (
-            <p className="profile-readonly whitespace-pre-line text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-lg border border-secondary/60 dark:border-foreground/5">
+            <p className="profile-readonly whitespace-pre-line text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-xl border border-secondary/60 dark:border-foreground/5">
               {profile?.billingAddress || '—'}
             </p>
           )}

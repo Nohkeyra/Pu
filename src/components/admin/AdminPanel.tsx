@@ -16,7 +16,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { usePullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
-import { AlertTriangle, CalendarDays, ChevronRight, Ellipsis, FileText, House, Mail, RefreshCw, Share2, Utensils, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CalendarDays, ChevronRight, Ellipsis, FileText, House, Mail, RefreshCw, Share2, Utensils, X } from 'lucide-react';
 import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import { useToast } from '@/components/ui/Toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -364,10 +364,10 @@ export default function AdminPanel({
 
     if (safeMeals.length === 0 || safeQty <= 0) {
       toast({
-        title: language === 'bm' ? 'Data Tidak Lengkap' : 'Incomplete Order Data',
+        title: language === 'bm' ? 'Data tidak lengkap' : 'Incomplete order data',
         description:
           language === 'bm'
-            ? 'Pesanan mesti mempunyai hidangan dan bilangan pax yang sah.'
+            ? 'Tempahan mesti mempunyai hidangan dan bilangan pax yang sah.'
             : 'Order must have at least one meal and a positive guest count.',
         variant: 'warning',
       });
@@ -380,7 +380,7 @@ export default function AdminPanel({
       const price = parseFloat(prices[meal] || '0');
       if (!Number.isFinite(price) || price <= 0) {
         toast({
-          title: language === 'bm' ? 'Harga Tidak Sah' : 'Invalid Unit Price',
+          title: language === 'bm' ? 'Harga tidak sah' : 'Invalid unit price',
           description:
             language === 'bm'
               ? 'Setiap hidangan mesti mempunyai harga positif melebihi RM 0.00.'
@@ -423,7 +423,7 @@ export default function AdminPanel({
       },
       heldForConsolidation
         ? language === 'bm' ? 'Harga disimpan, menunggu invois konsolidasi' : 'Prices saved, waiting for a consolidated invoice'
-        : language === 'bm' ? 'Harga Ditetapkan & Invois Dihasilkan' : 'Pricing Set & Order Billed',
+        : language === 'bm' ? 'Harga ditetapkan & invois dihasilkan' : 'Pricing set & order billed',
       (saved) => {
         if (saved.invoiceNo) allocatedInvoiceNo = saved.invoiceNo;
       }
@@ -560,7 +560,7 @@ export default function AdminPanel({
 
       <div id="admin-content" ref={mainRef} tabIndex={-1} className="wawasan-admin-content">
         {isMoreSubpage && (
-          <button className="admin-text-button" type="button" onClick={() => goTo('more')}>{t('admin_back_more')}</button>
+          <button className="admin-text-button admin-back" type="button" onClick={() => goTo('more')}><ArrowLeft size={18} aria-hidden="true" />{t('admin_back_more')}</button>
         )}
         {(activeTab !== 'today' || !showOrderData) && (
           <div className="admin-page-heading">
@@ -659,7 +659,7 @@ export default function AdminPanel({
                     <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                     <div className="min-w-0 text-xs sm:text-sm text-foreground">
                       <p className="font-bold">
-                        {language === 'bm' ? 'Konflik Penyegerakan Harga Luar Talian' : 'Offline Pricing Sync Conflict'}
+                        {language === 'bm' ? 'Konflik penyegerakan harga luar talian' : 'Offline pricing sync conflict'}
                         {' — '}
                         {conflict.customerName || conflict.orderId}
                         {conflict.invoiceNo ? ` (${conflict.invoiceNo})` : ''}
@@ -678,9 +678,9 @@ export default function AdminPanel({
                       <button
                         type="button"
                         onClick={() => openOrderDetail(targetOrder)}
-                        className="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 transition-colors cursor-pointer"
                       >
-                        {language === 'bm' ? 'Semak Pesanan' : 'Review Order'}
+                        {language === 'bm' ? 'Semak tempahan' : 'Review order'}
                       </button>
                     )}
                     <button
@@ -689,7 +689,7 @@ export default function AdminPanel({
                         void dismissConflict(conflict.id);
                       }}
                       aria-label={language === 'bm' ? 'Tutup amaran konflik' : 'Dismiss conflict alert'}
-                      className="p-1.5 rounded-lg border border-secondary dark:border-foreground/15 text-muted-foreground hover:bg-secondary/60 dark:hover:bg-foreground/10 cursor-pointer"
+                      className="p-1.5 rounded-xl border border-secondary dark:border-foreground/15 text-muted-foreground hover:bg-secondary/60 dark:hover:bg-foreground/10 cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>

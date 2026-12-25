@@ -354,15 +354,15 @@ export function LocationAutocompletePicker({
       <div className="flex justify-between items-center gap-3">
         <Label
           htmlFor="contact-location"
-          className="order-field-label"
+          className="field-label"
         >
-          {tText('Event Venue Address & Map Pin *', 'Lokasi / Alamat Majlis & Pin Peta *')}
+          {tText('Event location *', 'Lokasi majlis *')}
         </Label>
         <button
           type="button"
           onClick={() => void detectLocation()}
           disabled={isDetectingLocation}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 microcopy-12 font-bold text-[var(--ui-action-text)] hover:underline transition-colors disabled:opacity-50 cursor-pointer"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 microcopy-12 font-semibold text-[var(--ui-action-text)] hover:underline transition-colors disabled:opacity-50 cursor-pointer"
         >
           {isDetectingLocation ? (
             <>
@@ -372,7 +372,7 @@ export function LocationAutocompletePicker({
           ) : (
             <>
               <Navigation className="w-3.5 h-3.5" />
-              <span>{tText('Autofill GPS', 'Kesan Lokasi GPS')}</span>
+              <span>{tText('Autofill GPS', 'Kesan lokasi GPS')}</span>
             </>
           )}
         </button>
@@ -381,7 +381,7 @@ export function LocationAutocompletePicker({
       {savedLocations.length > 0 && (
         <div className="flex flex-wrap gap-1.5 pt-0.5 pb-1">
           <span className="block w-full text-[0.8125rem] font-medium text-stone">
-            {tText('Choose from Saved Locations:', 'Pilih dari Lokasi Disimpan:')}
+            {tText('Choose from saved locations:', 'Pilih dari lokasi disimpan:')}
           </span>
           {savedLocations.map((loc) => (
             <button
@@ -403,7 +403,7 @@ export function LocationAutocompletePicker({
               className={cn(
                 'px-3 py-1.5 bg-cream/30 dark:bg-card border border-stone/10 hover:border-[var(--color-sunshine-cta)] microcopy-12 font-medium rounded-xl text-deep-forest dark:text-muted-foreground transition-all cursor-pointer text-xs',
                 query === loc.address &&
-                  'border-[var(--color-sunshine-cta)] bg-[var(--color-sunshine-cta)]/10 ring-1 ring-[var(--color-sunshine-cta)] font-bold'
+                  'border-[var(--color-sunshine-cta)] bg-[var(--color-sunshine-cta)]/10 ring-1 ring-[var(--color-sunshine-cta)] font-semibold'
               )}
             >
               {loc.label}
@@ -441,7 +441,7 @@ export function LocationAutocompletePicker({
             aria-invalid={Boolean(fieldError)}
             aria-describedby={fieldError ? 'location-error' : undefined}
             rows={2}
-            className="w-full rounded-2xl border border-secondary/80 dark:border-foreground/10 bg-card py-2.5 ps-3.5 pe-24 text-xs sm:text-sm text-deep-forest dark:text-muted-foreground placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-action)]/30 focus:border-[var(--ui-action)] transition-all resize-y min-h-[64px]"
+            className="w-full rounded-xl border border-secondary/80 dark:border-foreground/10 bg-card py-2.5 ps-3.5 pe-24 text-xs sm:text-sm text-deep-forest dark:text-muted-foreground placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[var(--ui-action)]/30 focus:border-[var(--ui-action)] transition-all resize-y min-h-[64px]"
           />
 
           {/* Clear and Search sit inside the field, top-trailing; each keeps a 44px target. */}
@@ -492,7 +492,7 @@ export function LocationAutocompletePicker({
             <div className="px-3 py-1.5 flex items-center justify-between text-xs font-semibold text-muted-foreground">
               <span className="flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-[var(--ui-action-text)]" />
-                {tText('Location Suggestions (tap to pin)', 'Cadangan Lokasi (pilih untuk pin)')}
+                {tText('Location suggestions (tap to pin)', 'Cadangan lokasi (pilih untuk pin)')}
               </span>
               <span className="text-xs font-normal normal-case text-stone-400">
                 OpenStreetMap (Percuma)
@@ -539,7 +539,7 @@ export function LocationAutocompletePicker({
             <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--ui-action-text)]" aria-hidden="true" />
             <span className="font-bold text-xs text-deep-forest dark:text-muted-foreground truncate">
               {coordinates
-                ? tText('Location Pinned', 'Lokasi Dipinkan')
+                ? tText('Location pinned', 'Lokasi dipinkan')
                 : tText('Tap map to set pin', 'Sentuh peta untuk letak pin')}
             </span>
           </div>
@@ -548,7 +548,7 @@ export function LocationAutocompletePicker({
             <button
               type="button"
               onClick={handleRecenter}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
+              className="inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
               title={tText('Recenter pin', 'Pusatkan pin')}
               aria-label={tText('Recenter pin', 'Pusatkan pin')}
             >
@@ -566,7 +566,7 @@ export function LocationAutocompletePicker({
                   mapInstanceRef.current?.invalidateSize({ animate: false });
                 }, 240);
               }}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
+              className="inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
               title={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
               aria-label={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
               aria-expanded={isMapExpanded}

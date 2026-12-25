@@ -298,7 +298,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
                 {transitionState.targetTheme === 'dark' ? 'Mode Malam' : 'Mode Siang'}
               </span>
               <span className="text-xs opacity-80 font-medium tracking-tight">
-                {transitionState.targetTheme === 'dark' ? 'Restoran Wawasan • Gelap' : 'Restoran Wawasan • Terang'}
+                {transitionState.targetTheme === 'dark' ? 'Restoran Wawasan · Gelap' : 'Restoran Wawasan · Terang'}
               </span>
             </div>
             <Sparkles

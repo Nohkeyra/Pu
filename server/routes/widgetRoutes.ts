@@ -89,6 +89,7 @@ function formatMealTypeBM(meals: any): string {
   if (arr.length === 0) return 'Katering';
   const map: Record<string, string> = {
     breakfast: 'Sarapan',
+    // The price widget on phones already out there looks for this exact word: never respell it.
     lunch: 'Tengahari',
     hi_tea: 'Hi-Tea',
     dinner: 'Makan Malam',
@@ -681,7 +682,7 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
       totalAmount,
       status: deliveryStatus,
       message: deliveryStatus === 'held_for_consolidation'
-        ? `Harga ${invoiceNo} disimpan. Pesanan menunggu invois konsolidasi.`
+        ? `Harga ${invoiceNo} disimpan. Tempahan menunggu invois konsolidasi.`
         : deliveryStatus === 'queued'
         ? `Invois ${invoiceNo} disahkan. Penghantaran invois sedang diproses di latar belakang.`
         : `Invois ${invoiceNo} disahkan. Tiada alamat e-mel untuk penghantaran.`

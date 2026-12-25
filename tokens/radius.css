@@ -8,11 +8,14 @@
   --radius-lg: var(--wawasan-source-radius-lg);
   --wawasan-source-radius-xl: 12px;
   --radius-xl: var(--wawasan-source-radius-xl);
-  --wawasan-source-radius-2xl: 16px;
+  --wawasan-source-radius-2xl: 14px; /* rounded-2xl is a card: same corner as --ui-radius-card. */
   --radius-2xl: var(--wawasan-source-radius-2xl);
   --wawasan-source-radius-full: 999px;
   --radius-full: var(--wawasan-source-radius-full);
-  /* AIDesigner system (owner-approved 2026-12-15): cards 14px, buttons 12px or pill. */
+  /* AIDesigner system (owner-approved 2026-12-15): cards 14px, buttons 12px or pill.
+     One corner per kind of thing (owner, 2026-12-25): cards and panels, buttons and fields,
+     dialogs and sheets. Use these three, never a number of your own. */
   --ui-radius-card: 14px;
   --ui-radius-button: 12px;
+  --ui-radius-sheet: 24px;
 }

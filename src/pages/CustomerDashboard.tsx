@@ -17,7 +17,7 @@ import { getCustomerBookingPath } from '@/lib/appEntryRoutes';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { getOrderStatus } from '@/lib/orderStatus';
 import { isActiveCustomerBooking, rankCustomerBookings } from '@/lib/customerBookingFocus';
-import { formatDateDisplay } from '@/lib/utils';
+import { formatDay } from '@/lib/dateUtils';
 import { useCustomerInbox } from '@/hooks/ui/useCustomerInbox';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { isAwaitingConsolidation } from '@/lib/billingMode';
@@ -125,7 +125,7 @@ export default function CustomerDashboard() {
                     <div>
                       <dt>{t('customer_event_date')}</dt>
                       <dd className="customer-dashboard-event-date font-display">
-                        {formatDateDisplay(getOrderEventDate(booking), t('customer_date_unavailable'))}
+                        {formatDay(getOrderEventDate(booking), language, t('customer_date_unavailable'))}
                       </dd>
                     </div>
                     <div>

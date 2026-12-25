@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/Toast';
 import { useLanguage } from '@/context/LanguageContext';
-import { formatDateDisplay } from '@/lib/utils';
+import { formatDay } from '@/lib/dateUtils';
 import { RefreshCw } from 'lucide-react';
 import { 
   fetchLatestAppVersion, 
@@ -37,7 +37,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
   const [apkUrl, setApkUrl] = useState(DEFAULT_APK_URL);
   const [bundleUrl, setBundleUrl] = useState('');
   const [releaseNotesRaw, setReleaseNotesRaw] = useState(
-    '1. Penambahbaikan prestasi & tindak balas aplikasi.\n2. In-App Live Updates untuk kemaskini terus APK.\n3. Penyelarasan notifikasi real-time.'
+    '1. Penambahbaikan prestasi & tindak balas aplikasi.\n2. In-App Live Updates untuk kemas kini terus APK.\n3. Penyelarasan notifikasi real-time.'
   );
   const [forceUpdate, setForceUpdate] = useState(false);
 
@@ -155,7 +155,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
       setCurrentConfig(published);
 
       toast({
-        title: isBM ? 'Siaran Kemaskini Berjaya!' : 'Update Broadcast Live!',
+        title: isBM ? 'Siaran kemas kini berjaya!' : 'Update broadcast live!',
         description: isBM 
           ? `Versi ${published.latestVersion} telah disiarkan secara langsung kepada semua pengguna.` 
           : `Version ${published.latestVersion} broadcasted live to all app instances.`,
@@ -163,7 +163,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
       });
     } catch (err) {
       toast({
-        title: isBM ? 'Gagal Menyiarkan Kemaskini' : 'Failed to Broadcast Update',
+        title: isBM ? 'Gagal menyiarkan kemas kini' : 'Failed to broadcast update',
         description: String(err),
         variant: 'error',
       });
@@ -188,7 +188,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
       releaseNotes: notesList.length > 0 ? notesList : ['Preview live update dialog.'],
       forceUpdate,
       updatedAt: new Date().toISOString(),
-      publishedBy: 'Admin Preview'
+      publishedBy: 'Admin preview'
     };
 
     if (onPreviewModal) {
@@ -217,7 +217,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
     <div className="grid gap-5 py-1">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-bold">
+          <h3 className="text-base font-semibold">
             {loading
               ? text('Loading…', 'Memuatkan…')
               : currentConfig
@@ -227,7 +227,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
           {currentConfig && !loading && (
             <p className="mt-0.5 text-sm text-[color:var(--ui-muted)]">
               {[
-                formatDateDisplay(currentConfig.updatedAt),
+                formatDay(currentConfig.updatedAt, isBM ? 'bm' : 'en'),
                 currentConfig.forceUpdate ? text('Required', 'Wajib') : text('Optional', 'Pilihan'),
                 text(`oldest allowed v${currentConfig.minVersion}`, `paling lama v${currentConfig.minVersion}`),
               ].filter(Boolean).join(' · ')}
@@ -252,7 +252,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
       </div>
 
       <form onSubmit={handlePublish} className="grid gap-4 border-t border-[var(--ui-border)] pt-4">
-        <h4 className="text-base font-bold">{text('Send out a new version', 'Siarkan versi baharu')}</h4>
+        <h4 className="text-base font-semibold">{text('Send out a new version', 'Siarkan versi baharu')}</h4>
 
         {githubVersion && (
           <Button type="button" variant="outline" className="h-auto whitespace-normal" onClick={() => { void applyGithubRelease(); }}>
@@ -283,7 +283,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
             value={releaseNotesRaw}
             onChange={(e) => setReleaseNotesRaw(e.target.value)}
             rows={4}
-            className="w-full rounded-2xl border border-[var(--ui-border)] px-4 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ui-action)]"
+            className="w-full rounded-xl border border-[var(--ui-border)] px-4 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ui-action)]"
           />
         </label>
 

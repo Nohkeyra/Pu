@@ -158,7 +158,7 @@ export function Step2DishSelection({
       transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
       className="customer-menu-step space-y-4 text-left"
     >
-      <header className="customer-menu-heading">
+      <header className="customer-step-heading batik-header">
         <h2>{tText('Choose your dishes', 'Pilih hidangan')}</h2>
         <p>{tText('Steamed rice, drinking water and utensils are included.', 'Nasi putih, air minuman cawan dan set hidangan disertakan.')}</p>
       </header>
@@ -180,7 +180,7 @@ export function Step2DishSelection({
 
       {!menuLoading && (
         <div className="space-y-2">
-          <label htmlFor="dish-search" className="order-field-label">{tText('Find a dish or drink', 'Cari hidangan atau minuman')}</label>
+          <label htmlFor="dish-search" className="field-label">{tText('Find a dish or drink', 'Cari hidangan atau minuman')}</label>
           <div className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input id="dish-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={tText('Search the menu...', 'Cari dalam menu...')} className="customer-menu-search min-h-11 w-full py-2 pl-12 pr-12 text-sm" />
@@ -209,16 +209,16 @@ export function Step2DishSelection({
         </div>
       ) : (
         <div className="space-y-6">
-          {orderState.mealTypes.includes('sarapan') && renderSection(tText('Breakfast Selection', 'Pilihan Sarapan'), <Utensils className="w-4 h-4" aria-hidden="true" />, 'breakfast', true)}
-          {orderState.mealTypes.includes('tengahari') && renderSection(tText('Lunch Selection', 'Pilihan Tengahari'), <Utensils className="w-4 h-4" aria-hidden="true" />, 'lunch', !orderState.mealTypes.includes('sarapan'))}
-          {orderState.mealTypes.includes('hitea') && renderSection(tText('Hi-Tea Selection', 'Pilihan Hi-Tea'), <CakeSlice className="w-4 h-4" aria-hidden="true" />, 'hi tea', !orderState.mealTypes.includes('sarapan') && !orderState.mealTypes.includes('tengahari'))}
-          {!orderState.mealTypes.length && renderSection(tText('Menu Selection', 'Pilihan Menu'), <Utensils className="w-4 h-4" aria-hidden="true" />, 'lunch', true)}
+          {orderState.mealTypes.includes('sarapan') && renderSection(tText('Breakfast selection', 'Pilihan sarapan'), <Utensils className="w-4 h-4" aria-hidden="true" />, 'breakfast', true)}
+          {orderState.mealTypes.includes('tengahari') && renderSection(tText('Lunch selection', 'Pilihan tengah hari'), <Utensils className="w-4 h-4" aria-hidden="true" />, 'lunch', !orderState.mealTypes.includes('sarapan'))}
+          {orderState.mealTypes.includes('hitea') && renderSection(tText('Hi-Tea selection', 'Pilihan Hi-Tea'), <CakeSlice className="w-4 h-4" aria-hidden="true" />, 'hi tea', !orderState.mealTypes.includes('sarapan') && !orderState.mealTypes.includes('tengahari'))}
+          {!orderState.mealTypes.length && renderSection(tText('Menu selection', 'Pilihan menu'), <Utensils className="w-4 h-4" aria-hidden="true" />, 'lunch', true)}
 
           {(showHotDrinks || showColdDrinks) && (
             <div className="space-y-4">
               <div className="flex justify-between items-center flex-wrap gap-2 border-b border-stone/10 pb-2">
                 <Label className="order-section-label shrink-0">
-                  <span className="inline-flex items-center gap-1.5"><CupSoda className="w-4 h-4" aria-hidden="true" /><span className="text-[var(--ui-ink)]">{tText('Drinks Selection', 'Pilihan Minuman')}</span></span>
+                  <span className="inline-flex items-center gap-1.5"><CupSoda className="w-4 h-4" aria-hidden="true" /><span className="text-[var(--ui-ink)]">{tText('Drinks selection', 'Pilihan minuman')}</span></span>
                 </Label>
                 {orderState.dishes.filter(d => d.category === 'drinks').length > 0 && (
                   <span className="customer-menu-selected-count text-xs font-semibold px-2.5 py-0.5 rounded-full shrink-0 whitespace-nowrap">
@@ -229,7 +229,7 @@ export function Step2DishSelection({
 
               {showHotDrinks && (
                 <div className="space-y-3">
-                  <span className="order-field-label">
+                  <span className="field-label">
                     <span className="inline-flex items-center gap-1.5"><Coffee className="w-4 h-4" aria-hidden="true" />{tText('Hot/Warm Drinks', 'Minuman Panas/Suam')}</span>
                   </span>
                   <div className="grid grid-cols-2 gap-2.5 pb-2">
@@ -257,7 +257,7 @@ export function Step2DishSelection({
 
               {showColdDrinks && (
                 <div className="space-y-3 pt-2">
-                  <span className="order-field-label">
+                  <span className="field-label">
                     <span className="inline-flex items-center gap-1.5"><CupSoda className="w-4 h-4" aria-hidden="true" />{tText('Refreshing Box/Cordial/Mineral Drinks', 'Minuman Kotak/Kordial/Mineral Segar')}</span>
                   </span>
                   <div className="grid grid-cols-2 gap-2.5 pb-2">
@@ -293,7 +293,7 @@ export function Step2DishSelection({
             <div className="w-7 h-7 rounded-lg bg-amber-500/10 dark:bg-amber-400/10 flex items-center justify-center shrink-0">
               <Sparkles className="w-4 h-4 text-crisp-carrot" />
             </div>
-            <Label className="order-field-label">
+            <Label className="field-label">
               {tText('Other menu request (optional)', 'Permintaan menu lain (pilihan)')}
             </Label>
           </div>
@@ -310,7 +310,7 @@ export function Step2DishSelection({
             )}
             value={orderState.customMenu}
             onChange={(e) => setOrderState((prev: any) => ({ ...prev, customMenu: e.target.value }))}
-            className="w-full min-h-[140px] border-secondary rounded-xl p-3.5 bg-card dark:bg-background/60 text-sm text-deep-forest dark:text-foreground placeholder:text-stone-400/80 focus:border-crisp-carrot focus:ring-2 focus:ring-crisp-carrot/25 transition-all shadow-inner leading-relaxed"
+            className="w-full min-h-[140px] border-secondary p-3.5 bg-card dark:bg-background/60 text-sm text-deep-forest dark:text-foreground placeholder:text-stone-400/80 focus:border-crisp-carrot focus:ring-2 focus:ring-crisp-carrot/25 transition-all shadow-inner leading-relaxed"
           />
         </div>
       </div>
@@ -322,9 +322,9 @@ export function Step2DishSelection({
         <Button
           onClick={validateAndNext}
           data-tour="step2-next"
-          className="customer-next-button flex-1 bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] min-h-12 rounded-2xl font-bold text-sm shadow-md"
+          className="customer-next-button flex-1 bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] min-h-12 text-sm shadow-md"
         >
-          {tText('Next: Details', 'Seterusnya: Butiran')}
+          {tText('Next: details', 'Seterusnya: butiran')}
           <ArrowRight className="w-4 h-4 ml-1.5" />
         </Button>
       </ResponsiveButtonGroup>

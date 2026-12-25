@@ -41,16 +41,16 @@ export default function AdminPage() {
         'Sahkan identiti untuk mengakses panel kawalan admin Restoran Wawasan.',
         'Sahkan identiti untuk mengakses panel kawalan admin Restoran Wawasan.'
       ),
-      title: t('Pengesahan Biometrik Admin', 'Pengesahan Biometrik Admin'),
+      title: t('Pengesahan biometrik admin', 'Pengesahan biometrik admin'),
     });
 
     if (res.success) {
       triggerNotification(NotificationType.Success);
       toast({
-        title: t('Admin Access Granted', 'Akses Admin Diberikan'),
+        title: t('Admin access granted', 'Akses admin diberikan'),
         description: t(
           'Successfully verified Admin biometrics!',
-          'Berjaya disahkan dengan Biometrik Admin!'
+          'Berjaya disahkan dengan biometrik admin!'
         ),
         variant: 'success',
       });
@@ -78,8 +78,8 @@ export default function AdminPage() {
     return (
       <div className="min-h-screen bg-cream dark:bg-background flex flex-col items-center justify-center p-6 space-y-4">
         <WawasanLoader size={80} />
-        <p className="text-xs font-semibold tracking-widest text-amber-800 dark:text-amber-400 uppercase animate-pulse">
-          {t('Verifying Admin Access...', 'Mengesahkan Akses Pentadbir...')}
+        <p className="text-xs font-semibold text-amber-800 dark:text-amber-400 animate-pulse">
+          {t('Verifying admin access...', 'Mengesahkan akses admin...')}
         </p>
       </div>
     );
@@ -95,15 +95,15 @@ export default function AdminPage() {
 
           <div className="space-y-2">
             <h2 className="text-2xl text-deep-forest dark:text-foreground">
-              {t('Admin Access Restricted', 'Akses Pentadbir Terhad')}
+              {t('Admin access restricted', 'Akses admin terhad')}
             </h2>
             {error ? (
-              <p className="text-red-600 dark:text-red-400 font-medium text-sm">{error}</p>
+              <p className="text-[var(--ui-delete-text)] font-medium text-sm">{error}</p>
             ) : (
               <p className="text-muted-foreground text-sm">
                 {t(
                   'Sign in with an administrator email or Google account.',
-                  'Log masuk dengan e-mel atau akaun Google pentadbir.'
+                  'Log masuk dengan e-mel atau akaun Google admin.'
                 )}
               </p>
             )}
@@ -120,14 +120,14 @@ export default function AdminPage() {
                 type="button"
                 onClick={handleBiometricUnlock}
                 disabled={isBiometricLoading}
-                className="w-full h-12 bg-[var(--color-sunshine-cta)] hover:brightness-95 text-[var(--ui-on-action)] font-medium flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.96]"
+                className="w-full h-12 bg-[var(--color-sunshine-cta)] hover:brightness-95 text-[var(--ui-on-action)] flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.96]"
               >
                 {isBiometricLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
                   <>
                     <Fingerprint className="w-5 h-5 text-amber-300" />
-                    <span>{t('Unlock with Biometrics', 'Buka Kunci dengan Biometrik')}</span>
+                    <span>{t('Unlock with biometrics', 'Buka kunci dengan biometrik')}</span>
                   </>
                 )}
               </Button>
@@ -135,18 +135,18 @@ export default function AdminPage() {
 
             <Button 
               onClick={() => setAuthOpen(true)} 
-              className="w-full bg-[var(--color-sunshine-cta)] text-[var(--ui-on-action)] hover:opacity-90 font-medium h-11"
+              className="w-full bg-[var(--color-sunshine-cta)] text-[var(--ui-on-action)] hover:opacity-90 h-11"
             >
-              {t('Sign In', 'Log Masuk')}
+              {t('Sign in', 'Log masuk')}
             </Button>
             {user && (
               <Button onClick={logout} variant="outline" className="w-full h-11">
-                {t('Sign Out', 'Log Keluar')}
+                {t('Sign out', 'Log keluar')}
               </Button>
             )}
 
             <Button onClick={() => navigate('/login')} variant="ghost" className="w-full text-muted-foreground">
-              {t('Back to Main Menu', 'Kembali ke Menu Utama')}
+              {t('Back to main menu', 'Kembali ke menu utama')}
             </Button>
           </div>
         </Card>

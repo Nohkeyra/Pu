@@ -7,7 +7,7 @@ import { scheduleLocalNotification, launchWhatsApp } from '@/lib/nativeService';
 import { RESTORAN_CONTACT } from '@/constants/contact';
 import { getAssetUrl } from '@/lib/utils';
 import './order-sent.css';
-import { formatEventDay, formatEventTime, toISODateString } from '@/lib/dateUtils';
+import { formatEvent } from '@/lib/dateUtils';
 import { getCustomerBookingPath } from '@/lib/appEntryRoutes';
 
 interface OrderState {
@@ -49,8 +49,7 @@ export function Step5OrderSuccess({
   tText,
 }: Step5OrderSuccessProps) {
   const reduceMotion = useReducedMotion();
-  const day = toISODateString(orderState.date);
-  const eventWhen = [day ? formatEventDay(day, language).full : orderState.date, formatEventTime(orderState.time)].filter(Boolean).join(', ');
+  const eventWhen = formatEvent(orderState.date, orderState.time, language);
   const notifiedReference = React.useRef<string | null>(null);
 
   React.useEffect(() => {
@@ -130,7 +129,7 @@ export function Step5OrderSuccess({
           </div>
           <div>
             <dt>{tText('Meal', 'Hidangan')}</dt>
-            <dd>{getMealTypesLabel()}, {orderState.guests} {tText('people', 'orang')}</dd>
+            <dd>{getMealTypesLabel()}, {orderState.guests} pax</dd>
           </div>
         </dl>
         {/* No price here: the restaurant sets it. An estimate drawn from nothing read as a quote. */}
@@ -171,7 +170,7 @@ export function Step5OrderSuccess({
               `*Reference No:* ${referenceNumber}\n` +
               `*Name:* ${orderState.name}\n` +
               `*Contact:* ${orderState.contact}\n` +
-              `*Event Date:* ${orderState.date}\n` +
+              `*Event Date:* ${eventWhen}\n` +
               `*Meal Block:* ${getMealTypesLabel()}\n` +
               `*Pax Count:* ${orderState.guests} pax\n\n` +
               `Hi Pak Usop / Restoran Wawasan, I have just submitted this catering request via the app. Looking forward to your quotation/confirmation!`,
@@ -179,9 +178,9 @@ export function Step5OrderSuccess({
               `*No. Rujukan:* ${referenceNumber}\n` +
               `*Nama:* ${orderState.name}\n` +
               `*Telefon:* ${orderState.contact}\n` +
-              `*Tarikh Majlis:* ${orderState.date}\n` +
+              `*Tarikh Majlis:* ${eventWhen}\n` +
               `*Hidangan:* ${getMealTypesLabel()}\n` +
-              `*Bilangan Pax:* ${orderState.guests} orang\n\n` +
+              `*Bilangan Pax:* ${orderState.guests} pax\n\n` +
               `Salam Pak Usop / Restoran Wawasan, saya telah menghantar tempahan katering ini melalui aplikasi. Mohon semakan dan sebut harga/pengesahan lanjut. Terima kasih!`
             );
             launchWhatsApp({

@@ -181,7 +181,7 @@ export function SendInvoiceModal({
                       : 'border-border bg-card/40 text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  <div>{bm ? 'Emel Pelanggan Biasa' : 'Standard Customer Email'}</div>
+                  <div>{bm ? 'E-mel pelanggan biasa' : 'Standard customer email'}</div>
                   <div className="text-xs font-normal opacity-80">
                     {bm
                       ? 'Untuk invois individu atau gabungan.'
@@ -213,9 +213,9 @@ export function SendInvoiceModal({
             <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">
-                  {bm ? 'Semakan Kelayakan Collector' : 'Collector Eligibility Checks'}
+                  {bm ? 'Semakan kelayakan Collector' : 'Collector eligibility checks'}
                 </span>
-                <span className="font-mono text-xs px-2 py-0.5 rounded bg-background border border-border">
+                <span className="tabular-nums text-xs px-2 py-0.5 rounded bg-background border border-border">
                   {bm ? 'Subjek' : 'Subject'}: {collectorSubjectPreview}
                 </span>
               </div>
@@ -248,7 +248,7 @@ export function SendInvoiceModal({
                     <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                   )}
                   <span>
-                    {bm ? 'Kod Syarikat' : 'Company Code'}: {verifiedCompanyCode || '-'}
+                    {bm ? 'Kod syarikat' : 'Company code'}: {verifiedCompanyCode || '-'}
                   </span>
                 </div>
               </div>
@@ -256,7 +256,7 @@ export function SendInvoiceModal({
               {sendOrder?.collectorSubmittedAt && (
                 <p className="text-xs text-muted-foreground">
                   {bm ? 'Penyerahan collector terdahulu:' : 'Previous collector submission:'}{' '}
-                  <span className="font-mono">{sendOrder.collectorSubmittedAt}</span>
+                  <span className="tabular-nums">{sendOrder.collectorSubmittedAt}</span>
                 </p>
               )}
 
@@ -274,7 +274,7 @@ export function SendInvoiceModal({
                 />
                 <span>
                   {bm
-                    ? 'Sahkan pesanan ini layak untuk PETRONAS Email Collector (bukan di bawah SMART by GEP atau SUS PO).'
+                    ? 'Sahkan tempahan ini layak untuk PETRONAS Email Collector (bukan di bawah SMART by GEP atau SUS PO).'
                     : 'Confirm this order is eligible for PETRONAS Email Collector (not under SMART by GEP or SUS PO).'}
                 </span>
               </label>
@@ -284,7 +284,7 @@ export function SendInvoiceModal({
                   <div>
                     <p className="font-medium text-xs">
                       {bm
-                        ? 'Lampiran PDF Sokongan (pilihan, maksimum 10 fail · jumlah emel ≤ 20 MB)'
+                        ? 'Lampiran PDF Sokongan (pilihan, maksimum 10 fail · jumlah e-mel ≤ 20 MB)'
                         : 'Supporting PDF Attachments (optional, max 10 files · total email ≤ 20 MB)'}
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -313,7 +313,7 @@ export function SendInvoiceModal({
                 </div>
 
                 <ol className="space-y-1.5 text-xs">
-                  <li className="flex items-center justify-between rounded-lg border border-border bg-background/60 px-2.5 py-1.5">
+                  <li className="flex items-center justify-between rounded-xl border border-border bg-background/60 px-2.5 py-1.5">
                     <span className="truncate font-medium">
                       1. {mainPdfLabel}{' '}
                       <span className="text-muted-foreground font-normal">
@@ -324,7 +324,7 @@ export function SendInvoiceModal({
                   {supportingFiles.map((file, idx) => (
                     <li
                       key={file.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background px-2.5 py-1.5"
                     >
                       <span className="truncate">
                         {idx + 2}. {file.filename}{' '}
@@ -355,7 +355,7 @@ export function SendInvoiceModal({
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="send-email-input">{bm ? 'Emel penerima' : 'Recipient email'}</Label>
+            <Label htmlFor="send-email-input">{bm ? 'E-mel penerima' : 'Recipient email'}</Label>
             <div className="flex flex-col sm:flex-row gap-2">
               <Input
                 id="send-email-input"
@@ -400,7 +400,7 @@ export function SendInvoiceModal({
                   )}
                   <div>
                     <dt className="font-semibold">{bm ? 'Subjek' : 'Subject'}</dt>
-                    <dd className="font-mono text-xs sm:text-sm">{emailPreview.subject}</dd>
+                    <dd className="tabular-nums text-xs sm:text-sm">{emailPreview.subject}</dd>
                   </div>
                   <div>
                     <dt className="font-semibold">{bm ? 'Lampiran' : 'Attachments'}</dt>
@@ -426,14 +426,14 @@ export function SendInvoiceModal({
                 </dl>
               )}
               <iframe
-                title={bm ? 'Pratonton emel' : 'Email preview'}
+                title={bm ? 'Pratonton e-mel' : 'Email preview'}
                 sandbox=""
                 srcDoc={emailPreview.html}
                 className={`w-full ${reminder ? 'h-[46dvh]' : 'h-[32rem]'} rounded-xl border border-border bg-white`}
               />
               {!reminder && (
                 <details className="rounded-xl border border-border p-3">
-                  <summary>{bm ? 'Versi teks emel' : 'Plain text email'}</summary>
+                  <summary>{bm ? 'Versi teks e-mel' : 'Plain text email'}</summary>
                   <p className="whitespace-pre-wrap text-sm pt-3">{emailPreview.text}</p>
                 </details>
               )}
@@ -478,7 +478,7 @@ export function SendInvoiceModal({
                 ) : (
                   <Mail className="w-4 h-4 mr-2" />
                 )}
-                {reminder ? (bm ? 'Hantar ingatan ini' : 'Send this reminder') : bm ? 'Sahkan & hantar emel ini' : 'Confirm & send this email'}
+                {reminder ? (bm ? 'Hantar ingatan ini' : 'Send this reminder') : bm ? 'Sahkan & hantar e-mel ini' : 'Confirm & send this email'}
               </Button>
             </div>
           ) : (
@@ -486,7 +486,7 @@ export function SendInvoiceModal({
               {reminder && preparingEmail
                 ? bm ? 'Menyediakan ingatan...' : 'Preparing the reminder...'
                 : bm
-                ? 'Semak penerima, kandungan emel dan PDF sebelum mengesahkan penghantaran.'
+                ? 'Semak penerima, kandungan e-mel dan PDF sebelum mengesahkan penghantaran.'
                 : 'Review the recipient, email and PDF before confirming delivery.'}
             </p>
           )}

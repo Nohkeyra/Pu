@@ -165,7 +165,7 @@ export function AdminOrdersTab({
             <div key={order.id || `cancel-${idx}`}>
               <button type="button" onClick={() => openOrderDetail(order)}>
                 <strong>{order.to || order.name}</strong>
-                <span>{adminEventLabel(order, language)} · {order.quantity} {language === 'bm' ? 'orang' : 'pax'}</span>
+                <span>{adminEventLabel(order, language)} · {order.quantity} pax</span>
               </button>
               <Button size="compact" onClick={() => order.id && handleAnswerCancellation(order.id)}>
                 {t('admin_cancel_request_answer')}
@@ -243,7 +243,7 @@ export function AdminOrdersTab({
                     ? 'Cuba tukar kata kunci atau kosongkan carian.'
                     : 'Try a different keyword or clear the search.'
                   : language === 'bm'
-                    ? 'Laraskan penapis tarikh atau tunggu pesanan baharu.'
+                    ? 'Laraskan penapis tarikh atau tunggu tempahan baharu.'
                     : 'Adjust date filters or wait for new orders.'
               }
             />
@@ -301,7 +301,7 @@ export function AdminOrdersTab({
                   }}
                 >
                   <Check className="size-4" aria-hidden="true" />
-                  {language === 'bm' ? 'Luluskan tempahan' : 'Approve Order'}
+                  {language === 'bm' ? 'Luluskan tempahan' : 'Approve order'}
                 </Button>
               )}
 
@@ -325,10 +325,10 @@ export function AdminOrdersTab({
                 {hasPositiveOrderPricing(longPressedOrder)
                   ? language === 'bm'
                     ? 'Tandakan sebagai dibilkan'
-                    : 'Mark as Billed'
+                    : 'Mark as billed'
                   : language === 'bm'
                     ? 'Tetapkan harga dan bilkan'
-                    : 'Set Pricing & Bill'}
+                    : 'Set pricing & bill'}
               </Button>
             )}
 
@@ -348,7 +348,7 @@ export function AdminOrdersTab({
 
             <Button
               variant="ghost"
-              className="mt-2 w-full justify-start text-[var(--ui-danger-text)] dark:text-[var(--ui-danger-text)]"
+              className="mt-2 w-full justify-start text-[var(--ui-delete-text)] dark:text-[var(--ui-delete-text)]"
               onClick={() => {
                 if (longPressedOrder?.id) {
                   handleDelete(longPressedOrder.id);
@@ -357,7 +357,7 @@ export function AdminOrdersTab({
               }}
             >
               <Trash2 className="size-4" aria-hidden="true" />
-              {language === 'bm' ? 'Padam tempahan' : 'Delete Order'}
+              {language === 'bm' ? 'Padam tempahan' : 'Delete order'}
             </Button>
           </div>
         </DialogContent>

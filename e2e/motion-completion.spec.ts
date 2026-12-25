@@ -131,7 +131,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         }
 
         if (viewport.width === 1280) {
-          await page.getByRole('button', { name: 'Open Actions', exact: true }).click();
+          await page.getByRole('button', { name: 'Open actions', exact: true }).click();
           await page.getByRole('button', { name: 'View', exact: true }).click();
           await expect(page.locator('#order-detail-dialog-container')).toBeVisible();
           await page.keyboard.press('Escape');

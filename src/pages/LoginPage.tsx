@@ -87,7 +87,7 @@ export default function LoginPage() {
             size="icon"
             onClick={handleAdminAccess}
             className="text-deep-forest/50 hover:text-[var(--ui-action-text)]"
-            aria-label={tLocal('Admin Access', 'Akses Pentadbir')}
+            aria-label={tLocal('Admin access', 'Akses admin')}
             id="admin-secret-trigger"
           >
             <Shield className="h-5 w-5" />
@@ -116,7 +116,7 @@ export default function LoginPage() {
 
             <div className="relative z-10 flex flex-col items-center text-center">
               <div className="mb-4 h-32 w-32 flex items-center justify-center">
-                <BrandLogo variant="full" alt="Restoran Wawasan Logo" className="w-full h-full" />
+                <BrandLogo variant="full" alt="Restoran Wawasan logo" className="w-full h-full" />
               </div>
 
               <div className="mb-6 space-y-2">
@@ -140,10 +140,10 @@ export default function LoginPage() {
                     variant="primary"
                     size="lg"
                     onClick={handleQuickBiometricLogin}
-                    className="w-full rounded-2xl min-h-[56px] shadow-lg gap-3 text-base font-bold bg-[var(--color-sunshine-cta)] hover:brightness-95 border-[var(--color-sunshine-cta)]/30"
+                    className="w-full min-h-[56px] shadow-lg gap-3 text-base bg-[var(--color-sunshine-cta)] hover:brightness-95 border-[var(--color-sunshine-cta)]/30"
                   >
                     <Fingerprint className="h-6 w-6 text-amber-300 animate-pulse" />
-                    {tLocal('Sign In with Biometrics', 'Log Masuk dengan Biometrik')}
+                    {tLocal('Sign in with biometrics', 'Log masuk dengan biometrik')}
                   </Button>
                 )}
 
@@ -158,10 +158,10 @@ export default function LoginPage() {
                       setAuthOpen(true);
                     }
                   }}
-                  className="w-full rounded-2xl min-h-[52px] shadow-md gap-3 text-base font-semibold"
+                  className="w-full min-h-[52px] shadow-md gap-3 text-base "
                 >
                   <LogIn className="h-5 w-5" />
-                  {tLocal('Sign In / Register', 'Log Masuk / Daftar')}
+                  {tLocal('Sign in / Register', 'Log masuk / Daftar')}
                 </Button>
 
                 <Button
@@ -171,7 +171,7 @@ export default function LoginPage() {
                     sessionStorage.setItem('wawasan_session_started', 'true');
                     navigate('/order');
                   }}
-                  className="w-full rounded-2xl h-auto min-h-[60px] gap-3 py-2.5 text-base font-semibold"
+                  className="w-full h-auto min-h-[60px] gap-3 py-2.5 text-base "
                 >
                   <ShoppingBag className="h-5 w-5 shrink-0 text-[var(--ui-action-text)]" />
                   <span className="flex flex-col items-start leading-tight">
@@ -188,7 +188,7 @@ export default function LoginPage() {
                       sessionStorage.setItem('wawasan_session_started', 'true');
                       navigate('/', { replace: true });
                     }}
-                    className="w-full rounded-2xl min-h-[44px] gap-2 text-sm"
+                    className="w-full min-h-[44px] gap-2 text-sm"
                   >
                     <Compass className="h-4.5 w-4.5 text-[var(--ui-action-text)]" />
                     {t('auth_browse_dishes')}

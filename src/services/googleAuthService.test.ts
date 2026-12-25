@@ -109,7 +109,7 @@ describe('Google authentication and manual linking', () => {
     expect(setDoc).not.toHaveBeenCalled();
     const { saveAdminToken } = await import('@/services/authService');
     expect(saveAdminToken).not.toHaveBeenCalled();
-    expect(googleAuthErrorMessage({ code: 'auth/not-admin' }, 'bm', 'admin')).toContain('tiada akses pentadbir');
+    expect(googleAuthErrorMessage({ code: 'auth/not-admin' }, 'bm', 'admin')).toContain('tiada akses admin');
   });
 
   it('admin gate: keeps a server-verified admin signed in', async () => {

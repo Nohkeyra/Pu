@@ -215,7 +215,7 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.015em;
     text-wrap: balance;
   }
@@ -643,7 +643,7 @@
   .order-section {
     border: 1px solid var(--color-card-border);
     background-color: var(--color-card-bg);
-    border-radius: 24px;
+    border-radius: var(--ui-radius-sheet);
     padding: 1.25rem 1.25rem 1.5rem;
     box-shadow: 0 1px 0 color-mix(in srgb, var(--ui-shadow-ink) 6.0%, transparent);
   }
@@ -690,7 +690,7 @@
   .panel-surface {
     background-color: color-mix(in srgb, var(--ui-surface) 95.0%, transparent);
     border: 1px solid color-mix(in srgb, var(--ui-orange) 18.0%, transparent);
-    border-radius: 28px;
+    border-radius: var(--ui-radius-sheet);
     backdrop-filter: blur(20px);
     box-shadow: 
       0 18px 40px -10px color-mix(in srgb, var(--ui-shadow-ink) 12.0%, transparent),
@@ -706,7 +706,7 @@
   .card-happening {
     background: var(--ui-surface);
     border: 1px solid color-mix(in srgb, var(--ui-orange) 18.0%, transparent);
-    border-radius: 24px;
+    border-radius: var(--ui-radius-sheet);
     box-shadow: 
       0 10px 25px -5px color-mix(in srgb, var(--ui-shadow-ink) 10.0%, transparent),
       0 4px 12px -2px color-mix(in srgb, var(--ui-shadow-ink) 6.0%, transparent);
@@ -769,7 +769,7 @@
     justify-content: center;
     width: 48px;
     height: 48px;
-    border-radius: 1rem;
+    border-radius: var(--ui-radius-card);
     border: 1px solid color-mix(in srgb, var(--ui-green) 14.0%, transparent);
     background: color-mix(in srgb, var(--ui-surface) 85.0%, transparent);
     color: var(--color-deep-forest);
@@ -851,7 +851,6 @@
 :where(a, button, [role="button"], input, select, textarea, [tabindex], summary):focus-visible {
   outline: 3px solid var(--color-sunshine-cta);
   outline-offset: 2px;
-  border-radius: 6px;
 }
 :where(a, button, input, select, textarea):focus:not(:focus-visible) {
   outline: none;

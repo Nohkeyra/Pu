@@ -379,7 +379,7 @@ test('delete account button is not shown to guest accounts', async ({ page }) =>
   await page.goto('/#/settings');
   await expect(page.locator('#settings-account')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Semuanya dalam satu akaun')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Padam Akaun|Delete Account/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Padam akaun|Delete account/i })).toHaveCount(0);
 });
 
 test('delete account button is not shown to admin accounts', async ({ page }) => {
@@ -387,12 +387,12 @@ test('delete account button is not shown to admin accounts', async ({ page }) =>
   await seedAppStorage(page, { language: 'bm', theme: 'light', isAdmin: true });
   await page.goto('/#/settings');
   await expect(page.locator('#settings-account')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText('Pentadbir Wawasan')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Padam Akaun|Delete Account/i })).toHaveCount(0);
+  await expect(page.getByText('Admin Wawasan')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Padam akaun|Delete account/i })).toHaveCount(0);
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`${theme}: theme-aligned Delete Account button meets touch target, WCAG AA contrast and 320px responsiveness`, async ({
+  test(`${theme}: theme-aligned delete account button meets touch target, WCAG AA contrast and 320px responsiveness`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 844 });
@@ -400,7 +400,7 @@ for (const theme of ['light', 'dark'] as const) {
     await seedAppStorage(page, { language: 'bm', theme });
 
     await page.goto('/#/settings');
-    const deleteBtn = page.getByRole('button', { name: 'Padam Akaun', exact: true });
+    const deleteBtn = page.getByRole('button', { name: 'Padam akaun', exact: true });
     await expect(deleteBtn).toBeVisible({ timeout: 20_000 });
 
     const box = await deleteBtn.boundingBox();
@@ -421,7 +421,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     // Fill password so confirm CTA renders in its enabled resting state for contrast check
     await dialog.locator('#delete-account-password').fill('SamplePass123!');
-    const confirmBtn = dialog.getByRole('button', { name: 'Padam Akaun Kekal', exact: true });
+    const confirmBtn = dialog.getByRole('button', { name: 'Padam akaun kekal', exact: true });
     await expect(confirmBtn).toBeEnabled();
     const confirmRatio = await measureButtonContrast(confirmBtn);
     expect(confirmRatio).toBeGreaterThanOrEqual(4.5);
@@ -438,14 +438,14 @@ for (const theme of ['dark', 'light'] as const) {
     await seedAppStorage(page, { language: 'en', theme });
     await page.goto('/#/settings');
     const account = page.locator('#settings-account');
-    await expect(account.getByRole('button', { name: 'Sign Out', exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(account.getByRole('button', { name: 'Delete Account', exact: true })).toHaveCount(0);
+    await expect(account.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(account.getByRole('button', { name: 'Delete account', exact: true })).toHaveCount(0);
     const danger = page.locator('#settings-danger');
-    await expect(danger.getByRole('heading', { name: 'Danger Zone' })).toBeAttached();
-    await expect(danger.getByRole('button', { name: 'Delete Account', exact: true })).toBeVisible();
+    await expect(danger.getByRole('heading', { name: 'Danger zone' })).toBeAttached();
+    await expect(danger.getByRole('button', { name: 'Delete account', exact: true })).toBeVisible();
     // The danger zone follows every everyday customer section.
     const order = await page.locator('main section.settings-section h2').allTextContents();
-    expect(order.at(-1)).toBe('Danger Zone');
+    expect(order.at(-1)).toBe('Danger zone');
 
     await page.goto('/#/profile');
     await expect(page.getByRole('tab', { name: 'Notifications', exact: true })).toBeVisible();
@@ -505,10 +505,10 @@ for (const theme of ['dark', 'light'] as const) {
     await page.goto('/#/settings');
     await expect(page.locator('#settings-account')).toBeVisible({ timeout: 20_000 });
     for (const [row, title] of [
-      ['Privacy Policy', 'Privacy Policy'],
-      ['Terms of Service', 'Terms of Service'],
-      ['Open-Source Licenses', 'Open-Source Licenses'],
-      ['FAQ', 'Frequently Asked Questions'],
+      ['Privacy policy', 'Privacy policy'],
+      ['Terms of service', 'Terms of service'],
+      ['Open-source licenses', 'Open-source licenses'],
+      ['FAQ', 'Frequently asked questions'],
     ] as const) {
       // The words of a row open it too, not only its small button.
       await page.locator('.settings-row', { has: page.getByText(row, { exact: true }) }).click({ position: { x: 90, y: 24 } });
@@ -697,12 +697,12 @@ test('delete account flow handles offline guard, wrong password error, and order
   await seedAppStorage(page, { language: 'bm', theme: 'light' });
 
   await page.goto('/#/settings');
-  await page.getByRole('button', { name: 'Padam Akaun', exact: true }).click();
+  await page.getByRole('button', { name: 'Padam akaun', exact: true }).click();
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible({ timeout: 20_000 });
 
-  const confirmBtn = dialog.getByRole('button', { name: 'Padam Akaun Kekal', exact: true });
+  const confirmBtn = dialog.getByRole('button', { name: 'Padam akaun kekal', exact: true });
   const passwordInput = dialog.locator('#delete-account-password');
 
   await context.setOffline(true);
@@ -747,8 +747,8 @@ for (const [language, theme, width] of [
     await seedAppStorage(page, { language, theme });
     await page.goto('/#/login');
     const bm = language === 'bm';
-    await expect(page.getByRole('button', { name: bm ? 'Akses Pentadbir' : 'Admin Access' })).toBeVisible();
-    const signIn = page.getByRole('button', { name: bm ? 'Log Masuk / Daftar' : 'Sign In / Register' });
+    await expect(page.getByRole('button', { name: bm ? 'Akses admin' : 'Admin access' })).toBeVisible();
+    const signIn = page.getByRole('button', { name: bm ? 'Log masuk / Daftar' : 'Sign in / Register' });
     await signIn.click();
     const dialog = page.getByRole('dialog');
     // Customers land on Google and an e-mail code; the password form is one link away.
@@ -760,7 +760,7 @@ for (const [language, theme, width] of [
     await dialog.getByRole('button', { name: bm ? 'Lupa Kata Laluan?' : 'Forgot Password?' }).click();
     await expect(dialog.getByRole('heading', { name: bm ? 'Set Semula Kata Laluan' : 'Reset Password' })).toBeFocused();
     await dialog.getByRole('button', { name: bm ? 'Kembali ke log masuk' : 'Back to sign in' }).click();
-    await expect(dialog.getByRole('heading', { name: bm ? 'Log Masuk' : 'Sign In' })).toBeFocused();
+    await expect(dialog.getByRole('heading', { name: bm ? 'Log masuk' : 'Sign in' })).toBeFocused();
     await dialog.getByRole('button', { name: bm ? 'Daftar akaun' : 'Register account', exact: true }).click();
     await expect(dialog.getByRole('heading', { name: bm ? 'Daftar Akaun Baru' : 'Register Account' })).toBeFocused();
     await expect(dialog.locator('#signup-name')).toHaveAttribute('placeholder', bm ? 'cth. Dato’ Ahmad' : 'e.g. Dato’ Ahmad');
@@ -909,10 +909,10 @@ for (const [width, height, theme] of [[320, 640, 'dark'], [393, 780, 'light'], [
     await expect(main.getByRole('button', { name: /^Cancel requests/ })).toHaveCount(0);
     await nav.getByRole('button', { name: 'Schedule', exact: true }).click();
     await main.getByRole('button', { name: 'Tomorrow', exact: true }).click();
-    await expect(main.getByText('1 event · 40 event guests', { exact: true })).toBeVisible();
+    await expect(main.getByText('1 event · 40 pax', { exact: true })).toBeVisible();
     await expect(main.getByRole('button', { name: /Tomorrow fixture/ })).toBeVisible();
     await main.getByRole('button', { name: '7 days', exact: true }).click();
-    await expect(main.getByText('3 events · 70 event guests', { exact: true })).toBeVisible();
+    await expect(main.getByText('3 events · 70 pax', { exact: true })).toBeVisible();
     await nav.getByRole('button', { name: 'Today', exact: true }).click();
     await main.getByRole('button', { name: /Pricing needed 1/ }).click();
     await expect(main.getByRole('region', { name: 'Filters' }).getByRole('status')).toHaveText('1 order found');
@@ -977,7 +977,7 @@ for (const [theme, width, height, textScale] of [
       await expect(row).toBeVisible({ timeout: 20_000 });
       const named = page.getByRole('button', { name: `Lihat butiran ${client}` }).filter({ visible: true });
       if (await named.count()) { await named.first().focus(); await page.keyboard.press('Enter'); } else await row.click();
-      return page.getByRole('dialog', { name: /^Butiran Pesanan/ });
+      return page.getByRole('dialog', { name: /^Butiran tempahan/ });
     };
     if (textScale > 1) await page.evaluate((scale) => { document.documentElement.style.fontSize = `${16 * scale}px`; }, textScale);
     const fits = async (dialog: Locator) => {
@@ -994,7 +994,7 @@ for (const [theme, width, height, textScale] of [
 
     const pending = await openDetails('Syarikat Contoh Sdn Bhd');
     await expect(pending).toBeVisible();
-    for (const text of ['12:30 PM · 40 orang · Bufet', 'Syarikat Contoh Sdn Bhd', 'Ayam Masak Merah', 'Blok C, Aras 5', 'Dua orang vegetarian']) {
+    for (const text of ['12:30 PM · 40 pax · Bufet', 'Syarikat Contoh Sdn Bhd', 'Ayam Masak Merah', 'Blok C, Aras 5', 'Dua orang vegetarian']) {
       const part = pending.getByText(text, { exact: true });
       await part.scrollIntoViewIfNeeded();
       await expect(part).toBeInViewport();
@@ -1030,7 +1030,7 @@ for (const [theme, width, height, textScale] of [
     await billed.getByRole('heading', { name: 'Harga' }).click();
     await expect(billed.locator('#btn-update-invoice')).toBeVisible();
     await expect(billed.locator('#meal-price-breakfast')).toHaveValue('12');
-    await billed.getByRole('heading', { name: 'Pemesan' }).click();
+    await billed.getByRole('heading', { name: 'PIC' }).click();
     await expect(billed.getByText('013-000 0000', { exact: true })).toBeVisible();
     await fits(billed);
     // The event is weeks away, so the rider's steps wait behind the three dots with cancelling and deleting.
@@ -1133,7 +1133,7 @@ test('verified customer completes a simulated catering submission', async ({ pag
   expect(submissionKeys).toHaveLength(1);
   await expect(submit).toBeEnabled();
   await submit.click();
-  await expect(page.getByText('Tempahan Disimpan', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tempahan disimpan', { exact: true })).toBeVisible();
   const pendingCount = () => page.evaluate(async () => {
     const queueModule = '/src/lib/pendingOrdersQueue.ts';
     const { rehydrateQueueFromNative } = await import(queueModule);
@@ -1215,7 +1215,7 @@ for (const way of ['google', 'code', 'password'] as const) {
       await panel.getByRole('button', { name: 'Teruskan dengan Google' }).click();
     } else {
       await panel.getByRole('button', { name: 'Guna kod e-mel' }).click();
-      const dialog = page.getByRole('dialog', { name: 'Log Masuk', exact: true });
+      const dialog = page.getByRole('dialog', { name: 'Log masuk', exact: true });
       await expect(dialog).toContainText('Butiran tempahan anda kekal di sini.');
       // Google sits above the e-mail field for customers.
       const googleY = (await dialog.getByRole('button', { name: 'Teruskan dengan Google' }).boundingBox())!.y;
@@ -1310,7 +1310,7 @@ test('when no code can be sent the sheet says so and Google and the password sti
   await seedAppStorage(page, { language: 'bm' });
   await page.route('**/api/auth/email-code', route => route.fulfill({ status: 503, json: { success: false, code: 'EMAIL_CODE_UNAVAILABLE' } }));
   await page.goto('/#/login');
-  await page.getByRole('button', { name: 'Log Masuk / Daftar' }).click();
+  await page.getByRole('button', { name: 'Log masuk / Daftar' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.locator('#auth-code-email').fill('pelanggan.ujian@example.com');
   await dialog.getByRole('button', { name: 'Hantar kod' }).click();
@@ -1329,11 +1329,11 @@ test('a customer without a password confirms account deletion with a code', asyn
   await seedAppStorage(page, { language: 'bm' });
   const codes = await mockEmailCode(page);
   await page.goto('/#/settings');
-  await page.getByRole('button', { name: 'Padam Akaun', exact: true }).click();
+  await page.getByRole('button', { name: 'Padam akaun', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('input')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Hantar kod' }).click();
-  const erase = dialog.getByRole('button', { name: 'Padam Akaun Kekal' });
+  const erase = dialog.getByRole('button', { name: 'Padam akaun kekal' });
   await expect(erase).toBeDisabled();
   await dialog.locator('#delete-account-code').fill('111111');
   await erase.click();
@@ -1412,7 +1412,7 @@ for (const [language, theme, width] of [['bm', 'dark', 320], ['en', 'light', 128
     await expect(card.getByRole('alert')).toBeVisible();
     await card.getByRole('button', { name: bm ? 'Cuba lagi' : 'Try again' }).click();
     await expect(card.getByText('latest-audit-booking', { exact: true })).toBeVisible();
-    await expect(card.getByText('15/12/2026', { exact: true })).toBeVisible();
+    await expect(card.getByText(bm ? '15 Dis 26' : '15 Dec 26', { exact: true })).toBeVisible();
     await expect(card.getByText(bm ? 'Diluluskan' : 'Approved', { exact: true })).toBeVisible();
     await expect(card.getByRole('alert')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 2);
@@ -1431,7 +1431,7 @@ test('unknown booking link shows only the signed-in customer history', async ({ 
   await seedAppStorage(page, { language: 'en' });
   await page.goto('/#/profile?booking=other-account-booking');
   await expect(page.getByText('This booking is unavailable. Your booking history is shown below.')).toBeVisible();
-  await expect(page.getByText('No Past Orders Found', { exact: true })).toBeVisible();
+  await expect(page.getByText('No past orders found', { exact: true })).toBeVisible();
   await expect(page.locator('.profile-order-card')).toHaveCount(0);
 });
 
@@ -1493,7 +1493,7 @@ test('Android visitor with completed welcome in the current session sees the sta
   await page.waitForFunction(() => '__finishStartupSplash' in window);
   await page.evaluate(() => (window as unknown as { __finishStartupSplash: () => void }).__finishStartupSplash());
   await expect(page).toHaveURL(/#\/login$/);
-  await expect(page.getByRole('button', { name: 'Sign In / Register', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in / Register', exact: true })).toBeVisible();
 });
 
 test('returning Android administrator keeps the existing admin landing screen', async ({ page }) => {
@@ -1563,7 +1563,7 @@ test('Android administrator can open Settings and return without signing out', a
 
   await expect(page).toHaveURL(/#\/settings$/);
   await expect(page.getByRole('heading', { name: 'Tetapan', exact: true })).toBeAttached();
-  await expect(page.getByRole('heading', { name: 'Kawalan Pentadbir' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kawalan admin' })).toBeVisible();
 
   // Settings is a top-level destination, so it has no header ←; the bottom tab bar returns to Admin.
   await expect(page.locator('.customer-page-header .customer-back-button')).toHaveCount(0);
@@ -1579,13 +1579,13 @@ for (const language of ['en', 'bm'] as const) {
     await seedAppStorage(page, { language, theme: 'dark' });
     await page.goto('/#/login');
     const bm = language === 'bm';
-    await page.getByRole('button', { name: bm ? 'Akses Pentadbir' : 'Admin Access' }).click();
-    await expect(page.getByRole('heading', { name: bm ? 'Akses Pentadbir Terhad' : 'Admin Access Restricted' })).toBeVisible();
-    await expect(page.getByText(bm ? 'Log masuk dengan e-mel atau akaun Google pentadbir.' : 'Sign in with an administrator email or Google account.')).toBeVisible();
-    await expect(page.getByRole('button', { name: bm ? 'Log Masuk dengan Kata Laluan' : 'Log In with Password' })).toHaveCount(0);
-    await page.getByRole('button', { name: bm ? 'Log Masuk' : 'Sign In', exact: true }).click();
+    await page.getByRole('button', { name: bm ? 'Akses admin' : 'Admin access' }).click();
+    await expect(page.getByRole('heading', { name: bm ? 'Akses admin terhad' : 'Admin access restricted' })).toBeVisible();
+    await expect(page.getByText(bm ? 'Log masuk dengan e-mel atau akaun Google admin.' : 'Sign in with an administrator email or Google account.')).toBeVisible();
+    await expect(page.getByRole('button', { name: bm ? 'Log masuk dengan kata laluan' : 'Log in with password' })).toHaveCount(0);
+    await page.getByRole('button', { name: bm ? 'Log masuk' : 'Sign in', exact: true }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText(bm ? 'Guna e-mel atau akaun Google pentadbir' : 'Use an administrator email or Google account')).toBeVisible();
+    await expect(dialog.getByText(bm ? 'Guna e-mel atau akaun Google admin' : 'Use an administrator email or Google account')).toBeVisible();
     await expect(dialog.getByRole('button', { name: bm ? 'Log masuk dengan Google' : 'Sign in with Google' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: bm ? 'Daftar akaun' : 'Register account', exact: true })).toHaveCount(0);
     await expect(dialog.locator('#remember-biometrics')).toHaveCount(0); // no biometric hardware in the browser
@@ -1621,7 +1621,7 @@ test('Android welcome remains usable when session storage cannot save completion
   await expect(page.locator('.native-welcome')).toHaveAttribute('data-theme', 'light');
   await getStarted.click();
   await expect(page).toHaveURL(/#\/login$/);
-  await expect(page.getByRole('button', { name: 'Sign In / Register', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in / Register', exact: true })).toBeVisible();
   expect(await page.evaluate(key => sessionStorage.getItem(key), nativeWelcomeKey)).toBeNull();
   await expect(getStarted).toHaveCount(0);
   await page.reload();
@@ -1647,9 +1647,9 @@ test('signed-in profile distinguishes history failure from an empty result', asy
   await seedAppStorage(page, { language: 'en', theme: 'dark' });
   await page.goto('/#/profile');
   await expect(page.getByText('Could not load orders', { exact: true })).toBeVisible();
-  await expect(page.getByText('No Past Orders Found', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('No past orders found', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
-  await expect(page.getByText('No Past Orders Found', { exact: true })).toBeVisible();
+  await expect(page.getByText('No past orders found', { exact: true })).toBeVisible();
 });
 
 for (const theme of ['dark', 'light'] as const) {
@@ -1663,8 +1663,8 @@ for (const theme of ['dark', 'light'] as const) {
     await page.goto('/#/profile');
     const cards = page.locator('.profile-order-card');
     await expect(cards).toHaveCount(2, { timeout: 15_000 });
-    await expect(cards.filter({ hasText: '30 guests' })).toHaveCount(1);
-    await expect(cards.filter({ hasText: '45 guests' })).toHaveCount(1);
+    await expect(cards.filter({ hasText: '30 pax' })).toHaveCount(1);
+    await expect(cards.filter({ hasText: '45 pax' })).toHaveCount(1);
   });
 }
 
@@ -1676,9 +1676,9 @@ test('cached empty history waits for server confirmation without showing an erro
   await page.waitForFunction(() => Boolean(Reflect.get(window, '__e2eCachedOrdersSeen')));
   await expect(page.getByRole('status', { name: 'Loading bookings' })).toBeVisible();
   await expect(page.getByText('Could not load orders', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('No Past Orders Found', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('No past orders found', { exact: true })).toHaveCount(0);
   await page.evaluate(() => window.dispatchEvent(new Event('e2e-confirm-orders')));
-  await expect(page.getByText('No Past Orders Found', { exact: true })).toBeVisible();
+  await expect(page.getByText('No past orders found', { exact: true })).toBeVisible();
 });
 
 for (const failure of ['offline', 'timeout']) {
@@ -1692,10 +1692,10 @@ for (const failure of ['offline', 'timeout']) {
     if (failure === 'offline') await page.context().setOffline(true);
     else await page.clock.fastForward(8_100);
     await expect(page.getByText('Could not load orders', { exact: true })).toBeVisible();
-    await expect(page.getByText('No Past Orders Found', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('No past orders found', { exact: true })).toHaveCount(0);
     if (failure === 'offline') await page.context().setOffline(false);
     await page.getByRole('button', { name: 'Try again', exact: true }).click();
-    await expect(page.getByText('No Past Orders Found', { exact: true })).toBeVisible();
+    await expect(page.getByText('No past orders found', { exact: true })).toBeVisible();
   });
 }
 
@@ -1747,7 +1747,7 @@ test('local sign-in fixture covers reset, invalid credentials and successful ent
   await setupCommonRoutes(page, { simulateCustomer: true, startSignedOut: true });
   await seedAppStorage(page, { language: 'en', theme: 'dark' });
   await page.goto('/#/login');
-  await page.getByRole('button', { name: 'Sign In / Register', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in / Register', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Use a password' }).click();
   await dialog.getByRole('button', { name: 'Forgot Password?' }).click();
@@ -1756,8 +1756,8 @@ test('local sign-in fixture covers reset, invalid credentials and successful ent
   expect(await email.evaluate((input: HTMLInputElement) => input.validity.typeMismatch)).toBe(true);
   await email.fill('pelanggan.ujian@example.com');
   await dialog.locator('button[type="submit"]').click();
-  await expect(page.getByText('Email Sent', { exact: true })).toBeVisible();
-  await expect(dialog.getByRole('heading', { name: 'Sign In' })).toBeFocused();
+  await expect(page.getByText('Email sent', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Sign in' })).toBeFocused();
 
   const password = dialog.locator('#auth-password');
   await password.fill('wrong-fixture-value');
@@ -1820,7 +1820,7 @@ test('customer booking cards: short, alternating shades, gold only for live trac
     const card = cards.filter({ hasText: status });
     // Details is plain text in the action colour; Track is on the card only while the food is on its way.
     await expect(card.getByRole('button', { name: 'Lihat butiran', exact: true })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(card.getByRole('button', { name: 'Jejak Penghantaran', exact: true })).toHaveCount(live ? 1 : 0);
+    await expect(card.getByRole('button', { name: 'Jejak penghantaran', exact: true })).toHaveCount(live ? 1 : 0);
     const actions = card.locator('.profile-order-footer button');
     await expect(actions).toHaveCount(live ? 3 : 2);
     const boxes = await actions.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect()).map(({ top, width, height }) => ({ top: Math.round(top), width, height })));
@@ -1831,14 +1831,14 @@ test('customer booking cards: short, alternating shades, gold only for live trac
     }
   }
   const pending = cards.filter({ hasText: 'Menunggu' });
-  await expect(pending.getByRole('button', { name: 'Jejak Penghantaran', exact: true })).toHaveCount(0);
+  await expect(pending.getByRole('button', { name: 'Jejak penghantaran', exact: true })).toHaveCount(0);
   // Owner, 2026-12-25: a card is short, and every second one has its own shade.
   const looks = await cards.evaluateAll(items => items.map(item => ({ height: item.getBoundingClientRect().height, shade: getComputedStyle(item).backgroundColor })));
   for (const look of looks) expect(look.height).toBeLessThanOrEqual(150);
   expect(looks[0].shade).toBe(looks[2].shade);
   expect(looks[1].shade).toBe(looks[3].shade);
   expect(looks[0].shade).not.toBe(looks[1].shade);
-  const trackFill = await cards.filter({ hasText: 'Dalam perjalanan' }).getByRole('button', { name: 'Jejak Penghantaran', exact: true })
+  const trackFill = await cards.filter({ hasText: 'Dalam perjalanan' }).getByRole('button', { name: 'Jejak penghantaran', exact: true })
     .evaluate((button) => getComputedStyle(button).backgroundColor);
   expect(golden.filter((colour) => colour === trackFill)).toHaveLength(1);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -1874,9 +1874,9 @@ for (const [theme, width, height, textScale] of [
     // Who booked is folded down to the name; one tap opens the rest.
     const people = sheet.locator('.order-details-rows');
     await expect(people).toBeHidden();
-    await sheet.getByRole('heading', { name: 'Pemesan' }).click();
+    await sheet.getByRole('heading', { name: 'PIC' }).click();
     await expect(people).toBeVisible();
-    for (const text of ['12:30 PM · 40 orang · Bufet', 'Ayam Masak Merah', 'Blok C, Aras 5', '40 × RM 12.50', 'RM 550.00', 'Dua orang vegetarian', 'Puan Rosnah Contoh', 'Aina Contoh', '012-000 0000']) {
+    for (const text of ['12:30 PM · 40 pax · Bufet', 'Ayam Masak Merah', 'Blok C, Aras 5', '40 × RM 12.50', 'RM 550.00', 'Dua orang vegetarian', 'Puan Rosnah Contoh', 'Aina Contoh', '012-000 0000']) {
       const part = sheet.getByText(text, { exact: true }).last();
       await part.scrollIntoViewIfNeeded();
       await expect(part).toBeInViewport();

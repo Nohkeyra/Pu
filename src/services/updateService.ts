@@ -32,12 +32,12 @@ export const DEFAULT_VERSION_CONFIG: AppVersionConfig = {
   bundleSha256: '',
   releaseNotes: [
     'Prestasi aplikasi & kestabilan haptik dipertingkatkan.',
-    'Penyelarasan pesanan automatik & keselamatan Firebase diperkemas.',
+    'Penyelarasan tempahan automatik & keselamatan Firebase diperkemas.',
     'Sokongan muat turun APK langsung dan Capgo OTA Live Updates.'
   ],
   forceUpdate: false,
   updatedAt: new Date().toISOString(),
-  publishedBy: 'System Admin'
+  publishedBy: 'System admin'
 };
 
 // A missing/unreachable release registry must not turn a source version into

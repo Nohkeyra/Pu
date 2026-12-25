@@ -39,6 +39,6 @@ describe('SendInvoiceModal as a payment reminder', () => {
 
   it('leaves the invoice email as it was', () => {
     const html = render({ submissionMode: 'standard', emailPreview: preview, emailPdfUrl: 'blob:contoh' });
-    for (const text of ['Mod penghantaran', 'Sediakan pratonton', 'Sahkan &amp; hantar emel ini']) expect(html).toContain(text);
+    for (const text of ['Mod penghantaran', 'Sediakan pratonton', 'Sahkan &amp; hantar e-mel ini']) expect(html).toContain(text);
   });
 });
