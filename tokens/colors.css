@@ -40,6 +40,8 @@
   --ui-danger: var(--ui-action-base);
   /* Text for destructive actions on paper surfaces (Delete Account): 4.5:1+ on --ui-paper. */
   --ui-danger-text: #8C3B0A;
+  /* The one permanent delete in a list of ordinary actions: red, so it cannot be read as one of them. */
+  --ui-delete-text: #B3261E;
   /* Success icon/text token: keep >=4.5:1 on canvas, white and raised surfaces. */
   --ui-success: color-mix(in srgb, var(--ui-green) 65%, var(--ui-ink));
   /* A plain, lit green for "Disahkan" (owner 2026-12-25: "nyalakan hijau sekeliling container").
@@ -210,6 +212,7 @@
   --ui-order-scene-table-edge: color-mix(in srgb, var(--ui-yellow) 30%, transparent);
   --ui-danger: color-mix(in srgb, var(--ui-orange) 50%, var(--ui-yellow));
   --ui-danger-text: var(--ui-action-text);
+  --ui-delete-text: #FF7A70;
   /* Status text must remain readable on both espresso canvas and raised surfaces. */
   --ui-success: color-mix(in srgb, var(--ui-green) 45%, var(--ui-paper));
   --ui-confirmed: #4FD67F;
