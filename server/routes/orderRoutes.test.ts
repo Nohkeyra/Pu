@@ -853,6 +853,55 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       expect(adminIds).not.toContain('notes_previous_month');
     });
 
+    it('uses optimistic concurrency for note updates and deletes across devices', async () => {
+      const date = '2027-08-15';
+      const docId = `admin_${date}`;
+      const ref = getFirestore().collection('calendar_notes').doc(docId);
+      await ref.delete().catch(() => undefined);
+      const path = `${baseUrl}/api/calendar-notes`;
+      const headers = { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' };
+
+      const created = await fetch(path, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ date, note: 'First version', expectedUpdatedAt: null }),
+      });
+      expect(created.status).toBe(200);
+      const first = await created.json() as { updatedAt: string };
+      expect(first.updatedAt).toBeTruthy();
+
+      const updated = await fetch(path, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ date, note: 'Second version', expectedUpdatedAt: first.updatedAt }),
+      });
+      expect(updated.status).toBe(200);
+      const second = await updated.json() as { updatedAt: string };
+      expect(second.updatedAt).not.toBe(first.updatedAt);
+
+      const staleSave = await fetch(path, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ date, note: 'Stale overwrite', expectedUpdatedAt: first.updatedAt }),
+      });
+      expect(staleSave.status).toBe(409);
+      expect((await ref.get()).data()?.note).toBe('Second version');
+
+      const staleDelete = await fetch(`${path}/${encodeURIComponent(docId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}`, 'If-Match': first.updatedAt },
+      });
+      expect(staleDelete.status).toBe(409);
+      expect((await ref.get()).exists).toBe(true);
+
+      const currentDelete = await fetch(`${path}/${encodeURIComponent(docId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}`, 'If-Match': second.updatedAt },
+      });
+      expect(currentDelete.status).toBe(200);
+      expect((await ref.get()).exists).toBe(false);
+    });
+
     it('rejects invalid note months before querying Firestore', async () => {
       const invalid = await fetch(`${baseUrl}/api/calendar-notes?month=2027-13`, {
         headers: { Authorization: `Bearer ${adminToken}` },
