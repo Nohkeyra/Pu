@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
-import { RejectionReasonNote } from '@/components/order/RejectionReasonNote';
 import { OrderListSkeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useToast } from '@/components/ui/Toast';
@@ -42,6 +41,7 @@ import { orderGuestCount } from '@/lib/orderCharges';
 import { orderMenuLine } from '@/lib/customerOrderDetails';
 import { hasIssuedInvoice } from '@/lib/invoiceBatch';
 import { canRemindRestaurant } from '@/lib/orderStatus';
+import { rejectionReasonText } from '@/lib/rejectionReasons';
 import { cancelRequestBlock } from '@/lib/orderCancellation';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { formatEventDay, formatEventTime } from '@/lib/dateUtils';
@@ -136,6 +136,8 @@ function OrderItem({
   const bookingReferenceLabel = t('Booking reference', 'Nombor rujukan');
   const documentNo = getOrderDocumentNo(order);
   const menu = orderMenuLine(order);
+  // The status already says it was rejected; this line only says why. The details hold the whole sentence.
+  const rejectionReason = (order.status || '').toLowerCase() === 'rejected' ? rejectionReasonText(order.rejectionReasonCode, lang) : undefined;
   const trackOrder = order.id && canViewRiderTracking(order.status) && getDeliveryStage(order) === 'on_the_way' ? setTrackingOrder : undefined;
 
   useEffect(() => {
@@ -203,24 +205,26 @@ function OrderItem({
           {[eventTime, `${orderGuestCount(order) ?? '–'} ${t('guests', 'orang')}`].filter(Boolean).join(' · ')}
         </p>
         {menu && <p className="profile-order-dishes">{menu}</p>}
-        <RejectionReasonNote order={order} language={lang} className="profile-order-reason" />
+        {rejectionReason && <p className="profile-order-reason" data-testid="rejection-reason">{rejectionReason}</p>}
         {order.status === 'cancelled' && Boolean(order.cancellationCharge) && (
           <p className="profile-order-charge">{text('customer_cancel_charge')}: RM {order.cancellationCharge!.toFixed(2)}</p>
         )}
         {isFocusedBooking && displayReference !== order.id && (
           <p className="profile-order-focus-ref">{bookingReferenceLabel} {order.id}</p>
         )}
-        {isSelectMode && order.id && (
-          <label className="profile-order-select">
-            <input type="checkbox" checked={isSelected} onChange={() => handleToggleOrderSelect(order.id!)} />
-            {t('Select this order', 'Pilih tempahan ini')}
-          </label>
-        )}
         <div className="profile-order-footer">
-          <Button type="button" size="sm" variant="ghost" className="profile-order-details" onClick={() => onOpenDetails(order)}>
-            {t('View details', 'Lihat butiran')}<ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-          </Button>
-          {/* On the card only while the food is on its way; "Lihat butiran" keeps it for other times. */}
+          {/* While choosing invoices to combine, the tick takes the place of "Lihat butiran". */}
+          {isSelectMode && order.id ? (
+            <label className="profile-order-select">
+              <input type="checkbox" checked={isSelected} onChange={() => handleToggleOrderSelect(order.id!)} />
+              {t('Select', 'Pilih')}<span className="sr-only"> {eventDay?.full ?? displayReference}</span>
+            </label>
+          ) : (
+            <Button type="button" size="sm" variant="ghost" className="profile-order-details" onClick={() => onOpenDetails(order)}>
+              {t('View details', 'Lihat butiran')}<ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </Button>
+          )}
+          {/* On the card only while the food is on its way; "Lihat butiran" also has it on the day itself. */}
           {trackOrder && (
             <Button type="button" size="sm" variant="primary" aria-label={t('Track Delivery', 'Jejak Penghantaran')}
               onClick={event => trackOrder(order, cardRef.current ? { card: cardRef.current, trigger: event.currentTarget } : undefined)}>

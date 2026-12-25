@@ -289,7 +289,7 @@ export function Step2DishSelection({
               <Sparkles className="w-4 h-4 text-crisp-carrot" />
             </div>
             <Label className="order-field-label">
-              {tText('Other / Custom Menu Request (Optional)', 'Permintaan Menu Lain / Khas (Pilihan)')}
+              {tText('Other menu request (optional)', 'Permintaan menu lain (pilihan)')}
             </Label>
           </div>
           <p className="text-xs text-stone dark:text-muted-foreground leading-relaxed font-normal">

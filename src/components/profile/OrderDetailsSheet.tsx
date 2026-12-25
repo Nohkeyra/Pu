@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { FileText, Truck } from 'lucide-react';
+import { ChevronDown, FileText, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { useLanguage } from '@/context/LanguageContext';
 import { isAwaitingConsolidation } from '@/lib/billingMode';
+import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
 import { orderMealKeys, orderMenuGroups, orderPrice } from '@/lib/customerOrderDetails';
 import { formatEventDay, formatEventTime } from '@/lib/dateUtils';
 import { hasIssuedInvoice } from '@/lib/invoiceBatch';
@@ -43,7 +44,7 @@ function Section({ title, aside, children }: { title: string; aside?: string; ch
 }
 
 /**
- * "Lihat butiran": everything stored about one booking, in reading order: when, what, where, who, how much.
+ * "Lihat butiran": everything stored about one booking, in reading order: when, what, where, how much, who (folded).
  * The card stays short because this holds the rest. The quotation or invoice PDF opens from the foot.
  */
 export function OrderDetailsSheet({ order, onClose, onOpenDocument, onTrack }: OrderDetailsSheetProps) {
@@ -69,8 +70,10 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
   const charge = status === 'cancelled' ? order.cancellationCharge ?? 0 : 0;
   const pickup = isSelfPickup(order.delivery);
   const documentNo = getOrderDocumentNo(order);
-  const canTrack = Boolean(order.id) && canViewRiderTracking(order.status);
-  const live = canTrack && getDeliveryStage(order) === 'on_the_way';
+  const trackable = Boolean(order.id) && canViewRiderTracking(order.status);
+  const live = trackable && getDeliveryStage(order) === 'on_the_way';
+  // Before the day of the event there is no rider to follow.
+  const canTrack = live || (trackable && !pickup && eventDate === getMalaysiaTodayISO());
 
   const name = clean(order.name);
   const attn = clean(order.attn);
@@ -132,19 +135,10 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
           {!pickup && clean(order.locationDetails) && <p className="order-details-muted">{clean(order.locationDetails)}</p>}
         </Section>
 
-        {people.length > 0 && (
-          <Section title={t('order_details_booked_by')}>
-            <dl className="order-details-rows">
-              {people.map((row) => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}
-            </dl>
-          </Section>
-        )}
-
-        {clean(order.notes) && <Section title={t('order_details_notes')}><p className="order-details-notes">{clean(order.notes)}</p></Section>}
-
         {(price || !closed) && (
-          <Section title={t('order_details_price')}>
-            {price ? (
+          <Section title={t('order_details_price')} aside={price ? undefined
+            : t(status === 'billed' && isAwaitingConsolidation(order) ? 'customer_booking_billed_held' : 'order_details_price_pending')}>
+            {price && (
               <dl className="order-details-price">
                 {price.lines.map((line, index) => (
                   <div key={index}>
@@ -157,10 +151,24 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
                 ))}
                 <div className="order-details-total"><dt>{t('order_details_price_total')}</dt><dd>{ringgit(price.total)}</dd></div>
               </dl>
-            ) : (
-              <p className="order-details-muted">{t(status === 'billed' && isAwaitingConsolidation(order) ? 'customer_booking_billed_held' : 'order_details_price_pending')}</p>
             )}
           </Section>
+        )}
+
+        {clean(order.notes) && <Section title={t('order_details_notes')}><p className="order-details-notes">{clean(order.notes)}</p></Section>}
+
+        {/* The customer knows who they are: a name is enough until they ask for the rest. */}
+        {people.length > 0 && (
+          <details className="order-details-section order-details-fold">
+            <summary>
+              <h3>{t('order_details_booked_by')}</h3>
+              <span>{name || people[0].value}</span>
+              <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+            </summary>
+            <dl className="order-details-rows">
+              {people.map((row) => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}
+            </dl>
+          </details>
         )}
       </div>
 
@@ -168,7 +176,7 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
         {documentNo && <p className="order-details-ref">{documentNo}</p>}
         <div className="order-details-actions">
           {canTrack && (
-            <Button type="button" variant={live ? 'primary' : 'outline'} onClick={() => onTrack(order)}>
+            <Button type="button" variant={live ? 'primary' : 'outline'} aria-label={t('order_details_track_label')} onClick={() => onTrack(order)}>
               <Truck className="size-4 shrink-0" aria-hidden="true" />{t('order_details_track')}
             </Button>
           )}

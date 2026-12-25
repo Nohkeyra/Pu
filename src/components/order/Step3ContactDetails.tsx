@@ -146,7 +146,7 @@ export function Step3ContactDetails({
         {orderState.eventType === 'pejabat' && (
           <div className="space-y-4">
             <h3 className="order-section-label border-b border-[var(--ui-border)] pb-2">
-              {tText('Corporate Billing Details', 'Maklumat Bil Korporat / Jabatan')}
+              {tText('Company for the invoice', 'Syarikat untuk invois')}
             </h3>
 
             {/* Ministry / Main Organization */}
@@ -281,7 +281,7 @@ export function Step3ContactDetails({
             htmlFor="contact-name"
             className="order-field-label"
           >
-            {orderState.eventType === 'pejabat' ? `${t('name_pic')} *` : tText('Full Name *', 'Nama Penuh *')}
+            {orderState.eventType === 'pejabat' ? `${t('name_pic')} *` : tText('Full name *', 'Nama penuh *')}
           </Label>
           <Input
             id="contact-name"
@@ -347,7 +347,7 @@ export function Step3ContactDetails({
             htmlFor="contact-phone"
             className="order-field-label"
           >
-            {tText('Contact Phone *', 'Nombor Telefon *')}
+            {tText('Phone number *', 'Nombor telefon *')}
           </Label>
           <Input
             id="contact-phone"
@@ -375,7 +375,7 @@ export function Step3ContactDetails({
               htmlFor="contact-email"
               className="order-field-label"
             >
-              {tText('Email Address *', 'Alamat E-mel *')}
+              {tText('Email address *', 'Alamat e-mel *')}
             </Label>
             <Input
               id="contact-email"
@@ -410,7 +410,7 @@ export function Step3ContactDetails({
                       htmlFor="event-date"
                       className="order-field-label"
                     >
-                      {tText('Event Date *', 'Tarikh Majlis *')}
+                      {tText('Event date *', 'Tarikh majlis *')}
                     </Label>
                     <span className="text-xs font-semibold text-[var(--ui-action-text)]">
                       {requiresNotice ? tText('Min. 12 hours notice', 'Min. 12 jam awal') : tText('Same-day booking', 'Tempahan hari sama')}
@@ -438,7 +438,7 @@ export function Step3ContactDetails({
                     htmlFor="event-time"
                     className="order-field-label"
                   >
-                    {tText('Serving Time *', 'Masa Majlis *')}
+                    {tText('Serving time *', 'Masa majlis *')}
                   </Label>
                   <input
                     id="event-time"
@@ -488,7 +488,7 @@ export function Step3ContactDetails({
         {/* Delivery vs Pickup Method Cards */}
         <div className="space-y-1.5 pt-1">
           <Label className="order-field-label">
-            {tText('Delivery Method *', 'Kaedah Penghantaran *')}
+            {tText('Delivery method *', 'Kaedah penghantaran *')}
           </Label>
 
           <div
@@ -615,7 +615,7 @@ export function Step3ContactDetails({
             htmlFor="contact-notes"
             className="order-field-label"
           >
-            {tText('Additional Notes (Optional)', 'Nota Tambahan (pilihan)')}
+            {tText('Additional notes (optional)', 'Nota tambahan (pilihan)')}
           </Label>
           <Textarea
             id="contact-notes"

@@ -1687,6 +1687,10 @@ test('customer booking filters separate active and history without changing invo
   await expect(page.locator('.profile-order-card')).toHaveCount(1);
   await page.getByRole('button', { name: 'Combine Invoices' }).click();
   await expect(page.locator('.profile-order-card')).toHaveCount(2);
+  // The tick stands where "View details" was, so choosing adds no line to a card.
+  await expect(page.getByRole('button', { name: 'View details' })).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Select 15 December 2026' }).check();
+  await expect(page.getByRole('button', { name: 'Export 1 Invoices' })).toBeVisible();
 });
 
 test('customer booking cards: short, alternating shades, gold only for live tracking', async ({ page }, info) => {
@@ -1769,8 +1773,13 @@ for (const [theme, width, height, textScale] of [
     await open.click();
     const sheet = page.getByRole('dialog', { name: 'Butiran tempahan: 14 Januari 2027 Khamis' });
     await expect(sheet).toBeVisible();
-    for (const text of ['12:30 PM · 40 orang · Bufet', 'Ayam Masak Merah', 'Blok C, Aras 5', 'Puan Rosnah Contoh', 'Aina Contoh', 'Dua orang vegetarian', '40 × RM 12.50', 'RM 550.00']) {
-      const part = sheet.getByText(text, { exact: true });
+    // Who booked is folded down to the name; one tap opens the rest.
+    const people = sheet.locator('.order-details-rows');
+    await expect(people).toBeHidden();
+    await sheet.getByRole('heading', { name: 'Pemesan' }).click();
+    await expect(people).toBeVisible();
+    for (const text of ['12:30 PM · 40 orang · Bufet', 'Ayam Masak Merah', 'Blok C, Aras 5', '40 × RM 12.50', 'RM 550.00', 'Dua orang vegetarian', 'Puan Rosnah Contoh', 'Aina Contoh', '012-000 0000']) {
+      const part = sheet.getByText(text, { exact: true }).last();
       await part.scrollIntoViewIfNeeded();
       await expect(part).toBeInViewport();
     }
