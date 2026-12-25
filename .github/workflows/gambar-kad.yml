@@ -1,0 +1,37 @@
+name: Gambar kad (sementara, bukan untuk merge)
+on:
+  push:
+    branches: [tmp/gambar-kad]
+permissions:
+  contents: read
+jobs:
+  gambar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        versi: [lama, baharu]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - if: matrix.versi == 'lama'
+        run: git checkout f076638d -- src
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu24-chromium-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - run: OUT=gambar-${{ matrix.versi }} npx playwright test e2e/zz-gambar.spec.ts --project=chromium --workers=3 --retries=0 --reporter=line
+      - if: always()
+        run: |
+          echo MULA-GAMBAR
+          tar cf - gambar-${{ matrix.versi }} | base64 -w 3000
+          echo TAMAT-GAMBAR
