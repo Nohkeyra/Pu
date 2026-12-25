@@ -42,6 +42,8 @@ interface AdminTablesTabProps {
   viewScope?: string;
   onReadOrder?: (order: Order) => void;
   onSendInvoice?: (order: Order) => void;
+  /** Cancelling asks for the charge first, so it opens the cancel dialog. */
+  onCancelOrder: (orderId: string) => void;
   orders: Order[];
   filteredOrders: Order[];
   selectedIds: Set<string>;
@@ -146,6 +148,7 @@ export function AdminTablesTab({
   viewScope = 'admin',
   onReadOrder,
   onSendInvoice,
+  onCancelOrder,
   orders,
   filteredOrders,
   selectedIds,
@@ -347,8 +350,13 @@ export function AdminTablesTab({
       return;
     }
 
+    if (newStatus === 'cancelled') {
+      onCancelOrder(orderId);
+      return;
+    }
+
     // One wrong pick in the list must not end an order.
-    if (newStatus === 'cancelled' || newStatus === 'rejected') {
+    if (newStatus === 'rejected') {
       const label = getOrderStatus(newStatus, isBm ? 'bm' : 'en').label;
       const confirmed = await showConfirm({
         title: isBm ? `Tukar status ke ${label}?` : `Change status to ${label}?`,

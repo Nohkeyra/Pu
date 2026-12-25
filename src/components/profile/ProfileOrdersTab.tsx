@@ -28,6 +28,7 @@ import {
   Check,
   MessageCircle,
   Pencil,
+  Phone,
   Truck,
   MoreHorizontal,
   ChevronRight,
@@ -40,6 +41,10 @@ import { getDisplayInvoiceNo, getOrderDocumentNo, formatDateDisplay } from '@/li
 import { RESTORAN_CONTACT } from '@/constants/contact';
 import { launchWhatsApp } from '@/lib/nativeService';
 import { orderGuestCount } from '@/lib/orderCharges';
+import { cancelRequestBlock } from '@/lib/orderCancellation';
+import { getOrderEventDate } from '@/lib/orderTimestamp';
+import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface ProfileOrdersTabProps {
   orders: Order[];
@@ -106,6 +111,10 @@ function OrderItem({
   itemVariants
 }: OrderItemProps) {
   const [actionsOpen, setActionsOpen] = useState(false);
+  const { t: text } = useLanguage();
+  const cancelBlock = cancelRequestBlock(order);
+  // Nothing is left to cancel once the day of the event has passed.
+  const isUpcoming = (getOrderEventDate(order) ?? '') >= getMalaysiaTodayISO();
   const cardRef = useRef<HTMLDivElement>(null);
   const x = useMotionValue(0);
   const swipeOpacity = useTransform(x, [-100, -50, 0], [1, 0, 0]);
@@ -182,6 +191,9 @@ function OrderItem({
             {order.eventType === 'pejabat' ? t('Office Feast', 'Jamuan Pejabat') : t('Private Event', 'Majlis Katering')}
           </h4>
           <RejectionReasonNote order={order} language={t('en', 'bm') === 'bm' ? 'bm' : 'en'} />
+          {order.status === 'cancelled' && Boolean(order.cancellationCharge) && (
+            <p className="text-sm font-semibold text-foreground">{text('customer_cancel_charge')}: RM {order.cancellationCharge!.toFixed(2)}</p>
+          )}
           <div className="profile-order-meta">
             <span><CalendarDays className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{formatDateDisplay(order.eventDate || order.dateTime || order.date || order.createdAt)}</span>
             <span><Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{orderGuestCount(order) ?? '–'} {t('guests', 'orang')}</span>
@@ -313,37 +325,44 @@ function OrderItem({
           )}
 
 
-          {order.id && order.status === 'pending' && (
-            <>
-              {setEditingOrder && (
-                <Button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditingOrder(order);
-                  }}
-                  variant="outline"
-                  size="sm"
-                  className="rounded-lg border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 font-bold text-xs gap-1.5 h-8 px-3"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  <span>{t('Edit Notes', 'Nota/Masa')}</span>
-                </Button>
-              )}
+          {order.id && order.status === 'pending' && setEditingOrder && (
+            <Button
+              onClick={(e) => {
+                e.stopPropagation();
+                setEditingOrder(order);
+              }}
+              variant="outline"
+              size="sm"
+              className="rounded-lg border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 font-bold text-xs gap-1.5 h-8 px-3"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>{t('Edit Notes', 'Nota/Masa')}</span>
+            </Button>
+          )}
 
-              <Button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setConfirmDialog({ type: 'cancel', orderId: order.id! });
-                }}
-                disabled={cancellingOrderId === order.id}
-                variant="ghost"
-                size="sm"
-                className="rounded-lg text-red-500 hover:text-red-600 hover:bg-red-500/10 font-bold text-xs gap-1.5 h-8 px-3"
-              >
-                {cancellingOrderId === order.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Ban className="w-3.5 h-3.5" />}
-                <span>{t('Cancel Order', 'Batal Tempahan')}</span>
-              </Button>
-            </>
+          {order.id && cancelBlock === null && (
+            <Button
+              onClick={(e) => {
+                e.stopPropagation();
+                setConfirmDialog({ type: 'cancel', orderId: order.id! });
+              }}
+              disabled={cancellingOrderId === order.id}
+              variant="ghost"
+              size="sm"
+              className="rounded-lg text-red-500 hover:text-red-600 hover:bg-red-500/10 font-bold text-xs gap-1.5 h-8 px-3"
+            >
+              {cancellingOrderId === order.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Ban className="w-3.5 h-3.5" />}
+              <span>{text('customer_cancel_send')}</span>
+            </Button>
+          )}
+
+          {cancelBlock === 'too_late' && isUpcoming && (
+            <Button asChild variant="ghost" size="sm" className="rounded-lg font-bold text-xs gap-1.5 min-h-11 h-auto px-3 py-2 whitespace-normal text-left">
+              <a href={`tel:+${RESTORAN_CONTACT.phoneRaw}`}>
+                <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{text('customer_cancel_too_late')}</span>
+              </a>
+            </Button>
           )}
               </div>
             </DialogContent>

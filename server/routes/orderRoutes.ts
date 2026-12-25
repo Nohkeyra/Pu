@@ -21,7 +21,7 @@ import {
   createBrevoTransporter,
 } from '../emailService.js';
 import { enqueueBookingEffects, enqueueCalendarRevision } from '../services/bookingOutbox.js';
-import { getSubmittedMeals, isValidStatusTransition, validateOrderPayload } from '../services/orderValidator.js';
+import { getSubmittedMeals, validateOrderPayload } from '../services/orderValidator.js';
 import { getBookingNoticeError, toISODateString, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
 import {
   getOrderEventDate,
@@ -30,6 +30,7 @@ import {
   sortOrdersByCreatedAt,
 } from '../../src/lib/orderTimestamp.js';
 import { emptyMenuTitle } from '../../src/services/orderCalculation.js';
+import { CANCEL_REQUEST_HOURS, cancelRequestBlock } from '../../src/lib/orderCancellation.js';
 import { evaluateVerifiedOrderAccess } from '../../src/lib/verifiedOrdering.js';
 import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
 import { createDistributedRateLimiter, createLocalRateLimiter } from '../distributedRateLimit.js';
@@ -443,7 +444,7 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
 
       invalidateCalendarSessionsCache();
 
-      return res.json({ success: true, invoiceNo: updates.invoiceNo });
+      return res.json({ success: true, invoiceNo: updates.invoiceNo, status: updates.status });
     }
 
     if (action === 'delete' && orderId) {
@@ -496,14 +497,16 @@ router.patch('/admin/orders/:orderId/status', verifyAdminToken, async (req, res)
   if (typeof orderId !== 'string' || !ORDER_ID_RE.test(orderId)) {
     return res.status(400).json({ error: 'A valid orderId is required' });
   }
-  const { status } = req.body || {};
+  const { status, cancellationCharge } = req.body || {};
   if (typeof status !== 'string' || !status.trim()) {
     return res.status(400).json({ error: 'A valid status is required' });
   }
   try {
     const db = getFirestore();
     const orderRef = db.collection('orders').doc(orderId);
-    const result = await commitAdminOrderMutation(orderRef, { status }, { autoQueueInvoice: true, actor: (req as typeof req & { user?: { uid?: string } }).user?.uid });
+    const result = await commitAdminOrderMutation(orderRef, {
+      status, ...(cancellationCharge === undefined ? {} : { cancellationCharge }),
+    }, { autoQueueInvoice: true, actor: (req as typeof req & { user?: { uid?: string } }).user?.uid });
     if ('error' in result)
       return res.status(result.httpStatus || 400).json({ error: result.error });
     const { oldData, updates } = result;
@@ -512,7 +515,7 @@ router.patch('/admin/orders/:orderId/status', verifyAdminToken, async (req, res)
 
     invalidateCalendarSessionsCache();
 
-    return res.json({ success: true, invoiceNo: updates.invoiceNo });
+    return res.json({ success: true, invoiceNo: updates.invoiceNo, status: updates.status });
   } catch (err) {
     console.error('[orderRoutes] /admin/orders/:orderId/status:', err);
     return res.status(500).json({ error: 'Internal server error' });
@@ -601,17 +604,28 @@ router.post('/orders/cancel', customerOrderActionLimiter, async (req, res) => {
       if (!ownerUid || ownerUid !== callerUid) {
         return { error: 'Not authorized to cancel this order', httpStatus: 403 } as const;
       }
-      if (
-        !isValidStatusTransition(oldData.status || 'pending', 'cancel_requested') ||
-        oldData.status === 'cancel_requested'
-      ) {
+      const block = cancelRequestBlock(oldData);
+      if (block === 'status') {
         return {
           error: `Cannot request cancellation for order in '${oldData.status || 'pending'}' status.`,
           httpStatus: 400,
         } as const;
       }
+      if (block) {
+        const bm = oldData.lang === 'bm';
+        return {
+          error: block === 'on_the_way'
+            ? (bm ? 'Tempahan ini sudah dalam perjalanan. Sila telefon restoran.' : 'This order is already on its way. Please phone the restaurant.')
+            : (bm
+              ? `Pembatalan dalam app ditutup ${CANCEL_REQUEST_HOURS} jam sebelum majlis. Sila telefon restoran.`
+              : `Cancelling in the app closes ${CANCEL_REQUEST_HOURS} hours before the event. Please phone the restaurant.`),
+          code: block === 'on_the_way' ? 'CANCEL_ON_THE_WAY' : 'CANCEL_TOO_LATE',
+          httpStatus: 409,
+        } as const;
+      }
       const updates: Partial<OrderData> = {
         status: 'cancel_requested',
+        statusBeforeCancel: String(oldData.status || 'pending').toLowerCase().trim(),
         cancelRequestedAt: new Date().toISOString(),
         updatedAt: FieldValue.serverTimestamp(),
       };
@@ -620,7 +634,7 @@ router.post('/orders/cancel', customerOrderActionLimiter, async (req, res) => {
       return { oldData, updates };
     });
     if ('error' in result)
-      return res.status(result.httpStatus || 400).json({ error: result.error });
+      return res.status(result.httpStatus || 400).json({ error: result.error, ...('code' in result ? { code: result.code } : {}) });
     const { oldData, updates } = result;
     const mergedOrderData = { ...oldData, ...updates, id: orderId, status: 'cancel_requested' };
     invalidateCalendarSessionsCache();

@@ -911,15 +911,12 @@ export default function UserProfileDashboard({
         <DialogHeader>
           <DialogTitle>
             {confirmDialog?.type === 'cancel'
-              ? t('Request Cancellation?', 'Minta Pembatalan?')
+              ? tGlobal('customer_cancel_title')
               : t('Delete Order?', 'Padam Tempahan?')}
           </DialogTitle>
           <DialogDescription>
             {confirmDialog?.type === 'cancel'
-              ? t(
-                  'Are you sure you want to request cancellation for this order?',
-                  'Adakah anda pasti ingin meminta pembatalan untuk tempahan ini?'
-                )
+              ? tGlobal('customer_cancel_cost_warning')
               : t(
                   'Are you sure you want to permanently delete this order from your history?',
                   'Adakah anda pasti ingin memadamkan tempahan ini secara kekal daripada sejarah anda?'
@@ -928,7 +925,7 @@ export default function UserProfileDashboard({
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => setConfirmDialog(null)}>
-            {confirmDialog?.type === 'cancel' ? t('Keep order', 'Kekalkan tempahan') : t('Cancel', 'Batal')}
+            {confirmDialog?.type === 'cancel' ? tGlobal('customer_cancel_keep') : t('Cancel', 'Batal')}
           </Button>
           <Button
             variant="destructive"
@@ -942,7 +939,7 @@ export default function UserProfileDashboard({
             }}
           >
             {confirmDialog?.type === 'cancel'
-              ? t('Request Cancellation', 'Minta Pembatalan')
+              ? tGlobal('customer_cancel_send')
               : t('Delete', 'Padam')}
           </Button>
         </DialogFooter>

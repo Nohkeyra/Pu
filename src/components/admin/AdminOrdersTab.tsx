@@ -92,7 +92,7 @@ export function AdminOrdersTab({
   openSendDialog,
   handleDelete,
   handleBatchDelete,
-  handleRejectCancellation,
+  handleAnswerCancellation,
   handleUpdateStatus,
   toast,
 }: {
@@ -118,7 +118,7 @@ export function AdminOrdersTab({
   openSendDialog: (order: Order) => void;
   handleDelete: (orderId: string) => void;
   handleBatchDelete?: (orderIds: string[]) => Promise<void>;
-  handleRejectCancellation: (orderId: string) => void;
+  handleAnswerCancellation: (orderId: string) => void;
   handleUpdateStatus?: (id: string, status: string) => void;
   toast: (opts: { title?: string; description?: string; variant?: ToastVariant }) => void;
 }) {
@@ -166,25 +166,8 @@ export function AdminOrdersTab({
                   </p>
                 </div>
                 <div className="flex gap-2 shrink-0">
-                  <Button
-                    variant="default"
-                    size="sm"
-                    className="h-10 min-h-[40px] bg-emerald-600 hover:bg-emerald-700 text-white border-0 font-bold text-sm shadow-sm px-4"
-                    onClick={() => {
-                      if (order.id && handleUpdateStatus) {
-                        handleUpdateStatus(order.id, 'cancelled');
-                      }
-                    }}
-                  >
-                    {t('approve')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-10 min-h-[40px] bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 border-rose-500/30 font-bold text-sm px-4"
-                    onClick={() => order.id && handleRejectCancellation(order.id)}
-                  >
-                    {t('reject')}
+                  <Button className="min-h-11" onClick={() => order.id && handleAnswerCancellation(order.id)}>
+                    {t('admin_cancel_request_answer')}
                   </Button>
                 </div>
               </Card>
@@ -365,6 +348,7 @@ export function AdminOrdersTab({
           <div className="p-2 sm:p-4 grid gap-2">
             {longPressedOrder?.status !== 'approved' &&
               longPressedOrder?.status !== 'billed' &&
+              longPressedOrder?.status !== 'cancel_requested' &&
               longPressedOrder?.status !== 'cancelled' && (
                 <Button
                   variant="outline"

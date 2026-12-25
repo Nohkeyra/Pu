@@ -220,7 +220,7 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
       if (response.ok) {
         const saved = await response.json();
         setOrders(current => current.map(order => order.id === orderId
-          ? { ...order, ...data, ...(saved.invoiceNo ? { invoiceNo: saved.invoiceNo } : {}) } : order));
+          ? { ...order, ...data, ...(saved.invoiceNo ? { invoiceNo: saved.invoiceNo } : {}), ...(saved.status ? { status: saved.status } : {}) } : order));
         if (fallbackActive.current) await fetchOrders(true);
         if (successMsg) {
           toastRef.current({
