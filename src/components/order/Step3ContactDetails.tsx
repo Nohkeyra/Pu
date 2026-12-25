@@ -318,7 +318,7 @@ export function Step3ContactDetails({
                     htmlFor="order-attn"
                     className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
                   >
-                    {tText('Attn / U.P (Optional)', 'Attn / U.P (Pilihan)')}
+                    {t('attn_field')}
                   </Label>
                   <Input
                     id="order-attn"
@@ -342,7 +342,7 @@ export function Step3ContactDetails({
             htmlFor="contact-name"
             className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
           >
-            {tText('Full Name *', 'Nama Penuh *')}
+            {orderState.eventType === 'pejabat' ? `${t('name_pic')} *` : tText('Full Name *', 'Nama Penuh *')}
           </Label>
           <Input
             id="contact-name"

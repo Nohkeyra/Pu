@@ -786,7 +786,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
                   <div className="space-y-1">
                     <label htmlFor="signup-attn" className="microcopy-12-upper uppercase tracking-wider font-bold text-muted-foreground">
-                      {t('Attn / U.P', 'Attn / U.P')}
+                      {tKey('attn_field')}
                     </label>
                     <div className="relative">
                       <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

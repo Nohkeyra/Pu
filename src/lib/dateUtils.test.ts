@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { compareTimestampValues, formatDateDisplay, formatDateTimeDisplay, normalizeTimestamp, toISODateString, toJSDate, toMalaysiaDateTime } from './dateUtils';
+import { compareTimestampValues, formatDateDisplay, formatDateTimeDisplay, formatEventDay, formatEventTime, normalizeTimestamp, toISODateString, toJSDate, toMalaysiaDateTime } from './dateUtils';
 
 it('interprets event wall-clock values in Malaysia and rejects invalid dates/times', () => {
   expect(new Date(toMalaysiaDateTime('2026-12-15', '08:30')!).toISOString()).toBe('2026-12-15T00:30:00.000Z');
@@ -151,6 +151,21 @@ describe('Date Formatting Utilities (DD/MM/YYYY Slashes Format)', () => {
   });
 });
 
+
+describe('formatEventDay', () => {
+  it('writes the day in the language of the app', () => {
+    expect(formatEventDay('2027-01-14', 'bm')).toEqual({ short: '14 Jan 27', full: '14 Januari 2027', weekday: 'Khamis' });
+    expect(formatEventDay('2027-01-14', 'en')).toEqual({ short: '14 Jan 27', full: '14 January 2027', weekday: 'Thursday' });
+    expect(formatEventDay('2028-02-05', 'bm')).toEqual({ short: '05 Feb 28', full: '5 Februari 2028', weekday: 'Sabtu' });
+    const months = Array.from({ length: 12 }, (_, i) => formatEventDay(`2027-${String(i + 1).padStart(2, '0')}-01`, 'bm').short.split(' ')[1]);
+    expect(months).toEqual(['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis']);
+  });
+});
+
+it('formatEventTime cannot be read as the other half of the day', () => {
+  expect(['12:30', '07:00', '19:00', '00:15', '9:15 AM', '', undefined].map(formatEventTime))
+    .toEqual(['12:30 PM', '7:00 AM', '7:00 PM', '12:15 AM', '9:15 AM', '', '']);
+});
 
 describe('toISODateString legacy date normalization', () => {
   it('preserves valid ISO calendar days and rejects impossible dates', () => {

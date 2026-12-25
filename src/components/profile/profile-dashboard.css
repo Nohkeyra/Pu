@@ -97,6 +97,7 @@
 .profile-order-ref { font-size: 12px; color: var(--profile-muted); overflow-wrap: anywhere; }
 .profile-order-status { margin-left: auto; max-width: 100%; }
 .profile-order-title { margin: 0 0 7px; font-family: var(--font-display); font-size: 17px; line-height: 1.25; font-weight: 600; }
+.profile-order-weekday { display: inline-block; margin-left: 4px; font-size: 0.82em; font-weight: 500; color: var(--profile-muted); }
 .profile-order-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 12px; color: var(--profile-muted); }
 .profile-order-meta span { display: inline-flex; align-items: center; gap: 5px; }
 .profile-order-dishes { font-size: 13px; color: var(--profile-muted); line-height: 1.7; margin-top: 10px; overflow-wrap: anywhere; }

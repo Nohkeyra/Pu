@@ -14,6 +14,36 @@ export function formatDateDisplay(val: unknown, fallback = '-'): string {
   return `${day}/${month}/${d.getFullYear()}`;
 }
 
+const DAYS = {
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  bm: ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'],
+};
+const MONTHS = {
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  bm: ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'],
+};
+
+/** "14 Jan 27", "14 Januari 2027" to be read aloud, and "Khamis" for an ISO calendar day. Phones do not all know Malay names, so they are written here. */
+export function formatEventDay(isoDay: string, language: 'en' | 'bm'): { short: string; full: string; weekday: string } {
+  const [year, month, day] = isoDay.split('-').map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const name = MONTHS[language][month - 1];
+  return {
+    short: `${String(day).padStart(2, '0')} ${name.slice(0, 3)} ${String(year).slice(-2)}`,
+    full: `${day} ${name} ${year}`,
+    weekday: DAYS[language][weekday],
+  };
+}
+
+/** "12:30 PM" for a stored "12:30". Any other text, such as "9:15 AM", stays as it was written. */
+export function formatEventTime(time: string | undefined): string {
+  const text = (time ?? '').trim();
+  const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(text);
+  if (!match) return text;
+  const hour = Number(match[1]);
+  return `${hour % 12 || 12}:${match[2]} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
 /**
  * Converts supported legacy timestamp representations to a valid Date.
  * Invalid/missing values return null; callers must not assume input validity.

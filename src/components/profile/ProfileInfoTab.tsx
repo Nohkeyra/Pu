@@ -311,11 +311,11 @@ export function ProfileInfoTab({
           )}
         </div>
 
-        {/* Attn / Attention */}
+        {/* Attn: the head of the customer's company */}
         <div className="space-y-1.5">
           <Label htmlFor="profile-attn" className="text-xs font-bold text-stone dark:text-muted-foreground flex items-center gap-1.5">
             <UserIcon className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
-            <span>{t('Attn / U.P', 'Attn / U.P')}</span>
+            <span>{isEditing ? t("Attn: head or boss's name (optional)", 'Attn: nama ketua atau boss (pilihan)') : 'Attn'}</span>
           </Label>
           {isEditing ? (
             <Input
