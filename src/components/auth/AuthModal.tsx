@@ -10,7 +10,7 @@ import { auth, db } from '@/firebaseConfig';
 import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
 import { EmailCodeForm } from '@/components/auth/EmailCodeForm';
 import { signInWithGoogle, googleAuthErrorMessage, isGooglePopupDismissed } from '@/services/googleAuthService';
-import { verifyAndStoreAdminSession } from '@/services/adminSessionService';
+import { signInWithPasswordAndVerifyAdmin } from '@/services/adminSessionService';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/button';
@@ -386,9 +386,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
             if (res.biometricEnrolled === false) notifyBiometricNotEnabled();
           }
         } else {
-          const userCredential = await signInWithEmailAndPassword(auth, email, password);
-          // Store a server-verified admin token before onSuccess lets LoginPage navigate.
-          await verifyAndStoreAdminSession(userCredential.user);
+          const { user } = await signInWithPasswordAndVerifyAdmin(email, password);
+          // The shared verifier stores an admin token before onSuccess lets LoginPage navigate.
 
           if (rememberBiometrics && isBiometricHardwareAvailable && !hasStoredBiometrics) {
             await enrolCustomerBiometrics(email, password);
