@@ -59,7 +59,6 @@ export async function getNativeGoogleCredential(): Promise<AuthCredential> {
 async function establishGoogleAdminSession(user: User): Promise<{ user: User; isAdmin: boolean }> {
   const session = await verifyAndStoreAdminSession(user);
   return { user, isAdmin: session.isAdmin };
-
 }
 
 export interface GoogleSignInOptions {
