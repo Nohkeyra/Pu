@@ -46,7 +46,7 @@ const existingUser = {
 describe('Google authentication and manual linking', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403 }));
     Object.assign(auth, { currentUser: null });
   });
 
@@ -102,7 +102,7 @@ describe('Google authentication and manual linking', () => {
   it('admin gate: signs a non-admin Google account straight out with no customer profile', async () => {
     vi.mocked(signInWithPopup).mockResolvedValue({ user: existingUser } as never);
     vi.mocked(getDoc).mockResolvedValue({ exists: () => false } as never);
-    vi.mocked(fetch).mockResolvedValue({ ok: false } as Response);
+    vi.mocked(fetch).mockResolvedValue({ ok: false, status: 403 } as Response);
 
     await expect(signInWithGoogle({ requireAdmin: true })).rejects.toMatchObject({ code: 'auth/not-admin' });
     expect(signOut).toHaveBeenCalledWith(auth);
@@ -110,6 +110,16 @@ describe('Google authentication and manual linking', () => {
     const { saveAdminToken } = await import('@/services/authService');
     expect(saveAdminToken).not.toHaveBeenCalled();
     expect(googleAuthErrorMessage({ code: 'auth/not-admin' }, 'bm', 'admin')).toContain('tiada akses admin');
+  });
+
+  it('does not silently downgrade a Google login when admin verification returns 503', async () => {
+    vi.mocked(signInWithPopup).mockResolvedValue({ user: existingUser } as never);
+    vi.mocked(fetch).mockResolvedValue({ ok: false, status: 503 } as Response);
+
+    await expect(signInWithGoogle()).rejects.toMatchObject({ name: 'AdminVerificationError', status: 503 });
+    expect(setDoc).not.toHaveBeenCalled();
+    const { saveAdminToken } = await import('@/services/authService');
+    expect(saveAdminToken).not.toHaveBeenCalled();
   });
 
   it('admin gate: keeps a server-verified admin signed in', async () => {
