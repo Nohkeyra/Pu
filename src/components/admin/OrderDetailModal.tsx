@@ -27,7 +27,7 @@ import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdv
 import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
 import { REJECTION_REASON_CODES, rejectionReasonText, type RejectionReasonCode } from '@/lib/rejectionReasons';
 import { canViewRiderTracking, getDeliveryStage, type DeliveryStage } from '@/lib/riderTracking';
-import { formatDateTimeDisplay } from '@/lib/utils';
+import { formatDateTimeDisplay, formatRinggit } from '@/lib/utils';
 import type { Order } from '@/types';
 import { BillingModeField } from './BillingModeField';
 
@@ -142,8 +142,6 @@ function InvoiceSection({ invoiceNo, title, copy, children }: { invoiceNo: strin
   );
 }
 
-const ringgit = (amount: number) =>
-  `RM ${amount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const clean = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
 /**
@@ -377,11 +375,11 @@ export function OrderDetailModal({
     const totals = (
       <dl className="order-details-price">
         {(charges.deliveryCharge > 0 || charges.serviceChargeAmount > 0) && !(canPrice && missingPrice) && (
-          <div><dt>{t('admin_details_food')}</dt><dd>{ringgit(charges.foodSubtotal)}</dd></div>
+          <div><dt>{t('admin_details_food')}</dt><dd>{formatRinggit(charges.foodSubtotal)}</dd></div>
         )}
-        {charges.deliveryCharge > 0 && <div><dt>{t('order_details_price_delivery')}</dt><dd>{ringgit(charges.deliveryCharge)}</dd></div>}
-        {charges.serviceChargeAmount > 0 && <div><dt>{t('order_details_price_service')} ({charges.serviceChargeRate}%)</dt><dd>{ringgit(charges.serviceChargeAmount)}</dd></div>}
-        <div className="order-details-total"><dt>{t('order_details_price_total')}</dt><dd>{canPrice && missingPrice ? t('order_details_price_pending') : ringgit(charges.totalAmount)}</dd></div>
+        {charges.deliveryCharge > 0 && <div><dt>{t('order_details_price_delivery')}</dt><dd>{formatRinggit(charges.deliveryCharge)}</dd></div>}
+        {charges.serviceChargeAmount > 0 && <div><dt>{t('order_details_price_service')} ({charges.serviceChargeRate}%)</dt><dd>{formatRinggit(charges.serviceChargeAmount)}</dd></div>}
+        <div className="order-details-total"><dt>{t('order_details_price_total')}</dt><dd>{canPrice && missingPrice ? t('order_details_price_pending') : formatRinggit(charges.totalAmount)}</dd></div>
       </dl>
     );
     // With a price still missing, the button says so and takes the admin to the field; it never bills.
@@ -449,7 +447,7 @@ export function OrderDetailModal({
           {rejectionReason && <div className="order-details-notice"><p data-testid="rejection-reason">{rejectionReason}</p></div>}
           {cancelCharge > 0 && (
             <div className="order-details-notice">
-              <p className="order-details-charge"><span>{t('admin_cancel_charge')}</span><strong>{ringgit(cancelCharge)}</strong></p>
+              <p className="order-details-charge"><span>{t('admin_cancel_charge')}</span><strong>{formatRinggit(cancelCharge)}</strong></p>
             </div>
           )}
           {invoiceNo && hasInvoiceEmailProblem(order) && (
@@ -512,7 +510,7 @@ export function OrderDetailModal({
               )}
               {canPrice && !invoiceNo && <OrderDetailsSection title={t('order_details_price')}>{priceEditor}</OrderDetailsSection>}
               {canPrice && invoiceNo && (
-                <OrderDetailsFold title={t('order_details_price')} aside={ringgit(charges.totalAmount)}>
+                <OrderDetailsFold title={t('order_details_price')} aside={formatRinggit(charges.totalAmount)}>
                   {priceEditor}
                   <div className="admin-details-inline">{saveButton('btn-update-invoice', 'outline')}</div>
                 </OrderDetailsFold>

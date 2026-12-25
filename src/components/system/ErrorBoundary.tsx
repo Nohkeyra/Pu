@@ -31,13 +31,15 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
+      // Outside the language provider, so the page's own language says which one to use.
+      const bm = document.documentElement.lang !== 'en';
       return (
         <div className="min-h-screen flex items-center justify-center p-6">
           <ErrorState
-            title="Something went wrong"
-            description={this.state.error?.message || "The application encountered an unexpected error."}
+            title={bm ? 'Ada masalah pada skrin ini' : 'This screen has a problem'}
+            description={bm ? 'Muat semula aplikasi. Tempahan yang sudah dihantar tidak hilang.' : 'Reload the app. Bookings you have already sent are safe.'}
             onRetry={() => window.location.reload()}
-            retryLabel="Reload Application"
+            retryLabel={bm ? 'Muat semula' : 'Reload'}
             className="w-full max-w-lg"
           />
         </div>

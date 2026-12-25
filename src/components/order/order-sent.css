@@ -1,0 +1,12 @@
+/* Facts on the "booking sent" screen: one line each, said once. */
+.booking-sent-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: .75rem;
+  border-top: 1px solid var(--ui-border);
+}
+.booking-sent-facts > div:last-child { border-bottom: 1px solid var(--ui-border); }
+.booking-sent-facts dt { flex: none; font-size: .875rem; color: var(--ui-muted); }
+.booking-sent-facts dd { min-width: 0; font-size: .9375rem; font-weight: 700; color: var(--ui-ink); text-align: end; overflow-wrap: anywhere; }

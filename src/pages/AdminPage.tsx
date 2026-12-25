@@ -94,7 +94,7 @@ export default function AdminPage() {
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-artistic text-deep-forest dark:text-foreground">
+            <h2 className="text-2xl text-deep-forest dark:text-foreground">
               {t('Admin Access Restricted', 'Akses Pentadbir Terhad')}
             </h2>
             {error ? (

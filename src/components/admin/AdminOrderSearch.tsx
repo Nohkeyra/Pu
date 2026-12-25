@@ -20,9 +20,11 @@ interface AdminOrderSearchProps {
   resultCount: number;
   layout: AdminOrderLayout;
   onLayoutChange: (layout: AdminOrderLayout) => void;
+  /** The list puts its own tools (Select, Export) in the results line. */
+  toolsRef?: (element: HTMLElement | null) => void;
 }
 
-export function AdminOrderSearch({ filters, onChange, clients, resultCount, layout, onLayoutChange }: AdminOrderSearchProps) {
+export function AdminOrderSearch({ filters, onChange, clients, resultCount, layout, onLayoutChange, toolsRef }: AdminOrderSearchProps) {
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const filterTrigger = useRef<HTMLButtonElement>(null);
@@ -65,14 +67,6 @@ export function AdminOrderSearch({ filters, onChange, clients, resultCount, layo
           }}>
           <SlidersHorizontal size={16} aria-hidden="true" /> {t('admin_filters')}
         </button>
-        <div role="group" aria-label={t('admin_layout')} className="admin-range admin-layout">
-          {([{ value: 'list', icon: LayoutList }, { value: 'table', icon: Table2 }] as const).map(({ value, icon: Icon }) => (
-            <button key={value} type="button" aria-pressed={layout === value} onClick={() => onLayoutChange(value)}
-              aria-label={t(`admin_${value}`)} title={t(`admin_${value}`)}>
-              <Icon size={17} aria-hidden="true" />
-            </button>
-          ))}
-        </div>
       </div>
       <div ref={filterPanel} id="admin-filter-dropdown-panel" hidden={!expanded} className="admin-order-filters"
         onKeyDown={(event) => {
@@ -104,6 +98,17 @@ export function AdminOrderSearch({ filters, onChange, clients, resultCount, layo
             {filter.label}<X size={14} aria-hidden="true" />
           </button>
         ))}
+        <div className="admin-results-tools">
+          <div ref={toolsRef} className="contents" />
+          <div role="group" aria-label={t('admin_layout')} className="admin-range admin-layout">
+            {([{ value: 'list', icon: LayoutList }, { value: 'table', icon: Table2 }] as const).map(({ value, icon: Icon }) => (
+              <button key={value} type="button" aria-pressed={layout === value} onClick={() => onLayoutChange(value)}
+                aria-label={t(`admin_${value}`)} title={t(`admin_${value}`)}>
+                <Icon size={17} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

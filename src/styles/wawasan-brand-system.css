@@ -50,9 +50,7 @@
 .wawasan-admin-shell :is(
   .admin-metric,
   .admin-overview-panel,
-  .admin-order-search,
-  .admin-order-tools,
-  .admin-more-card
+  .admin-rows
 ) {
   box-shadow: var(--rw-brand-card-shadow);
 }
@@ -66,7 +64,7 @@
     .settings-section-card
   ):hover,
   .landing-page .landing-menu-card:hover,
-  .wawasan-admin-shell :is(.admin-metric, .admin-overview-panel, .admin-more-card):hover {
+  .wawasan-admin-shell :is(.admin-metric, .admin-overview-panel):hover {
     box-shadow: var(--rw-brand-card-shadow-hover);
   }
 }
@@ -74,7 +72,7 @@
 /* Card outline is the plain border token (AIDesigner #4D4643 in dark); keyboard
    focus continues to use each page's existing high-contrast focus treatment. */
 .customer-page :is(.customer-form-panel, .customer-calendar-panel, .settings-section-card),
-.wawasan-admin-shell :is(.admin-metric, .admin-overview-panel, .admin-more-card) {
+.wawasan-admin-shell :is(.admin-metric, .admin-overview-panel, .admin-rows) {
   border-color: var(--ui-border);
 }
 
@@ -128,13 +126,10 @@
 :root .wawasan-admin-shell :is(
   .admin-metric,
   .admin-overview-panel,
-  .admin-order-search,
-  .admin-order-tools,
-  .admin-more-card
+  .admin-rows
 ) {
   border-width: 1px;
   border-style: solid;
   border-radius: var(--ui-radius-card);
 }
 :root .customer-page :is(.customer-guest-hero, .customer-order-progress) { border-radius: var(--ui-radius-card); }
-:root .wawasan-admin-shell .admin-more-card > svg { color: var(--ui-action-text); }
