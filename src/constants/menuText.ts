@@ -14,6 +14,7 @@ const RETIRED_TEXT = new Map<string, { descBm?: string; descEn?: string }>([
     descEn: 'Rich coconut curry noodles with bean curd puffs, fishcake & egg',
   }],
   ['pisang_goreng_crisp', { descBm: 'Pisang goreng bertepung rangup rangup manis keemasan' }],
+  ['kuih_muih_campur_sarapan', { descEn: 'Assorted traditional Malay sweet and savory hand-crafted kuih (2 pcs)' }],
 ]);
 
 export function correctRetiredMenuText<T extends { id: string; descBm?: unknown; descEn?: unknown }>(item: T): T {

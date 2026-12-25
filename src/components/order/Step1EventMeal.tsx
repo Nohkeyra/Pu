@@ -97,9 +97,9 @@ export function Step1EventMeal({
       className="customer-step-one text-left"
     >
       {/* The Living Paper scene and the step progress above already introduce this step,
-          so only the question remains here: a compact heading with the shared label batik, not another card. */}
+          so only the title remains here: a compact heading with the shared label batik, not another card. */}
       <div className="customer-step-heading batik-header">
-        <h2>{tText('What are you planning?', 'Untuk acara yang mana?')}</h2>
+        <h2>Order</h2>
       </div>
 
       {/* Event Type option cards */}

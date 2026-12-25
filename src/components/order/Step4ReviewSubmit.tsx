@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { LitCheck } from '@/components/ui/LitCheck';
 import { ResponsiveButtonGroup } from '@/components/ui/ResponsiveButtonGroup';
 import { getAssetUrl, formatDateDisplay } from '@/lib/utils';
+import { isPcs } from '@/lib/dishPcs';
 import { repairDishImage } from '@/lib/imageRepair';
 import { isMenuCutoutImage } from '@/constants/menuImages';
 import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
@@ -306,6 +307,7 @@ export function Step4ReviewSubmit({
                       <div key={d.id} className="flex items-center gap-2.5 bg-white/10 border border-white/5 p-1.5 pr-2.5 rounded-lg text-xs">
                         <ReviewMenuImage item={d} />
                         <span className="text-white font-medium flex-1 leading-tight">{tText(d.nameEn, d.nameBm)}</span>
+                        {isPcs(d.pcsPerPax) && <span className="shrink-0 text-amber-200">{d.pcsPerPax} pcs per pax</span>}
                       </div>
                   ))}
                 </div>

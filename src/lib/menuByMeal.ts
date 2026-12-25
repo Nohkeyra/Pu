@@ -1,3 +1,5 @@
+import { withPcs } from './dishPcs.js';
+
 /**
  * Per-meal menu text for invoices (owner decision 2026-12-17, option A).
  *
@@ -32,10 +34,10 @@ const SECTION_LABEL: Record<string, string> = {
 function dishName(dish: unknown): string {
   if (typeof dish === 'string') return dish.trim().slice(0, MAX_DISH_NAME);
   if (!dish || typeof dish !== 'object') return '';
-  const { nameBm, nameEn } = dish as { nameBm?: unknown; nameEn?: unknown };
+  const { nameBm, nameEn, pcsPerPax } = dish as { nameBm?: unknown; nameEn?: unknown; pcsPerPax?: unknown };
   // The single `menu` text uses the Malay name; keep the invoice consistent with it.
   const name = typeof nameBm === 'string' && nameBm.trim() ? nameBm : typeof nameEn === 'string' ? nameEn : '';
-  return name.trim().slice(0, MAX_DISH_NAME);
+  return withPcs(name.trim().slice(0, MAX_DISH_NAME), pcsPerPax);
 }
 
 function dishCategory(dish: unknown): string {

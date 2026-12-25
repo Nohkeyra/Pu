@@ -42,7 +42,7 @@ const runId = Date.now().toString(36);
 async function startOrder(page: Page) {
   await page.goto('/#/order');
   await closeUpdateNotice(page);
-  await expect(page.getByRole('heading', { name: 'What are you planning?' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Order', exact: true })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('radio', { name: /Office Feast/ }).click();
   await page.getByRole('button', { name: /^Lunch\b/ }).click();
   await page.getByRole('button', { name: 'Next: Choose Menu' }).click();

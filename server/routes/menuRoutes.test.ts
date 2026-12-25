@@ -155,6 +155,15 @@ describe('GET /menu dish text', () => {
     expect(item).not.toHaveProperty('descEn');
   });
 
+  // Owner, 2026-12-25: a serving is not two pieces ("Bukan, buang").
+  it('promises no number of pieces for Kuih Muih Campur', async () => {
+    const descBm = 'Aneka hidangan kuih-muih tradisional Melayu manis & berempah';
+    await getFirestore().collection('menu').doc('kuih_muih_campur_sarapan').set({
+      nameBm: 'Kuih Muih Campur', nameEn: 'Kuih Muih Campur', price: 3, descBm, descEn: 'Assorted traditional Malay sweet and savory hand-crafted kuih (2 pcs)',
+    });
+    expect(await readMenu('kuih_muih_campur_sarapan')).toMatchObject({ descBm, descEn: 'Assorted traditional Malay sweet and savory hand-crafted kuih' });
+  });
+
   it('keeps every word an admin wrote', async () => {
     const own = { nameBm: 'Mee Kari', nameEn: 'Mee Kari', price: 10, descBm: 'Mee kari dengan kerang hari ini', descEn: 'Yellow noodles in rich curry gravy with tofu puffs, cockles & egg' };
     await getFirestore().collection('menu').doc('mee_kari_sarapan').set(own);

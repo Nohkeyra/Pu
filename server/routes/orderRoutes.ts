@@ -1,5 +1,6 @@
 import { initialOrderCharges, normalizePaxByMeal } from '../../src/lib/orderCharges.js';
 import { normalizeLocationDetails } from '../../src/lib/locationDetails.js';
+import { withPcs } from '../../src/lib/dishPcs.js';
 import { buildMenuByMeal } from '../../src/lib/menuByMeal.js';
 import riderRoutes from './riderRoutes.js';
 import { generateServerInvoicePdf } from '../services/serverPdfService.js';
@@ -238,7 +239,7 @@ router.post(
             .map((d: any) => {
               if (typeof d === 'string') return d;
               if (d && typeof d === 'object') {
-                return (isBm ? d.nameBm : d.nameEn) || d.nameBm || d.nameEn || '';
+                return withPcs((isBm ? d.nameBm : d.nameEn) || d.nameBm || d.nameEn || '', d.pcsPerPax);
               }
               return '';
             })

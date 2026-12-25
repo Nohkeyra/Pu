@@ -157,6 +157,26 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     expect(single?.menuByMeal).toBeUndefined();
   });
 
+  it('names the pieces per person of a dish counted by the piece, refuses an impossible number, and still takes older apps', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T09:00:00+08:00'));
+    const submit = (pcs: Record<string, unknown>) => fetch(`${baseUrl}/api/orders`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer verified_customer' },
+      body: JSON.stringify(withKey({ name: 'Audit Customer', contact: '0100000000', email: 'audit@example.invalid',
+        eventDate: '2026-12-15', time: '08:30', quantity: 30, meals: ['breakfast', 'lunch'], lang: 'bm',
+        dishes: [{ nameBm: 'Kuih Muih Campur', category: 'breakfast', ...pcs }, { nameBm: 'Nasi Campur', category: 'lunch' }] })),
+    });
+    const read = async (response: Response) => {
+      expect(response.status).toBe(200);
+      return (await getFirestore().collection('orders').doc((await response.json()).id).get()).data();
+    };
+    const four = await read(await submit({ pcsPerPax: 4 }));
+    expect(four?.dishes).toEqual(['Kuih Muih Campur (4 pcs per pax)', 'Nasi Campur']);
+    expect(four?.menuByMeal).toEqual({ breakfast: 'Kuih Muih Campur (4 pcs per pax)', lunch: 'Nasi Campur' });
+    expect((await read(await submit({})))?.dishes).toEqual(['Kuih Muih Campur', 'Nasi Campur']);
+    for (const pcsPerPax of [0, 11, 2.5, '4', null]) expect((await submit({ pcsPerPax })).status).toBe(400);
+  });
+
   it('stores pax per meal with quantity as the largest, and applies booking rules to the largest', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-01T09:00:00+08:00'));

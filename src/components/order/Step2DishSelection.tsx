@@ -34,6 +34,7 @@ interface Step2DishSelectionProps {
   onRetryMenu: () => void;
   dynamicMenu: any[];
   handleToggleDish: (dish: any) => Promise<void> | void;
+  handleDishPcs: (id: string, pcsPerPax: number) => void;
   handleStepNext: (step: number) => Promise<void> | void;
   setCurrentStep: React.Dispatch<React.SetStateAction<number>>;
   triggerLightImpact: () => Promise<void> | void;
@@ -49,6 +50,7 @@ export function Step2DishSelection({
   onRetryMenu,
   dynamicMenu,
   handleToggleDish,
+  handleDishPcs,
   handleStepNext,
   setCurrentStep,
   triggerLightImpact,
@@ -123,7 +125,7 @@ export function Step2DishSelection({
         >
           {categoryDishes.map((item, index) => {
             const isFirstDish = isFirstSection && index === 0;
-            const selected = orderState.dishes.some(x => x.id === item.id);
+            const chosen = orderState.dishes.find(x => x.id === item.id);
             const onToggle = () => {
               setFieldError(null);
               void handleToggleDish(item);
@@ -133,9 +135,12 @@ export function Step2DishSelection({
               <MenuItemCard
                 key={item.id}
                 item={item}
-                isSelected={selected}
+                isSelected={Boolean(chosen)}
                 onToggle={onToggle}
+                pcs={chosen?.pcsPerPax}
+                onPcs={(pcs) => handleDishPcs(item.id, pcs)}
                 tText={tText}
+                t={t}
                 dataTour={isFirstDish ? 'step2-dish-1' : undefined}
               />
             );
