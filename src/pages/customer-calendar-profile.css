@@ -183,7 +183,7 @@ html.wawasan-native .customer-profile-benefits { gap: 12px; margin-block: 16px; 
   box-shadow: none;
 }
 @supports (mask-composite: intersect) {
-  .customer-calendar-range--customer .customer-calendar-month > .jawi-calligraphy { display: block; mask-size: cover, auto; }
+  .customer-calendar-range--customer .customer-calendar-month > .jawi-calligraphy { display: block; width: 100%; max-width: none; mask-size: cover, auto; --jawi-solid: 30%; --jawi-clear: 75%; }
 }
 .customer-calendar-range--customer .customer-calendar-month-title { color: inherit; }
 html .customer-calendar-range--customer .customer-calendar-month > button {

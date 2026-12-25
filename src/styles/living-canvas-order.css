@@ -180,7 +180,7 @@ html.wawasan-native .lc-order-experience button.lc-paper-action { margin-top: 8p
 .customer-order-progress[data-preview-docked="true"] :is(.lc-preview-trigger, .lc-preview-more, .lc-preview-mini-copy, .lc-preview-mini-copy *) { color: inherit; }
 /* The bar is far wider than it is tall: cover its width so the strokes
    never stop at a hard edge, and keep the fade over the text on the left. */
-.customer-order-progress[data-preview-docked="true"] > .jawi-calligraphy { mask-size: cover, auto; }
+.customer-order-progress[data-preview-docked="true"] > .jawi-calligraphy { width: 100%; max-width: none; mask-size: cover, auto; --jawi-solid: 30%; --jawi-clear: 75%; }
 .customer-order-progress[data-preview-docked="true"] .customer-progress-track span { background: color-mix(in srgb, currentColor 28%, transparent); box-shadow: none; }
 .customer-order-progress[data-preview-docked="true"] .customer-progress-track span::after { background: var(--ui-frame-accent); }
 .dark .customer-order-progress[data-preview-docked="true"] .customer-progress-track span::after { background: currentColor; }
