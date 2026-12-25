@@ -30,6 +30,15 @@ export function formatEventDay(isoDay: string, language: 'en' | 'bm'): { date: s
   return { date: `${day} ${MONTHS[language][month - 1]} ${year}`, weekday: DAYS[language][weekday] };
 }
 
+/** "12:30 PM" for a stored "12:30". Any other text, such as "9:15 AM", stays as it was written. */
+export function formatEventTime(time: string | undefined): string {
+  const text = (time ?? '').trim();
+  const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(text);
+  if (!match) return text;
+  const hour = Number(match[1]);
+  return `${hour % 12 || 12}:${match[2]} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
 /**
  * Converts supported legacy timestamp representations to a valid Date.
  * Invalid/missing values return null; callers must not assume input validity.

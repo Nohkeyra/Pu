@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { compareTimestampValues, formatDateDisplay, formatDateTimeDisplay, formatEventDay, normalizeTimestamp, toISODateString, toJSDate, toMalaysiaDateTime } from './dateUtils';
+import { compareTimestampValues, formatDateDisplay, formatDateTimeDisplay, formatEventDay, formatEventTime, normalizeTimestamp, toISODateString, toJSDate, toMalaysiaDateTime } from './dateUtils';
 
 it('interprets event wall-clock values in Malaysia and rejects invalid dates/times', () => {
   expect(new Date(toMalaysiaDateTime('2026-12-15', '08:30')!).toISOString()).toBe('2026-12-15T00:30:00.000Z');
@@ -158,6 +158,11 @@ describe('formatEventDay', () => {
     expect(formatEventDay('2027-01-14', 'en')).toEqual({ date: '14 January 2027', weekday: 'Thursday' });
     expect(formatEventDay('2028-02-29', 'bm')).toEqual({ date: '29 Februari 2028', weekday: 'Selasa' });
   });
+});
+
+it('formatEventTime cannot be read as the other half of the day', () => {
+  expect(['12:30', '07:00', '19:00', '00:15', '9:15 AM', '', undefined].map(formatEventTime))
+    .toEqual(['12:30 PM', '7:00 AM', '7:00 PM', '12:15 AM', '9:15 AM', '', '']);
 });
 
 describe('toISODateString legacy date normalization', () => {

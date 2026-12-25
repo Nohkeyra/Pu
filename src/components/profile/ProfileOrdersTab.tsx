@@ -44,7 +44,7 @@ import { orderGuestCount } from '@/lib/orderCharges';
 import { canRemindRestaurant } from '@/lib/orderStatus';
 import { cancelRequestBlock } from '@/lib/orderCancellation';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
-import { formatEventDay } from '@/lib/dateUtils';
+import { formatEventDay, formatEventTime } from '@/lib/dateUtils';
 import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -121,6 +121,7 @@ function OrderItem({
   // Nothing is left to cancel once the day of the event has passed.
   const eventDate = getOrderEventDate(order);
   const eventDay = eventDate ? formatEventDay(eventDate, lang) : null;
+  const eventTime = formatEventTime(order.time);
   const isUpcoming = (eventDate ?? '') >= getMalaysiaTodayISO();
   const cardRef = useRef<HTMLDivElement>(null);
   const x = useMotionValue(0);
@@ -202,7 +203,7 @@ function OrderItem({
             <p className="text-sm font-semibold text-foreground">{text('customer_cancel_charge')}: RM {order.cancellationCharge!.toFixed(2)}</p>
           )}
           <div className="profile-order-meta">
-            {order.time?.trim() && <span><Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{order.time.trim()}</span>}
+            {eventTime && <span><Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{eventTime}</span>}
             <span><Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{orderGuestCount(order) ?? '–'} {t('guests', 'orang')}</span>
           </div>
           {menu && <p className="profile-order-dishes line-clamp-2">{menu}</p>}
