@@ -24,6 +24,22 @@ The rules are binding. Who approved what: `docs/agents/owner-decisions.md`.
 - All new official invoices (individual and consolidated pages) reserve sequential numbers through `allocateOfficialInvoiceNumbers()` (`meta/individualInvoiceCounter`, `{ count, year }`). Format (owner-approved 2026-12-12): `RW` + last two digits of the Malaysia-time issue year + four-digit serial that restarts each year, e.g. `RW260001`; at most 9,999 a year, after which allocation stops with an error. `src/lib/invoiceNumber.ts` is the single source of the format. Preserve original `quoteNo` (`QT...`) and historical numbers without renumbering issued documents. Take a number inside the same transaction that issues the invoice (`planOfficialInvoiceNumbers()` reads first, `commit()` writes with the invoice), so a rejected or failed bill uses no number; the consolidated invoice page reuses the account's own unused reservation for the year instead of taking a new number each time it opens (2026-12-18).
 - Use only the approved consolidated master and shared page plan. Reject obsolete pre-launch test batches without reissuing them. Protect quotation behavior; do not delete Firestore data automatically.
 
+### Who an invoice email goes to (finance email, 2026-12-25)
+
+- A company order may name the finance office of the customer's department: `financeEmail`, optional,
+  one plain address, never on a private event. It is one shared value for Pu and PakHub: kept on
+  `users/{uid}.financeEmail` (typed once, filled in next time for the same company only) and copied
+  to `orders/{id}.financeEmail` when the order is sent. Later profile changes do not touch old orders.
+- `src/lib/invoiceRecipients.ts` is the only place that decides: with a finance email the invoice goes
+  **to** finance and the customer gets a **copy** (Cc); without one it goes to the customer as before.
+  PakHub's `FinanceEmail` holds the same rule. Change both together.
+- Invoices only. Booking news, cancellations and quotations keep going to the customer, and the
+  PETRONAS Email Collector sends no copy.
+- A stranger types this address, so it is mailed only after an admin has billed the order, and the
+  admin sees the real recipients first (billing confirmation, widget, send dialog) and can change them
+  in the send dialog. The server refuses lists, display names and line breaks.
+- If the mail server refuses finance but takes the copy, the job is marked failed so the admin sees it.
+
 ### 3. PETRONAS Company Code Autofill, Validation & Email Collector
 
 - `src/constants/petronasCompanyCodes.ts` (135 entities sourced from `docs/List of Company Code for PETRONAS Entities.pdf`) and `src/lib/petronasAutofill.ts` are the single source of truth for 4-character codes (`0003`..etc.).
