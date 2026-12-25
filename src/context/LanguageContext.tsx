@@ -271,7 +271,7 @@ const translations: Translation = {
     en: "Dine with a view of Putrajaya's iconic lake and mosque. Feel the warmth of nearly 40 years of tradition in every detail.",
     bm: 'Menjamu selera dengan pemandangan tasik dan masjid ikonik Putrajaya. Rasai kehangatan tradisi hampir 40 tahun dalam setiap butiran.'
   },
-  update_invoice: { en: 'Update Invoice', bm: 'Kemas Kini Invois' },
+  update_invoice: { en: 'Update invoice', bm: 'Kemas kini invois' },
   order_deleted: { en: 'Order deleted successfully', bm: 'Pesanan berjaya dipadam' },
   order_approved: { en: 'Order approved and invoice generated', bm: 'Pesanan diluluskan dan invois dijana' },
   error_approving: { en: 'Error approving order', bm: 'Ralat meluluskan pesanan' },
