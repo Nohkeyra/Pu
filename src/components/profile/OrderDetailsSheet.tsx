@@ -87,7 +87,7 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
         <DialogDescription className="order-details-when">
           {[
             formatEventTime(order.time),
-            guests !== null ? `${guests} ${t('order_details_people')}` : '',
+            guests !== null ? `${guests.toLocaleString('en-MY')} ${t('order_details_people')}` : '',
             order.preparationType === 'buffet' || order.preparationType === 'meal_box' ? t(`order_details_${order.preparationType}`) : '',
           ].filter(Boolean).join(' · ')}
         </DialogDescription>
@@ -118,7 +118,7 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
                   <div key={index}>
                     <dt>
                       {line.kind === 'meal' ? t(line.meal ? `order_details_menu_${line.meal}` : 'order_details_price_meal') : t(`order_details_price_${line.kind}`)}
-                      {line.unit !== null && <span>{line.pax} × {ringgit(line.unit)}</span>}
+                      {line.unit !== null && <span>{line.pax?.toLocaleString('en-MY')} × {ringgit(line.unit)}</span>}
                     </dt>
                     <dd>{ringgit(line.amount)}</dd>
                   </div>

@@ -122,8 +122,8 @@ function InvoiceHistory({ order, t, language, authHeaders, onPreview }: {
 }
 
 const pricingMealLabels: Record<string, string> = {
-  breakfast: 'admin_breakfast', lunch: 'admin_lunch', dinner: 'admin_dinner',
-  tea_break: 'admin_hi_tea', hi_tea: 'admin_hi_tea',
+  breakfast: 'order_details_menu_breakfast', lunch: 'order_details_menu_lunch', dinner: 'admin_dinner',
+  tea_break: 'order_details_menu_hi_tea', hi_tea: 'order_details_menu_hi_tea',
 };
 
 /**
@@ -232,12 +232,19 @@ export function OrderDetailModal({
               <p className="order-details-when">
                 {[
                   formatEventTime(selectedOrder.time),
-                  getAdminOrderPax(selectedOrder) ? `${getAdminOrderPax(selectedOrder)} ${t('order_details_people')}` : '',
+                  getAdminOrderPax(selectedOrder) ? `${getAdminOrderPax(selectedOrder).toLocaleString('en-MY')} ${t('order_details_people')}` : '',
                   selectedOrder.preparationType === 'meal_box' ? t('admin_serving_style_meal_box')
                     : selectedOrder.preparationType === 'buffet' ? t('admin_serving_style_buffet') : '',
                 ].filter(Boolean).join(' · ')}
               </p>
-              <p className="admin-details-client">{clientName(selectedOrder)}</p>
+              <div className="admin-details-client">
+                <p>{clientName(selectedOrder)}</p>
+                {onMessageCustomer && selectedOrder.id && (
+                  <Button id="btn-message-customer" type="button" variant="ghost" size="sm" onClick={() => onMessageCustomer(selectedOrder)}>
+                    <MessageSquare className="size-4" aria-hidden="true" />{t('admin_message_title')}
+                  </Button>
+                )}
+              </div>
             </>
           )}
           <Button type="button" variant="ghost" size="icon" onClick={onClose} className="admin-details-close" aria-label={t('close')} id="order-detail-close-btn">
@@ -314,7 +321,7 @@ export function OrderDetailModal({
         )}
         {handleTrack && !pickup && order.id && canViewRiderTracking(order.status) && (
           <Button type="button" variant="outline" onClick={() => { onClose(); handleTrack(order); }}>
-            <MapPin className="size-4" aria-hidden="true" />{t('order_details_track')}
+            <MapPin className="size-4" aria-hidden="true" />{t('order_details_track_label')}
           </Button>
         )}
       </>
@@ -334,10 +341,10 @@ export function OrderDetailModal({
     const name = clean(order.name);
     const attn = clean(order.attn);
     const people = [
-      { label: t('admin_field_contact_person'), value: name },
-      { label: t('admin_field_contact_number'), value: clean(order.contact) || clean(order.phone) },
-      { label: t('admin_field_email'), value: clean(order.email) },
-      { label: t('admin_field_department'), value: clean(order.department) },
+      { label: t('review_name_pic'), value: name },
+      { label: t('order_details_phone'), value: clean(order.contact) || clean(order.phone) },
+      { label: t('order_details_email'), value: clean(order.email) },
+      { label: t('order_details_department'), value: clean(order.department) },
       // Without a boss's name the form stores the customer's own name as Attn.
       { label: t('admin_field_attn'), value: attn !== name ? attn : '' },
       { label: t('admin_field_company_code'), value: getVerifiedOrderCompanyCode(order) || '' },
@@ -365,8 +372,16 @@ export function OrderDetailModal({
         <div className="order-details-total"><dt>{t('order_details_price_total')}</dt><dd>{ringgit(charges.totalAmount)}</dd></div>
       </dl>
     );
+    // With a price still missing, the button takes the admin to it instead of sitting there greyed out.
+    const missingPrice = meals.find((meal) => !(parseFloat(prices[meal] || '') > 0));
+    const savePrice = () => {
+      if (!hasInvalidPricing) return handleApprove(order.id || '');
+      const field = modalRef.current?.querySelector<HTMLInputElement>(missingPrice ? `#meal-price-${CSS.escape(missingPrice)}` : '#delivery-charge, #service-charge-rate');
+      field?.focus();
+      field?.scrollIntoView({ block: 'center' });
+    };
     const saveButton = (id: string, variant: 'primary' | 'outline') => (
-      <Button id={id} type="button" variant={variant} disabled={isApproving || hasInvalidPricing} onClick={() => handleApprove(order.id || '')}>
+      <Button id={id} type="button" variant={variant} disabled={isApproving || (hasInvalidPricing && !missingPrice)} onClick={() => void savePrice()}>
         {isApproving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
         {priceAction}
       </Button>
@@ -445,9 +460,6 @@ export function OrderDetailModal({
               {clean(order.notes) && (
                 <OrderDetailsSection title={t('admin_field_notes')}><p className="order-details-notes">{clean(order.notes)}</p></OrderDetailsSection>
               )}
-              {people.length > 0 && (
-                <OrderDetailsFold title={t('order_details_booked_by')} aside={name || clean(order.contact)}><OrderDetailsRows rows={people} /></OrderDetailsFold>
-              )}
             </div>
 
             <div>
@@ -487,7 +499,7 @@ export function OrderDetailModal({
                   </div>
                 </InvoiceSection>
               )}
-              {canPrice && !invoiceNo && <OrderDetailsSection title={t('order_details_price')} aside="RM">{priceEditor}</OrderDetailsSection>}
+              {canPrice && !invoiceNo && <OrderDetailsSection title={t('order_details_price')}>{priceEditor}</OrderDetailsSection>}
               {canPrice && invoiceNo && (
                 <OrderDetailsFold title={t('order_details_price')} aside={ringgit(charges.totalAmount)}>
                   {priceEditor}
@@ -507,6 +519,9 @@ export function OrderDetailModal({
                     language={language}
                   />
                 </OrderDetailsFold>
+              )}
+              {people.length > 0 && (
+                <OrderDetailsFold title={t('order_details_booked_by')} aside={name || clean(order.contact)}><OrderDetailsRows rows={people} /></OrderDetailsFold>
               )}
             </div>
           </div>
@@ -533,12 +548,12 @@ export function OrderDetailModal({
               {!isDue && deliveryActions}
               {canPrice && status !== 'pending' && !invoiceNo && (
                 <Button id="btn-send-invoice" type="button" variant="ghost" disabled={isApproving} onClick={() => openSendDialog(order)}>
-                  <Send className="size-4" aria-hidden="true" />{t('send_invoice')}
+                  <Send className="size-4" aria-hidden="true" />{t('admin_details_send_invoice')}
                 </Button>
               )}
               {canPrice && status !== 'pending' && (
                 <Button id="btn-cancel-order" type="button" variant="ghost" onClick={() => order.id && handleCancelOrderAdmin(order.id)}>
-                  <Ban className="size-4" aria-hidden="true" />{t('cancel_order')}
+                  <Ban className="size-4" aria-hidden="true" />{t('admin_details_cancel')}
                 </Button>
               )}
               {handleDeleteOrder && order.id && (
@@ -558,18 +573,13 @@ export function OrderDetailModal({
             {canPrice && !invoiceNo && saveButton(status === 'pending' ? 'btn-approve-pending' : 'btn-update-invoice', 'primary')}
             {canPrice && status !== 'pending' && invoiceNo && (
               <Button id="btn-send-invoice" type="button" variant="primary" disabled={isApproving} onClick={() => openSendDialog(order)}>
-                <Send className="size-4" aria-hidden="true" />{t('send_invoice')}
+                <Send className="size-4" aria-hidden="true" />{t('admin_details_send_invoice')}
               </Button>
             )}
             {status === 'pending' && (
               <Button id="btn-reject-pending" type="button" variant="outline" disabled={isApproving} aria-expanded={footPanel === 'reject'} aria-controls="reject-reason-picker"
                 className="admin-details-quiet" onClick={() => setFootPanel((open) => (open === 'reject' ? null : 'reject'))}>
                 {t('admin_details_reject')}
-              </Button>
-            )}
-            {onMessageCustomer && order.id && (
-              <Button id="btn-message-customer" type="button" variant="outline" className="admin-details-icon" aria-label={t('admin_message_title')} onClick={() => onMessageCustomer(order)}>
-                <MessageSquare className="size-5" aria-hidden="true" />
               </Button>
             )}
             {showMore && (

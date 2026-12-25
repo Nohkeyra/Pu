@@ -999,9 +999,11 @@ for (const [theme, width, height, textScale] of [
       await part.scrollIntoViewIfNeeded();
       await expect(part).toBeInViewport();
     }
-    await expect(pending.locator('#btn-approve-pending')).toBeDisabled();
+    // With no price yet, the main button leads to the field instead of doing nothing.
+    await pending.locator('#btn-approve-pending').click();
+    await expect(pending.locator('#meal-price-lunch')).toBeFocused();
+    await expect(pending.locator('#meal-price-lunch')).toBeInViewport();
     await pending.locator('#meal-price-lunch').fill('12.50');
-    await expect(pending.locator('#btn-approve-pending')).toBeEnabled();
     await expect(pending.locator('.order-details-total')).toHaveText(/RM 500\.00/);
     await expect(pending.locator('#btn-delete-order-modal')).toHaveCount(0);
     await fits(pending);
@@ -1029,7 +1031,7 @@ for (const [theme, width, height, textScale] of [
     await expect(billed.getByRole('button', { name: 'Dalam perjalanan' })).toHaveCount(0);
     await billed.getByRole('button', { name: 'Tindakan lain' }).click();
     const more = billed.getByRole('group', { name: 'Tindakan lain' });
-    for (const name of ['Dalam perjalanan', 'Telah dihantar', 'Jejak', 'Batalkan Tempahan', 'Padam pesanan']) {
+    for (const name of ['Dalam perjalanan', 'Telah dihantar', 'Jejak penghantaran', 'Batalkan tempahan', 'Padam tempahan']) {
       await expect(more.getByRole('button', { name, exact: true })).toBeAttached();
     }
     await page.screenshot({ path: info.outputPath('admin-billed-more.png'), animations: 'disabled' });
