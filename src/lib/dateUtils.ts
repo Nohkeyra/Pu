@@ -14,6 +14,22 @@ export function formatDateDisplay(val: unknown, fallback = '-'): string {
   return `${day}/${month}/${d.getFullYear()}`;
 }
 
+const DAYS = {
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  bm: ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'],
+};
+const MONTHS = {
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  bm: ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'],
+};
+
+/** "14 Januari 2027" and "Khamis" for an ISO calendar day. Phones do not all know Malay names, so they are written here. */
+export function formatEventDay(isoDay: string, language: 'en' | 'bm'): { date: string; weekday: string } {
+  const [year, month, day] = isoDay.split('-').map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return { date: `${day} ${MONTHS[language][month - 1]} ${year}`, weekday: DAYS[language][weekday] };
+}
+
 /**
  * Converts supported legacy timestamp representations to a valid Date.
  * Invalid/missing values return null; callers must not assume input validity.

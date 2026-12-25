@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { compareTimestampValues, formatDateDisplay, formatDateTimeDisplay, normalizeTimestamp, toISODateString, toJSDate, toMalaysiaDateTime } from './dateUtils';
+import { compareTimestampValues, formatDateDisplay, formatDateTimeDisplay, formatEventDay, normalizeTimestamp, toISODateString, toJSDate, toMalaysiaDateTime } from './dateUtils';
 
 it('interprets event wall-clock values in Malaysia and rejects invalid dates/times', () => {
   expect(new Date(toMalaysiaDateTime('2026-12-15', '08:30')!).toISOString()).toBe('2026-12-15T00:30:00.000Z');
@@ -151,6 +151,14 @@ describe('Date Formatting Utilities (DD/MM/YYYY Slashes Format)', () => {
   });
 });
 
+
+describe('formatEventDay', () => {
+  it('writes the day in the language of the app', () => {
+    expect(formatEventDay('2027-01-14', 'bm')).toEqual({ date: '14 Januari 2027', weekday: 'Khamis' });
+    expect(formatEventDay('2027-01-14', 'en')).toEqual({ date: '14 January 2027', weekday: 'Thursday' });
+    expect(formatEventDay('2028-02-29', 'bm')).toEqual({ date: '29 Februari 2028', weekday: 'Selasa' });
+  });
+});
 
 describe('toISODateString legacy date normalization', () => {
   it('preserves valid ISO calendar days and rejects impossible dates', () => {

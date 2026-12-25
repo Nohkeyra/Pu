@@ -43,6 +43,7 @@ Record a new decision here with the date and his words.
 | Honest sign-in at the end of an order: menu first, sign in when sending, Google on top ("Ok awK boleh sambung kerja no 1 dan 2 tu"); the same flow in Pu and PakHub ("biar selaras") | 2026-12-25 |
 | Six-digit code by e-mail as the customer's second way in, so an order needs no password (same words, "no 1 dan 2"); administrators excluded | 2026-12-25 |
 | Attn is the name of the client's head or boss, and the person who orders is the person in charge ('Attn biasa mereka letak nama boss mereka . Cuma Person in Charge (PIC) Guna nama pelanggan'). Forms say so in plain words, never "U.P."; the invoice keeps "Attn:" | 2026-12-25 |
+| The customer's booking card is titled with the event date, not with the kind of event ("text Jamuan Pejabat rasanya itu tak perlu di display kot , gantikan dengan Date event"): the date first, then the day in slightly smaller text ("Date dahulu baru hari , tapi hari kecilkan sedikit size text nya") | 2026-12-25 |
 
 ## Unconfirmed
 
