@@ -29,7 +29,7 @@ import {
   paginateSortedOrders,
   sortOrdersByCreatedAt,
 } from '../../src/lib/orderTimestamp.js';
-import { SET_BOX_MENU_TITLE } from '../../src/services/orderCalculation.js';
+import { emptyMenuTitle } from '../../src/services/orderCalculation.js';
 import { evaluateVerifiedOrderAccess } from '../../src/lib/verifiedOrdering.js';
 import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
 import { createDistributedRateLimiter, createLocalRateLimiter } from '../distributedRateLimit.js';
@@ -317,7 +317,7 @@ router.post(
           guests: qty,
           pax: qty,
           meals: mappedMeals,
-          menu: typeof rawBody.menu === 'string' ? rawBody.menu.slice(0, 500) : SET_BOX_MENU_TITLE,
+          menu: typeof rawBody.menu === 'string' ? rawBody.menu.slice(0, 500) : emptyMenuTitle(rawBody.preparationType),
           // Per-meal invoice menu, derived from dish categories, never taken from the request as text.
           ...(menuByMeal ? { menuByMeal } : {}),
           // Validated above (validateOrderPayload): every meal, quantity = the largest.

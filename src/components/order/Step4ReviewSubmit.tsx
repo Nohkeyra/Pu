@@ -156,7 +156,7 @@ export function Step4ReviewSubmit({
           <div className="flex justify-between items-center text-xs">
             <span className="text-foreground dark:text-muted-foreground font-medium">{tText('Method', 'Kaedah')}</span>
             <span className="font-bold text-deep-forest dark:text-foreground">
-              {orderState.delivery === 'delivery' ? tText('Delivery to Location', 'Hantar ke Lokasi') : tText('Collect at Restaurant', 'Ambil di Restoran')}
+              {orderState.delivery === 'delivery' ? tText('Delivery to Location', 'Hantar ke Lokasi') : tText('Self-pickup', 'Ambil sendiri')}
             </span>
           </div>
         </div>

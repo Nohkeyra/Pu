@@ -55,10 +55,24 @@ describe('reorder restoration', () => {
     expect(restoreReorderMenu({ menu: 'Asam Laksa', meals: ['lunch'] }, [original, lunch]).dishes).toEqual([lunch]);
   });
 
-  it('restores legacy hi-tea names, deduplicates meals, and preserves the date and time', () => {
+  it('restores legacy hi-tea names, deduplicates meals, keeps the time and asks for a new date', () => {
     expect(restoreReorderMeals(['breakfast', 'hi_tea', 'tea_break', 'hitea', 'lunch'])).toEqual(['sarapan', 'hitea', 'tengahari']);
-    const restored = restoreReorderState({ to: 'Majlis Persendirian', quantity: 4, date: '07/12/2026', time: '09:30', preparationType: 'meal_box' }, DEFAULT_MENU_ITEMS);
-    expect(restored).toMatchObject({ eventType: 'lain', companyName: '', customCompany: '', guests: 4, date: '2026-12-07', time: '09:30', preparationType: 'meal_box' });
+    const restored = restoreReorderState({ to: 'Majlis Persendirian', quantity: 4, date: '07/12/2026', notes: 'Pagar biru', time: '09:30', preparationType: 'meal_box' }, DEFAULT_MENU_ITEMS);
+    expect(restored).toMatchObject({ eventType: 'lain', companyName: '', customCompany: '', guests: 4, date: '', time: '09:30', preparationType: 'meal_box', notes: '' });
+  });
+
+  it('keeps the pax of each meal and the block or floor', () => {
+    const restored = restoreReorderState({
+      quantity: 60, meals: ['breakfast', 'lunch'], paxByMeal: { breakfast: 20, lunch: 60 }, locationDetails: 'Blok A, aras 3',
+    }, DEFAULT_MENU_ITEMS);
+    expect(restored).toMatchObject({ guests: 60, mealGuests: { sarapan: 20, tengahari: 60 }, locationDetails: 'Blok A, aras 3' });
+    expect(restoreReorderState({ quantity: 60, meals: ['lunch'], paxByMeal: { lunch: 60 } }, DEFAULT_MENU_ITEMS).mealGuests).toBeUndefined();
+  });
+
+  it('starts without a dish when the old order left the menu to the restaurant', () => {
+    for (const menu of ['Set Box Makanan & Minuman', 'Set Box Makanan dan Minuman', 'Bufet', 'Menu Lain: Set Box Makanan dan Minuman']) {
+      expect(restoreReorderMenu({ menu }, DEFAULT_MENU_ITEMS)).toEqual({ dishes: [], customMenu: '' });
+    }
   });
 
   it('updates only the untouched menu seed while preserving edited event fields', () => {
