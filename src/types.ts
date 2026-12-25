@@ -193,6 +193,12 @@ export interface Order {
   /** Set by the server's invoice email queue: queued, processing, delivered, failed, uncertain or skipped_no_email. */
   invoiceDeliveryStatus?: string;
   invoiceDeliveryError?: string;
+  /** When the consolidated invoice was issued; the payment reminder counts from here. */
+  invoiceIssuedAt?: string;
+  /** The last payment reminder (src/lib/paymentReminder.ts), set by the server: queued, delivered, failed or uncertain. */
+  paymentReminderStatus?: string;
+  paymentReminderAt?: string;
+  paymentReminderError?: string | null;
   paidAt?: string;
   paymentVerifiedBy?: 'admin' | 'payment_advice';
   paymentAdviceId?: string;

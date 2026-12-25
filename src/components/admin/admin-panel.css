@@ -665,6 +665,9 @@
 .admin-details-prices .order-details-price { padding-top: 6px; }
 .admin-details-payment > button { margin-inline-start: auto; }
 .admin-details-payment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+/* Two answers to an unpaid invoice share one row under it. */
+.admin-details-payment:has(> #btn-payment-reminder) > p { flex-basis: 100%; }
+.admin-details-payment:has(> #btn-payment-reminder) > button { flex: 1 1 0; margin: 0; }
 .admin-details-paid { display: inline-flex; align-items: center; gap: 8px; }
 .admin-details-payment small { display: block; font-size: .8125rem; color: var(--ui-muted); }
 .admin-details-links { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 4px 0 -8px -12px; }

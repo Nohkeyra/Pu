@@ -2,11 +2,12 @@ import { firestoreQuota, isFirestoreQuotaError } from './firestoreQuota.js';
 import { getFirestore, sendNotificationToTopic } from '../firebaseAdmin.js';
 import { createBrevoTransporter } from '../emailService.js';
 import { generateServerInvoicePdf } from './serverPdfService.js';
-import { invoiceEmailTemplate } from './invoiceEmailTemplate.js';
+import { invoiceEmailTemplate, type InvoiceEmailMode } from './invoiceEmailTemplate.js';
 import {
   readInvoiceEmailPreview,
   readInvoicePreviewAttachments,
 } from './invoiceEmailPreviews.js';
+import { reminderOutcome, reminderProblem } from './paymentReminders.js';
 import { telemetry, maskEmail } from '../telemetry.js';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { randomUUID, createHash } from 'crypto';
@@ -22,7 +23,7 @@ export interface InvoiceDeliveryJob {
   totalAmount: number;
   companyName: string;
   lang: 'en' | 'bm';
-  submissionMode?: 'standard' | 'petronas_collector';
+  submissionMode?: InvoiceEmailMode;
   /**
    * Stable key identifying the logical delivery. Defaults to `${orderId}:${invoiceNo}`
    * (both fixed by the billing transaction). Never derive it from timestamps.
@@ -62,6 +63,11 @@ export async function previewOrderRefs(
 ): Promise<FirebaseFirestore.DocumentReference[]> {
   if (!preview) return [];
   const orders = getFirestore().collection('orders');
+  if (preview.submissionMode === 'payment_reminder') {
+    const refs = (preview.reminderOrderIds as string[]).map((id) => orders.doc(id));
+    const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
+    return snaps.filter((snap) => snap.exists).map((snap) => snap.ref);
+  }
   if (typeof preview.batchNo === 'string' && preview.batchNo) {
     const snap = await tx.get(orders.where('invoiceBatchNo', '==', preview.batchNo).limit(100));
     return snap.docs.map((doc) => doc.ref);
@@ -98,9 +104,12 @@ export function staleInvoiceReason(
 export function markOrdersEmailOutcome(
   tx: FirebaseFirestore.Transaction,
   refs: FirebaseFirestore.DocumentReference[],
-  fields: Record<string, unknown>
+  fields: Record<string, unknown>,
+  submissionMode?: unknown
 ): void {
-  for (const ref of refs) tx.update(ref, { ...fields, updatedAt: FieldValue.serverTimestamp() });
+  // A reminder has its own outcome: it never hides how the invoice itself was delivered.
+  const outcome = submissionMode === 'payment_reminder' ? reminderOutcome(fields) : fields;
+  for (const ref of refs) tx.update(ref, { ...outcome, updatedAt: FieldValue.serverTimestamp() });
 }
 
 /**
@@ -537,7 +546,7 @@ export class DurableInvoiceOutboxService {
           if (d.sendPhase !== 'preparing') {
             // Includes legacy processing records with no phase: acceptance is unknown.
             const mirrors = await this.jobPreviewOrders(tx, d);
-            this.writeUncertain(tx, ref, orderRef, 'SMTP outcome unknown after worker lease expired', mirrors);
+            this.writeUncertain(tx, ref, orderRef, 'SMTP outcome unknown after worker lease expired', mirrors, d.submissionMode);
             gaveUp = true;
             return null;
           }
@@ -567,7 +576,7 @@ export class DurableInvoiceOutboxService {
               },
               { merge: true }
             );
-            markOrdersEmailOutcome(tx, mirrors, { invoiceDeliveryStatus: 'failed', invoiceDeliveryError: lastError });
+            markOrdersEmailOutcome(tx, mirrors, { invoiceDeliveryStatus: 'failed', invoiceDeliveryError: lastError }, d.submissionMode);
             gaveUp = true;
             return null;
           }
@@ -620,10 +629,15 @@ export class DurableInvoiceOutboxService {
       const job = (await ref.get()).data();
       const uncertain = job?.status === 'uncertain';
       if (!job || job.adminAlertedAt || (!uncertain && !(job.status === 'failed' && job.isPermanent))) return;
+      const reminder = job.submissionMode === 'payment_reminder';
       const sent = await sendNotificationToTopic(
         'new_orders',
-        uncertain ? 'Semak e-mel invois' : 'E-mel invois tidak terhantar',
-        uncertain
+        reminder
+          ? uncertain ? 'Semak ingatan bayaran' : 'Ingatan bayaran tidak dihantar'
+          : uncertain ? 'Semak e-mel invois' : 'E-mel invois tidak terhantar',
+        reminder
+          ? `Buka tempahan untuk invois ${job.invoiceNo} dan lihat sebabnya.`
+          : uncertain
           ? `Tidak pasti sama ada invois ${job.invoiceNo} sampai kepada pelanggan. Tanya dahulu sebelum hantar semula.`
           : `Invois ${job.invoiceNo} tidak sampai kepada pelanggan. Buka tempahan untuk hantar semula.`,
         { type: 'invoice_email_failed', orderId: String(job.orderId || ''), invoiceNo: String(job.invoiceNo || '') },
@@ -649,7 +663,8 @@ export class DurableInvoiceOutboxService {
     ref: FirebaseFirestore.DocumentReference,
     orderRef: FirebaseFirestore.DocumentReference,
     reason: string,
-    mirrors: FirebaseFirestore.DocumentReference[] = []
+    mirrors: FirebaseFirestore.DocumentReference[] = [],
+    submissionMode?: unknown
   ): void {
     tx.update(ref, {
       status: 'uncertain', smtpOutcome: 'unknown', isPermanent: true,
@@ -660,7 +675,7 @@ export class DurableInvoiceOutboxService {
       invoiceDeliveryStatus: 'uncertain', invoiceDeliveryError: reason,
       invoiceSmtpOutcome: 'unknown', updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
-    markOrdersEmailOutcome(tx, mirrors, { invoiceDeliveryStatus: 'uncertain', invoiceDeliveryError: reason });
+    markOrdersEmailOutcome(tx, mirrors, { invoiceDeliveryStatus: 'uncertain', invoiceDeliveryError: reason }, submissionMode);
   }
 
   /** Fence the irreversible external call. A stale preparer cannot send. */
@@ -687,6 +702,23 @@ export class DurableInvoiceOutboxService {
           tx.set(orderRef, {
             invoiceDeliveryStatus: 'failed', invoiceDeliveryError: reason, updatedAt: FieldValue.serverTimestamp(),
           }, { merge: true });
+          return false;
+        }
+      }
+      if (data.submissionMode === 'payment_reminder') {
+        // The payment may have arrived while the email waited. Nobody who paid gets a reminder.
+        const previewRef = db.collection('invoice_email_previews').doc(data.emailPreviewId);
+        const preview = (await tx.get(previewRef)).data();
+        const reason = await reminderProblem(preview, tx);
+        if (reason) {
+          const orders = await previewOrderRefs(tx, preview);
+          tx.update(ref, {
+            status: 'failed', isPermanent: true, lockedBy: null, lockedUntil: null, leaseToken: null,
+            nextRetryAt: null, lastError: reason, failedPermanentlyAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          tx.set(previewRef, { status: 'failed', updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+          markOrdersEmailOutcome(tx, orders, { invoiceDeliveryStatus: 'failed', invoiceDeliveryError: reason }, data.submissionMode);
           return false;
         }
       }
@@ -822,7 +854,7 @@ export class DurableInvoiceOutboxService {
           );
           markOrdersEmailOutcome(tx, mirrors, {
             invoiceDeliveryStatus: 'delivered', invoiceDeliveryError: null, invoiceDeliveredAt: deliveredIso,
-          });
+          }, claimed.data.submissionMode);
           if (
             claimed.data.submissionMode === 'petronas_collector' &&
             claimed.data.orderId &&
@@ -888,7 +920,7 @@ export class DurableInvoiceOutboxService {
           if (!this.ownsLease(snap, claimed.leaseToken)) return false;
           const mirrors = uncertain || isPermanent ? await this.jobPreviewOrders(tx, claimed.data) : [];
           if (uncertain) {
-            this.writeUncertain(tx, ref, orderRef, 'SMTP acceptance could not be determined; reconcile before resending', mirrors);
+            this.writeUncertain(tx, ref, orderRef, 'SMTP acceptance could not be determined; reconcile before resending', mirrors, claimed.data.submissionMode);
             return true;
           }
           tx.update(ref, {
@@ -914,7 +946,7 @@ export class DurableInvoiceOutboxService {
               },
               { merge: true }
             );
-            markOrdersEmailOutcome(tx, mirrors, { invoiceDeliveryStatus: 'failed', invoiceDeliveryError: errorMsg });
+            markOrdersEmailOutcome(tx, mirrors, { invoiceDeliveryStatus: 'failed', invoiceDeliveryError: errorMsg }, claimed.data.submissionMode);
           }
           return true;
         })

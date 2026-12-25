@@ -246,6 +246,8 @@ export async function commitConsolidatedInvoice(
         invoiceBatchNo: invoiceNo,
         consolidatedInvoiceNo: pages.find((page) => page.orderIds.includes(orderRef.id))!.invoiceNo,
         billingMode: 'consolidated',
+        // The payment reminder counts its 30 days from the invoice, not from the earlier pricing.
+        invoiceIssuedAt: batch.issuedAt,
         updatedAt: FieldValue.serverTimestamp(),
       })
     );
