@@ -127,7 +127,15 @@ html.wawasan-native .lc-order-experience .lc-paper-scene[data-stage="home"] .lc-
 html.wawasan-native .lc-order-experience button.lc-paper-action { margin-top: 8px; padding: 8px 10px; }
 
 /* The progress bar is the persistent, compact view of the same preview state. */
-.lc-preview-mini-row { position: relative; display: none; align-items: center; gap: 4px; }
+/* Off screen but laid out until docked: its 3D box keeps its picture instead of starting again. */
+.lc-preview-mini-row { position: absolute; inset: 4px 8px auto; visibility: hidden; display: flex; align-items: center; gap: 4px; }
+.lc-order-experience .customer-order-progress[data-preview-docked="true"] { transition: background-color .22s ease-out, border-color .22s ease-out, box-shadow .22s ease-out; }
+@media (prefers-reduced-motion: no-preference) {
+  .customer-order-progress[data-preview-docked="true"] .lc-preview-mini-row,
+  .customer-order-progress[data-preview-docked="true"] > .jawi-calligraphy,
+  .customer-order-progress[data-preview-docked="false"] :is(.customer-progress-copy, .customer-progress-extras) { animation: lc-preview-dock .22s ease-out; }
+}
+@keyframes lc-preview-dock { from { opacity: 0; } }
 @media (min-width: 1024px) { .customer-order-aside { top: calc(var(--customer-header-height) + var(--order-preview-height, 0px) + 18px); } }
 .lc-preview-trigger { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 48px; color: var(--customer-ink); background: transparent; text-align: left; padding: 2px 4px; border-radius: 10px; cursor: pointer; }
 .lc-preview-mini-art { position: absolute; left: 4px; display: grid; place-items: center; width: 54px; pointer-events: none; }
@@ -142,7 +150,7 @@ html.wawasan-native .lc-order-experience button.lc-paper-action { margin-top: 8p
 .lc-preview-more { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 10px; color: var(--customer-ink); background: transparent; cursor: pointer; }
 .lc-preview-more svg { width: 20px; height: 20px; }
 .lc-order-experience .customer-order-progress[data-preview-docked="true"] { padding: 4px 8px; box-shadow: var(--rw-choice-shadow); }
-.customer-order-progress[data-preview-docked="true"] .lc-preview-mini-row { display: flex; }
+.customer-order-progress[data-preview-docked="true"] .lc-preview-mini-row { position: relative; inset: auto; visibility: visible; }
 .customer-order-progress[data-preview-docked="true"] .customer-progress-copy,
 .customer-order-progress[data-preview-docked="true"] .customer-progress-extras { display: none; }
 .customer-order-progress[data-preview-docked="true"][data-actions-open="true"] .customer-progress-extras { display: flex; }

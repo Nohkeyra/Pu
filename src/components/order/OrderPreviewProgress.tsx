@@ -70,6 +70,12 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
   const fullHeight = useRef(0);
   const contentId = useId();
   const [docked, setDocked] = useState(false);
+  // The compact box is drawn before it is first needed, so docking never shows an empty place.
+  const [miniReady, setMiniReady] = useState(nativeCompact);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMiniReady(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [sheetDishChoice, setSheetDishChoice] = useState<{ id: string; play: number }>();
@@ -133,7 +139,10 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
     const update = () => {
       const rawTop = (header?.getBoundingClientRect().bottom || 0) + 6;
       const top = Number.isFinite(rawTop) ? Math.max(0, rawTop) : 0;
-      setDocked(target.getBoundingClientRect().bottom <= top);
+      // Let go later than it takes hold: while a phone browser hides its address bar the header and
+      // the scene report positions up to 40px apart, and one shared limit flips the bar back and forth.
+      const below = target.getBoundingClientRect().bottom - top;
+      setDocked(held => below <= 0 || (held && below < 64));
     };
     const schedule = () => {
       if (frame !== undefined) return;
@@ -193,7 +202,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
       {!nativeCompact && (
         <div ref={anchor} className="customer-order-preview-anchor">
           <LivingPaperOrderScene {...sceneProps} carton={isBox && step <= 4 && (
-            <KraftBoxViewport {...carton} active={!mini && !previewOpen} onToggle={menuDish?.image ? toggleExploded : undefined} />
+            <KraftBoxViewport {...carton} active={!previewOpen} onToggle={menuDish?.image ? toggleExploded : undefined} />
           )} />
         </div>
       )}
@@ -208,7 +217,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
             <div className="lc-preview-mini-row">
               <div className="lc-preview-mini-art" aria-hidden="true">
                 {isBox ? (
-                  <KraftBoxViewport {...carton} active={mini && !previewOpen && !isKeyboardVisible} miniature />
+                  <KraftBoxViewport {...carton} active={(mini || miniReady) && !previewOpen} miniature />
                 ) : representative ? <PreviewDishImage key={representative.id} dish={representative} bm={bm} />
                   : <KraftLunchboxArtwork servingStyle={preparationType} />}
               </div>

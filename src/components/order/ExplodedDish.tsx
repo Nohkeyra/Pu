@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Group, MathUtils, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
+import {
+  Group, MathUtils, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, SRGBColorSpace, TextureLoader, Vector3,
+} from 'three';
 import { getAssetUrl } from '@/lib/utils';
 import { translate } from '@/context/LanguageContext';
-import { DISH_SOURCE_SIZE, explodedDishParts } from './explodedDishLayout';
+import { DISH_SOURCE_SIZE, explodedDishLayout } from './explodedDishLayout';
 
-const SECONDS = 1.05;
 /** Layout units per source pixel once the dish is apart, and the units that fill the view. */
-const APART_SCALE = 0.00182;
+const APART_SCALE = 0.00455;
 const VIEW = { width: 3.55, height: 3 };
 /** The pieces hang this far along the line of sight, in front of everything on the table. */
 const VIEW_DEPTH = 0.45;
+// Out: a loose spring that passes its mark once. Back: stiffer, without overshoot.
+const BURST = { stiffness: 95, damping: 14.5, stagger: 0.035 };
+const RETURN = { stiffness: 210, damping: 29, stagger: 0.012 };
+const SPIN = 1.5;
 const FLAT = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 const TURN_AXIS = new Vector3(0, 0, 1);
 
@@ -22,7 +27,7 @@ export interface ExplodedDishProps {
   fillWidth: number;
   /** The food lying in the container; the pieces take its place while the dish is apart. */
   foodRef: RefObject<Group | null>;
-  /** How far apart the dish is (0-1). The container reads it, so it never closes on the pieces. */
+  /** How far apart the dish is; 0 is back in place. The container never closes on the pieces. */
   apartRef: RefObject<number>;
   /** False while the container is still closed. */
   isOpen: () => boolean;
@@ -30,48 +35,61 @@ export interface ExplodedDishProps {
   name?: string;
 }
 
-/** A dish that rises out of its container and comes apart in front of the viewer, then goes back. */
+/** A dish that bursts out of its container into pieces in front of the viewer, then goes back. */
 export function ExplodedDish({ image, exploded, fillHeight, fillWidth, foodRef, apartRef, isOpen, language, name }: ExplodedDishProps) {
-  const parts = useMemo(() => (image ? explodedDishParts(image) : []), [image]);
+  const layout = useMemo(() => (image ? explodedDishLayout(image) : undefined), [image]);
   const root = useRef<Group>(null);
   const meshes = useRef<Array<Mesh | null>>([]);
   const labels = useRef<Array<HTMLSpanElement | undefined>>([]);
+  const springs = useRef<Array<{ at: number; speed: number }>>([]);
+  const clock = useRef({ heading: false, since: 0 });
+  const loaded = useRef(false);
   const canvas = useThree(state => state.gl.domElement);
-  const loaded = useRef(0);
   const invalidate = useThree(state => state.invalidate);
   const scratch = useMemo(() => ({
     facing: new Quaternion(), parent: new Quaternion(), turn: new Quaternion(), pose: new Quaternion(),
-    from: new Vector3(), to: new Vector3(), view: new Vector3(), anchor: new Vector3(), scale: new Vector3(),
+    from: new Vector3(), to: new Vector3(), over: new Vector3(), view: new Vector3(), anchor: new Vector3(), scale: new Vector3(),
   }), []);
 
+  // One picture per dish: every piece is a window on it.
+  const material = useMemo(() => new MeshBasicMaterial({ transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false }), []);
+  useEffect(() => () => material.dispose(), [material]);
+  const geometries = useMemo(() => (layout?.parts ?? []).map(({ uv: [left, top, right, bottom] }) => {
+    const plane = new PlaneGeometry();
+    plane.getAttribute('uv').array.set([left, 1 - top, right, 1 - top, left, 1 - bottom, right, 1 - bottom]);
+    return plane;
+  }), [layout]);
+  useEffect(() => () => geometries.forEach(geometry => geometry.dispose()), [geometries]);
+
   useEffect(() => {
+    loaded.current = false;
+    springs.current = geometries.map(() => ({ at: 0, speed: 0 }));
+    if (!layout) return;
     let active = true;
-    loaded.current = 0;
-    const loader = new TextureLoader();
-    const textures = parts.map((part, index) => loader.load(getAssetUrl(part.image), texture => {
+    const food = foodRef.current;
+    const texture = new TextureLoader().load(getAssetUrl(layout.image), picture => {
       if (!active) return;
-      const material = meshes.current[index]?.material as MeshBasicMaterial | undefined;
-      if (material) {
-        texture.colorSpace = SRGBColorSpace;
-        texture.anisotropy = 16;
-        material.map = texture;
-        material.needsUpdate = true;
-      }
-      loaded.current++;
+      picture.colorSpace = SRGBColorSpace;
+      picture.anisotropy = 16;
+      material.setValues({ map: picture });
+      material.needsUpdate = true;
+      loaded.current = true;
       invalidate();
-    }));
+    });
     return () => {
       active = false;
-      textures.forEach(texture => texture.dispose());
+      texture.dispose();
+      apartRef.current = 0;
+      if (food) food.visible = true;
     };
-  }, [parts, invalidate]);
+  }, [layout, geometries, material, apartRef, foodRef, invalidate]);
 
   // Plain elements over the canvas: the names keep one readable size at any camera distance.
   useEffect(() => {
     const host = canvas.parentElement;
-    if (!host || !language) return;
-    labels.current = parts.map(part => {
-      const text = part.label ? translate(part.label, language) : parts.length === 1 ? name : undefined;
+    if (!host || !language || !layout) return;
+    labels.current = layout.parts.map(part => {
+      const text = part.label ? translate(part.label, language) : layout.whole ? name : undefined;
       if (!text) return undefined;
       const label = document.createElement('span');
       label.className = 'lc-dish-part-label';
@@ -84,31 +102,59 @@ export function ExplodedDish({ image, exploded, fillHeight, fillWidth, foodRef, 
       labels.current.forEach(label => label?.remove());
       labels.current = [];
     };
-  }, [canvas, parts, language, name, invalidate]);
+  }, [canvas, layout, language, name, invalidate]);
 
-  useEffect(() => { invalidate(); }, [exploded, parts, invalidate]);
-  useEffect(() => () => {
-    apartRef.current = 0;
-    if (foodRef.current) foodRef.current.visible = true;
-  }, [foodRef, apartRef, parts]);
+  useEffect(() => { invalidate(); }, [exploded, layout, invalidate]);
 
   useFrame(({ camera, size: viewport }, delta) => {
-    if (!root.current) return;
-    // Wait for the pictures and the lid, so nothing appears empty or passes through the box.
-    const ready = parts.length > 0 && loaded.current === parts.length && (apartRef.current > 0 || isOpen());
-    const target = exploded && ready ? 1 : 0;
-    const previous = apartRef.current;
-    const step = Math.min(delta, 0.05) / SECONDS;
+    if (!root.current || !layout) return;
+    // Wait for the picture and the lid, so nothing appears empty or passes through the box.
+    const heading = exploded && loaded.current && (apartRef.current > 0 || isOpen());
+    if (!heading && apartRef.current === 0) {
+      root.current.visible = false;
+      return;
+    }
+    const time = clock.current;
+    if (time.heading !== heading) {
+      time.heading = heading;
+      time.since = 0;
+    }
+    // The demand clock includes idle time in its first frame after a tap.
+    const seconds = Math.min(delta, 0.05);
+    time.since += seconds;
+    const goal = heading ? 1 : 0;
+    const { stiffness, damping, stagger } = heading ? BURST : RETURN;
     const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const progress = instant ? target : previous + MathUtils.clamp(target - previous, -step, step);
-    apartRef.current = progress;
-    if (foodRef.current) foodRef.current.visible = progress === 0;
-    root.current.visible = progress > 0;
-    if (progress !== previous || progress !== target) invalidate();
+    let moving = false;
+    let furthest = 0;
+    let least = 1;
+    springs.current.forEach((spring, index) => {
+      if (instant) {
+        spring.at = goal;
+        spring.speed = 0;
+      } else if (time.since >= index * stagger) {
+        for (let step = 0; step < 6; step++) {
+          spring.speed += ((goal - spring.at) * stiffness - spring.speed * damping) * seconds / 6;
+          spring.at += spring.speed * seconds / 6;
+        }
+        if (Math.abs(goal - spring.at) < 0.002 && Math.abs(spring.speed) < 0.02) {
+          spring.at = goal;
+          spring.speed = 0;
+        }
+      }
+      moving ||= spring.at !== goal;
+      furthest = Math.max(furthest, spring.at);
+      least = Math.min(least, spring.at);
+    });
+    // Never exactly 0 before every piece is home.
+    apartRef.current = moving ? Math.max(furthest, 0.001) : goal;
+    if (foodRef.current) foodRef.current.visible = apartRef.current === 0;
+    root.current.visible = apartRef.current > 0;
+    // One more frame once home, so the container sees it may close.
+    if (moving || !heading) invalidate();
+    canvas.parentElement?.setAttribute('data-dish', moving ? 'moving' : heading ? 'apart' : 'packed');
 
-    if (progress === 0 && previous === 0) return;
-
-    const { facing, parent, turn, pose, from, to, view, anchor, scale: parentScale } = scratch;
+    const { facing, parent, turn, pose, from, to, over, view, anchor, scale: parentScale } = scratch;
     root.current.getWorldQuaternion(parent).invert();
     facing.copy(parent).multiply(camera.quaternion);
     root.current.getWorldScale(parentScale);
@@ -118,18 +164,21 @@ export function ExplodedDish({ image, exploded, fillHeight, fillWidth, foodRef, 
     const lens = camera as PerspectiveCamera;
     const viewHeight = 2 * Math.tan(MathUtils.degToRad(lens.fov) / 2) * depth / lens.zoom;
     const unit = Math.min(viewHeight / VIEW.height, viewHeight * viewport.width / viewport.height / VIEW.width);
-    const shown = MathUtils.smoothstep(progress, 0.8, 1);
-    parts.forEach(({ size, plated, apart: [x, y, scale, angle] }, index) => {
+    const shown = MathUtils.smoothstep(least, 0.82, 0.98);
+    layout.parts.forEach(({ size, plated, apart: [x, y, scale, angle] }, index) => {
       const mesh = meshes.current[index];
       if (!mesh) return;
-      const t = MathUtils.smootherstep(progress, (index % 5) * 0.04, 0.84 + (index % 5) * 0.04);
+      const t = springs.current[index].at;
+      const inner = 1 - t;
       from.set((plated[0] - DISH_SOURCE_SIZE / 2) * flatScale, fillHeight + 0.03, (plated[1] - DISH_SOURCE_SIZE / 2) * flatScale);
       to.set(x * unit, y * unit, -depth).applyQuaternion(camera.quaternion).add(camera.position);
       root.current!.worldToLocal(to);
-      mesh.position.lerpVectors(from, to, t);
-      turn.setFromAxisAngle(TURN_AXIS, -angle);
+      // Up out of the box first, then outwards.
+      over.set(from.x * 0.6, fillHeight + 1.15, from.z * 0.6);
+      mesh.position.copy(from).multiplyScalar(inner * inner).addScaledVector(over, 2 * inner * t).addScaledVector(to, t * t);
+      turn.setFromAxisAngle(TURN_AXIS, -angle + (index % 2 ? SPIN : -SPIN) * (index ? 1 : 0.25) * t * inner);
       pose.copy(facing).multiply(turn);
-      mesh.quaternion.slerpQuaternions(FLAT, pose, t);
+      mesh.quaternion.slerpQuaternions(FLAT, pose, MathUtils.clamp(t * 1.4, 0, 1));
       const pixel = MathUtils.lerp(flatScale, APART_SCALE * scale * unit / parentScale.x, t);
       mesh.scale.set(size[0] * pixel, size[1] * pixel, 1);
       const label = labels.current[index];
@@ -143,11 +192,8 @@ export function ExplodedDish({ image, exploded, fillHeight, fillWidth, foodRef, 
 
   return (
     <group ref={root} visible={false}>
-      {parts.map((part, index) => (
-        <mesh key={`${part.image}-${index}`} ref={mesh => { meshes.current[index] = mesh; }} renderOrder={10 + index}>
-          <planeGeometry />
-          <meshBasicMaterial transparent alphaTest={0.02} depthWrite={false} toneMapped={false} />
-        </mesh>
+      {geometries.map((geometry, index) => (
+        <mesh key={geometry.uuid} ref={mesh => { meshes.current[index] = mesh; }} geometry={geometry} material={material} renderOrder={10 + index} />
       ))}
     </group>
   );

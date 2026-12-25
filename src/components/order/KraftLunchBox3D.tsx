@@ -558,6 +558,7 @@ function Carton({ folded, exploded = false, labelLanguage, dishName, miniature, 
   const progress = useRef(0);
   const food = useRef<Group>(null);
   const apart = useRef(0);
+  const wasOut = useRef(false);
   const lastTarget = useRef(folded);
   const invalidate = useThree(state => state.invalidate);
   const canvas = useThree(state => state.gl.domElement);
@@ -584,6 +585,10 @@ function Carton({ folded, exploded = false, labelLanguage, dishName, miniature, 
       lastStep.current = step;
       stepStarted.current = now;
     }
+    // The box gives a small kick as the food bursts out.
+    const out = apart.current > 0;
+    if (out && !wasOut.current) bounceStarted.current = now;
+    wasOut.current = out;
     if (lastSelection.current !== selectionKey) {
       lastSelection.current = selectionKey;
       bounceStarted.current = now;

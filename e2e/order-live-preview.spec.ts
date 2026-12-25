@@ -105,18 +105,17 @@ test.describe('high-DPI carton rendering', () => {
     await expectHighDpi(scene.locator('canvas'));
     await expect(scene).toHaveAttribute('data-carton-count', '1');
     await expect(scene).toHaveAttribute('data-bowl-count', '0');
-    const label = scene.locator('.lc-dish-part-label');
+    const dish = (state: string) => expect(scene.locator('[data-dish]')).toHaveAttribute('data-dish', state, { timeout: 15_000 });
     await expect(scene).toHaveAccessibleName('Tekan untuk lihat isinya');
-    await expect(label).toHaveCSS('opacity', '0');
     await scene.tap({ position: { x: 12, y: 12 } });
     await expect(scene).toHaveAttribute('data-exploded', 'true');
     await expect(scene).toHaveAccessibleName('Tekan untuk masukkan semula');
-    // Roti Canai is not cut into pieces: it comes out whole, under its own name.
-    await expect(label).toHaveText('Roti Canai');
-    await expect(label).toHaveCSS('opacity', '1', { timeout: 15_000 });
+    await dish('apart');
+    // Only a dish whose own name says what its pieces are has them named.
+    await expect(scene.locator('.lc-dish-part-label')).toHaveCount(0);
     await scene.tap({ position: { x: 12, y: 12 } });
     await expect(scene).toHaveAttribute('data-exploded', 'false');
-    await expect(label).toHaveCSS('opacity', '0', { timeout: 15_000 });
+    await dish('packed');
     await sheet.screenshot({ path: info.outputPath('high-dpi-carton.png') });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
@@ -155,6 +154,35 @@ for (const [width, height] of [[390, 844], [1280, 720]]) {
     expect(Math.abs(await pageTop() - before)).toBeLessThanOrEqual(1);
   });
 }
+
+// Owner's video, 2026-12-25: the red bar flickered as it docked, and its box was missing for half a second.
+test('the docked bar holds through a small shift and keeps its drawn box', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 800 });
+  await openOrder(page, 'dark', false);
+  const progress = page.locator('.customer-order-progress');
+  const canvas = page.locator('.lc-preview-mini-art canvas');
+  // Drawn before the bar first docks.
+  await expect(progress).toHaveAttribute('data-preview-docked', 'false');
+  await expect(canvas).toHaveCount(1, { timeout: 15_000 });
+  await canvas.evaluate(element => { (element as HTMLElement).dataset.first = 'yes'; });
+  const sceneBelowHeader = (amount: number) => page.evaluate(shown => {
+    const top = document.querySelector('.customer-page-header')!.getBoundingClientRect().bottom + 6;
+    const bottom = document.querySelector('.customer-order-preview-anchor')!.getBoundingClientRect().bottom;
+    window.scrollBy({ top: bottom - top - shown, behavior: 'instant' });
+  }, amount);
+  await sceneBelowHeader(-10);
+  await expect(progress).toHaveAttribute('data-preview-docked', 'true');
+  // As far as a phone's address bar can shift the measurement.
+  await sceneBelowHeader(40);
+  await page.waitForTimeout(300);
+  await expect(progress).toHaveAttribute('data-preview-docked', 'true');
+  await sceneBelowHeader(80);
+  await expect(progress).toHaveAttribute('data-preview-docked', 'false');
+  await sceneBelowHeader(-10);
+  await expect(progress).toHaveAttribute('data-preview-docked', 'true');
+  await expect(canvas).toHaveAttribute('data-first', 'yes');
+  await expect(canvas).toBeVisible();
+});
 
 test('mini artwork responds to the system motion preference', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -265,7 +293,7 @@ for (const theme of ['light', 'dark']) {
       await expect(page.locator('.lc-preview-mini-art svg[data-serving-style]')).toHaveAttribute('data-serving-style', 'buffet');
       await trigger.click();
       await expect(sheet).toContainText('75 orang · Bufet');
-      await expect(sheet.getByRole('button', { name: 'Lihat lipatan kotak', exact: true })).toHaveCount(0);
+      await expect(sheet.getByRole('button', { name: 'Tekan untuk lihat isinya', exact: true })).toHaveCount(0);
       await page.screenshot({ path: info.outputPath('buffet-sheet.png') });
       await page.keyboard.press('Escape');
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(2);
@@ -327,7 +355,7 @@ for (const theme of ['light', 'dark']) {
     const reopen = sheet.getByRole('button', { name: 'Tekan untuk masukkan semula', exact: true });
     await expect(reopen).toBeVisible();
     await expect(box).toHaveAttribute('data-exploded', 'true');
-    await expect(box.locator('.lc-dish-part-label', { hasText: 'Mee Kari' })).toHaveCSS('opacity', '1', { timeout: 15_000 });
+    await expect(box.locator('[data-dish]')).toHaveAttribute('data-dish', 'apart', { timeout: 30_000 });
     await expect(dishes).toHaveCount(2);
     await page.screenshot({ path: info.outputPath('hidangan-keluar.png') });
     if (theme === 'dark') {
@@ -431,7 +459,7 @@ test('light: final order review opens the selected paper bowl already folded', a
   await expect(box).toHaveAttribute('data-folded', 'true', { timeout: 15_000 });
   // The box opens for the dish, and closes again once the dish is back.
   await sheet.getByRole('button', { name: 'Tekan untuk lihat isinya', exact: true }).press('Enter');
-  await expect(box.locator('.lc-dish-part-label')).toHaveCSS('opacity', '1', { timeout: 30_000 });
+  await expect(box.locator('[data-dish]')).toHaveAttribute('data-dish', 'apart', { timeout: 30_000 });
   await expect(box).toHaveAttribute('data-folded', 'false');
   await sheet.getByRole('button', { name: 'Tekan untuk masukkan semula', exact: true }).press('Enter');
   await expect(box).toHaveAttribute('data-folded', 'true', { timeout: 30_000 });
@@ -479,7 +507,6 @@ test('full catering table shows a paper bowl, a carton and two drinks without ch
     expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
     expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height);
   }
-  await expect(stage.locator('.lc-dish-part-label', { hasText: 'Asam Laksa' })).toHaveCSS('opacity', '0');
   await expect(stage).toHaveAttribute('data-drink-count', '2');
   await stage.screenshot({ path: info.outputPath('nasi-lemak-terurai.png') });
   await page.keyboard.press('Escape');

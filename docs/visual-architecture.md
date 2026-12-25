@@ -116,8 +116,8 @@ permission or animation dependency is required. The order route uses
 scroll container that prevents the progress navigation from sticking.
 
 Pre-Pack uses the same procedural `KraftLunchBox3D` model in the inline
-scene, compact thumbnail and preview sheet. Only the visible presentation
-mounts a WebGL canvas. The four doubled corner gussets form the carton body,
+scene, compact thumbnail and preview sheet. The sheet never shares the GPU with
+the other two (see "Steady progress card"). The four doubled corner gussets form the carton body,
 while two dust flaps, the main lid and its tabs handle closing. The Order
 steps drive the poses and selections drive the cropped food texture. The
 sheet starts on the first selected dish and its dish cards switch the food
@@ -223,9 +223,18 @@ there, and now replaces the open/close tap in the order preview.
 
 - Tap on the preview: closed or opened the box → the dish in focus comes out and apart in front of the viewer; a second tap puts it back as it was, closed again on step 4 → shows the food instead of the lid.
 - Only the dish chosen in the list comes apart; the other containers stay as they are.
-- Nasi Lemak Biasa has seven named pieces, cut from its own illustration (`public/assets/dishes/nasi-lemak-parts/`). Any other dish comes out whole with its name. To cut another dish, add its pieces to `src/components/order/explodedDishLayout.ts`.
+- Every dish illustration has its own pieces (owner: "Saya ingatkan ya ada motion explode"): one picture per dish in `public/assets/dishes/terurai/`, positions in `src/components/order/dishPieces.json`. They are cut from the dish's own cutout, with covered parts filled in. Only the three Nasi Lemak dishes name their pieces; an illustration does not prove a recipe, so the others stay unnamed. An uploaded photo comes out whole.
+- Motion: the box kicks, the pieces rise and spin out one after another on a loose spring, and return on a stiffer one without overshoot. Nothing moves once they are out.
 - The preview stage is taller (56vw → 78vw, at most 24rem), so the pieces and their names are readable.
 - Reduce Motion goes straight to either state. Code: `src/components/order/ExplodedDish.tsx`. Browser checks: `e2e/order-live-preview.spec.ts`.
+
+### Steady progress card (2026-12-25)
+
+Owner's screen recording: the red card flickered as it pinned itself under the header.
+
+- One limit for docking and undocking → it lets go only once 64px of the scene shows again → a phone's address bar shifts the measurement by up to 40px and flipped the card back and forth.
+- The compact card's 3D box was created at each docking (about half a second of nothing) → it is drawn once, shortly after the page opens, and kept → the inline scene and the compact card may both hold a canvas; both draw only on demand and both close while the preview sheet is open.
+- Instant swap → the card's colour and content fade in over 220 ms; none with Reduce Motion.
 
 ### Landing layout fixes (2026-12-25)
 
