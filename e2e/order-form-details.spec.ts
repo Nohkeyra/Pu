@@ -107,7 +107,7 @@ test('self-pickup needs no venue address', async ({ page }) => {
   await page.locator('#event-date').fill(plainWeekday());
   await page.locator('#event-time').fill('12:30');
   await expect(page.locator('#contact-location')).toBeVisible();
-  await page.getByRole('radio', { name: 'Ambil di Restoran' }).click();
+  await page.getByRole('radio', { name: 'Ambil sendiri' }).click();
   await expect(page.locator('#contact-location')).toHaveCount(0);
   await page.locator('[data-tour="step3-next"]').click();
   const review = page.locator('[data-tour="step4-review"]');
