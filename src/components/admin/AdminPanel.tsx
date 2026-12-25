@@ -45,6 +45,7 @@ import { useAdminPdf } from '@/hooks/admin/useAdminPdf';
 import { useAdminMessaging } from '@/hooks/admin/useAdminMessaging';
 import { useBillingDefaults } from '@/hooks/admin/useBillingDefaults';
 import { CancelOrderDialog } from './CancelOrderDialog';
+import { OrderMessageDialog } from './OrderMessageDialog';
 import { InvoiceBatchDialog } from './InvoiceBatchDialog';
 import { hasIndividualInvoice, orderBillingMode, type BillingMode } from '@/lib/billingMode';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -207,6 +208,7 @@ export default function AdminPanel({
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [cancelling, setCancelling] = useState<Order | null>(null);
+  const [messaging, setMessaging] = useState<Order | null>(null);
   const openCancelDialog = (orderId: string) => {
     const order = orders.find((candidate) => candidate.id === orderId);
     if (!order) return;
@@ -833,6 +835,7 @@ export default function AdminPanel({
             <OrderDetailModal
               onUpdatePaymentStatus={handleUpdatePaymentStatus}
               onReadOrder={setReadingOrder}
+              onMessageCustomer={(order) => { setIsDetailOpen(false); setMessaging(order); }}
               isOpen={isDetailOpen}
               onClose={() => setIsDetailOpen(false)}
               selectedOrder={effectiveOrder}
@@ -907,6 +910,15 @@ export default function AdminPanel({
               onKeepOrder={async () => {
                 if (await handleUpdateOrderStatus(cancelling.id!, { status: 'approved' }, t('admin_cancellation_rejected'))) setCancelling(null);
               }}
+            />
+          )}
+          {messaging?.id && (
+            <OrderMessageDialog
+              order={{ ...messaging, id: messaging.id }}
+              authHeaders={authHeaders}
+              // Back to the order it was opened from, with the prices typed there. A moment later, or the
+              // Escape that closes this dialog closes the order as well.
+              onClose={() => { setMessaging(null); window.setTimeout(() => setIsDetailOpen(true)); }}
             />
           )}
           {isSendDialogOpen && sendOrder && (
