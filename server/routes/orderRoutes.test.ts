@@ -965,6 +965,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       const date = `${month}-03`;
       await db.collection('calendar_notes').doc('member_c_2027-09-03').set({ date, note: 'Customer note', userId: 'member_c', userName: 'Customer' });
       // The same Firebase account the admin also uses as a customer.
+      app.set('trust proxy', 1);
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({
         uid: 'noh_real_uid', email: 'admin@wawasan.test', email_verified: true, admin: false,
       });
@@ -993,6 +994,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       });
       const customerList = await fetch(`${baseUrl}/api/calendar-notes?month=${month}`, { headers });
       expect((await customerList.json()).notes).toEqual([]);
+      app.set('trust proxy', false);
     });
   });
 
