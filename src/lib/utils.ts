@@ -365,7 +365,7 @@ export function resolveDishImage(item: any): string {
     return '/assets/dishes/vector/mee_goreng.webp';
   }
   if (id.includes('mee_kari') || name.includes('mee kari') || name.includes('curry noodle')) {
-    return '/assets/dishes/vector/mee_kari.webp';
+    return '/assets/dishes/cutouts/mee_kari.webp';
   }
   if (id.includes('mee') || name.includes('mee')) {
     return '/assets/dishes/vector/mee_goreng.webp';

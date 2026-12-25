@@ -35,6 +35,7 @@ Record a new decision here with the date and his words.
 | Landing sections share one background ("warna background berbelang") | 2026-12-25 |
 | Honest sign-in at the end of an order: menu first, sign in when sending, Google on top ("Ok awK boleh sambung kerja no 1 dan 2 tu"); the same flow in Pu and PakHub ("biar selaras") | 2026-12-25 |
 | Six-digit code by e-mail as the customer's second way in, so an order needs no password (same words, "no 1 dan 2"); administrators excluded | 2026-12-25 |
+| Mee Kari as he serves it: fried tofu and fishballs, topped with sliced red chilli, daun sup and fried shallots; no cockles ("Tak ada , tapi ada taburan hirisan cili merah , daun sup , bawang goreng") | 2026-12-25 |
 
 ## Unconfirmed
 

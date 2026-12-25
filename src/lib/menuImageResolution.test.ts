@@ -35,6 +35,17 @@ describe('menu illustration identity', () => {
     expect(images.size).toBe(names.size);
   });
 
+  // Owner, 2026-12-25: his Mee Kari has fried tofu and fishballs, no cockles.
+  it('shows and describes Mee Kari as it is served', () => {
+    expect(resolveDishImage({ id: 'x', nameBm: 'Mee Kari Istimewa' })).toBe('/assets/dishes/cutouts/mee_kari.webp');
+    const meeKari = DEFAULT_MENU_ITEMS.filter(item => item.nameBm === 'Mee Kari');
+    expect(meeKari).toHaveLength(2);
+    for (const { descBm, descEn } of meeKari) {
+      expect(`${descBm} ${descEn}`).not.toMatch(/kerang|cockle/i);
+      expect(descBm).toContain('fishball');
+    }
+  });
+
   it('applies cutout framing only to the local cutout collection', () => {
     expect(isMenuCutoutImage('/assets/drinks/cutouts/kopi_o.webp?v=1')).toBe(true);
     expect(isMenuCutoutImage('/assets/dishes/photos/nasi-lemak.jpg')).toBe(false);
