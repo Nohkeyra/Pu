@@ -1,6 +1,7 @@
 import { getOrderStatus } from '@/lib/orderStatus';
 import { showConfirm } from '@/lib/nativeService';
 import { billingConfirmation } from '@/lib/adminConfirmations';
+import { withBatchFinanceEmail } from '@/lib/invoiceRecipients';
 import { calculateOrderCharges, isSelfPickup, mealGuestCount, validCharge, validServiceRate } from '@/lib/orderCharges';
 import {
   useRememberedState,
@@ -182,6 +183,8 @@ export default function AdminPanel({
     sendOrder,
     recipientEmail,
     setRecipientEmail,
+    recipientCc,
+    setRecipientCc,
     recipientPhone,
     setRecipientPhone,
     submissionMode,
@@ -216,7 +219,7 @@ export default function AdminPanel({
   };
   const openSendDialog = (order: Order) => {
     setIsDetailOpen(false);
-    openInvoiceSender(order);
+    openInvoiceSender(withBatchFinanceEmail(order, orders));
   };
   const [trackingOrder, setTrackingOrder] = useState<Order | null>(null);
   useEffect(() => {
@@ -916,6 +919,8 @@ export default function AdminPanel({
               sendOrder={sendOrder}
               recipientEmail={recipientEmail}
               setRecipientEmail={setRecipientEmail}
+              recipientCc={recipientCc}
+              setRecipientCc={setRecipientCc}
               recipientPhone={recipientPhone}
               setRecipientPhone={setRecipientPhone}
               submissionMode={submissionMode}

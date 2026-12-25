@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { BILLING_ADDRESS_MAX_LENGTH } from '@/lib/profileBillingAddress';
+import { FINANCE_EMAIL_MAX_LENGTH, isInvalidFinanceEmail } from '@/lib/invoiceRecipients';
+import { useLanguage } from '@/context/LanguageContext';
+import { FormError } from '@/components/ui/FormError';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { User as UserIcon, Phone, Building, Briefcase, Edit3, Check, Loader2, MapPin } from 'lucide-react';
+import { User as UserIcon, Mail, Phone, Building, Briefcase, Edit3, Check, Loader2, MapPin } from 'lucide-react';
 import type { UserProfile } from '@/types';
 import { SAVED_COMPANIES } from '@/constants/companies';
 import { PetronasCompanyFieldNotice } from '@/components/order/PetronasCompanyFieldNotice';
@@ -34,6 +38,8 @@ interface ProfileInfoTabProps {
   setEditAttn: (val: string) => void;
   editBillingAddress: string;
   setEditBillingAddress: (val: string) => void;
+  editFinanceEmail: string;
+  setEditFinanceEmail: (val: string) => void;
   editDepartment: string;
   setEditDepartment: (val: string) => void;
   editInitials?: string;
@@ -62,6 +68,8 @@ export function ProfileInfoTab({
   setEditAttn,
   editBillingAddress,
   setEditBillingAddress,
+  editFinanceEmail,
+  setEditFinanceEmail,
   editDepartment,
   setEditDepartment,
   isEditing,
@@ -70,6 +78,10 @@ export function ProfileInfoTab({
   handleSaveProfile,
   t,
 }: ProfileInfoTabProps) {
+  const { t: tKey } = useLanguage();
+  // Told after leaving the field (Save leaves it too), not while the address is half typed.
+  const [financeEmailLeft, setFinanceEmailLeft] = useState(false);
+  const financeEmailInvalid = financeEmailLeft && isInvalidFinanceEmail(editFinanceEmail);
   return (
     <Card className="profile-section bg-card dark:bg-card/40 border border-secondary/80 dark:border-foreground/10 p-5 sm:p-6 shadow-sm space-y-5">
       <CardHeader className="profile-section-header batik-header flex flex-row items-center justify-between pb-4 border-b border-secondary/80 dark:border-foreground/10 p-0 space-y-0">
@@ -328,6 +340,41 @@ export function ProfileInfoTab({
           ) : (
             <p className="profile-readonly text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-lg border border-secondary/60 dark:border-foreground/5">
               {profile?.attn || '—'}
+            </p>
+          )}
+        </div>
+
+        {/* Finance office: gets every invoice of the next orders */}
+        <div className="space-y-1.5">
+          <Label htmlFor="profile-finance-email" className="text-xs font-bold text-stone dark:text-muted-foreground flex items-center gap-1.5">
+            <Mail className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
+            <span>{tKey(isEditing ? 'order_finance_email' : 'order_review_finance_email')}</span>
+          </Label>
+          {isEditing ? (
+            <>
+              <Input
+                id="profile-finance-email"
+                type="email"
+                autoComplete="off"
+                maxLength={FINANCE_EMAIL_MAX_LENGTH}
+                value={editFinanceEmail}
+                onChange={(e) => {
+                  setFinanceEmailLeft(false);
+                  setEditFinanceEmail(e.target.value);
+                }}
+                onBlur={() => setFinanceEmailLeft(true)}
+                aria-invalid={financeEmailInvalid}
+                aria-describedby={financeEmailInvalid ? 'profile-finance-email-error' : 'profile-finance-email-hint'}
+                placeholder={tKey('order_finance_email_placeholder')}
+                className="rounded-lg bg-card border-secondary text-sm font-semibold h-9 focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
+              />
+              {financeEmailInvalid
+                ? <FormError id="profile-finance-email-error" message={tKey('order_finance_email_invalid')} />
+                : <p id="profile-finance-email-hint" className="text-xs text-stone dark:text-muted-foreground">{tKey('order_finance_email_hint')}</p>}
+            </>
+          ) : (
+            <p className="profile-readonly break-all text-sm font-bold text-deep-forest dark:text-foreground bg-card dark:bg-background/40 p-3 rounded-lg border border-secondary/60 dark:border-foreground/5">
+              {profile?.financeEmail || '—'}
             </p>
           )}
         </div>

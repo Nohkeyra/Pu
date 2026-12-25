@@ -312,6 +312,26 @@ describe('Full email preview and exact attachment', () => {
     await expect(readInvoiceEmailPreview(preview.id, 'feature-admin')).rejects.toThrow(/expired/);
   });
 
+  it('sends a reviewed invoice to finance with a copy, and refuses a copy that is not one address', async () => {
+    const id = 'feature_email_finance';
+    await db.collection('orders').doc(id).set({ ...fixture(id), invoiceNo: 'RW268765', financeEmail: 'kewangan@example.com' });
+    const prepare = (body: Record<string, unknown>) => fetch(`${base}/admin/invoice-email-preview`, {
+      method: 'POST', headers: headers(), body: JSON.stringify({ orderId: id, email: 'kewangan@example.com', lang: 'bm', ...body }),
+    });
+    for (const cc of ['a@b.com,c@d.com', 'a@b.com\r\nBcc: c@d.com', ['a@b.com']])
+      expect((await prepare({ cc })).status).toBe(400);
+    const same = await (await prepare({ cc: 'Kewangan@example.com' })).json();
+    expect(same.preview.cc).toBe('');
+    const { preview } = await (await prepare({ cc: 'contoh@example.com' })).json();
+    expect(preview).toMatchObject({ email: 'kewangan@example.com', cc: 'contoh@example.com' });
+    mail.send.mockClear();
+    expect((await fetch(`${base}/send-invoice`, {
+      method: 'POST', headers: headers(), body: JSON.stringify({ previewId: preview.id }),
+    })).status).toBe(202);
+    await invoiceQueue.service.processQueue();
+    expect(mail.send).toHaveBeenCalledTimes(1);
+    expect((mail.send.mock.calls as unknown[][])[0][0]).toMatchObject({ to: 'kewangan@example.com', cc: 'contoh@example.com' });
+  }, 30_000);
   it('supports RWxxxxx in standard mode and enforces strict PETRONAS collector validation & multi-PDF ordering', async () => {
     const collectorOrderId = 'feature_petronas_collector';
     await db
@@ -518,6 +538,13 @@ it('retains individual issued bytes across edits and keeps correction revisions'
   expect((await fetch(url, { headers: headers() })).status).toBe(503);
 }, 30_000);
 
+it('bills to the finance office of the order with a copy to the customer', async () => {
+  const ref = db.collection('orders').doc('finance_web_automatic');
+  await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'QT 268766', financeEmail: 'kewangan@example.com' });
+  expect(await commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: 10.1 }, totalAmount: 252.5 }, { autoQueueInvoice: true })).not.toHaveProperty('error');
+  const jobs = await db.collection('invoice_outbox').where('orderId', '==', ref.id).get();
+  expect(jobs.docs.map((doc) => doc.data())).toMatchObject([{ recipientEmail: 'kewangan@example.com', ccEmail: 'contoh@example.com' }]);
+}, 30_000);
 it('queues one exact archived PDF on first web billing but not on correction or replay', async () => {
   const ref = db.collection('orders').doc('evidence_web_automatic');
   await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'RW268764', officialInvoiceNo: 'RW268764' });

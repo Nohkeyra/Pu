@@ -36,6 +36,8 @@ interface SendInvoiceModalProps {
   t: (key: string) => string;
   recipientEmail: string;
   setRecipientEmail: (v: string) => void;
+  recipientCc: string;
+  setRecipientCc: (v: string) => void;
   recipientPhone: string;
   setRecipientPhone: (v: string) => void;
   submissionMode: 'standard' | 'petronas_collector';
@@ -68,6 +70,8 @@ export function SendInvoiceModal({
   sendOrder,
   recipientEmail,
   setRecipientEmail,
+  recipientCc,
+  setRecipientCc,
   recipientPhone,
   setRecipientPhone,
   submissionMode,
@@ -113,6 +117,24 @@ export function SendInvoiceModal({
     sendingEmail ||
     !recipientEmail ||
     (submissionMode === 'petronas_collector' && !collectorRequirementsMet);
+
+  // Both recipients are read before the preview is made, so the button comes after them.
+  const showCopyField = submissionMode === 'standard' && Boolean(sendOrder?.financeEmail);
+  const prepareButton = (
+    <Button
+      id="prepare-invoice-email"
+      onClick={prepareEmailPreview}
+      disabled={disablePrepare}
+      className="shrink-0"
+    >
+      {preparingEmail ? (
+        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+      ) : (
+        <FileText className="w-4 h-4 mr-2" />
+      )}
+      {bm ? 'Sediakan pratonton' : 'Prepare preview'}
+    </Button>
+  );
 
   return (
     <Dialog
@@ -328,21 +350,23 @@ export function SendInvoiceModal({
                 disabled={sendingEmail}
                 onChange={(event) => setRecipientEmail(event.target.value)}
               />
-              <Button
-                id="prepare-invoice-email"
-                onClick={prepareEmailPreview}
-                disabled={disablePrepare}
-                className="shrink-0"
-              >
-                {preparingEmail ? (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                ) : (
-                  <FileText className="w-4 h-4 mr-2" />
-                )}
-                {bm ? 'Sediakan pratonton' : 'Prepare preview'}
-              </Button>
+              {!showCopyField && prepareButton}
             </div>
           </div>
+          {showCopyField && (
+            <div className="space-y-2">
+              <Label htmlFor="send-email-cc-input">{bm ? 'Salinan kepada (pilihan)' : 'Copy to (optional)'}</Label>
+              <Input
+                id="send-email-cc-input"
+                type="email"
+                maxLength={150}
+                value={recipientCc}
+                disabled={sendingEmail}
+                onChange={(event) => setRecipientCc(event.target.value)}
+              />
+            </div>
+          )}
+          {showCopyField && prepareButton}
           {emailPreview && emailPdfUrl ? (
             <div className="space-y-4" aria-live="polite">
               <dl className="rounded-xl border border-border p-4 text-sm space-y-2 break-words">
@@ -350,6 +374,12 @@ export function SendInvoiceModal({
                   <dt className="font-semibold">{bm ? 'Kepada' : 'To'}</dt>
                   <dd>{emailPreview.email}</dd>
                 </div>
+                {emailPreview.cc && (
+                  <div>
+                    <dt className="font-semibold">{bm ? 'Salinan' : 'Copy'}</dt>
+                    <dd>{emailPreview.cc}</dd>
+                  </div>
+                )}
                 <div>
                   <dt className="font-semibold">{bm ? 'Subjek' : 'Subject'}</dt>
                   <dd className="font-mono text-xs sm:text-sm">{emailPreview.subject}</dd>

@@ -32,6 +32,7 @@ import {
 } from '../../src/lib/orderTimestamp.js';
 import { emptyMenuTitle } from '../../src/services/orderCalculation.js';
 import { CANCEL_REQUEST_HOURS, cancelRequestBlock } from '../../src/lib/orderCancellation.js';
+import { normalizeFinanceEmail } from '../../src/lib/invoiceRecipients.js';
 import { evaluateVerifiedOrderAccess } from '../../src/lib/verifiedOrdering.js';
 import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
 import { createDistributedRateLimiter, createLocalRateLimiter } from '../distributedRateLimit.js';
@@ -293,6 +294,10 @@ router.post(
                 ? rawBody.customerEmail.trim().slice(0, 150)
                 : '') || verifiedAccountEmail,
           accountEmail: verifiedAccountEmail,
+          // Company orders only, checked above. Kept off a private event, which has no finance office.
+          ...(resolvedOrgName !== 'Majlis Persendirian' && normalizeFinanceEmail(rawBody.financeEmail)
+            ? { financeEmail: normalizeFinanceEmail(rawBody.financeEmail) }
+            : {}),
           date: derivedDate,
           eventDate: derivedDate,
           calendarDateKey: derivedDate,

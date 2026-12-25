@@ -233,6 +233,12 @@ export function Step4ReviewSubmit({
             <span className="text-foreground dark:text-muted-foreground font-medium">{tText('PIC Email', 'E-mel')}</span>
             <span className="font-bold text-deep-forest dark:text-foreground break-all text-right">{orderState.email}</span>
           </div>
+          {orderState.eventType === 'pejabat' && orderState.financeEmail.trim() && (
+            <div className="flex justify-between items-start text-xs gap-4">
+              <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{t('order_review_finance_email')}</span>
+              <span className="min-w-0 font-bold text-deep-forest dark:text-foreground break-all text-right">{orderState.financeEmail.trim()}</span>
+            </div>
+          )}
           {orderState.delivery === 'pickup' ? (
             <div className="flex justify-between items-start text-xs gap-4">
               <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{tText('Collect at', 'Tempat ambil')}</span>

@@ -17,6 +17,8 @@ export interface InvoiceDeliveryJob {
   orderForPdf: Record<string, any>;
   invoiceNo: string;
   recipientEmail: string;
+  /** The customer's copy when the invoice goes to their finance office. */
+  ccEmail?: string;
   totalAmount: number;
   companyName: string;
   lang: 'en' | 'bm';
@@ -250,6 +252,7 @@ export class DurableInvoiceOutboxService {
       orderForPdf: job.orderForPdf,
       invoiceNo: job.invoiceNo,
       recipientEmail: job.recipientEmail,
+      ...(job.ccEmail ? { ccEmail: job.ccEmail } : {}),
       totalAmount: job.totalAmount,
       companyName: job.companyName,
       lang: job.lang || 'bm',
@@ -734,15 +737,24 @@ export class DurableInvoiceOutboxService {
         return;
       }
       smtpStarted = true;
+      const to = preview ? preview.email : data.recipientEmail.trim();
+      const cc = preview ? preview.cc : data.ccEmail;
       const info = await transporter.sendMail({
         messageId: this.messageId(jobId),
         from: `"Restoran Wawasan" <${senderEmail}>`,
-        to: preview ? preview.email : data.recipientEmail.trim(),
+        to,
+        ...(cc ? { cc } : {}),
         subject: envelope.subject,
         text: envelope.text,
         html: envelope.html,
         attachments,
       });
+      // One accepted copy makes the whole send a success to SMTP. An invoice that its main
+      // recipient never got is still a failure that the admin has to see.
+      if (cc && Array.isArray(info?.rejected) && info.rejected.some((address: unknown) =>
+        String((address as { address?: string })?.address ?? address).toLowerCase() === to.toLowerCase())) {
+        throw Object.assign(new Error(`The mail server refused ${to}. Only the copy went to ${cc}.`), { isPermanent: true });
+      }
       providerMessageId = typeof info?.messageId === 'string' ? info.messageId : null;
     } catch (err: any) {
       const errorMsg = err instanceof Error ? err.message : String(err);

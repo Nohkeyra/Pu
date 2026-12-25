@@ -2,6 +2,7 @@ import { isRestrictedBookingDay, minimumServingQuantity, MIN_RESTRICTED_DAY_PAX 
 import { HOLIDAY_COVERAGE_END } from '../../src/constants/malaysiaHolidays.js';
 import { getBookingNoticeError, toISODateString, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
 import { largestMealPax, normalizePaxByMeal } from '../../src/lib/orderCharges.js';
+import { isInvalidFinanceEmail } from '../../src/lib/invoiceRecipients.js';
 
 export interface ValidationError {
   field: string;
@@ -48,6 +49,10 @@ export function validateOrderPayload(body: any, now = Date.now()): { valid: bool
 
   if (email && typeof email === 'string' && email.length > 150) {
     errors.push({ field: 'email', message: 'Email exceeds maximum length (150 characters)' });
+  }
+
+  if (isInvalidFinanceEmail(body.financeEmail)) {
+    errors.push({ field: 'financeEmail', message: 'Finance email must be one valid email address' });
   }
 
   // Date.parse alone can normalize impossible dates; reuse the strict app date utility.

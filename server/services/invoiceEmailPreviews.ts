@@ -13,6 +13,7 @@ import {
   getVerifiedOrderCompanyCode,
 } from '../../src/lib/petronasAutofill.js';
 import { isOfficialInvoiceNo, OFFICIAL_INVOICE_EXAMPLE } from '../../src/lib/invoiceNumber.js';
+import { isInvalidFinanceEmail, normalizeFinanceEmail } from '../../src/lib/invoiceRecipients.js';
 
 const CHUNK_SIZE = 360_000,
   MAX_PDF_SIZE = 16_000_000,
@@ -119,6 +120,8 @@ export async function createInvoiceEmailPreview(
     orderId?: unknown;
     batchNo?: unknown;
     email?: unknown;
+    /** One address that gets a copy; the customer's own when the invoice goes to finance. */
+    cc?: unknown;
     lang?: unknown;
     submissionMode?: unknown;
     collectorEligible?: unknown;
@@ -132,6 +135,13 @@ export async function createInvoiceEmailPreview(
 
   const submissionMode =
     input.submissionMode === 'petronas_collector' ? 'petronas_collector' : 'standard';
+
+  if (isInvalidFinanceEmail(input.cc))
+    throw new ConsolidatedInvoiceError('The copy needs one valid email address.');
+  const copy = normalizeFinanceEmail(input.cc);
+  if (copy && submissionMode === 'petronas_collector')
+    throw new ConsolidatedInvoiceError('PETRONAS Email Collector invoices are sent without a copy.');
+  const cc = copy === email ? '' : copy;
 
   const db = getFirestore(),
     lang = input.lang === 'en' ? 'en' : 'bm';
@@ -295,6 +305,7 @@ export async function createInvoiceEmailPreview(
   const data = {
     actor,
     email,
+    cc,
     ...envelope,
     filename: mainFilename,
     invoiceNumbers,

@@ -157,7 +157,7 @@ export function filterAdminOrders({
     if ((dateFromFilter || dateToFilter) &&
         (!date || (dateFromFilter && date < dateFromFilter) || (dateToFilter && date > dateToFilter))) return false;
     return !query || [
-      order.id, order.orderId, order.to, order.name, order.email, order.contact, order.phone,
+      order.id, order.orderId, order.to, order.name, order.email, order.financeEmail, order.contact, order.phone,
       order.officialInvoiceNo, order.invoiceNo, order.quoteNo, order.invoiceBatchNo,
       order.consolidatedInvoiceNo, order.location, order.menu, date,
     ].some((field) => typeof field === 'string' && field.toLocaleLowerCase().includes(query));

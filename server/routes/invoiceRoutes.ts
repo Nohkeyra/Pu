@@ -159,6 +159,7 @@ router.post('/admin/invoice-email-preview', verifyAdminToken, async (req, res) =
       preview: {
         id: preview.id,
         email: preview.email,
+        cc: preview.cc,
         subject: preview.subject,
         text: preview.text,
         html: preview.html,
@@ -208,6 +209,7 @@ router.post('/send-invoice', verifyAdminToken, async (req, res) => {
         orderForPdf: {},
         invoiceNo: preview.invoiceNumbers[0],
         recipientEmail: preview.email,
+        ccEmail: preview.cc || '',
         totalAmount: preview.total,
         companyName: preview.company,
         lang: preview.lang,

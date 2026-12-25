@@ -30,6 +30,8 @@ export interface UserProfile {
   notifyBilledUpdates?: boolean;
   notifyCancelApproval?: boolean;
   savedLocations?: SavedLocation[];
+  /** Finance office of the customer's department; filled on the next order (src/lib/invoiceRecipients.ts). */
+  financeEmail?: string;
   /** Full billing address for the invoice "KEPADA / TO" box; filled on the next order. */
   billingAddress?: string;
 }
@@ -113,6 +115,8 @@ export interface Order {
   contact: string;
   phone?: string;
   email: string;
+  /** Finance office of the customer's department: gets the invoice, with a copy to `email`. */
+  financeEmail?: string;
   date?: string | Date;
   dateTime: string;
   location: string;

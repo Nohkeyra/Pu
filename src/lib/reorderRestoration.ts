@@ -144,6 +144,7 @@ export function restoreReorderState(order: Record<string, unknown>, catalog: rea
     ...restoreReorderMenu(order, catalog),
     name: text(order.name), contact: text(order.contact) || text(order.phone),
     email,
+    financeEmail: text(order.financeEmail), financeEmailCompany: company,
     // A new booking: the old date has passed and the old notes were about that day.
     date: '',
     time: /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : '12:00',

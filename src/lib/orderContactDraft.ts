@@ -10,7 +10,7 @@
 const KEY = 'wawasan_order_contact_draft';
 const MAX_LENGTH = 1000;
 
-const FIELDS = ['name', 'contact', 'email', 'billingAddress', 'attn'] as const;
+const FIELDS = ['name', 'contact', 'email', 'financeEmail', 'billingAddress', 'attn'] as const;
 export type OrderContactDraft = Record<(typeof FIELDS)[number], string>;
 
 export function saveOrderContactDraft(state: OrderContactDraft): void {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearOrderContactDraft, readOrderContactDraft, saveOrderContactDraft } from './orderContactDraft';
 
-const typed = { name: 'Aina', contact: '012-345 6789', email: 'aina@example.com', billingAddress: '', attn: 'Puan Siti' };
+const typed = { name: 'Aina', contact: '012-345 6789', email: 'aina@example.com', financeEmail: 'kewangan@example.com', billingAddress: '', attn: 'Puan Siti' };
 
 describe('order contact draft', () => {
   let store: Map<string, string>;
@@ -17,7 +17,7 @@ describe('order contact draft', () => {
 
   it('gives back what was typed, leaving empty fields out', () => {
     saveOrderContactDraft(typed);
-    expect(readOrderContactDraft()).toEqual({ name: 'Aina', contact: '012-345 6789', email: 'aina@example.com', attn: 'Puan Siti' });
+    expect(readOrderContactDraft()).toEqual({ name: 'Aina', contact: '012-345 6789', email: 'aina@example.com', financeEmail: 'kewangan@example.com', attn: 'Puan Siti' });
   });
 
   it('stores only the known fields, even when handed the whole order', () => {
@@ -30,7 +30,7 @@ describe('order contact draft', () => {
     clearOrderContactDraft();
     expect(store.size).toBe(0);
     saveOrderContactDraft(typed);
-    saveOrderContactDraft({ name: '', contact: '', email: '', billingAddress: '', attn: '' });
+    saveOrderContactDraft({ name: '', contact: '', email: '', financeEmail: '', billingAddress: '', attn: '' });
     expect(store.size).toBe(0);
   });
 

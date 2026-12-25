@@ -416,6 +416,9 @@ export function OrderDetailModal({
                           value: selectedOrder.email,
                         }
                       : null,
+                    selectedOrder.financeEmail
+                      ? { label: t('admin_field_finance_email'), value: selectedOrder.financeEmail }
+                      : null,
                     selectedOrder.notes
                       ? {
                           label: t('admin_field_notes'),

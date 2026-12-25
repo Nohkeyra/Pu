@@ -1,4 +1,5 @@
 import { getBookingNoticeError } from './dateUtils.js';
+import { isInvalidFinanceEmail } from './invoiceRecipients.js';
 import { isRestrictedBookingDay, minimumServingQuantity, MIN_RESTRICTED_DAY_PAX } from './bookingPolicy.js';
 
 /** Single contact-detail validation policy for both Order Step 3 and its sticky mobile action. */
@@ -11,6 +12,7 @@ export interface OrderContactFields {
   name: string;
   contact: string;
   email: string;
+  financeEmail?: string;
   date: string;
   time: string;
   location: string;
@@ -18,7 +20,7 @@ export interface OrderContactFields {
 }
 
 export type OrderContactField =
-  | 'companyName' | 'customCompany' | 'name' | 'contact' | 'email'
+  | 'companyName' | 'customCompany' | 'name' | 'contact' | 'email' | 'financeEmail'
   | 'date' | 'time' | 'location' | 'delivery';
 
 export type OrderContactErrors = Partial<Record<OrderContactField, string>>;
@@ -29,6 +31,7 @@ export const ORDER_CONTACT_FOCUS_IDS: Partial<Record<OrderContactField, string>>
   name: 'contact-name',
   contact: 'contact-phone',
   email: 'contact-email',
+  financeEmail: 'contact-finance-email',
   date: 'event-date',
   time: 'event-time',
   location: 'contact-location',
@@ -58,6 +61,10 @@ export function validateOrderContactDetails(
     errors.email = tText('Please enter your email for invoices.', 'Sila masukkan emel untuk invois.');
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     errors.email = tText('Please enter a valid email address.', 'Sila masukkan alamat emel yang sah.');
+  }
+  // Asked for company orders only; a leftover value on a private event is never sent.
+  if (state.eventType === 'pejabat' && isInvalidFinanceEmail(state.financeEmail)) {
+    errors.financeEmail = tText('Please enter one valid finance email.', 'Sila masukkan satu e-mel kewangan yang sah.');
   }
   if (!state.date) errors.date = tText('Please select the event date.', 'Sila pilih tarikh majlis.');
   else if (isRestrictedBookingDay(state.date) && state.guests < MIN_RESTRICTED_DAY_PAX) errors.date = tText('Weekend and Putrajaya public holiday orders require at least 60 pax.', 'Tempahan hujung minggu dan cuti umum Putrajaya memerlukan minimum 60 pax.');

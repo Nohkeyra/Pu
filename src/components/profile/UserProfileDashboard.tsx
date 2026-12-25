@@ -9,6 +9,7 @@ import {
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { normalizeLocationDetails } from '@/lib/locationDetails';
 import { normalizeBillingAddress } from '@/lib/profileBillingAddress';
+import { isInvalidFinanceEmail, normalizeFinanceEmail } from '@/lib/invoiceRecipients';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, db } from '@/firebaseConfig';
 import { useLanguage } from '@/context/LanguageContext';
@@ -104,6 +105,7 @@ export default function UserProfileDashboard({
   const [editTo, setEditTo] = useState('');
   const [editAttn, setEditAttn] = useState('');
   const [editBillingAddress, setEditBillingAddress] = useState('');
+  const [editFinanceEmail, setEditFinanceEmail] = useState('');
   const [editDepartment, setEditDepartment] = useState('');
   const [editInitials, setEditInitials] = useState('');
   const [selectedCompany, setSelectedCompany] = useState('');
@@ -162,6 +164,7 @@ export default function UserProfileDashboard({
         setEditTo(userTo);
         setEditAttn(data.attn || '');
         setEditBillingAddress(typeof data.billingAddress === 'string' ? data.billingAddress : '');
+        setEditFinanceEmail(typeof data.financeEmail === 'string' ? data.financeEmail : '');
         setEditDepartment(data.department || data.division || '');
         setEditInitials(data.initials || data.initialIdentifier || '');
         setSelectedCompany(isKnownCompany ? userTo : userTo ? 'other' : '');
@@ -231,6 +234,11 @@ export default function UserProfileDashboard({
 
   const handleSaveProfile = async (event?: React.FormEvent) => {
     event?.preventDefault();
+    if (isInvalidFinanceEmail(editFinanceEmail)) {
+      document.getElementById('profile-finance-email')?.focus();
+      return;
+    }
+    const financeEmail = normalizeFinanceEmail(editFinanceEmail);
     const verifiedCode = resolveVerifiedPetronasCode(editTo).companyCode;
     const saved = await saveProfileFields({
       name: editName,
@@ -242,6 +250,7 @@ export default function UserProfileDashboard({
       ...(normalizeBillingAddress(editBillingAddress) !== normalizeBillingAddress(profile?.billingAddress)
         ? { billingAddress: normalizeBillingAddress(editBillingAddress) }
         : {}),
+      ...(financeEmail !== (profile?.financeEmail || '') ? { financeEmail } : {}),
       department: editDepartment,
       division: editDepartment,
       initials: editInitials,
@@ -783,6 +792,8 @@ export default function UserProfileDashboard({
               setEditAttn={setEditAttn}
               editBillingAddress={editBillingAddress}
               setEditBillingAddress={setEditBillingAddress}
+              editFinanceEmail={editFinanceEmail}
+              setEditFinanceEmail={setEditFinanceEmail}
               editDepartment={editDepartment}
               setEditDepartment={setEditDepartment}
               editInitials={editInitials}

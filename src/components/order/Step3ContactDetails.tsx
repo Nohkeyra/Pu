@@ -24,6 +24,7 @@ import { getBookingNoticeHours, getEarliestBookingSlot } from '@/lib/dateUtils';
 import { handleRadioGroupKeyDown } from '@/lib/radioGroup';
 import { LocationAutocompletePicker } from '@/components/order/LocationAutocompletePicker';
 import { billingAddressForCompany } from '@/lib/orderBillingAddress';
+import { FINANCE_EMAIL_MAX_LENGTH, financeEmailForCompany } from '@/lib/invoiceRecipients';
 import { LOCATION_DETAILS_MAX_LENGTH } from '@/lib/locationDetails';
 import { PetronasCompanyFieldNotice } from '@/components/order/PetronasCompanyFieldNotice';
 import { OrganizationCombobox, OTHER_ORGANIZATION } from '@/components/order/OrganizationCombobox';
@@ -185,6 +186,7 @@ export function Step3ContactDetails({
                         companyName: val,
                         companyCode: verified.companyCode,
                         billingAddress: billingAddressForCompany(val, prev),
+                        financeEmail: financeEmailForCompany(val, prev),
                       }));
                     }}
                   />
@@ -414,6 +416,33 @@ export function Step3ContactDetails({
             />
             {fieldErrors.email && <FormError id="email-error" message={fieldErrors.email} />}
           </div>
+
+          {/* The invoice goes straight to their finance office, so nobody has to ask for it later. */}
+          {orderState.eventType === 'pejabat' && (
+            <div className="space-y-1.5">
+              <Label htmlFor="contact-finance-email" className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
+                {t('order_finance_email')}
+              </Label>
+              <Input
+                id="contact-finance-email"
+                type="email"
+                autoComplete="off"
+                maxLength={FINANCE_EMAIL_MAX_LENGTH}
+                value={orderState.financeEmail}
+                onChange={(e) => {
+                  clearFieldError('financeEmail');
+                  setOrderState((prev) => ({ ...prev, financeEmail: e.target.value, financeEmailCompany: undefined }));
+                }}
+                placeholder={t('order_finance_email_placeholder')}
+                aria-invalid={Boolean(fieldErrors.financeEmail)}
+                aria-describedby={fieldErrors.financeEmail ? 'finance-email-error' : 'finance-email-hint'}
+                className="h-11 rounded-xl font-sans"
+              />
+              {fieldErrors.financeEmail
+                ? <FormError id="finance-email-error" message={fieldErrors.financeEmail} />
+                : <p id="finance-email-hint" className="text-xs text-stone">{t('order_finance_email_hint')}</p>}
+            </div>
+          )}
         </div>
 
         {/* Date & Time Inputs */}

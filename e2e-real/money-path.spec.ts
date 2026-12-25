@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { CUSTOMER_EMAIL, OTHER_CUSTOMER_EMAIL, ADMIN_EMAIL } from './support/stackEnv';
+import { CUSTOMER_EMAIL, OTHER_CUSTOMER_EMAIL, ADMIN_EMAIL, MAIL_SINK_URL } from './support/stackEnv';
 import { bearer, orderPayload, paymentAdvice, readOrder, verifiedUser } from './support/realStack';
 
 /**
@@ -123,4 +123,31 @@ test('books, bills, serves the invoice PDF and records the payment', async ({ re
   // A webhook call without the shared secret is refused before the body is read.
   const forged = await request.post('/api/payments/inbound-advice', { data: advice.data });
   expect(forged.status()).toBe(401);
+});
+
+test('mails the invoice to the finance office with a copy to the customer, and only once it is billed', async ({ request }) => {
+  const customer = await verifiedUser(request, CUSTOMER_EMAIL);
+  const admin = await verifiedUser(request, ADMIN_EMAIL);
+  const finance = `kewangan-${runId}@wawasan-e2e.test`;
+  const mailsToFinance = async () => (await (await request.get(MAIL_SINK_URL)).json() as { to: string[]; raw: string }[])
+    .filter((mail) => mail.to.includes(finance));
+
+  const created = await request.post('/api/orders', {
+    headers: bearer(customer),
+    data: { ...orderPayload(customer, 'Pelanggan Kewangan', `${runId}-fin`), to: 'Syarikat Ujian Sdn Bhd', financeEmail: finance },
+  });
+  expect(created.status(), await created.text()).toBe(200);
+  const { id } = await created.json() as { id: string };
+  expect((await readOrder(request, id)).financeEmail).toBe(finance);
+  const update = (data: Record<string, unknown>) => request.post('/api/admin/orders', { headers: bearer(admin), data: { action: 'update', orderId: id, data } });
+  expect((await update({ status: 'approved' })).status()).toBe(200);
+  expect(await mailsToFinance(), 'nothing reaches finance before the invoice').toEqual([]);
+
+  expect((await update({ status: 'billed', prices: { lunch: 10 }, totalAmount: 600 })).status()).toBe(200);
+  await expect.poll(async () => (await mailsToFinance()).length, { timeout: 60_000 }).toBe(1);
+  const [invoice] = await mailsToFinance();
+  expect(invoice.to.sort()).toEqual([finance, CUSTOMER_EMAIL].sort());
+  expect(invoice.raw).toMatch(new RegExp(`^To: ${finance}`, 'm'));
+  expect(invoice.raw).toMatch(new RegExp(`^Cc: ${CUSTOMER_EMAIL}`, 'm'));
+  expect(invoice.raw).toContain('.pdf');
 });

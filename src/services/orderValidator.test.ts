@@ -135,4 +135,11 @@ describe('Meal selection validation', () => {
     expect(validateOrderPayload({ ...order, mealType: 'dinner' }, now).valid).toBe(true);
     expect(validateOrderPayload(order, now).valid).toBe(true);
   });
+
+  it('takes no finance email, an empty one or one plain address, and nothing else', () => {
+    const errorsFor = (financeEmail?: unknown) => validateOrderPayload({ name: 'Contoh', email: 'a@b.com', financeEmail })
+      .errors.filter((error) => error.field === 'financeEmail');
+    for (const fine of [undefined, null, '', 'kewangan@agensi.example']) expect(errorsFor(fine)).toEqual([]);
+    for (const bad of ['a@b.com,c@d.com', 'a@b.com\r\nBcc: c@d.com', 'Finance <a@b.com>', 7, ['a@b.com']]) expect(errorsFor(bad)).toHaveLength(1);
+  });
 });
