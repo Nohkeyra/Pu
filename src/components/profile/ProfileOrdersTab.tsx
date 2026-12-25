@@ -31,9 +31,7 @@ import {
   Phone,
   Truck,
   MoreHorizontal,
-  ChevronRight,
-  Clock,
-  Users
+  ChevronRight
 } from 'lucide-react';
 import { motion, useMotionValue, useTransform, useReducedMotion, animate, type Variants, type PanInfo } from 'motion/react';
 import type { Order } from '@/types';
@@ -41,6 +39,8 @@ import { getDisplayInvoiceNo, getOrderDocumentNo, formatDateDisplay } from '@/li
 import { RESTORAN_CONTACT } from '@/constants/contact';
 import { launchWhatsApp } from '@/lib/nativeService';
 import { orderGuestCount } from '@/lib/orderCharges';
+import { orderMenuLine } from '@/lib/customerOrderDetails';
+import { hasIssuedInvoice } from '@/lib/invoiceBatch';
 import { canRemindRestaurant } from '@/lib/orderStatus';
 import { cancelRequestBlock } from '@/lib/orderCancellation';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
@@ -67,6 +67,8 @@ interface ProfileOrdersTabProps {
   handleRemindRestaurant: (order: Order) => Promise<void>;
   pokingOrderId: string | null;
   setPreviewOrder: (order: Order | null) => void;
+  /** Opens "Lihat butiran" for one booking. */
+  onOpenDetails: (order: Order) => void;
   setConfirmDialog: (val: { type: 'cancel' | 'delete'; orderId: string } | null) => void;
   cancellingOrderId: string | null;
   deletingOrderId: string | null;
@@ -84,6 +86,8 @@ interface OrderItemProps {
   getStatusBadge: (status?: string) => React.ReactNode;
   onReorder: (order: Order) => void;
   setPreviewOrder: (order: Order | null) => void;
+  /** Opens "Lihat butiran" for one booking. */
+  onOpenDetails: (order: Order) => void;
   handleRemindRestaurant: (order: Order) => Promise<void>;
   pokingOrderId: string | null;
   setTrackingOrder?: (order: Order | null, origin?: TrackingMapOrigin) => void;
@@ -104,6 +108,7 @@ function OrderItem({
   getStatusBadge,
   onReorder,
   setPreviewOrder,
+  onOpenDetails,
   handleRemindRestaurant,
   pokingOrderId,
   setTrackingOrder,
@@ -129,7 +134,8 @@ function OrderItem({
   const swipeScale = useTransform(x, [-100, -50, 0], [1, 0.8, 0.5]);
   const displayReference = getDisplayInvoiceNo(order, t('Not invoiced yet', 'Belum berinvois'));
   const bookingReferenceLabel = t('Booking reference', 'Nombor rujukan');
-  const menu = order.dishes?.length ? order.dishes.join(', ') : order.menu;
+  const documentNo = getOrderDocumentNo(order);
+  const menu = orderMenuLine(order);
   const trackOrder = order.id && canViewRiderTracking(order.status) ? setTrackingOrder : undefined;
   const trackIsPrimary = Boolean(trackOrder) && getDeliveryStage(order) === 'on_the_way';
 
@@ -187,27 +193,24 @@ function OrderItem({
             : 'bg-card border-secondary/80 dark:border-foreground/10 hover:border-secondary dark:hover:border-foreground/20'
         }`}
       >
+        {/* Short on purpose (owner, 2026-12-25): when, how many and what. The rest is behind "Lihat butiran". */}
         <div className="profile-order-top">
-          <span className="profile-order-ref">{displayReference}</span>
-          <span className="profile-order-status">{getStatusBadge(order.status)}</span>
-        </div>
-        <div className="min-w-0">
-          {isFocusedBooking && displayReference !== order.id && (
-            <p className="profile-order-meta break-all">{bookingReferenceLabel} {order.id}</p>
-          )}
           <h4 className="profile-order-title">
             {eventDay ? <><span aria-hidden="true">{eventDay.short}</span><span className="sr-only">{eventDay.full}</span> <span className="profile-order-weekday">{eventDay.weekday}</span></> : t('No event date', 'Tiada tarikh majlis')}
           </h4>
-          <RejectionReasonNote order={order} language={lang} />
-          {order.status === 'cancelled' && Boolean(order.cancellationCharge) && (
-            <p className="text-sm font-semibold text-foreground">{text('customer_cancel_charge')}: RM {order.cancellationCharge!.toFixed(2)}</p>
-          )}
-          <div className="profile-order-meta">
-            {eventTime && <span><Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{eventTime}</span>}
-            <span><Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{orderGuestCount(order) ?? '–'} {t('guests', 'orang')}</span>
-          </div>
-          {menu && <p className="profile-order-dishes line-clamp-2">{menu}</p>}
+          <span className="profile-order-status">{getStatusBadge(order.status)}</span>
         </div>
+        <p className="profile-order-meta">
+          {[eventTime, `${orderGuestCount(order) ?? '–'} ${t('guests', 'orang')}`].filter(Boolean).join(' · ')}
+        </p>
+        {menu && <p className="profile-order-dishes">{menu}</p>}
+        <RejectionReasonNote order={order} language={lang} className="profile-order-reason" />
+        {order.status === 'cancelled' && Boolean(order.cancellationCharge) && (
+          <p className="profile-order-charge">{text('customer_cancel_charge')}: RM {order.cancellationCharge!.toFixed(2)}</p>
+        )}
+        {isFocusedBooking && displayReference !== order.id && (
+          <p className="profile-order-focus-ref">{bookingReferenceLabel} {order.id}</p>
+        )}
         {isSelectMode && order.id && (
           <label className="profile-order-select">
             <input type="checkbox" checked={isSelected} onChange={() => handleToggleOrderSelect(order.id!)} />
@@ -215,7 +218,7 @@ function OrderItem({
           </label>
         )}
         <div className="profile-order-footer">
-          <Button type="button" size="sm" variant={trackIsPrimary ? 'ghost' : 'outline'} onClick={() => setPreviewOrder(order)}>
+          <Button type="button" size="sm" variant="ghost" className="profile-order-details" onClick={() => onOpenDetails(order)}>
             {t('View details', 'Lihat butiran')}<ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
           </Button>
           {trackOrder && (
@@ -224,9 +227,10 @@ function OrderItem({
               <Truck className="w-4 h-4 shrink-0" aria-hidden="true" />{t('Track', 'Jejak')}
             </Button>
           )}
+          {documentNo && <span className="profile-order-ref">{documentNo}</span>}
           <Dialog open={actionsOpen} onOpenChange={setActionsOpen}>
             <DialogTrigger asChild>
-              <Button type="button" variant="outline" size="icon" className="profile-order-more"
+              <Button type="button" variant="ghost" size="icon" className="profile-order-more"
                 aria-label={t(`Actions for order ${displayReference}`, `Tindakan tempahan ${displayReference}`)}>
                 <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
               </Button>
@@ -234,7 +238,7 @@ function OrderItem({
             <DialogContent className="profile-order-action-sheet">
               <DialogHeader>
                 <DialogTitle>{t('Order actions', 'Tindakan tempahan')}</DialogTitle>
-                <DialogDescription>{displayReference}</DialogDescription>
+                <DialogDescription>{[eventDay?.short, documentNo].filter(Boolean).join(' · ') || displayReference}</DialogDescription>
               </DialogHeader>
               <div className="profile-order-actions" onClickCapture={(event) => {
                 const target = event.target;
@@ -286,7 +290,7 @@ function OrderItem({
             className="rounded-lg text-deep-forest dark:text-foreground hover:bg-secondary font-bold text-xs gap-1.5 h-8 px-3"
           >
             <FileDown className="w-3.5 h-3.5" />
-            <span>{t('View Invoice', 'Lihat Invois')}</span>
+            <span>{text(hasIssuedInvoice(order) ? 'order_details_view_invoice' : 'order_details_view_quotation')}</span>
           </Button>
 
           <Button
@@ -394,6 +398,7 @@ export function ProfileOrdersTab({
   handleRemindRestaurant,
   pokingOrderId,
   setPreviewOrder,
+  onOpenDetails,
   setConfirmDialog,
   cancellingOrderId,
   deletingOrderId,
@@ -479,7 +484,7 @@ export function ProfileOrdersTab({
   };
 
   const getStatusBadge = (status?: string) => (
-    <OrderStatusBadge status={status} language={language} />
+    <OrderStatusBadge status={status} language={language} className="order-status-plain" />
   );
 
   return (
@@ -583,7 +588,7 @@ export function ProfileOrdersTab({
         <p role="status" className="text-sm text-[var(--ui-muted)]">{t('No bookings in this view.', 'Tiada tempahan dalam paparan ini.')}</p>
       ) : (
         <motion.div 
-          className="space-y-4"
+          className="profile-order-list"
           variants={listVariants}
           initial={reduceMotion ? false : "hidden"}
           animate="visible"
@@ -601,6 +606,7 @@ export function ProfileOrdersTab({
                 getStatusBadge={getStatusBadge}
                 onReorder={onReorder}
                 setPreviewOrder={setPreviewOrder}
+                onOpenDetails={onOpenDetails}
                 handleRemindRestaurant={handleRemindRestaurant}
                 pokingOrderId={pokingOrderId}
                 setTrackingOrder={setTrackingOrder}
@@ -631,7 +637,7 @@ export function ProfileOrdersTab({
 
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="profile-order-time" className="text-xs font-bold uppercase tracking-wider">{t('Serving time', 'Masa sajian')}</Label>
+              <Label htmlFor="profile-order-time" className="text-sm font-semibold">{t('Serving time', 'Masa sajian')}</Label>
               <Input 
                 type="time"
                 id="profile-order-time"
@@ -642,7 +648,7 @@ export function ProfileOrdersTab({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="profile-order-notes" className="text-xs font-bold uppercase tracking-wider">{t('Special notes', 'Nota tambahan')}</Label>
+              <Label htmlFor="profile-order-notes" className="text-sm font-semibold">{t('Special notes', 'Nota tambahan')}</Label>
               <Textarea
                 id="profile-order-notes"
                 value={editNotes}

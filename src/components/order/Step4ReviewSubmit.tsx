@@ -114,7 +114,7 @@ export function Step4ReviewSubmit({
         {/* Event & Serve Summary */}
         <div className="bg-muted border border-stone/10 p-4 rounded-2xl space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="microcopy-12-upper font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
+            <h3 className="order-section-label">
               {tText('Event Summary', 'Maklumat Majlis')}
             </h3>
             <button type="button" disabled={isSubmitting} onClick={() => setCurrentStep(1)}
@@ -164,7 +164,7 @@ export function Step4ReviewSubmit({
         {/* Customer Billing Summary */}
         <div className="bg-muted border border-stone/10 p-4 rounded-2xl space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="microcopy-12-upper font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
+            <h3 className="order-section-label">
               {tText('Customer & Billing Info', 'Maklumat Pembayar')}
             </h3>
             <button type="button" disabled={isSubmitting} onClick={() => setCurrentStep(3)}
@@ -272,7 +272,7 @@ export function Step4ReviewSubmit({
           <div className="absolute inset-0 pattern-dots opacity-20 pointer-events-none" />
 
           <div className="relative z-10 flex items-center justify-between gap-3">
-            <h3 className="microcopy-12-upper font-bold text-amber-200 uppercase tracking-wider">
+            <h3 className="order-section-label on-dark">
               {tText('Selected Dishes Menu', 'Senarai Hidangan')}
             </h3>
             <button type="button" disabled={isSubmitting} onClick={() => setCurrentStep(2)}
@@ -284,7 +284,7 @@ export function Step4ReviewSubmit({
           <div className="relative z-10 text-xs text-white space-y-2 font-semibold">
             {orderState.dishes.length > 0 && (
               <>
-                <p className="text-stone-300 microcopy-12 uppercase">{tText('Main Dishes & Drinks:', 'Hidangan & Minuman:')}</p>
+                <p className="text-stone-300 text-xs font-medium">{tText('Main Dishes & Drinks:', 'Hidangan & Minuman:')}</p>
                 <div className="space-y-1 pl-1">
                   {orderState.dishes.map((d: any) => (
                       <div key={d.id} className="flex items-center gap-2.5 bg-white/10 border border-white/5 p-1.5 pr-2.5 rounded-lg text-xs">
@@ -298,7 +298,7 @@ export function Step4ReviewSubmit({
             
             {orderState.customMenu?.trim() && (
               <div className="border-t border-white/15 pt-3">
-                <p className="text-stone-300 microcopy-12 uppercase">{tText('Custom Menu Request:', 'Permintaan Menu Khas:')}</p>
+                <p className="text-stone-300 text-xs font-medium">{tText('Custom Menu Request:', 'Permintaan Menu Khas:')}</p>
                 <p className="mt-1 whitespace-pre-wrap break-words font-medium text-white">{orderState.customMenu}</p>
               </div>
             )}
@@ -308,7 +308,7 @@ export function Step4ReviewSubmit({
         {/* Pricing Summary Removed per business rules */}
         <div className="bg-card border border-[var(--color-light-forest)] dark:border-secondary p-5 rounded-2xl shadow-sm space-y-4">
           <div className="flex flex-col items-center justify-center text-center space-y-2 py-2">
-            <span className="text-sm font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
+            <span className="order-section-label">
               {tText('Price to be determined', 'Harga akan ditentukan')}
             </span>
             <p className="text-xs text-muted-foreground">

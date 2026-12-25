@@ -88,41 +88,90 @@
 .profile-order-tools { max-width: 100%; }
 .profile-order-tools > div { flex-wrap: wrap; }
 .profile-dashboard .profile-orders-section { padding: 0; background: transparent; border: 0; }
-.profile-order { border-radius: 16px; min-width: 0; }
+/* Booking list (owner, 2026-12-25): short cards, one a little lighter and the next a little darker,
+   so the eye finds where a booking ends. Everything else is in .order-details-sheet. */
+.profile-order-list { display: grid; gap: 8px; }
+.profile-order { border-radius: 14px; min-width: 0; }
 .profile-order-card {
-  display: flex; flex-direction: column; gap: 11px; padding: 14px;
-  border-radius: 16px; background: var(--ui-surface); border: 1px solid var(--profile-border);
+  display: flex; flex-direction: column; padding: 12px 14px 4px;
+  border-radius: 14px; background: var(--ui-surface); border: 1px solid var(--profile-border);
 }
-.profile-order-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-.profile-order-ref { font-size: 12px; color: var(--profile-muted); overflow-wrap: anywhere; }
-.profile-order-status { margin-left: auto; max-width: 100%; }
-.profile-order-title { margin: 0 0 7px; font-family: var(--font-display); font-size: 17px; line-height: 1.25; font-weight: 600; }
-.profile-order-weekday { display: inline-block; margin-left: 4px; font-size: 0.82em; font-weight: 500; color: var(--profile-muted); }
-.profile-order-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 12px; color: var(--profile-muted); }
-.profile-order-meta span { display: inline-flex; align-items: center; gap: 5px; }
-.profile-order-dishes { font-size: 13px; color: var(--profile-muted); line-height: 1.7; margin-top: 10px; overflow-wrap: anywhere; }
-.profile-order-footer {
-  /* One row: text actions shrink (and wrap their own label) instead of pushing More to a new line. */
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--space-2);
-  border-top: 1px solid var(--profile-border);
-  padding-block-start: var(--space-3);
+.profile-order-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
+/* Headings elsewhere are set tight; at this size the words of a short date would run together. */
+.profile-order-title {
+  margin: 0; font-family: var(--font-display); font-size: 1.25rem; line-height: 1.4; font-weight: 600;
+  letter-spacing: 0; font-variant-numeric: tabular-nums;
 }
-.profile-order-select { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--profile-muted); cursor: pointer; min-height: 44px; }
+.profile-order-weekday { margin-inline-start: 4px; font-size: 0.875rem; font-weight: 500; color: var(--profile-muted); }
+.profile-order-status { max-width: 100%; }
+/* Status as a dot and a word: same colours as the badge, without its box. */
+.order-status-plain { padding: 0; border: 0; border-radius: 0; background: none; gap: 6px; font-size: 0.8125rem; font-weight: 500; color: inherit; }
+.order-status-plain > span { width: 8px; height: 8px; }
+.profile-order-meta { margin: 0; font-size: 0.875rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.profile-order-dishes {
+  margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--profile-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.profile-order-reason, .profile-order-charge, .profile-order-focus-ref { margin: 4px 0 0; font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; }
+.profile-order-charge { font-weight: 600; }
+.profile-order-focus-ref { color: var(--profile-muted); }
+.profile-order-footer { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.profile-order-select { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; cursor: pointer; min-height: 44px; }
 .profile-order-select input { min-height: auto; width: 20px; height: 20px; accent-color: var(--color-sunshine-cta); }
-.profile-order-footer button {
-  min-height: var(--space-12);
-  height: auto;
-  border-radius: var(--radius-xl);
-  white-space: normal;
-}
-.profile-order-footer > button:not(.profile-order-more) { flex: 0 1 auto; min-width: 0; }
-.profile-order-more { flex-shrink: 0; margin-inline-start: auto; }
+.profile-order-footer button { min-width: 44px; min-height: 44px; height: auto; padding-block: 4px; border-radius: 12px; font-size: 0.875rem; white-space: normal; }
+.profile-order-footer .profile-order-details { justify-content: flex-start; margin-inline-start: -8px; padding-inline: 8px; color: var(--ui-action-text); }
+.profile-order-ref { margin-inline-start: auto; min-width: 0; text-align: end; font-size: 0.8125rem; line-height: 1.3; color: var(--profile-muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.profile-order-more { flex-shrink: 0; width: 44px; margin-inline: auto -10px; color: var(--profile-muted); }
+.profile-order-ref + .profile-order-more { margin-inline-start: 0; }
 .profile-order-action-sheet { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; z-index: 1600; }
 .profile-order-edit-sheet, .profile-customer-dialog { z-index: 1600; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
-body:has(.profile-order-action-sheet, .profile-order-edit-sheet, .profile-customer-dialog) [data-slot='dialog-overlay'] { z-index: 1590; }
+body:has(.profile-order-action-sheet, .profile-order-edit-sheet, .profile-customer-dialog, .order-details-sheet) [data-slot='dialog-overlay'] { z-index: 1590; }
+/* "Lihat butiran": a sheet from the bottom of a phone, a dialog on wider screens. Only the middle scrolls. */
+.order-details-sheet.app-dialog-panel {
+  z-index: 1600; display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden;
+  background: var(--ui-surface); color: var(--ui-ink); border: 1px solid var(--ui-border);
+}
+@media (max-width: 639px) {
+  .order-details-sheet.app-dialog-panel {
+    inset: auto 0 0; translate: none; width: 100%; max-width: none;
+    max-height: calc(100dvh - 32px - var(--sat, 0px)); border-radius: 20px 20px 0 0; border-width: 1px 0 0;
+  }
+}
+.order-details-top { padding: 20px 64px 16px 20px; background: var(--ui-raised); }
+.order-details-top .order-status-plain { font-size: 0.875rem; }
+.order-details-date { margin: 2px 0 0; font-size: 1.75rem; line-height: 1.25; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.order-details-weekday { margin-inline-start: 4px; font-size: 1rem; font-weight: 500; color: var(--ui-muted); }
+.app-dialog-panel .order-details-when { font-size: 1rem; line-height: 1.45; color: var(--ui-ink); font-variant-numeric: tabular-nums; }
+.order-details-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px; font-size: 0.9375rem; line-height: 1.5; }
+.order-details-body:focus-visible { outline: 2px solid var(--ui-action); outline-offset: -2px; }
+.order-details-body p { margin: 0; overflow-wrap: anywhere; }
+.order-details-section { padding: 16px 0; }
+.order-details-section + .order-details-section { border-top: 1px solid var(--ui-border); }
+.order-details-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-bottom: 8px; }
+.order-details-section-head h3 { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 600; letter-spacing: 0; }
+.order-details-section-head span, .order-details-muted, .order-details-group h4, .order-details-rows dt, .order-details-price dt span, .order-details-ref { color: var(--ui-muted); }
+.order-details-section-head span { font-size: 0.875rem; }
+.order-details-group + .order-details-group { margin-top: 12px; }
+.order-details-group h4 { margin: 0; font-size: 0.8125rem; line-height: 1.5; font-weight: 500; letter-spacing: 0; }
+.order-details-group ul { margin: 0; padding: 0; list-style: none; }
+.order-details-group li { padding-block: 2px; overflow-wrap: anywhere; }
+.order-details-rows, .order-details-price { margin: 0; display: grid; gap: 8px; }
+.order-details-rows > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 12px; }
+.order-details-rows dt { font-size: 0.875rem; line-height: 1.6; }
+.order-details-rows dd, .order-details-price dd { margin: 0; overflow-wrap: anywhere; }
+.order-details-rows dd { white-space: pre-line; }
+.order-details-notes { white-space: pre-line; }
+.order-details-price > div, .order-details-charge { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.order-details-price dt span { display: block; font-size: 0.8125rem; }
+.order-details-price dd, .order-details-charge strong { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.order-details-total { padding-top: 8px; border-top: 1px solid var(--ui-border); font-size: 1.0625rem; font-weight: 600; }
+.order-details-total:first-child { padding-top: 0; border-top: 0; }
+.order-details-notice { display: grid; gap: 4px; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--ui-raised); }
+.order-details-foot { display: grid; gap: 8px; padding: 12px 20px calc(12px + var(--sab, 0px)); border-top: 1px solid var(--ui-border); }
+.order-details-ref { margin: 0; font-size: 0.8125rem; line-height: 1.4; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.order-details-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.order-details-actions > button { flex: 1 1 9rem; min-height: 48px; height: auto; padding: 8px 12px; gap: 8px; white-space: normal; }
+@media (max-width: 359px) { .order-details-rows > div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 .profile-order-action-sheet .profile-order-actions { display: grid; gap: 8px; }
 .profile-order-actions button { min-height: 48px; height: auto; justify-content: flex-start; white-space: normal; text-align: left; padding: 12px; border-radius: 12px; font-size: 13px; }
 .profile-order-action-sheet [data-slot='dialog-header'] { text-align: left; }
@@ -157,6 +206,9 @@ body:has(.profile-order-action-sheet, .profile-order-edit-sheet, .profile-custom
   border-color: var(--customer-line);
   color: var(--customer-ink);
 }
+/* After the shared surface above, so every second card keeps its own shade. */
+.profile-order:nth-child(even) .profile-order-card,
+.customer-profile-page .profile-order:nth-child(even) .profile-order-card { background: var(--ui-raised); }
 .customer-profile-page .profile-tabs [aria-selected="true"] { color: var(--customer-accent-text); }
 .customer-profile-page .profile-dashboard .profile-section [data-slot="card-title"] {
   color: var(--customer-ink);
@@ -172,16 +224,11 @@ html.wawasan-native .profile-tabs { margin: 10px 12px 0; }
 html.wawasan-native .profile-dashboard .profile-tab-content { padding: 12px; }
 
 html.wawasan-native .profile-orders-section .profile-section-header { padding: 10px; }
-html.wawasan-native .profile-order-card { gap: 10px; padding: 12px; }
-html.wawasan-native .profile-order-title { font-size: 1.0625rem; margin-bottom: 4px; }
-html.wawasan-native .profile-order-footer { padding-block-start: var(--space-2); }
-html.wawasan-native .profile-order-footer button { padding-inline: var(--space-2); }
 @media (max-width: 370px) {
   .profile-tabs {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.2fr);
   }
-  .profile-order-footer { gap: var(--space-1); }
-  .profile-order-footer button { padding-inline: var(--space-2); }
+  .profile-order-footer button { padding-inline: 8px; }
 }
 /* Booking list views: one list, no duplicated data or action handlers. */
 .profile-order-filters { display:flex; flex-wrap:wrap; gap:6px; }

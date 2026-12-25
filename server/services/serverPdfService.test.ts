@@ -10,9 +10,9 @@ import {
   InvoiceTotalMismatchError,
   mealMenuFor,
   SSM_REGISTRATION_TEXT,
-  splitMenuItems,
   withCurrentSsmRegistration,
 } from './serverPdfService';
+import { splitMenuItems } from '../../src/lib/customerOrderDetails';
 import { prepareIndividualEvidence } from './individualInvoiceEvidence';
 
 describe('serverPdfService - Integrity & Validation', () => {

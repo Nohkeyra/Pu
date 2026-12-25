@@ -1622,6 +1622,7 @@ for (const width of [320, 390]) {
     const response = await page.goto('/#/profile');
     expect(response?.headers()['content-security-policy']).toContain("connect-src 'self' https: wss: ws:");
     await page.locator('.profile-order-card').getByRole('button', { name: 'View details' }).click();
+    await page.getByRole('dialog', { name: /^Booking details/ }).getByRole('button', { name: 'View invoice' }).click();
     const modal = page.getByRole('dialog', { name: 'Official Invoice' });
     const retry = modal.getByRole('button', { name: 'Retry' });
     const download = modal.getByRole('button', { name: 'Download PDF' });
@@ -1688,7 +1689,7 @@ test('customer booking filters separate active and history without changing invo
   await expect(page.locator('.profile-order-card')).toHaveCount(2);
 });
 
-test('customer booking cards: gold only for live tracking, details outlined, one compact row', async ({ page }, info) => {
+test('customer booking cards: short, alternating shades, gold only for live tracking', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true, customerOrders: [
     { id: 'approved-fixture', userId: 'cust_e2e_1', status: 'approved', date: '2026-12-15', guests: 30 },
@@ -1709,36 +1710,92 @@ test('customer booking cards: gold only for live tracking, details outlined, one
     .map((button) => getComputedStyle(button).backgroundColor)
     .filter((colour) => colour !== 'rgba(0, 0, 0, 0)'));
   expect(gold).not.toBe('');
-  for (const [status, detailsOutlined] of [
-    ['Diluluskan', true],
-    ['Dalam perjalanan', false],
-    ['Selesai', true],
+  for (const [status, live] of [
+    ['Diluluskan', false],
+    ['Dalam perjalanan', true],
+    ['Selesai', false],
   ] as const) {
     const card = cards.filter({ hasText: status });
-    const details = card.getByRole('button', { name: 'Lihat butiran', exact: true });
     const track = card.getByRole('button', { name: 'Jejak Penghantaran', exact: true });
-    if (detailsOutlined) {
-      await expect(details).not.toHaveCSS('border-top-width', '0px');
-      await expect(track).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    } else {
-      await expect(details).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      await expect(track).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    }
+    // The live Track button is the only one with a fill; details is plain text in the action colour.
+    await expect(card.getByRole('button', { name: 'Lihat butiran', exact: true })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    if (live) await expect(track).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    else await expect(track).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     const actions = card.locator('.profile-order-footer button');
     await expect(actions).toHaveCount(3);
-    const rows = await actions.evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().top)));
-    expect(new Set(rows).size).toBe(1);
+    const boxes = await actions.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect()).map(({ top, width, height }) => ({ top: Math.round(top), width, height })));
+    expect(new Set(boxes.map(box => box.top)).size).toBe(1);
+    for (const box of boxes) {
+      expect(box.width).toBeGreaterThanOrEqual(43.9);
+      expect(box.height).toBeGreaterThanOrEqual(43.9);
+    }
   }
   const pending = cards.filter({ hasText: 'Menunggu' });
   await expect(pending.getByRole('button', { name: 'Jejak Penghantaran', exact: true })).toHaveCount(0);
-  await expect(pending.getByRole('button', { name: 'Lihat butiran', exact: true })).not.toHaveCSS('border-top-width', '0px');
+  // Owner, 2026-12-25: a card is short, and every second one has its own shade.
+  const looks = await cards.evaluateAll(items => items.map(item => ({ height: item.getBoundingClientRect().height, shade: getComputedStyle(item).backgroundColor })));
+  for (const look of looks) expect(look.height).toBeLessThanOrEqual(150);
+  expect(looks[0].shade).toBe(looks[2].shade);
+  expect(looks[1].shade).toBe(looks[3].shade);
+  expect(looks[0].shade).not.toBe(looks[1].shade);
   const trackFill = await cards.filter({ hasText: 'Dalam perjalanan' }).getByRole('button', { name: 'Jejak Penghantaran', exact: true })
     .evaluate((button) => getComputedStyle(button).backgroundColor);
-  // Outlined buttons sit on the card colour; only the live Track button carries the gold fill.
   expect(golden.filter((colour) => colour === trackFill)).toHaveLength(1);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await cards.filter({ hasText: 'Dalam perjalanan' }).screenshot({ path: info.outputPath('profile-card-320.png'), animations: 'disabled' });
 });
+
+const detailsBooking = {
+  id: 'details-fixture', userId: 'cust_e2e_1', status: 'billed', invoiceNo: 'RW000000', date: '2027-01-14', time: '12:30',
+  to: 'Syarikat Contoh Sdn Bhd', department: 'Teknologi Maklumat', attn: 'Puan Rosnah Contoh', name: 'Aina Contoh',
+  contact: '012-000 0000', email: 'aina@example.com', location: 'Dewan Contoh, Jalan Contoh, Presint 2, 62100 Putrajaya', locationDetails: 'Blok C, Aras 5',
+  quantity: 40, meals: ['lunch'], preparationType: 'buffet', dishes: ['Asam Pedas Ikan Pari', 'Ayam Masak Merah', 'Teh O Ais'],
+  menu: 'Tengahari: Asam Pedas Ikan Pari, Ayam Masak Merah | Minuman: Teh O Ais', notes: 'Dua orang vegetarian',
+  prices: { lunch: 12.5 }, deliveryCharge: 50, totalAmount: 550,
+} as unknown as Partial<Order> & { id: string; userId: string };
+
+for (const [theme, width, height, textScale] of [
+  ['dark', 390, 844, 1], ['light', 320, 640, 1], ['dark', 320, 640, 2], ['light', 768, 1024, 1],
+] as const) {
+  test(`${theme} ${width}px text x${textScale}: "Lihat butiran" holds the whole booking and its invoice`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true, customerOrders: [detailsBooking] });
+    await seedAppStorage(page, { language: 'bm', theme });
+    const pdf = new jsPDF();
+    pdf.text('Synthetic invoice', 20, 20);
+    await page.route('**/api/invoice/details-fixture/pdf?*', route => route.fulfill({ contentType: 'application/pdf', body: Buffer.from(pdf.output('arraybuffer')) }));
+    await page.goto('/#/profile');
+    const open = page.locator('.profile-order-card').getByRole('button', { name: 'Lihat butiran', exact: true });
+    await expect(open).toBeVisible({ timeout: 15_000 });
+    if (textScale > 1) await page.evaluate((scale) => { document.documentElement.style.fontSize = `${16 * scale}px`; }, textScale);
+    await open.click();
+    const sheet = page.getByRole('dialog', { name: 'Butiran tempahan: 14 Januari 2027 Khamis' });
+    await expect(sheet).toBeVisible();
+    for (const text of ['12:30 PM · 40 orang · Bufet', 'Ayam Masak Merah', 'Blok C, Aras 5', 'Puan Rosnah Contoh', 'Aina Contoh', 'Dua orang vegetarian', '40 × RM 12.50', 'RM 550.00']) {
+      const part = sheet.getByText(text, { exact: true });
+      await part.scrollIntoViewIfNeeded();
+      await expect(part).toBeInViewport();
+    }
+    // Nothing is cut at the sides, and the foot and the close button stay on screen.
+    expect(await sheet.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await sheet.locator('.order-details-body').evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    const invoice = sheet.getByRole('button', { name: 'Lihat invois' });
+    await expect(invoice).toBeInViewport({ ratio: 1 });
+    await expect(sheet.locator('[data-slot="dialog-close"]')).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath('details.png'), animations: 'disabled' });
+
+    // The document opens on its own, and closing it comes back to the details.
+    await invoice.click();
+    const preview = page.getByRole('dialog', { name: 'Invois Rasmi' });
+    await expect(preview).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+    await preview.getByRole('button', { name: 'Tutup', exact: true }).click();
+    await expect(preview).toHaveCount(0);
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+  });
+}
 
 for (const [language, theme, width, height, native] of [
   ['bm', 'dark', 320, 640, true],

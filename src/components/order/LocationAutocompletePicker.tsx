@@ -354,7 +354,7 @@ export function LocationAutocompletePicker({
       <div className="flex justify-between items-center gap-3">
         <Label
           htmlFor="contact-location"
-          className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
+          className="order-field-label"
         >
           {tText('Event Venue Address & Map Pin *', 'Lokasi / Alamat Majlis & Pin Peta *')}
         </Label>
@@ -380,7 +380,7 @@ export function LocationAutocompletePicker({
 
       {savedLocations.length > 0 && (
         <div className="flex flex-wrap gap-1.5 pt-0.5 pb-1">
-          <span className="microcopy-12-upper text-stone font-bold uppercase tracking-wider block w-full text-xs">
+          <span className="block w-full text-[0.8125rem] font-medium text-stone">
             {tText('Choose from Saved Locations:', 'Pilih dari Lokasi Disimpan:')}
           </span>
           {savedLocations.map((loc) => (
@@ -489,7 +489,7 @@ export function LocationAutocompletePicker({
             aria-label={tText('Address suggestions', 'Cadangan alamat')}
             className="absolute z-50 left-0 right-0 mt-1.5 max-h-64 overflow-y-auto overscroll-contain rounded-2xl bg-card dark:bg-background border border-secondary shadow-xl overflow-hidden p-1.5 space-y-1 divide-y divide-card dark:divide-secondary animate-in fade-in-50 duration-150"
           >
-            <div className="px-3 py-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="px-3 py-1.5 flex items-center justify-between text-xs font-semibold text-muted-foreground">
               <span className="flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-[var(--ui-action-text)]" />
                 {tText('Location Suggestions (tap to pin)', 'Cadangan Lokasi (pilih untuk pin)')}

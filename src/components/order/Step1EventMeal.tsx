@@ -104,7 +104,7 @@ export function Step1EventMeal({
 
       {/* Event Type option cards */}
       <div className="space-y-1.5">
-        <Label className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider block">
+        <Label className="order-field-label">
           {tText('Event Type *', 'Jenis Majlis *')}
         </Label>
         <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={tText('Event type', 'Jenis Majlis')} aria-required="true" aria-invalid={Boolean(fieldErrors.eventType)} aria-describedby={fieldErrors.eventType ? 'event-type-error' : undefined} onKeyDown={handleRadioGroupKeyDown} data-tour="step1-event-type">
@@ -176,7 +176,7 @@ export function Step1EventMeal({
       {/* Meal Type selection */}
       <div className="space-y-1.5 pt-1">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <Label className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider block shrink-0">
+          <Label className="order-field-label shrink-0">
             {tText('Meals *', 'Sajian *')}
           </Label>
           <span className="text-xs text-stone font-normal">
@@ -233,7 +233,7 @@ export function Step1EventMeal({
       <div className="customer-quantity space-y-3">
         <div className="flex justify-between items-center flex-wrap gap-2">
           <div>
-            <Label htmlFor="guests-input" className="text-sm font-bold text-deep-forest dark:text-foreground">
+            <Label htmlFor="guests-input" className="order-field-label">
               {tText('Quantity', 'Kuantiti')}
             </Label>
             <span className="microcopy-12 text-stone font-normal block leading-none mt-1">
@@ -316,7 +316,7 @@ export function Step1EventMeal({
                 <div className="grid grid-cols-3 gap-2">
                   {orderState.mealTypes.map((meal) => (
                     <div key={meal} className="space-y-1">
-                      <Label htmlFor={`meal-guests-${meal}`} className="text-xs font-bold text-deep-forest dark:text-foreground">
+                      <Label htmlFor={`meal-guests-${meal}`} className="order-field-label">
                         {mealLabel(meal)}
                       </Label>
                       <input
@@ -344,7 +344,7 @@ export function Step1EventMeal({
 
       {/* Serving Style / Preparation Type */}
       <div className="customer-serving space-y-1.5">
-        <Label className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider block">
+        <Label className="order-field-label">
           {tText('Serving Style *', 'Gaya Hidangan *')}
         </Label>
         <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={tText('Serving style', 'Gaya Hidangan')} onKeyDown={handleRadioGroupKeyDown}>

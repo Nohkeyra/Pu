@@ -1293,7 +1293,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   const selectionCount = selectedItems.length;
   const selectedMenuSummary = (
     <div className="customer-order-note-items">
-      <span className="microcopy-12-upper font-extrabold text-stone uppercase tracking-wider block">
+      <span className="order-field-label">
         {tText('Selected Menu Items', 'Menu Pilihan')}
       </span>
       {selectionCount > 0 ? (
@@ -1411,20 +1411,20 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                 }}
               />
               <div className="customer-quote-basis relative z-10 flex justify-between items-center">
-                <span className="text-stone-300 microcopy-12 font-medium uppercase tracking-wider">
+                <span className="text-stone-300 text-xs font-medium">
                   {tText('Pricing Basis:', 'Asas Harga:')}
                 </span>
-                <span className="font-bold text-[var(--ui-action-text)] text-xs uppercase tracking-wider">
+                <span className="font-semibold text-[var(--ui-action-text)] text-xs">
                   {tText('Inquiry / Custom Quote', 'Pertanyaan / Sebut Harga')}
                 </span>
               </div>
 
               <div className="relative z-10 flex items-center justify-between gap-3 pt-2 border-t border-white/10">
                 <div className="min-w-0 flex flex-col gap-0.5 lg:flex-1 lg:flex-row lg:items-baseline lg:justify-between lg:gap-3">
-                  <span className="text-xs font-extrabold uppercase tracking-wider">
+                  <span className="text-sm font-semibold">
                     {tText('Catering Price:', 'Harga Katering:')}
                   </span>
-                  <span className="customer-quote-status text-xs font-bold uppercase tracking-wider font-display lg:text-sm">
+                  <span className="customer-quote-status text-sm font-semibold lg:text-sm">
                     {tText('Quotation Pending', 'Menunggu Sebut Harga')}
                   </span>
                 </div>
