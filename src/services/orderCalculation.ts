@@ -1,6 +1,18 @@
 import { DEFAULT_MENU_ITEMS } from '../constants/menu.js';
 
 export const SET_BOX_MENU_TITLE = 'Set Box Makanan & Minuman';
+const BUFFET_MENU_TITLE = 'Bufet';
+
+/** What the menu says when the customer picks no dish and leaves the choice to the restaurant. */
+export function emptyMenuTitle(preparationType: unknown): string {
+  return preparationType === 'buffet' ? BUFFET_MENU_TITLE : SET_BOX_MENU_TITLE;
+}
+
+/** True for that stand-in text, in every spelling the forms have used; it names no dish. */
+export function isEmptyMenuTitle(menu: unknown): boolean {
+  const text = typeof menu === 'string' ? menu.trim().toLowerCase().replace(/\s+/g, ' ') : '';
+  return ['set box makanan & minuman', 'set box makanan dan minuman', 'bufet'].includes(text);
+}
 
 export interface ReferenceDish {
   nameEn: string;
@@ -172,7 +184,7 @@ export function getPricePerPax(
     }
   }
 
-  if (customMenu && typeof customMenu === 'string' && customMenu.trim() && customMenu.trim() !== SET_BOX_MENU_TITLE) {
+  if (customMenu && typeof customMenu === 'string' && customMenu.trim() && !isEmptyMenuTitle(customMenu)) {
     const fragments = splitCustomMenu(customMenu);
     for (const fragment of fragments) {
       const match = findBestMatch(fragment, refDishes);

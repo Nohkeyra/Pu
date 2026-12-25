@@ -1027,7 +1027,7 @@ test('verified customer completes a simulated catering submission', async ({ pag
   await page.locator('#event-date').fill('2026-12-15');
   await page.locator('#event-time').fill('09:00');
   await page.locator('#contact-location').fill('Lokasi simulasi');
-  await page.getByRole('radio', { name: /Ambil di Restoran/ }).click();
+  await page.getByRole('radio', { name: /Ambil sendiri/ }).click();
   await page.locator('[data-tour="step3-next"]').click();
   const submit = page.locator('[data-tour="step4-submit"]');
   await submit.click();
@@ -1068,7 +1068,7 @@ async function fillOrderToReview(page: Page) {
   await page.locator('#contact-email').fill('ditaip@example.com');
   await page.locator('#event-date').fill('2026-12-15');
   await page.locator('#event-time').fill('09:00');
-  await page.getByRole('radio', { name: /Ambil di Restoran/ }).click();
+  await page.getByRole('radio', { name: /Ambil sendiri/ }).click();
   await page.locator('[data-tour="step3-next"]').click();
 }
 

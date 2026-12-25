@@ -191,7 +191,7 @@ export function ProfileLocationsTab({
                       variant="ghost"
                       type="button"
                       onClick={() => handleSetDefaultLocation && handleSetDefaultLocation(loc.id)}
-                      className="h-auto p-0 text-muted-foreground hover:text-deep-forest dark:hover:text-foreground font-bold text-xs"
+                      className="h-auto min-h-11 p-0 text-muted-foreground hover:text-deep-forest dark:hover:text-foreground font-bold text-xs"
                     >
                       {t('Set as Default', 'Jadikan Utama')}
                     </Button>
