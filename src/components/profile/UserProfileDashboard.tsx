@@ -48,6 +48,7 @@ import { ProfileLocationsTab } from '@/components/profile/ProfileLocationsTab';
 import { ProfilePreferencesTab } from '@/components/profile/ProfilePreferencesTab';
 import type { TrackingMapOrigin } from '@/components/delivery/RiderMapReveal';
 import { ProfileOrdersTab } from '@/components/profile/ProfileOrdersTab';
+import { OrderDetailsSheet } from '@/components/profile/OrderDetailsSheet';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { SAVED_COMPANIES } from '@/constants/companies';
 import { resolvePetronasCompany, resolveVerifiedPetronasCode } from '@/lib/petronasAutofill';
@@ -141,6 +142,10 @@ export default function UserProfileDashboard({
   const [, setIncludeNotes] = useState(true);
 
   const [previewOrder, setPreviewOrder] = useState<Order | null>(null);
+  // "Lihat butiran" follows the live order, so a new status or invoice shows while it is open.
+  const [detailsOrderId, setDetailsOrderId] = useState<string | null>(null);
+  const [previewFromDetails, setPreviewFromDetails] = useState<string | null>(null);
+  const detailsOrder = orders.find((order) => order.id && order.id === detailsOrderId) ?? null;
   const [confirmDialog, setConfirmDialog] = useState<{
     type: 'cancel' | 'delete';
     orderId: string;
@@ -803,6 +808,7 @@ export default function UserProfileDashboard({
               handleRemindRestaurant={handleRemindRestaurant}
               pokingOrderId={pokingOrderId}
               setPreviewOrder={setPreviewOrder}
+              onOpenDetails={(order) => setDetailsOrderId(order.id ?? null)}
               setConfirmDialog={setConfirmDialog}
               cancellingOrderId={cancellingOrderId}
               deletingOrderId={deletingOrderId}
@@ -1005,11 +1011,29 @@ export default function UserProfileDashboard({
     <>
       {combineModal}
       {confirmModal}
+      <OrderDetailsSheet
+        order={detailsOrder}
+        onClose={() => setDetailsOrderId(null)}
+        onOpenDocument={(order) => {
+          setPreviewFromDetails(order.id ?? null);
+          setDetailsOrderId(null);
+          setPreviewOrder(order);
+        }}
+        onTrack={(order) => {
+          setDetailsOrderId(null);
+          openTrackingOrder(order);
+        }}
+      />
       <Suspense fallback={null}>
         {previewOrder && (
           <CustomerInvoicePreviewModal
             isOpen={true}
-            onClose={() => setPreviewOrder(null)}
+            onClose={() => {
+              setPreviewOrder(null);
+              // Closing the document returns to the details it was opened from.
+              setDetailsOrderId(previewFromDetails);
+              setPreviewFromDetails(null);
+            }}
             order={previewOrder}
             language={language}
           />

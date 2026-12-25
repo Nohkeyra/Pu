@@ -5,7 +5,6 @@ import {
   Store,
   ArrowRight,
   Sparkles,
-  Building2,
   Check,
   ChevronDown,
 } from 'lucide-react';
@@ -151,18 +150,13 @@ export function Step3ContactDetails({
         {/* A titled group, not a card inside the form card (UI review 2026-12-18, item 2). */}
         {orderState.eventType === 'pejabat' && (
           <div className="space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-secondary/70">
-              <div className="w-6 h-6 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
-                <Building2 className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
-                {tText('Corporate Billing Details', 'Maklumat Bil Korporat / Jabatan')}
-              </span>
-            </div>
+            <h3 className="order-section-label border-b border-[var(--ui-border)] pb-2">
+              {tText('Company for the invoice', 'Syarikat untuk invois')}
+            </h3>
 
             {/* Ministry / Main Organization */}
             <div className="space-y-1.5">
-              <Label htmlFor="order-company-select" className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider flex items-center justify-between">
+              <Label htmlFor="order-company-select" className="order-field-label">
                 <span>
                   {tText(
                     'Company / Ministry / Main Agency *',
@@ -267,7 +261,7 @@ export function Step3ContactDetails({
 
             {/* After the company: picking one can fill this address. */}
             <div className="space-y-1.5">
-              <Label htmlFor="order-billing-address" className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
+              <Label htmlFor="order-billing-address" className="order-field-label">
                 {tText('Company billing address', 'Alamat bil syarikat')}
               </Label>
               <Input
@@ -283,61 +277,6 @@ export function Step3ContactDetails({
                 )}
               />
             </div>
-
-            {/* Optional invoice details stay folded unless already filled. */}
-            <details
-              className="group rounded-xl border border-secondary dark:border-secondary/80"
-              open={Boolean(orderState.department || orderState.attn) || undefined}
-            >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-deep-forest dark:text-foreground [&::-webkit-details-marker]:hidden">
-                {t('order_more_details')}
-                <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-              </summary>
-              <div className="space-y-4 px-3 pb-3">
-                {/* Division / Department (Optional) */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="order-department"
-                    className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
-                  >
-                    {tText(
-                      'Division / Department / Branch (Optional)',
-                      'Bahagian / Jabatan / Cawangan (Pilihan)'
-                    )}
-                  </Label>
-                  <Input
-                    id="order-department"
-                    value={orderState.department || ''}
-                    onChange={(e) => setOrderState((prev) => ({ ...prev, department: e.target.value }))}
-                    placeholder={tText(
-                      'e.g. Information Technology & Communications (Optional)',
-                      'Contoh: Bahagian Teknologi Maklumat & Komunikasi (Pilihan)'
-                    )}
-                    className="h-11 rounded-xl font-sans bg-card dark:bg-background/60 border-secondary dark:border-secondary/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
-                  />
-                </div>
-
-                {/* Attention To */}
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="order-attn"
-                    className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
-                  >
-                    {t('attn_field')}
-                  </Label>
-                  <Input
-                    id="order-attn"
-                    value={orderState.attn || ''}
-                    onChange={(e) => setOrderState((prev) => ({ ...prev, attn: e.target.value }))}
-                    placeholder={tText(
-                      'e.g. Encik Ahmad / Puan Rosnah (Optional)',
-                      'Contoh: Encik Ahmad / Puan Rosnah (Pilihan)'
-                    )}
-                    className="h-11 rounded-xl font-sans bg-card dark:bg-background/60 border-secondary dark:border-secondary/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
-                  />
-                </div>
-              </div>
-            </details>
           </div>
         )}
 
@@ -345,9 +284,9 @@ export function Step3ContactDetails({
         <div className="space-y-1.5">
           <Label
             htmlFor="contact-name"
-            className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
+            className="order-field-label"
           >
-            {orderState.eventType === 'pejabat' ? `${t('name_pic')} *` : tText('Full Name *', 'Nama Penuh *')}
+            {orderState.eventType === 'pejabat' ? `${t('name_pic')} *` : tText('Full name *', 'Nama penuh *')}
           </Label>
           <Input
             id="contact-name"
@@ -366,13 +305,54 @@ export function Step3ContactDetails({
           {fieldErrors.name && <FormError id="name-error" message={fieldErrors.name} />}
         </div>
 
+        {/* Under the customer's own name (owner, 2026-12-25). Folded unless already filled. */}
+        {orderState.eventType === 'pejabat' && (
+          <details
+            className="order-more-details group"
+            open={Boolean(orderState.department || orderState.attn) || undefined}
+          >
+            <summary>
+              <span className="order-field-label">{t('order_more_details')}</span>
+              <span className="order-more-details-side">
+                {t('order_optional')}
+                <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+              </span>
+            </summary>
+            <div className="space-y-4 pb-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="order-department" className="order-field-label">{t('order_department_field')}</Label>
+                <Input
+                  id="order-department"
+                  value={orderState.department || ''}
+                  onChange={(e) => setOrderState((prev) => ({ ...prev, department: e.target.value }))}
+                  placeholder={tText('e.g. Information Technology', 'Contoh: Teknologi Maklumat')}
+                  className="h-11 rounded-xl font-sans"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="order-attn" className="order-field-label">{t('order_attn_field')}</Label>
+                <Input
+                  id="order-attn"
+                  value={orderState.attn || ''}
+                  aria-describedby="order-attn-hint"
+                  onChange={(e) => setOrderState((prev) => ({ ...prev, attn: e.target.value }))}
+                  placeholder={tText('e.g. Puan Rosnah', 'Contoh: Puan Rosnah')}
+                  className="h-11 rounded-xl font-sans"
+                />
+                <p id="order-attn-hint" className="text-xs text-stone">{t('order_attn_hint')}</p>
+              </div>
+            </div>
+          </details>
+        )}
+
         {/* Phone Input */}
         <div className="space-y-1.5">
           <Label
             htmlFor="contact-phone"
-            className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
+            className="order-field-label"
           >
-            {tText('Contact Phone *', 'Nombor Telefon *')}
+            {tText('Phone number *', 'Nombor telefon *')}
           </Label>
           <Input
             id="contact-phone"
@@ -398,9 +378,9 @@ export function Step3ContactDetails({
           <div className="space-y-1.5">
             <Label
               htmlFor="contact-email"
-              className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
+              className="order-field-label"
             >
-              {tText('Email Address *', 'Alamat E-mel *')}
+              {tText('Email address *', 'Alamat e-mel *')}
             </Label>
             <Input
               id="contact-email"
@@ -452,9 +432,9 @@ export function Step3ContactDetails({
                   <div className="flex items-center justify-between">
                     <Label
                       htmlFor="event-date"
-                      className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
+                      className="order-field-label"
                     >
-                      {tText('Event Date *', 'Tarikh Majlis *')}
+                      {tText('Event date *', 'Tarikh majlis *')}
                     </Label>
                     <span className="text-xs font-semibold text-[var(--ui-action-text)]">
                       {requiresNotice ? tText('Min. 12 hours notice', 'Min. 12 jam awal') : tText('Same-day booking', 'Tempahan hari sama')}
@@ -480,9 +460,9 @@ export function Step3ContactDetails({
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="event-time"
-                    className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
+                    className="order-field-label"
                   >
-                    {tText('Serving Time *', 'Masa Majlis *')}
+                    {tText('Serving time *', 'Masa majlis *')}
                   </Label>
                   <input
                     id="event-time"
@@ -531,8 +511,8 @@ export function Step3ContactDetails({
 
         {/* Delivery vs Pickup Method Cards */}
         <div className="space-y-1.5 pt-1">
-          <Label className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider block">
-            {tText('Delivery Method *', 'Kaedah Penghantaran *')}
+          <Label className="order-field-label">
+            {tText('Delivery method *', 'Kaedah penghantaran *')}
           </Label>
 
           <div
@@ -629,7 +609,7 @@ export function Step3ContactDetails({
             <div className="space-y-1.5">
               <Label
                 htmlFor="location-details"
-                className="text-xs font-bold text-stone uppercase tracking-wider"
+                className="order-field-label"
               >
                 {t('order_location_details_label')}
               </Label>
@@ -657,9 +637,9 @@ export function Step3ContactDetails({
         <div className="space-y-1.5 pt-1">
           <Label
             htmlFor="contact-notes"
-            className="text-xs font-bold text-stone uppercase tracking-wider"
+            className="order-field-label"
           >
-            {tText('Additional Notes (Optional)', 'Nota Tambahan (pilihan)')}
+            {tText('Additional notes (optional)', 'Nota tambahan (pilihan)')}
           </Label>
           <Textarea
             id="contact-notes"
