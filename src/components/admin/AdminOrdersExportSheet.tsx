@@ -1,12 +1,10 @@
-import { createPortal } from 'react-dom';
-import { useRef, useState } from 'react';
-import { X, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { ChevronRight, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Order } from '@/types';
 import type { ToastVariant } from '@/components/ui/Toast';
 import { exportOrdersAsCsv } from '@/lib/exportUtils';
 import { triggerLightImpact, triggerNotification, NotificationType } from '@/lib/haptics';
-import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
 
 interface AdminOrdersExportSheetProps {
   isOpen: boolean;
@@ -33,11 +31,8 @@ interface AdminOrdersExportSheetProps {
 type ActiveFormat = 'csv' | null;
 
 /**
- * Bottom sheet for exporting orders, modeled on the Jotform "Download all /
- * Download selected" pattern (see project reference screenshots). Replaces
- * ExportOrdersModal.tsx entirely — column selection from that modal is
- * intentionally dropped for now per product decision, to be revisited later
- * as a separate enhancement if needed.
+ * Download the ticked orders, or every order in the list when none is ticked.
+ * Uses the shared Dialog, so it looks and behaves like every other dialog.
  *
  * PDF export does not do its own generation here — it hands off to the
  * existing consolidated-invoice flow in AdminPanel (prepareConsolidateModal),
@@ -58,23 +53,16 @@ export function AdminOrdersExportSheet({
 }: AdminOrdersExportSheetProps) {
   const [busyFormat, setBusyFormat] = useState<ActiveFormat>(null);
   const isBm = language === 'bm';
-  const sheetRef = useRef<HTMLDivElement>(null);
-  useOverlayAccessibility({ isOpen, onClose, containerRef: sheetRef });
-
-  if (!isOpen) return null;
 
   const hasSelection = selectedOrderIds.size > 0;
   const targetOrders = hasSelection
     ? selectedOrdersSource.filter(o => o.id && selectedOrderIds.has(o.id))
     : filteredOrders;
 
-  const heading = hasSelection
-    ? (isBm ? 'Muat Turun Pilihan' : 'Download selected')
-    : (isBm ? 'Muat Turun Semua' : 'Download all');
-
+  const heading = isBm ? 'Muat turun' : 'Download';
   const subheading = hasSelection
-    ? `${targetOrders.length} ${isBm ? 'pesanan dipilih' : 'order(s) selected'}`
-    : `${targetOrders.length} ${isBm ? 'pesanan (mengikut tapisan semasa)' : 'order(s) (current filters)'}`;
+    ? `${targetOrders.length} ${isBm ? 'tempahan dipilih' : 'selected orders'}`
+    : `${targetOrders.length} ${isBm ? 'tempahan dalam senarai' : 'orders in the list'}`;
 
   const runCsv = async () => {
     triggerLightImpact();
@@ -123,91 +111,35 @@ export function AdminOrdersExportSheet({
     }, 0);
   };
 
-  return createPortal(
-    <div 
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="export-sheet-title"
-      className="fixed inset-0 z-[2000] flex items-end md:items-center justify-center"
-    >
-      <div
-        onClick={() => {
-          triggerLightImpact();
-          onClose();
-        }}
-        className="absolute inset-0 bg-charcoal/60 backdrop-blur-sm"
-      />
-      <div ref={sheetRef} tabIndex={-1} className="relative w-full md:max-w-md bg-card border border-stone/15 dark:border-foreground/10 rounded-t-3xl md:rounded-2xl p-5 pb-[calc(1.25rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] shadow-2xl space-y-1">
-        <div className="flex items-center justify-between pb-3 border-b border-stone/10 dark:border-foreground/10">
-          <div>
-            <h3 id="export-sheet-title" className="font-display font-bold text-lg text-deep-forest dark:text-foreground">
-              {heading}
-            </h3>
-            <p className="microcopy-12 text-muted-foreground">
-              {subheading}
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              triggerLightImpact();
-              onClose();
-            }}
-            className="h-9 w-9 flex items-center justify-center rounded-full hover:bg-stone/10 dark:hover:bg-foreground/10 text-muted-foreground"
-            aria-label={isBm ? 'Tutup' : 'Close'}
-          >
-            <X className="w-5 h-5" />
-          </Button>
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle id="export-sheet-title">{heading}</DialogTitle>
+          <DialogDescription>{subheading}</DialogDescription>
+        </DialogHeader>
+        <div className="admin-rows">
+          <button type="button" className="admin-row-button" onClick={runCsv} disabled={busyFormat !== null}>
+            {busyFormat === 'csv'
+              ? <Loader2 size={20} className="animate-spin" aria-hidden="true" />
+              : <FileSpreadsheet size={20} aria-hidden="true" />}
+            <span>
+              <strong>{isBm ? 'Senarai tempahan (CSV)' : 'Order list (CSV)'}</strong>
+              <small>{isBm ? 'Untuk Excel atau Google Sheets' : 'For Excel or Google Sheets'}</small>
+            </span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+          <button type="button" className="admin-row-button" onClick={runPdf} disabled={busyFormat !== null || !prepareConsolidateModal}>
+            <FileText size={20} aria-hidden="true" />
+            <span>
+              <strong>{isBm ? 'Invois konsolidasi (PDF)' : 'Consolidated invoice (PDF)'}</strong>
+              <small>{isBm ? 'Satu klien sahaja' : 'One client only'}</small>
+            </span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
         </div>
-
-        <div className="pt-2 space-y-2">
-          <Button
-            variant="outline"
-            onClick={runCsv}
-            disabled={busyFormat !== null}
-            className="w-full h-auto flex items-center gap-3 p-3.5 rounded-xl border border-stone/15 dark:border-foreground/10 hover:bg-[var(--color-sunshine-cta)]/10 disabled:opacity-50 transition-colors text-left justify-start"
-          >
-            <div className="w-10 h-10 shrink-0 rounded-lg bg-blue-500/10 flex items-center justify-center">
-              {busyFormat === 'csv' ? (
-                <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
-              ) : (
-                <FileSpreadsheet className="w-5 h-5 text-blue-600" />
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-deep-forest dark:text-foreground">
-                {isBm ? 'CSV — Senarai Pesanan' : 'CSV — Order List'}
-              </p>
-              <p className="microcopy-12 text-muted-foreground font-normal">
-                {isBm ? 'Satu baris per pesanan; dibuka dalam Excel atau Google Sheets' : 'One row per order; opens in Excel or Google Sheets'}
-              </p>
-            </div>
-          </Button>
-
-          <Button
-            variant="outline"
-            onClick={runPdf}
-            disabled={busyFormat !== null || !prepareConsolidateModal}
-            className="w-full h-auto flex items-center gap-3 p-3.5 rounded-xl border border-stone/15 dark:border-foreground/10 hover:bg-[var(--color-sunshine-cta)]/10 disabled:opacity-50 transition-colors text-left justify-start"
-            title={!prepareConsolidateModal ? (isBm ? 'Tidak tersedia' : 'Not available') : undefined}
-          >
-            <div className="w-10 h-10 shrink-0 rounded-lg bg-rose-500/10 flex items-center justify-center">
-              <FileText className="w-5 h-5 text-rose-600" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-deep-forest dark:text-foreground">
-                {isBm ? 'PDF — Invois Konsolidasi' : 'PDF — Consolidated Invoice'}
-              </p>
-              <p className="microcopy-12 text-muted-foreground font-normal">
-                {isBm ? 'Satu klien sahaja setiap invois; akan diminta sahkan nombor invois' : 'Single client only per invoice; you\'ll confirm the invoice number next'}
-              </p>
-            </div>
-          </Button>
-        </div>
-      </div>
-    </div>,
-    document.body
+      </DialogContent>
+    </Dialog>
   );
 }
 

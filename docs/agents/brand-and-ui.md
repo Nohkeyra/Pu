@@ -99,6 +99,18 @@ it through the tokens and shared patterns below.
 
 All colour values live in `tokens/colors.css`. Change the token, not a page.
 
+## Simple screens (owner, 2026-12-25)
+
+"Takkan semua tempat nak display semua maklumat ... make it simple , click to view more."
+
+- A list row holds a name, one line of facts and a state. Everything else opens with a tap. Each fact is said once.
+- One surface with hairlines (`.admin-rows`), never a card inside a card. One main button on a screen; delete stands apart, without a filled colour.
+- Explanations go in a fold or in the docs, not in a card. No icon boxes in blue, pink, purple or indigo: icons take the brand's action colour or the muted colour.
+- A dialog uses the shared `Dialog`. Never build an overlay from `bg-charcoal/60`: that token turns pale in dark mode; the scrim is `--ui-scrim`.
+- Never print a made-up time or number when the order has none.
+
+Old → new for each screen: `docs/visual-architecture.md` → "Simple screens".
+
 ## Motion
 
 - Landing motion (owner request 2026-12-23): sections rise in once, the hero title comes into focus and its line draws, the landing header gives 12px back while scrolling, and menu cards tilt towards a mouse (never on touch). Landing only: no such motion in order lists, prices inside the app, invoices or the calendar. The CSS base is the end state, so Reduce Motion shows it at once. Details: `docs/visual-architecture.md` → "Landing motion".

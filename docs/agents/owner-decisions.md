@@ -64,6 +64,7 @@ Record a new decision here with the date and his words.
 | Tight CSP ("Ketatkan CSP") | 2026-12-19 | security-and-widgets |
 | Widget names, layouts and look settings | 2026-12-19 | security-and-widgets |
 | PakHub data-only order push | 2026-12-23 | security-and-widgets |
+| Simple screens: "Takkan semua tempat nak display semua maklumat ... make it simple , click to view more"; "Yang tak penting tak perlu la sumbat masuk dalam kad" | 2026-12-25 | brand-and-ui |
 
 ## Claude's own choices, not a standard and not an owner decision
 

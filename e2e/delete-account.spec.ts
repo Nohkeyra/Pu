@@ -833,7 +833,7 @@ for (const [theme, width] of [['light', 390], ['dark', 1280]] as const) {
       await expect(button).toHaveAttribute('aria-current', 'page');
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       if (name === 'More') {
-        await page.getByRole('button', { name: 'Open menu manager' }).click();
+        await page.getByRole('button', { name: 'Menu manager' }).click();
         await expect(page.getByRole('heading', { name: 'Menu manager', exact: true })).toBeVisible();
       }
       if (name === 'Orders') {
@@ -939,8 +939,8 @@ for (const [width, height, theme] of [[320, 640, 'dark'], [393, 780, 'light'], [
     }
 
     await nav.getByRole('button', { name: 'More', exact: true }).click();
-    await expect(main.getByText('Recorded individual invoice numbers')).toBeVisible();
-    await main.getByRole('button', { name: 'Open orders', exact: true }).click();
+    await expect(main.getByText(/individual invoice numbers/)).toBeVisible();
+    await main.getByRole('button', { name: /^Invoiced orders/ }).click();
     await expect(search).toHaveValue('');
     await expect(main.getByRole('region', { name: 'Filters' }).getByRole('status')).toHaveText('2 orders found');
   });
@@ -2025,7 +2025,7 @@ test('admin controls at 390px are 44px touch targets', async ({ page }) => {
     expect(await small(), view).toEqual([]);
   }
   await nav.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('button', { name: 'Open menu manager' }).click();
+  await page.getByRole('button', { name: 'Menu manager' }).click();
   await expect(page.getByRole('heading', { name: 'Menu manager', exact: true })).toBeVisible();
   expect(await small(), 'Menu manager').toEqual([]);
 });

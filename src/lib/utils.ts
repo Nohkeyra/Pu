@@ -409,3 +409,8 @@ export function resolveDishImage(item: any): string {
   // Fallback vector image
   return '/assets/dishes/vector/nasi_lemak.webp';
 }
+
+/** "RM 1,936.00". */
+export function formatRinggit(amount: number): string {
+  return `RM ${amount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}

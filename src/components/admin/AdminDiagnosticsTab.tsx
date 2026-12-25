@@ -1,10 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { getApiUrl } from '@/lib/api';
 import { useLanguage } from '@/context/LanguageContext';
-import { 
-  Database, Calendar, FileText, Smartphone, Mail, Bell, Activity, 
-  Terminal, ShieldCheck, AlertTriangle, Loader2, Play, Settings, Image
-} from 'lucide-react';
+import { AlertTriangle, ChevronDown, Circle, CircleCheck, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -51,78 +48,43 @@ interface AdminDiagnosticsTabProps {
   setDiagTests: React.Dispatch<React.SetStateAction<{ id: string; status: 'idle' | 'running' | 'pass' | 'fail'; name: string }[]>>;
 }
 
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case 'pass': return 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
-    case 'fail': return 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20';
-    case 'running': return 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20';
-    default: return 'text-muted-foreground bg-card dark:bg-foreground/5 border-secondary dark:border-foreground/10';
-  }
+const StatusIcon = ({ status }: { status: DiagState['status'] }) => {
+  if (status === 'pass') return <CircleCheck className="size-5 text-[var(--ui-success)]" aria-hidden="true" />;
+  if (status === 'fail') return <AlertTriangle className="size-5 text-[var(--ui-danger)]" aria-hidden="true" />;
+  if (status === 'running') return <Loader2 className="size-5 animate-spin text-[var(--ui-action-text)] motion-reduce:animate-none" aria-hidden="true" />;
+  return <Circle className="size-5 text-[color:var(--ui-muted)]" aria-hidden="true" />;
 };
 
-const getStatusIcon = (status: string) => {
-  switch (status) {
-    case 'pass': return <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />;
-    case 'fail': return <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400" />;
-    case 'running': return <Loader2 className="w-5 h-5 text-amber-600 dark:text-amber-400 animate-spin" />;
-    default: return <Activity className="w-5 h-5 text-muted-foreground" />;
-  }
-};
-
-const DiagCard = ({
-  icon: Icon,
-  title,
-  description,
-  state,
-  onRun
-}: {
-  icon: React.ElementType,
-  title: string,
-  description: string,
-  state: DiagState,
-  onRun: () => void
-}) => (
-  <div className="bg-card border border-secondary/60 dark:border-foreground/10 rounded-xl p-3 shadow-sm transition-shadow hover:shadow-md group">
-    <div className="flex items-center justify-between gap-2.5">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <div className={cn(
-          "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors",
-          getStatusColor(state.status)
-        )}>
-          {getStatusIcon(state.status)}
-        </div>
-        <div>
-          <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-            <Icon className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            {title}
-          </h3>
-          <p className="text-xs leading-snug text-muted-foreground mt-0.5">{description}</p>
-        </div>
-      </div>
-      <Button 
-        variant="outline" 
-        size="sm"
-        onClick={onRun}
-        disabled={state.status === 'running'}
-        className="shrink-0 rounded-lg h-8 text-xs font-semibold px-2.5"
-      >
-        {state.status === 'running' ? 'Running...' : 'Test'}
+/** One service, one line. What the check answered shows under it only once it has run. */
+function DiagRow({ title, state, onRun, bm }: { title: string; state: DiagState; onRun: () => void; bm: boolean }) {
+  const detail = [state.projectId && `Project ID: ${state.projectId}`, state.authStatus && `Auth: ${state.authStatus}`, state.message]
+    .filter(Boolean).join(' · ');
+  return (
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 border-t border-[var(--ui-border)] py-1 first:border-t-0">
+      <StatusIcon status={state.status} />
+      <span className="text-sm font-semibold">{title}</span>
+      <Button variant="ghost" size="compact" onClick={onRun} disabled={state.status === 'running'}
+        aria-label={`${bm ? 'Uji' : 'Test'} ${title}`} className="text-[var(--ui-action-text)] dark:text-[var(--ui-action-text)]">
+        {bm ? 'Uji' : 'Test'}
       </Button>
-    </div>
-    
-    {(state.message || state.projectId || state.authStatus) && (
-      <div className={cn(
-        "mt-2.5 p-2.5 rounded-lg text-xs leading-relaxed font-mono break-all",
-        state.status === 'fail' ? "bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300" :
-        state.status === 'pass' ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" :
-        "bg-card dark:bg-foreground/5 text-muted-foreground"
-      )}>
-        {state.projectId && <div>Project ID: {state.projectId}</div>}
-        {state.authStatus && <div>Auth: {state.authStatus}</div>}
-        {state.message && <div>Output: {state.message}</div>}
-      </div>
-    )}
-  </div>
+      {detail && (
+        <p role="status" className={cn('col-span-2 col-start-2 pb-2 text-xs leading-relaxed [overflow-wrap:anywhere]',
+          state.status === 'fail' ? 'text-[var(--ui-danger-text)]' : 'text-[color:var(--ui-muted)]')}>
+          {detail}
+        </p>
+      )}
+    </li>
+  );
+}
+
+const Fold = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <details className="group border-t border-[var(--ui-border)]">
+    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+      {title}
+      <ChevronDown className="size-4 text-[color:var(--ui-muted)] transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+    </summary>
+    <div className="pb-4">{children}</div>
+  </details>
 );
 
 interface QueueMetric { count: number; truncated: boolean; oldestObservedAgeMs: number | null; ageComplete: boolean }
@@ -204,16 +166,14 @@ function QueueDiagnostics({ authHeaders, onUnauthorized }: {
     }
   };
   return (
-    <section className="bg-card border border-current/10 rounded-xl p-3 space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-bold">{t('ops_queue_title')}</h3>
-        <Button variant="outline" onClick={() => void run(false)} disabled={busy}>{t('ops_queue_check')}</Button>
-      </div>
+    <Fold title={t('ops_queue_title')}>
+      <div className="grid gap-3">
+      <Button variant="outline" size="compact" className="justify-self-start" onClick={() => void run(false)} disabled={busy}>{t('ops_queue_check')}</Button>
       <p className="text-xs text-muted-foreground">{t('ops_queue_note')}</p>
       {busy && <p role="status">{t('loading')}</p>}
       {message && <p role="status">{message}</p>}
       {metrics && Object.entries(metrics).map(([group, states]) => (
-        <div key={group} className="space-y-1 rounded-lg bg-card dark:bg-foreground/5 p-2">
+        <div key={group} className="space-y-1">
           <h4 className="font-semibold">{t('ops_' + group)}</h4>
           {Object.entries(states).map(([status, metric]) => (
             <p key={status} className="text-xs">{t('ops_' + status)}: {metric.count}{metric.truncated ? '+' : ''}{metric.oldestObservedAgeMs !== null && (
@@ -247,7 +207,8 @@ function QueueDiagnostics({ authHeaders, onUnauthorized }: {
           ))}
         </div>
       )}
-    </section>
+      </div>
+    </Fold>
   );
 }
 
@@ -281,195 +242,70 @@ export function AdminDiagnosticsTab({
   setTestPushTitle,
   setTestPushBody
 }: AdminDiagnosticsTabProps) {
+  const { language } = useLanguage();
+  const bm = language === 'bm';
+  const text = (en: string, ms: string) => (bm ? ms : en);
+  const field = 'grid gap-1.5 text-sm font-semibold';
+
   return (
-    <div className="space-y-3.5 max-w-5xl mx-auto pb-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-gradient-to-r from-foreground dark:from-background to-foreground dark:to-background p-4 sm:p-5 rounded-2xl shadow-md border border-stone-800">
-        <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Terminal className="w-5 h-5 text-emerald-400" />
-            System Health
-          </h2>
-          <p className="text-muted-foreground text-xs font-medium mt-0.5">
-            Check core services, delivery channels and device capabilities.
-          </p>
-        </div>
-        <Button 
-          onClick={runAllDiagnostics}
-          className="bg-emerald-500 hover:bg-emerald-600 text-white border-0 shadow-emerald-500/20 shadow-md rounded-lg font-bold px-4 h-9 text-sm shrink-0 w-full sm:w-auto flex items-center justify-center gap-2"
-        >
-          <Play className="w-4 h-4 fill-current" />
-          Run All Checks
-        </Button>
+    <div className="grid gap-3 py-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-base font-bold">{text('System health', 'Kesihatan sistem')}</h3>
+        <Button size="compact" onClick={runAllDiagnostics}>{text('Test everything', 'Uji semua')}</Button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-        <DiagCard 
-          icon={Database}
-          title="Firebase & Firestore"
-          description="Firestore connection & write access."
-          state={diagFirebase}
-          onRun={runFirebaseDiag}
-        />
-        <DiagCard 
-          icon={Bell}
-          title="FCM Push Messaging"
-          description="FCM channel & admin push pipeline."
-          state={diagFcm || { status: 'idle' }}
-          onRun={runFcmDiag || runFirebaseDiag}
-        />
-        <DiagCard 
-          icon={Calendar}
-          title="Google Calendar API"
-          description="OAuth connection & calendar access."
-          state={diagCalendar}
-          onRun={runCalendarDiag}
-        />
-        <DiagCard 
-          icon={FileText}
-          title="PDF Engine"
-          description="PDF generation pipeline."
-          state={diagPdf}
-          onRun={runPdfDiag}
-        />
-        <DiagCard 
-          icon={Smartphone}
-          title="Native Capabilities"
-          description="Capacitor Filesystem, Share & Network."
-          state={diagNative}
-          onRun={runNativeDiag}
-        />
-        <DiagCard 
-          icon={Image}
-          title="Brand Image Delivery"
-          description="Local brand image response (not external proxy repair)."
-          state={diagImage}
-          onRun={runImageDiag}
-        />
-      </div>
+      <ul>
+        <DiagRow bm={bm} title={text('Database (Firebase)', 'Pangkalan data (Firebase)')} state={diagFirebase} onRun={runFirebaseDiag} />
+        <DiagRow bm={bm} title={text('Notifications', 'Notifikasi')} state={diagFcm || { status: 'idle' }} onRun={runFcmDiag || runFirebaseDiag} />
+        <DiagRow bm={bm} title="Google Calendar" state={diagCalendar} onRun={runCalendarDiag} />
+        <DiagRow bm={bm} title={text('Invoice PDF', 'PDF invois')} state={diagPdf} onRun={runPdfDiag} />
+        <DiagRow bm={bm} title={text('Phone functions', 'Fungsi telefon')} state={diagNative} onRun={runNativeDiag} />
+        <DiagRow bm={bm} title={text('Brand pictures', 'Gambar jenama')} state={diagImage} onRun={runImageDiag} />
+      </ul>
 
-      {queueAuthHeaders && onQueueUnauthorized && <QueueDiagnostics authHeaders={queueAuthHeaders} onUnauthorized={onQueueUnauthorized} />}
+      <div className="border-b border-[var(--ui-border)]">
+        {queueAuthHeaders && onQueueUnauthorized && <QueueDiagnostics authHeaders={queueAuthHeaders} onUnauthorized={onQueueUnauthorized} />}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-3">
-        {/* SMTP Test Card */}
-        <div className="bg-card border border-secondary/60 dark:border-foreground/10 rounded-xl p-4 shadow-sm">
-          <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
-              <Mail className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-foreground">SMTP Email</h3>
-              <p className="text-xs text-muted-foreground">Outbound delivery test</p>
-            </div>
-          </div>
-          
-          <form onSubmit={runSendTestEmail} className="space-y-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">Test Email Address</Label>
-              <Input
-                type="email"
-                required
-                placeholder="admin@example.com"
-                value={testEmailAddress}
-                onChange={(e) => setTestEmailAddress(e.target.value)}
-                className="bg-card dark:bg-background/50 border-secondary dark:border-foreground/10"
-              />
-            </div>
-            <Button 
-              type="submit" 
-              disabled={isSendingTestEmail || !testEmailAddress}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg h-9 text-sm font-bold shadow-blue-500/20 shadow-md"
-            >
-              {isSendingTestEmail ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Mail className="w-4 h-4 mr-2" />}
-              Send Test Invoice
+        <Fold title={text('Send a test email', 'Hantar e-mel ujian')}>
+          <form onSubmit={runSendTestEmail} className="grid gap-3">
+            <label className={field}>
+              {text('Email address', 'Alamat e-mel')}
+              <Input name="test-email" type="email" autoComplete="off" spellCheck={false} required placeholder="admin@example.com…"
+                value={testEmailAddress} onChange={(e) => setTestEmailAddress(e.target.value)} />
+            </label>
+            <Button type="submit" variant="outline" isLoading={isSendingTestEmail} disabled={!testEmailAddress}>
+              {text('Send a sample invoice', 'Hantar contoh invois')}
             </Button>
-            
             {diagEmail.status !== 'idle' && (
-              <div className={cn(
-                "p-3 rounded-xl text-xs font-mono mt-3",
-                diagEmail.status === 'pass' ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" :
-                diagEmail.status === 'fail' ? "bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300" :
-                "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300"
-              )}>
-                {diagEmail.message || (diagEmail.status === 'running' ? 'Sending email...' : '')}
-              </div>
+              <p role="status" className={cn('text-xs [overflow-wrap:anywhere]',
+                diagEmail.status === 'fail' ? 'text-[var(--ui-danger-text)]' : 'text-[color:var(--ui-muted)]')}>
+                {diagEmail.message || (diagEmail.status === 'running' ? text('Sending…', 'Menghantar…') : '')}
+              </p>
             )}
           </form>
-        </div>
+        </Fold>
 
-        {/* FCM Push Notification Test Card */}
-        <div className="bg-card border border-secondary/60 dark:border-foreground/10 rounded-xl p-4 shadow-sm">
-          <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
-              <Bell className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-foreground">FCM Push Test</h3>
-              <p className="text-xs text-muted-foreground">Test message to the new_orders topic</p>
-            </div>
-          </div>
-          
-          <form onSubmit={runSendTestPush || ((e) => e.preventDefault())} className="space-y-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">Push Title</Label>
-              <Input
-                type="text"
-                required
-                value={testPushTitle}
-                onChange={(e) => setTestPushTitle && setTestPushTitle(e.target.value)}
-                className="bg-card dark:bg-background/50 border-secondary dark:border-foreground/10"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground dark:text-muted-foreground">Message</Label>
-              <Input
-                type="text"
-                required
-                value={testPushBody}
-                onChange={(e) => setTestPushBody && setTestPushBody(e.target.value)}
-                className="bg-card dark:bg-background/50 border-secondary dark:border-foreground/10"
-              />
-            </div>
-            <Button 
-              type="submit" 
-              disabled={isSendingTestPush || !runSendTestPush}
-              className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-lg h-9 text-sm font-bold shadow-amber-500/20 shadow-md"
-            >
-              {isSendingTestPush ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Bell className="w-4 h-4 mr-2" />}
-              Send Test Push
+        <Fold title={text('Send a test notification', 'Hantar notifikasi ujian')}>
+          <form onSubmit={runSendTestPush || ((e) => e.preventDefault())} className="grid gap-3">
+            <label className={field}>
+              {text('Title', 'Tajuk')}
+              <Input name="test-push-title" autoComplete="off" required value={testPushTitle} onChange={(e) => setTestPushTitle && setTestPushTitle(e.target.value)} />
+            </label>
+            <label className={field}>
+              {text('Message', 'Mesej')}
+              <Input name="test-push-body" autoComplete="off" required value={testPushBody} onChange={(e) => setTestPushBody && setTestPushBody(e.target.value)} />
+            </label>
+            <Button type="submit" variant="outline" isLoading={isSendingTestPush} disabled={!runSendTestPush}>
+              {text('Send to admin phones', 'Hantar ke telefon admin')}
             </Button>
           </form>
-        </div>
+        </Fold>
 
-        <div className="bg-card border border-secondary/60 dark:border-foreground/10 rounded-xl p-4 shadow-sm lg:col-span-2">
-          <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
-              <Settings className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-foreground">Developer Tools</h3>
-              <p className="text-xs text-muted-foreground">WebView debugging utilities</p>
-            </div>
-          </div>
-          
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-secondary/60 dark:border-foreground/10 bg-card dark:bg-foreground/5">
-              <div className="min-w-0 space-y-0.5">
-                <Label className="text-sm font-bold text-foreground cursor-pointer">
-                  Eruda Console
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  Show the in-app debugging console.
-                </p>
-              </div>
-              <Switch 
-                checked={erudaEnabled} 
-                onCheckedChange={toggleEruda}
-              />
-            </div>
-          </div>
-        </div>
+        <label htmlFor="eruda-switch" className="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-t border-[var(--ui-border)] text-sm font-semibold">
+          {text('Developer console (Eruda)', 'Konsol pembangun (Eruda)')}
+          <Switch id="eruda-switch" size="lg" checked={erudaEnabled} onCheckedChange={toggleEruda} />
+        </label>
       </div>
     </div>
   );
 }
-
