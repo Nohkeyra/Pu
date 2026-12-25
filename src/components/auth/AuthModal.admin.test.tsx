@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 vi.mock('@/firebaseConfig', () => ({ auth: { currentUser: null }, db: {}, isNative: false }));
 vi.mock('firebase/auth', () => ({}));
 vi.mock('firebase/firestore', () => ({ doc: vi.fn(), setDoc: vi.fn() }));
-vi.mock('@/context/LanguageContext', () => ({ useLanguage: () => ({ language: 'en' }) }));
+vi.mock('@/context/LanguageContext', () => ({ useLanguage: () => ({ language: 'en', t: (key: string) => key }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/hooks/ui/useOverlayAccessibility', () => ({ useOverlayAccessibility: () => undefined }));
 vi.mock('@/hooks/admin/useAdminBiometric', () => ({
@@ -47,7 +47,8 @@ describe('sign-in sheet: admin gate versus customer', () => {
 
   it('customer sheet keeps Google, registration and its own copy', async () => {
     const html = await render(false);
-    expect(html).toContain('Sign in with Google');
+    expect(html).toContain('auth_google_continue');
+    expect(html.indexOf('auth_google_continue')).toBeLessThan(html.indexOf('id="auth-email"'));
     expect(html).toContain('Register account');
     expect(html).toContain('catering invoice history');
   });

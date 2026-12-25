@@ -47,7 +47,7 @@ async function menuStep(page: Page) {
 
 test.use({ reducedMotion: 'reduce' });
 
-test('a restored review returns to missing contact details and retains the event and dishes', async ({ page }) => {
+test('contact details survive a reload in the same tab, and are gone in a new one', async ({ page }) => {
   // The form books 2026-12-15; pin the browser clock so the date never expires into the past.
   await page.clock.setFixedTime(new Date(2026, 10, 23, 12));
   await setup(page);
@@ -63,12 +63,20 @@ test('a restored review returns to missing contact details and retains the event
   await page.locator('#event-date').fill('2099-12-15');
   await page.locator('#contact-location').fill('Lokasi simulasi');
   await page.locator('[data-tour="step3-next"]').click();
-  await expect(page.locator('[data-tour="step4-submit"]')).toBeVisible();
+  await expect(page.locator('[data-tour="step4-sign-in"]')).toBeVisible();
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('wawasan_order_draft_state') || '{}'));
   expect(stored).not.toHaveProperty('email');
   expect(stored).not.toHaveProperty('contact');
   expect(stored).not.toHaveProperty('name');
+  // A phone may reload the page while the customer is in the mail app: nothing is retyped.
   await page.reload();
+  await expect(page.locator('[data-tour="step4-sign-in"]')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('[data-tour="step4-review"]')).toContainText('Contoh Ujian');
+  await expect(page.locator('[data-tour="step4-review"]')).toContainText('review@example.invalid');
+  // Another day, a new tab: the event and menu are kept, the personal details are not.
+  await page.evaluate(() => sessionStorage.removeItem('wawasan_order_contact_draft'));
+  await page.goto('about:blank');
+  await page.goto('/#/order');
   await expect(page.locator('#contact-name')).toBeVisible({ timeout: 20000 });
   await expect(page.locator('#contact-name')).toHaveValue('');
   await expect(page.locator('#event-date')).toHaveValue('2099-12-15');

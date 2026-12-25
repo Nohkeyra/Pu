@@ -1,8 +1,9 @@
 import { RESTORAN_CONTACT } from '@/constants/contact';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Coffee, UtensilsCrossed } from 'lucide-react';
 import { WizardBackButton } from './WizardBackButton';
+import { OrderSignInPanel } from './OrderSignInPanel';
 import { Button } from '@/components/ui/button';
 import { ResponsiveButtonGroup } from '@/components/ui/ResponsiveButtonGroup';
 import { getAssetUrl, formatDateDisplay } from '@/lib/utils';
@@ -37,8 +38,15 @@ export interface Step4ReviewSubmitProps {
   getMealTypesLabel: () => string;
   isSubmitting: boolean;
   handleOrderSubmission: () => void;
-  /** Guests are asked to sign in on submit; the label says so up front. */
+  /** Guests get the sign-in choices in place of the Submit button. */
   isGuest?: boolean;
+  signedInEmail?: string;
+  emailVerified?: boolean;
+  /** While the sign-in sheet is still closing it owns the focus. */
+  signInSheetOpen?: boolean;
+  googleBusy?: boolean;
+  onGoogleSignIn?: () => void;
+  onEmailSignIn?: () => void;
   setCurrentStep: (step: number) => void;
   triggerLightImpact: () => Promise<void>;
   tText: (en: string, bm: string) => string;
@@ -51,12 +59,37 @@ export function Step4ReviewSubmit({
   isSubmitting,
   handleOrderSubmission,
   isGuest = false,
+  signedInEmail,
+  emailVerified = true,
+  signInSheetOpen = false,
+  googleBusy = false,
+  onGoogleSignIn = () => {},
+  onEmailSignIn = () => {},
   setCurrentStep,
   triggerLightImpact,
   tText,
   t,
 }: Step4ReviewSubmitProps) {
   const reduceMotion = useReducedMotion();
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const [wasGuest, setWasGuest] = useState(isGuest);
+  const [justSignedIn, setJustSignedIn] = useState(false);
+  if (wasGuest !== isGuest) {
+    setWasGuest(isGuest);
+    setJustSignedIn(!isGuest);
+  }
+
+  // Signing in replaces the panel with the Submit button. Land the customer on it, once
+  // the sign-in sheet has closed and given its focus back.
+  useEffect(() => {
+    if (!justSignedIn || signInSheetOpen) return;
+    const timer = window.setTimeout(() => {
+      submitRef.current?.focus({ preventScroll: true });
+      submitRef.current?.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'center' });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [justSignedIn, signInSheetOpen, reduceMotion]);
+
   return (
     <motion.div
       key="step4"
@@ -286,23 +319,39 @@ export function Step4ReviewSubmit({
 
       </div>
 
+      {isGuest && (
+        <OrderSignInPanel googleBusy={googleBusy} onGoogleSignIn={onGoogleSignIn} onEmailSignIn={onEmailSignIn} t={t} />
+      )}
+      {/* Always in the page, so screen readers hear the change after signing in. */}
+      <div role="status" className="customer-order-signed-in" hidden={!justSignedIn || isGuest}>
+        {justSignedIn && !isGuest && (
+          <>
+            {signedInEmail && <p>{t('order_signed_in_as')} <strong>{signedInEmail}</strong></p>}
+            <p>{t(emailVerified ? 'order_signed_in_next' : 'order_verify_email_next')}</p>
+          </>
+        )}
+      </div>
+
       <ResponsiveButtonGroup stackOnMobile={false} className="customer-review-actions pt-2">
         <WizardBackButton label={t('back')} onClick={() => { void triggerLightImpact(); setCurrentStep(3); }} disabled={isSubmitting} />
-        <Button 
-          onClick={handleOrderSubmission} 
-          disabled={isSubmitting}
-          data-tour="step4-submit"
-          className="customer-next-button flex-[2] bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] min-h-12 rounded-2xl font-bold text-sm shadow-md"
-        >
-          {isSubmitting ? (
-            <span className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
-              {tText('Submitting...', 'Menghantar...')}
-            </span>
-          ) : (
-            isGuest ? tText('Sign in & submit', 'Log masuk & tempah') : tText('Submit Order', 'Tempah')
-          )}
-        </Button>
+        {!isGuest && (
+          <Button
+            ref={submitRef}
+            onClick={handleOrderSubmission}
+            disabled={isSubmitting}
+            data-tour="step4-submit"
+            className="customer-next-button flex-[2] bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] min-h-12 rounded-2xl font-bold text-sm shadow-md"
+          >
+            {isSubmitting ? (
+              <span className="flex items-center gap-2">
+                <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                {tText('Submitting...', 'Menghantar...')}
+              </span>
+            ) : (
+              tText('Submit Order', 'Tempah')
+            )}
+          </Button>
+        )}
       </ResponsiveButtonGroup>
     </motion.div>
   );

@@ -88,6 +88,14 @@ it through the tokens and shared patterns below.
   Order buttons; the landing hero's filled primary is Order Catering. Details:
   `docs/visual-architecture.md` → "UI review fixes (2026-12-18)".
 
+- **Customer sign-in (owner request 2026-12-25, "Ok awK boleh sambung kerja no 1 dan 2 tu"):**
+  sending an order always needs an account with a verified e-mail, so no text may promise an
+  order without one; say "Pilih menu dahulu, log masuk semasa menghantar". Google is the first
+  and strongest choice for customers (`GoogleAuthButton prominent`), above every e-mail field;
+  the admin sheet keeps e-mail first. On the last order step a guest sees `OrderSignInPanel`
+  where Submit will be, and lands on Submit, focused, after signing in. PakHub follows the same
+  order and wording in native form.
+
 All colour values live in `tokens/colors.css`. Change the token, not a page.
 
 ## Motion

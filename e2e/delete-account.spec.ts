@@ -113,7 +113,7 @@ async function setupCommonRoutes(
             export async function sendEmailVerification() {}
             export async function signInWithCustomToken() { return {}; }
             export async function signInWithCredential() { return {}; }
-            export async function signInWithPopup() { return {}; }
+            export async function signInWithPopup(auth) { auth.__setUser(auth.__mockUser); return { user: auth.currentUser }; }
             export async function linkWithCredential() { return {}; }
             export async function linkWithPopup() { return {}; }
           `,
@@ -1045,6 +1045,74 @@ test('verified customer completes a simulated catering submission', async ({ pag
   await expect(page).toHaveURL(/#\/profile\?booking=audit-booking-ref$/);
   await expect(page.getByRole('group', { name: 'Nombor rujukan audit-booking-ref' })).toBeFocused();
 });
+
+async function fillOrderToReview(page: Page) {
+  await page.goto('/#/order');
+  await page.locator('[data-tour="step1-event-type"] button').last().click();
+  await page.locator('[data-tour="step1-meal-tengahari"]').click();
+  await page.locator('[data-tour="step1-next"]').click();
+  await page.locator('[data-tour="step2-next"]').click();
+  await page.locator('#contact-name').fill('Nama Ditaip');
+  await page.locator('#contact-phone').fill('0100000000');
+  await page.locator('#contact-email').fill('ditaip@example.com');
+  await page.locator('#event-date').fill('2026-12-15');
+  await page.locator('#event-time').fill('09:00');
+  await page.getByRole('radio', { name: /Ambil di Restoran/ }).click();
+  await page.locator('[data-tour="step3-next"]').click();
+}
+
+for (const way of ['google', 'email'] as const) {
+  test(`guest signs in by ${way} at the last step and lands on Submit with every detail kept`, async ({ page }) => {
+    test.setTimeout(75_000);
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.clock.setFixedTime(new Date(2026, 10, 23, 12));
+    await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true, startSignedOut: true });
+    await seedAppStorage(page, { language: 'bm', theme: 'dark' });
+    let sent: Record<string, unknown> | undefined;
+    await page.route('**/api/orders', route => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      sent = route.request().postDataJSON();
+      return route.fulfill({ json: { success: true, id: 'audit-booking-ref' } });
+    });
+    await fillOrderToReview(page);
+
+    const panel = page.locator('[data-tour="step4-sign-in"]');
+    const submit = page.locator('[data-tour="step4-submit"]');
+    await expect(panel.getByRole('heading', { name: 'Log masuk untuk menghantar' })).toBeVisible();
+    await expect(panel.getByRole('button')).toHaveText(['Teruskan dengan Google', 'Guna e-mel']);
+    await expect(submit).toHaveCount(0);
+    // The page's dark text colour must not reach the label on Google's white button.
+    await expect(panel.getByText('Teruskan dengan Google')).toHaveCSS('color', 'rgb(31, 31, 31)');
+
+    if (way === 'google') {
+      await panel.getByRole('button', { name: 'Teruskan dengan Google' }).click();
+    } else {
+      await panel.getByRole('button', { name: 'Guna e-mel' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Log Masuk', exact: true });
+      await expect(dialog).toContainText('Butiran tempahan anda kekal di sini.');
+      // Google sits above the e-mail field for customers.
+      const googleY = (await dialog.getByRole('button', { name: 'Teruskan dengan Google' }).boundingBox())!.y;
+      const emailY = (await dialog.locator('#auth-email').boundingBox())!.y;
+      expect(googleY).toBeLessThan(emailY);
+      await dialog.locator('#auth-email').fill('pelanggan.ujian@example.com');
+      await dialog.locator('#auth-password').fill('SyntheticPass123!');
+      await dialog.locator('button[type="submit"]').click();
+      await expect(dialog).toHaveCount(0);
+    }
+
+    await expect(panel).toHaveCount(0);
+    await expect(submit).toBeFocused();
+    await expect(submit).toBeInViewport();
+    await expect(page.locator('.customer-order-signed-in')).toContainText('pelanggan.ujian@example.com');
+    // Signing in fills what is empty; it never replaces what was typed.
+    await expect(page.locator('[data-tour="step4-review"]')).toContainText('Nama Ditaip');
+    await expect(page.locator('[data-tour="step4-review"]')).toContainText('ditaip@example.com');
+    await submit.click();
+    await expect(page.locator('#booking-sent-heading')).toBeVisible();
+    expect(sent).toMatchObject({ name: 'Nama Ditaip', email: 'ditaip@example.com', contact: '0100000000', eventDate: '2026-12-15' });
+    expect(await page.evaluate(() => sessionStorage.getItem('wawasan_order_contact_draft'))).toBeNull();
+  });
+}
 
 test('migrates an offline booking to encrypted browser storage and recovers it after reload', async ({ page }) => {
   await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true });
