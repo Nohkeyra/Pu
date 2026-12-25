@@ -102,3 +102,14 @@ describe('admin agenda and order filters', () => {
     expect(invoiceEmailProblemKeys('failed').title).toBe('admin_invoice_email_failed');
   });
 });
+
+describe('payment_due filter', () => {
+  const unpaid = { status: 'billed' as const, invoiceNo: 'RW269001', totalAmount: 930, billedAt: new Date(Date.now() - 31 * 86_400_000).toISOString() };
+
+  it('lists an invoice unpaid for 30 days until it is paid or the client was reminded', () => {
+    expect(matchesAdminOrderFilter(order(unpaid), 'payment_due', today)).toBe(true);
+    expect(matchesAdminOrderFilter(order({ ...unpaid, paymentStatus: 'paid' }), 'payment_due', today)).toBe(false);
+    expect(matchesAdminOrderFilter(order({ ...unpaid, deletedByAdmin: true }), 'payment_due', today)).toBe(false);
+    expect(matchesAdminOrderFilter(order({ ...unpaid, paymentReminderStatus: 'delivered', paymentReminderAt: new Date().toISOString() }), 'payment_due', today)).toBe(false);
+  });
+});

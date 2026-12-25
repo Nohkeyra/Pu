@@ -5,11 +5,12 @@ import { isSelfPickup } from './orderCharges';
 import { getOrderStatus } from './orderStatus';
 import { getOrderEventDate } from './orderTimestamp';
 import { otwEventMinute } from './otwSession';
+import { needsPaymentReminder } from './paymentReminder';
 import { getDeliveryStage } from './riderTracking';
 
 export const adminOrderFilterOptions = [
   'all', 'scheduled', 'pending', 'pricing', 'approved', 'cancel_requested',
-  'conflict', 'email_failed', 'in_transit', 'invoiced', 'billed', 'delivered', 'completed', 'cancelled', 'rejected',
+  'conflict', 'email_failed', 'payment_due', 'in_transit', 'invoiced', 'billed', 'delivered', 'completed', 'cancelled', 'rejected',
 ] as const;
 
 /** The invoice email did not go out, nobody can tell whether it did, or the
@@ -119,6 +120,7 @@ export function matchesAdminOrderFilter(
     case 'pricing': return status === 'approved' && !hasCompletePricing(order);
     case 'conflict': return Boolean(order.id && conflictIds?.has(order.id));
     case 'email_failed': return hasInvoiceEmailProblem(order);
+    case 'payment_due': return needsPaymentReminder(order);
     // Rider progress is its own field, so a billed order can be on the way too.
     case 'in_transit': return getDeliveryStage(order) === 'on_the_way' && deliveryOpenStatuses.has(status) && !isSelfPickup(order.delivery);
     case 'delivered': return status === 'delivered' || (getDeliveryStage(order) === 'delivered' && deliveryOpenStatuses.has(status));

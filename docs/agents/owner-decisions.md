@@ -68,6 +68,7 @@ Record a new decision here with the date and his words.
 | Widget names, layouts and look settings | 2026-12-19 | security-and-widgets |
 | PakHub data-only order push | 2026-12-23 | security-and-widgets |
 | Customers type their finance office's email once ("isi sekali sahaja"), one value in Pu and PakHub; the office must accept before any invoice goes there, then the box turns green; not tied to sign-in, not on the invoice | 2026-12-25 | invoices-and-petronas |
+| An invoice unpaid for 30 days gets a prepared reminder; the admin presses send, nothing goes out by itself | 2026-12-25 | invoices-and-petronas |
 
 ## Claude's own choices, not a standard and not an owner decision
 

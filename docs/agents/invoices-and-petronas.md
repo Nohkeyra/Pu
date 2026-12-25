@@ -54,6 +54,20 @@ The rules are binding. Who approved what: `docs/agents/owner-decisions.md`.
   change them in the send dialog.
 - If the mail server refuses finance but takes the copy, the job is marked failed so the admin sees it.
 
+### Payment reminder (2026-12-25)
+
+- Owner: "Ya, buat dua-dua", to a reminder that is prepared for an invoice unpaid for 30 days and that
+  **the admin sends**. Nothing goes out by itself: there is no worker for it.
+- `src/lib/paymentReminder.ts` holds the rule for both the screens and the server: issued, not paid, not
+  deleted, not cancelled, 30 days from the invoice (`invoiceIssuedAt` for a consolidated one, else
+  `billedAt`). Not again on the same day; the admin list stays quiet for a week after one.
+- It is an email preview with `submissionMode: 'payment_reminder'`, so it uses the same preview, queue
+  and recipients as an invoice. The server reads the orders again at the preview, at the press of send
+  and right before SMTP: a payment that arrived in between stops it.
+- On a consolidated invoice it names and adds up only the pages still unpaid; the PDF stays whole.
+- Its outcome is `paymentReminderStatus`, `paymentReminderAt` and `paymentReminderError` on the orders. It never touches
+  `invoiceDeliveryStatus`.
+
 ### 3. PETRONAS Company Code Autofill, Validation & Email Collector
 
 - `src/constants/petronasCompanyCodes.ts` (135 entities sourced from `docs/List of Company Code for PETRONAS Entities.pdf`) and `src/lib/petronasAutofill.ts` are the single source of truth for 4-character codes (`0003`..etc.).

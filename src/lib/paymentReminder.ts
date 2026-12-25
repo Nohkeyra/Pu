@@ -9,6 +9,7 @@ export interface ReminderOrder {
   status?: unknown; deletedByAdmin?: unknown; paymentStatus?: unknown; billedAt?: unknown; approvedAt?: unknown;
   invoiceIssuedAt?: unknown; invoiceNo?: unknown; officialInvoiceNo?: unknown; invoiceBatchNo?: unknown;
   consolidatedInvoiceNo?: unknown; totalAmount?: unknown;
+  paymentReminderStatus?: unknown; paymentReminderAt?: unknown;
 }
 
 /** An issued invoice that still waits for its payment, whatever its age. */
@@ -44,20 +45,20 @@ const DAILY_LIMIT_DAYS = 1;
 const QUIET_DAYS = 7;
 
 /** When the last reminder went out, or NaN. One that failed never reached anyone. */
-export function lastReminderMs(order: { paymentReminderStatus?: unknown; paymentReminderAt?: unknown }): number {
+export function lastReminderMs(order: ReminderOrder): number {
   if (order.paymentReminderStatus === 'failed' || typeof order.paymentReminderAt !== 'string') return NaN;
   return Date.parse(order.paymentReminderAt);
 }
 
-const remindedWithin = (order: Parameters<typeof lastReminderMs>[0], days: number, now: number) =>
+const remindedWithin = (order: ReminderOrder, days: number, now: number) =>
   now - lastReminderMs(order) < days * DAY_MS;
 
 /** The admin may send a reminder now. The server refuses a second one on the same day. */
-export function canSendReminder(order: ReminderOrder & Parameters<typeof lastReminderMs>[0], now = Date.now()): boolean {
+export function canSendReminder(order: ReminderOrder, now = Date.now()): boolean {
   return reminderDueDays(order, now) > 0 && !remindedWithin(order, DAILY_LIMIT_DAYS, now);
 }
 
 /** Listed as waiting for the admin; quiet for a week after a reminder, so the client has time to pay. */
-export function needsPaymentReminder(order: ReminderOrder & Parameters<typeof lastReminderMs>[0], now = Date.now()): boolean {
+export function needsPaymentReminder(order: ReminderOrder, now = Date.now()): boolean {
   return reminderDueDays(order, now) > 0 && !remindedWithin(order, QUIET_DAYS, now);
 }
