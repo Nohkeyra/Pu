@@ -13,7 +13,7 @@ export const RESTORAN_CONTACT = {
   email: 'wawasan.orders@gmail.com',
   address: 'Unit 3, Level B3, Menara PjH, Jalan P2a, Presint 2, 62100 Putrajaya',
   operatingHours: {
-    weekdays: '7:00 AM - 4:00 PM',
+    weekdays: '7:00 AM - 3:00 PM',
     weekends: 'Tutup (Kecuali Tempahan Katering)'
   }
 };
