@@ -47,6 +47,8 @@
   /* A plain, lit green for "Disahkan" (owner 2026-12-25: "nyalakan hijau sekeliling container").
      --ui-success is too grey to read as lit. >=4.5:1 on canvas and white. */
   --ui-confirmed: #1B7A3A;
+  --ui-lit-line: #0B4D1C;
+  --ui-lit: #39FF14;
   --ui-shadow-ink: var(--ui-ink);
   /* Botanical Oatmeal: warm depth and readable decorative motifs. */
   --ui-shadow-warm: color-mix(in srgb, var(--ui-border) 84%, var(--ui-muted));

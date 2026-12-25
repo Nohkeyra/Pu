@@ -1,8 +1,9 @@
 import React, { useRef, useState, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { BadgeCheck, Ban, CheckCircle, Copy, FileText, Loader2, MapPin, MessageSquare, MoreHorizontal, Send, Trash2, Truck, X } from 'lucide-react';
+import { Ban, CheckCircle, Copy, FileText, Loader2, MapPin, MessageSquare, MoreHorizontal, Send, Trash2, Truck, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { LitCheck } from '@/components/ui/LitCheck';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/Toast';
 import WawasanLoader from '@/components/brand/WawasanLoader';
@@ -356,7 +357,7 @@ export function OrderDetailModal({
           <>
             {order.financeEmail}{' '}
             <span className="inline-flex items-center gap-1 whitespace-nowrap font-bold !text-[var(--ui-confirmed)]">
-              <BadgeCheck className="size-4" aria-hidden="true" /> {t('finance_email_accepted')}
+              <LitCheck aria-hidden="true" /> {t('finance_email_accepted')}
             </span>
           </>
         ) : '',

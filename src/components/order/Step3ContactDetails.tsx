@@ -453,7 +453,7 @@ export function Step3ContactDetails({
                     }}
                     aria-invalid={Boolean(fieldErrors.date)}
                     aria-describedby={fieldErrors.date ? 'date-error' : undefined}
-                    className="w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-foreground dark:bg-secondary rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
+                    className="touch-target-row w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-foreground dark:bg-secondary rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
                   />
                   {fieldErrors.date && <FormError id="date-error" message={fieldErrors.date} />}
                 </div>
@@ -476,7 +476,7 @@ export function Step3ContactDetails({
                     }}
                     aria-invalid={Boolean(fieldErrors.time)}
                     aria-describedby={fieldErrors.time ? 'time-error' : undefined}
-                    className="w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-foreground dark:bg-secondary rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
+                    className="touch-target-row w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-foreground dark:bg-secondary rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
                   />
                   {fieldErrors.time && <FormError id="time-error" message={fieldErrors.time} />}
                 </div>
