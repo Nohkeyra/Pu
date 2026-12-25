@@ -330,7 +330,7 @@ async function open(page: Page, theme: 'dark' | 'light', width: number, height: 
   await seedAppStorage(page, { language: 'bm', theme });
   if (native) await seedNativeLaunch(page, { completed: true });
   await page.goto(path);
-  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.locator('.profile-order-card, .customer-step-one').first().waitFor({ timeout: 40_000 });
   await page.evaluate(() => document.fonts.ready);
 }
 const cards = (page: Page) => page.locator('.profile-order-card');
