@@ -18,6 +18,7 @@ import authRoutes from './server/routes/authRoutes.js';
 import emailCodeRoutes from './server/routes/emailCodeRoutes.js';
 import { mountBodyParsers } from './server/bodyParsers.js';
 import orderRoutes from './server/routes/orderRoutes.js';
+import inboxRoutes from './server/routes/inboxRoutes.js';
 import menuRoutes from './server/routes/menuRoutes.js';
 import { removeRetiredMenuItems } from './server/services/retiredMenuItems.js';
 import updateRoutes from './server/routes/updateRoutes.js';
@@ -236,6 +237,7 @@ async function startServer() {
   app.use('/api', authRoutes);
   app.use('/api', emailCodeRoutes);
   app.use('/api', orderRoutes);
+  app.use('/api', inboxRoutes);
   app.use('/api', menuRoutes);
   app.use('/api', updateRoutes);
   app.use('/api', invoiceRoutes);

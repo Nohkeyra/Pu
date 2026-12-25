@@ -37,6 +37,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { getApiUrl } from '@/lib/api';
 
+import { CustomerInbox } from './CustomerInbox';
 import { ProfileNavigation, type ProfileTab } from '@/components/profile/ProfileNavigation';
 import '@/components/profile/profile-dashboard.css';
 
@@ -741,6 +742,7 @@ export default function UserProfileDashboard({
         >
           {activeTab === 'orders' && (
             <ProfileOrdersTab
+              inbox={currentUser ? <CustomerInbox /> : null}
               orders={orders}
               isLoadingOrders={isLoadingOrders}
               ordersError={ordersError}
