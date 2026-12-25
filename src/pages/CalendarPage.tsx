@@ -26,8 +26,6 @@ import {
   Shield, 
   MapPin, 
   UtensilsCrossed, 
-  Coffee,
-  Sun,
   CheckCircle2,
   Sparkles,
   Check,
@@ -62,7 +60,8 @@ import {
 } from 'date-fns';
 import { ms, enUS } from 'date-fns/locale';
 import { getMalaysiaHolidayInfo } from '@/constants/malaysiaHolidays';
-import { getEarliestBookingSlot } from '@/lib/dateUtils';
+import { getAdminEventTime } from '@/lib/adminOrderFilters';
+import { formatEventTime, getEarliestBookingSlot } from '@/lib/dateUtils';
 import { orderPlace } from '@/lib/orderCharges';
 import { isRestrictedBookingDay, MIN_RESTRICTED_DAY_PAX } from '@/lib/bookingPolicy';
 import { cn, toJSDate } from '@/lib/utils';
@@ -326,19 +325,8 @@ export default function CalendarPage() {
     return `${y}-${m}-${day}`;
   };
 
-  const getCustomerSelectedEventTime = (order: Order): string => {
-    if (order.dateTime) {
-      try {
-        const parsed = parseISO(order.dateTime);
-        if (!isNaN(parsed.getTime())) {
-          return format(parsed, 'h:mm a');
-        }
-      } catch {
-        // ignore
-      }
-    }
-    return order.dateTime ? order.dateTime.split('T')[1]?.slice(0, 5) || '3:00 PM' : '3:00 PM';
-  };
+  // The time the customer chose, or nothing: a made-up hour would send people at the wrong time.
+  const getCustomerSelectedEventTime = (order: Order): string => formatEventTime(getAdminEventTime(order));
 
   const getCustomerSelectedEventDay = (order: Order): string => {
     if (order.dateTime) {
@@ -419,7 +407,7 @@ export default function CalendarPage() {
         `👤 ${language === 'bm' ? 'Pelanggan' : 'Client'}: ${clientName}`,
         ord.company && ord.company !== ord.to ? `🏢 ${language === 'bm' ? 'Syarikat' : 'Company'}: ${ord.company}` : '',
         `📅 ${language === 'bm' ? 'Tarikh' : 'Date'}: ${dateText}`,
-        `⏰ ${language === 'bm' ? 'Waktu Sesi' : 'Session Time'}: ${timeText}`,
+        timeText ? `⏰ ${language === 'bm' ? 'Waktu Sesi' : 'Session Time'}: ${timeText}` : '',
         `👥 Pax: ${paxCount}`,
         ord.location ? `📍 ${language === 'bm' ? 'Lokasi' : 'Location'}: ${ord.location}` : '',
         ord.menu ? `🍽️ Menu: ${ord.menu}` : ''
@@ -457,7 +445,7 @@ export default function CalendarPage() {
       `👤 *${language === 'bm' ? 'Pelanggan' : 'Client'}*: ${clientName}`,
       ord.company && ord.company !== ord.to ? `🏢 *${language === 'bm' ? 'Syarikat' : 'Company'}*: ${ord.company}` : '',
       `📅 *${language === 'bm' ? 'Tarikh' : 'Date'}*: ${dateText}`,
-      `⏰ *${language === 'bm' ? 'Waktu Sesi' : 'Session Time'}*: ${timeText}`,
+      timeText ? `⏰ *${language === 'bm' ? 'Waktu Sesi' : 'Session Time'}*: ${timeText}` : '',
       `👥 *Pax*: ${paxCount}`,
       ord.location ? `📍 *${language === 'bm' ? 'Lokasi' : 'Location'}*: ${ord.location}` : '',
       ord.menu ? `🍽️ *Menu*: ${ord.menu}` : ''
@@ -1044,41 +1032,12 @@ export default function CalendarPage() {
                           </div>
                         )}
 
-                        {/* Bottom Info: Meal Badges */}
+                        {/* People booked that day; the sessions are in the day below. */}
                         <div className="mt-auto pt-1 w-full">
                           {hasOrders ? (
-                            <div className="space-y-1">
-                              {/* Meal Badges */}
-                              <div className="flex items-center gap-1 flex-wrap">
-                                {sessions.breakfast.count > 0 && (
-                                  <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--color-warning)] text-foreground shadow-2xs leading-none">
-                                    B
-                                  </span>
-                                )}
-                                {sessions.lunch.count > 0 && (
-                                  <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--ui-green)] text-white shadow-2xs leading-none">
-                                    L
-                                  </span>
-                                )}
-                                {sessions.hi_tea.count > 0 && (
-                                  <span className="px-1.5 py-0.5 rounded text-xs font-extrabold bg-[var(--color-accent)] text-[var(--ui-on-action)] shadow-2xs leading-none">
-                                    T
-                                  </span>
-                                )}
-                              </div>
-
-                              {/* Pax summary line */}
-                              <div className="text-xs font-bold tracking-tight text-muted-foreground truncate flex items-center gap-1">
-                                <span className="px-1.5 py-0.5 rounded bg-card dark:bg-secondary text-foreground font-extrabold tabular-nums text-xs leading-none">
-                                  {totalPax > 0 ? `${totalPax}p` : <>{dayOrders.length}<span className="hidden sm:inline"> ord</span></>}
-                                </span>
-                                {dayOrders.length > 0 && (
-                                  <span className="hidden sm:inline opacity-75 font-medium text-xs">
-                                    ({dayOrders.length})
-                                  </span>
-                                )}
-                              </div>
-                            </div>
+                            <span className="text-[13px] font-bold leading-none tabular-nums text-[var(--ui-action-text)]">
+                              {totalPax > 0 ? totalPax : dayOrders.length}
+                            </span>
                           ) : (
                             <span className="text-xs text-transparent select-none leading-none">·</span>
                           )}
@@ -1115,6 +1074,10 @@ export default function CalendarPage() {
                   <span className="inline-flex items-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" aria-hidden="true" />
                     {tl('Public holiday', 'Cuti umum')}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="text-[13px] font-bold tabular-nums text-[var(--ui-action-text)]" aria-hidden="true">30</span>
+                    {tl('People booked', 'Jumlah orang')}
                   </span>
                   {isAdmin && (
                   <span className="inline-flex items-center gap-1.5">
@@ -1164,26 +1127,19 @@ export default function CalendarPage() {
 
                   {/* Meal Breakdown Pills */}
                   {selectedDaySessions && selectedDayTotalPax > 0 && (
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {selectedDaySessions.breakfast.pax > 0 && (
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--color-warning)] text-stone-950 flex items-center gap-1.5 shadow-xs">
-                          <Coffee className="w-3.5 h-3.5" />
-                          <span>{tl('Breakfast', 'Sarapan')}: {selectedDaySessions.breakfast.pax}p</span>
+                    <p className="text-sm text-[color:var(--ui-muted)]">
+                      {([
+                        [tl('Breakfast', 'Sarapan'), selectedDaySessions.breakfast.pax],
+                        [tl('Lunch', 'Tengah hari'), selectedDaySessions.lunch.pax],
+                        ['Hi-Tea', selectedDaySessions.hi_tea.pax],
+                      ] as const).filter(([, pax]) => pax > 0).map(([label, pax], index) => (
+                        <span key={label}>
+                          {index > 0 && ' · '}
+                          {label} <strong className="tabular-nums text-foreground">{pax}</strong>
                         </span>
-                      )}
-                      {selectedDaySessions.lunch.pax > 0 && (
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--ui-green)] text-white flex items-center gap-1.5 shadow-xs">
-                          <Sun className="w-3.5 h-3.5" />
-                          <span>{tl('Lunch', 'Tengah hari')}: {selectedDaySessions.lunch.pax}p</span>
-                        </span>
-                      )}
-                      {selectedDaySessions.hi_tea.pax > 0 && (
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-[var(--color-accent)] text-[var(--ui-on-action)] flex items-center gap-1.5 shadow-xs">
-                          <UtensilsCrossed className="w-3.5 h-3.5" />
-                          <span>Hi-Tea: {selectedDaySessions.hi_tea.pax}p</span>
-                        </span>
-                      )}
-                    </div>
+                      ))}
+                      {' '}{tl('people', 'orang')}
+                    </p>
                   )}
                 </div>
 
@@ -1193,7 +1149,7 @@ export default function CalendarPage() {
                   {/* Left: Orders (7 cols) */}
                   <div className={cn("space-y-3", isAdmin ? "lg:col-span-7" : "lg:col-span-12")}>
                     <div className="flex items-center justify-between pb-1">
-                      <span className="text-xs font-extrabold text-foreground uppercase tracking-wider">
+                      <span className="text-sm font-bold text-foreground">
                         {isAdmin ? tl('Bookings for this date', 'Tempahan pada tarikh ini') : tl('Your bookings for this date', 'Tempahan anda pada tarikh ini')} ({calendarDataLoading || calendarDataError ? '—' : selectedDayOrders.length})
                       </span>
                     </div>
@@ -1203,7 +1159,7 @@ export default function CalendarPage() {
                         <p className="text-xs font-medium text-[var(--customer-muted)]">{!isAdmin && selectedDayHasBookings ? tl('Other bookings are shown as session totals only.', 'Tempahan lain dipaparkan sebagai jumlah sesi sahaja.') : selectedDaySummary}</p>
                       </div>
                     ) : (
-                      <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+                      <div>
                         {selectedDayOrders.map((ord) => {
                           const totalPax = ord.guests || ord.quantity || 0;
                           const eventDeliveryTime = getCustomerSelectedEventTime(ord);
@@ -1401,7 +1357,7 @@ export default function CalendarPage() {
                       <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                       <div>
                         <span className="font-semibold text-foreground">
-                          {getCustomerSelectedEventTime(selectedOrder)}
+                          {getCustomerSelectedEventTime(selectedOrder) || '—'}
                         </span>
                         <span className="text-muted-foreground block text-xs">
                           {getCustomerSelectedEventDay(selectedOrder)}

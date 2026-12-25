@@ -1,27 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { 
-  Plus, 
-  Edit2, 
-  Trash2, 
-  Search, 
-  Coffee, 
-  Sun, 
-  Cake, 
-  Save, 
-  X, 
-  Utensils, 
-  RefreshCw,
-  Info,
-  CupSoda,
-  Eye,
-  EyeOff,
-  Wrench
-} from 'lucide-react';
+import { Edit2, Eye, EyeOff, Info, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import type { ToastMessage } from '../ui/Toast';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { ResponsiveButtonGroup } from '@/components/ui/ResponsiveButtonGroup';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AdminMenuItemRow } from './AdminMenuItemRow';
 import { invalidateFetchCache } from '@/lib/api';
 import { showConfirm } from '@/lib/nativeService';
@@ -336,16 +319,6 @@ export default function AdminMenuTab({
   const visibleCount = useMemo(() => menuItems.filter(i => i.available !== false).length, [menuItems]);
   const hiddenCount = totalCount - visibleCount;
 
-  // Category counts
-  const categoryCounts = useMemo(() => {
-    return {
-      breakfast: menuItems.filter(i => i.category === 'breakfast').length,
-      lunch: menuItems.filter(i => i.category === 'lunch').length,
-      hiTea: menuItems.filter(i => i.category === 'hi tea' || (i.category as string) === 'hi-tea').length,
-      drinks: menuItems.filter(i => i.category === 'drinks').length,
-    };
-  }, [menuItems]);
-
   // Filtered list
   const filteredMenuItems = useMemo(() => {
     return menuItems.filter(item => {
@@ -366,525 +339,243 @@ export default function AdminMenuTab({
     });
   }, [menuItems, searchTerm, selectedCategory, visibilityFilter]);
 
-  // Helpers for category visual cues
-  const getCategoryBadge = (cat: string) => {
-    const normalized = cat === 'hi-tea' ? 'hi tea' : cat;
-    switch (normalized) {
-      case 'breakfast':
-        return {
-          num: '1',
-          name: tText('Breakfast', 'Sarapan'),
-          shortName: tText('Breakfast', 'Sarapan'),
-          icon: <Coffee className="w-3.5 h-3.5" />,
-          colorClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20'
-        };
-      case 'lunch':
-        return {
-          num: '2',
-          name: tText('Lunch', 'Tengahari'),
-          shortName: tText('Lunch', 'Tengahari'),
-          icon: <Sun className="w-3.5 h-3.5" />,
-          colorClass: 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20'
-        };
-      case 'hi tea':
-        return {
-          num: '3',
-          name: tText('Hi-Tea', 'Hi-Tea'),
-          shortName: 'Hi-Tea',
-          icon: <Cake className="w-3.5 h-3.5" />,
-          colorClass: 'bg-pink-500/10 text-pink-700 dark:text-pink-400 border-pink-500/20'
-        };
-      case 'drinks':
-      default:
-        return {
-          num: '4',
-          name: tText('Drinks', 'Minuman'),
-          shortName: tText('Drinks', 'Minuman'),
-          icon: <CupSoda className="w-3.5 h-3.5" />,
-          colorClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20'
-        };
-    }
-  };
+  const categories = [
+    { key: 'breakfast', label: tText('Breakfast', 'Sarapan') },
+    { key: 'lunch', label: tText('Lunch', 'Tengahari') },
+    { key: 'hi tea', label: 'Hi-Tea' },
+    { key: 'drinks', label: tText('Drinks', 'Minuman') },
+  ] as const;
+  const categoryName = (value: string) =>
+    categories.find(({ key }) => key === (value === 'hi-tea' ? 'hi tea' : value))?.label ?? tText('Drinks', 'Minuman');
+  const nameOf = (item: MenuItem) =>
+    language === 'bm' ? (item.nameBm || item.nameEn) : (item.nameEn || item.nameBm);
 
   return (
-    <div className="space-y-4">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5 bg-card p-4 sm:p-5 rounded-xl border border-secondary/70 dark:border-foreground/10 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-[var(--color-sunshine-cta)]/15 flex items-center justify-center text-deep-forest dark:text-amber-400">
-              <Utensils className="w-3.5 h-3.5" />
-            </span>
-            <h2 className="text-sm sm:text-base font-bold text-deep-forest dark:text-foreground">
-              {tText('Menu Manager', 'Pengurus Menu')}
-            </h2>
-          </div>
-          <p className="text-xs sm:text-xs text-muted-foreground font-normal mt-1">
-            {tText('Manage menu items across the 4 meal categories. Toggle customer visibility and prices.', 'Urus sajian menu mengikut 4 kategori hidangan. Tetapkan status paparan dan harga.')}
-          </p>
+    <div>
+      <div className="admin-search-row">
+        <div className="admin-search-input">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label={tText('Search the menu', 'Cari hidangan')}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder={tText('Search the menu…', 'Cari hidangan…')}
+          />
         </div>
-
-        {/* Stats Badges + Add Button */}
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end shrink-0">
-          <div className="flex items-center gap-1.5 text-xs font-semibold">
-            <span className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-lg flex items-center gap-1">
-              <Eye className="w-3 h-3" />
-              <span>{visibleCount} {tText('Shown', 'Dipapar')}</span>
-            </span>
-            <span className="bg-muted-foreground/10 text-muted-foreground border border-secondary/60 dark:border-secondary px-2.5 py-1 rounded-lg flex items-center gap-1">
-              <EyeOff className="w-3 h-3" />
-              <span>{hiddenCount} {tText('Hidden', 'Disorot')}</span>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRepairImages}
-              disabled={isRepairingImages}
-              title={tText('Audit and repair missing menu image references', 'Periksa dan baiki imej menu')}
-              className="min-h-11 min-w-11 p-1.5 sm:px-2.5 sm:py-1.5 h-auto bg-card dark:bg-secondary hover:bg-secondary text-foreground dark:text-muted-foreground rounded-lg text-xs font-semibold border border-secondary/60 dark:border-secondary disabled:opacity-50 flex items-center gap-1.5"
-            >
-              {isRepairingImages ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-500" />
-              ) : (
-                <Wrench className="w-3.5 h-3.5 text-amber-500" />
-              )}
-              <span className="hidden md:inline text-xs">{tText('Audit Images', 'Baiki Imej')}</span>
-            </Button>
-
-            <Button
-              size="sm"
-              onClick={handleOpenAddModal}
-              className="flex items-center gap-1.5 h-auto bg-sunshine hover:bg-crisp-carrot text-deep-forest px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold shrink-0 shadow-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{tText('Add Item', 'Tambah Menu')}</span>
-            </Button>
-          </div>
-        </div>
+        <Button size="compact" onClick={handleOpenAddModal}>
+          <Plus className="size-4" aria-hidden="true" />
+          {tText('Add', 'Tambah')}
+        </Button>
       </div>
 
-      {/* Filter & Navigation Bar */}
-      <div className="space-y-2.5">
-        {/* Row 1: Search & Visibility Toggle */}
-        <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
-          {/* Search */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-            <input
-              type="text"
-              aria-label={tText('Search menu item name', 'Cari nama hidangan')}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={tText('Search menu item name...', 'Cari nama hidangan...')}
-              className="w-full pl-8 pr-8 h-8 sm:h-9 bg-card border border-secondary/80 dark:border-secondary rounded-lg text-xs text-deep-forest dark:text-foreground placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
-            />
-            {searchTerm && (
-              <Button 
-                variant="ghost"
-                size="icon"
-                onClick={() => setSearchTerm('')} 
-                aria-label={tText('Clear search', 'Padam carian')}
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground hover:text-muted-foreground"
-              >
-                <X className="w-3.5 h-3.5" />
-              </Button>
-            )}
-          </div>
-
-          {/* Visibility Filter Tabs */}
-          <div className="flex bg-card dark:bg-secondary/90 p-0.5 rounded-lg border border-secondary/70 dark:border-secondary shrink-0 self-start sm:self-auto">
-            <button
-              onClick={() => setVisibilityFilter('all')}
-              className={`min-h-11 px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
-                visibilityFilter === 'all'
-                  ? 'bg-card shadow-xs text-deep-forest dark:text-foreground'
-                  : 'text-muted-foreground hover:text-deep-forest dark:hover:text-foreground'
-              }`}
-            >
-              {tText('All', 'Semua')}
-            </button>
-            <button
-              onClick={() => setVisibilityFilter('visible')}
-              className={`min-h-11 px-2.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1 cursor-pointer ${
-                visibilityFilter === 'visible'
-                  ? 'bg-card shadow-xs text-emerald-600 dark:text-emerald-400'
-                  : 'text-muted-foreground hover:text-deep-forest dark:hover:text-foreground'
-              }`}
-            >
-              <Eye className="w-3 h-3" />
-              <span>{tText('Shown', 'Papar')}</span>
-            </button>
-            <button
-              onClick={() => setVisibilityFilter('hidden')}
-              className={`min-h-11 px-2.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1 cursor-pointer ${
-                visibilityFilter === 'hidden'
-                  ? 'bg-card shadow-xs text-foreground dark:text-muted-foreground'
-                  : 'text-muted-foreground hover:text-deep-forest dark:hover:text-foreground'
-              }`}
-            >
-              <EyeOff className="w-3 h-3" />
-              <span>{tText('Hidden', 'Sorot')}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Row 2: 4 Categories Filter Pills (Breakfast, Lunch, Hi-Tea, Drinks) */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full scrollbar-none">
-          <button
-            onClick={() => setSelectedCategory('all')}
-            className={`min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
-              selectedCategory === 'all' 
-                ? 'bg-deep-forest text-card dark:text-background border-deep-forest dark:bg-amber-500 dark:border-amber-500 shadow-xs' 
-                : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-border'
-            }`}
-          >
-            <span>{tText('All Categories', 'Semua Kategori')}</span>
-            <span className={`text-xs px-1.5 py-0.2 rounded-full ${
-              selectedCategory === 'all' ? 'bg-card/20 dark:bg-background/20 text-card dark:text-background' : 'bg-card dark:bg-secondary text-muted-foreground'
-            }`}>
-              {totalCount}
-            </span>
+      <div className="admin-chips" role="group" aria-label={tText('Meal category', 'Kategori hidangan')}>
+        {[{ key: 'all' as const, label: tText('All', 'Semua') }, ...categories].map(({ key, label }) => (
+          <button key={key} type="button" aria-pressed={selectedCategory === key} onClick={() => setSelectedCategory(key)}>
+            {label}
           </button>
-
-          {/* 1 - Breakfast */}
-          <button
-            onClick={() => setSelectedCategory('breakfast')}
-            className={`min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
-              selectedCategory === 'breakfast' 
-                ? 'bg-amber-500 text-stone-950 border-amber-500 shadow-xs' 
-                : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-amber-500/40'
-            }`}
-          >
-            <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xs font-bold">1</span>
-            <Coffee className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span>{tText('Breakfast', 'Sarapan')}</span>
-            <span className={`text-xs px-1.5 py-0.2 rounded-full ${
-              selectedCategory === 'breakfast' ? 'bg-stone-950/20 text-stone-950' : 'bg-card dark:bg-secondary text-muted-foreground'
-            }`}>
-              {categoryCounts.breakfast}
-            </span>
-          </button>
-
-          {/* 2 - Lunch */}
-          <button
-            onClick={() => setSelectedCategory('lunch')}
-            className={`min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
-              selectedCategory === 'lunch' 
-                ? 'bg-orange-500 text-white border-orange-500 shadow-xs' 
-                : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-orange-500/40'
-            }`}
-          >
-            <span className="w-4 h-4 rounded-full bg-orange-500/20 text-orange-800 dark:text-orange-300 flex items-center justify-center text-xs font-bold">2</span>
-            <Sun className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
-            <span>{tText('Lunch', 'Tengahari')}</span>
-            <span className={`text-xs px-1.5 py-0.2 rounded-full ${
-              selectedCategory === 'lunch' ? 'bg-white/20 text-white' : 'bg-card dark:bg-secondary text-muted-foreground'
-            }`}>
-              {categoryCounts.lunch}
-            </span>
-          </button>
-
-          {/* 3 - Hi-Tea */}
-          <button
-            onClick={() => setSelectedCategory('hi tea')}
-            className={`min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
-              selectedCategory === 'hi tea' 
-                ? 'bg-pink-600 text-white border-pink-600 shadow-xs' 
-                : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-pink-500/40'
-            }`}
-          >
-            <span className="w-4 h-4 rounded-full bg-pink-500/20 text-pink-800 dark:text-pink-300 flex items-center justify-center text-xs font-bold">3</span>
-            <Cake className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400" />
-            <span>{tText('Hi-Tea', 'Hi-Tea')}</span>
-            <span className={`text-xs px-1.5 py-0.2 rounded-full ${
-              selectedCategory === 'hi tea' ? 'bg-white/20 text-white' : 'bg-card dark:bg-secondary text-muted-foreground'
-            }`}>
-              {categoryCounts.hiTea}
-            </span>
-          </button>
-
-          {/* 4 - Drinks */}
-          <button
-            onClick={() => setSelectedCategory('drinks')}
-            className={`min-h-11 px-3 py-1.5 text-xs font-bold rounded-lg transition-all shrink-0 cursor-pointer flex items-center gap-1.5 border ${
-              selectedCategory === 'drinks' 
-                ? 'bg-blue-600 text-white border-blue-600 shadow-xs' 
-                : 'bg-card text-muted-foreground border-secondary/70 dark:border-secondary hover:border-blue-500/40'
-            }`}
-          >
-            <span className="w-4 h-4 rounded-full bg-blue-500/20 text-blue-800 dark:text-blue-300 flex items-center justify-center text-xs font-bold">4</span>
-            <CupSoda className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-            <span>{tText('Drinks', 'Minuman')}</span>
-            <span className={`text-xs px-1.5 py-0.2 rounded-full ${
-              selectedCategory === 'drinks' ? 'bg-white/20 text-white' : 'bg-card dark:bg-secondary text-muted-foreground'
-            }`}>
-              {categoryCounts.drinks}
-            </span>
-          </button>
-        </div>
+        ))}
       </div>
 
-      {/* Menu Cards: Streamlined 2-Parallel Row / Column Grid */}
+      <div className="admin-results-strip mb-1">
+        <p role="status">{filteredMenuItems.length} {tText('items', 'hidangan')}</p>
+        <select
+          className="admin-list-select ml-auto"
+          aria-label={tText('Shown to customers', 'Paparan kepada pelanggan')}
+          value={visibilityFilter}
+          onChange={(e) => setVisibilityFilter(e.target.value as typeof visibilityFilter)}
+        >
+          <option value="all">{tText('Shown and hidden', 'Dipapar dan disorok')}</option>
+          <option value="visible">{tText('Shown', 'Dipapar')} ({visibleCount})</option>
+          <option value="hidden">{tText('Hidden', 'Disorok')} ({hiddenCount})</option>
+        </select>
+      </div>
+
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 gap-3 bg-card rounded-xl border border-secondary/60 dark:border-foreground/10 shadow-xs">
-          <RefreshCw className="w-5 h-5 text-amber-500 animate-spin" />
-          <p className="text-xs text-muted-foreground font-medium">
-            {tText('Syncing menu items with database...', 'Menyelaraskan hidangan menu bersama pangkalan data...')}
-          </p>
+        <div className="admin-loading" role="status">
+          <RefreshCw className="size-5 animate-spin text-[var(--ui-action-text)] motion-reduce:animate-none" aria-hidden="true" />
+          <p className="text-sm text-[color:var(--ui-muted)]">{tText('Loading the menu…', 'Memuatkan menu…')}</p>
         </div>
       ) : filteredMenuItems.length === 0 ? (
-        <div className="bg-card border border-dashed border-secondary rounded-xl p-12 text-center shadow-xs">
-          <Info className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
-          <h3 className="text-xs font-bold text-deep-forest dark:text-foreground">
-            {tText('No Menu Items Found', 'Tiada Hidangan Menu Ditemui')}
-          </h3>
-          <p className="text-xs text-muted-foreground font-normal max-w-sm mx-auto mt-1">
-            {tText('Try clearing your search query or selecting a different category.', 'Cuba padamkan carian atau pilih kategori lain.')}
+        <div className="admin-overview-panel px-4 py-10 text-center">
+          <Info className="mx-auto mb-2 size-6 text-[color:var(--ui-muted)]" aria-hidden="true" />
+          <h2 className="text-base font-bold">{tText('Nothing found', 'Tiada hidangan ditemui')}</h2>
+          <p className="mt-1 text-sm text-[color:var(--ui-muted)]">
+            {tText('Clear the search or choose another category.', 'Kosongkan carian atau pilih kategori lain.')}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="admin-rows">
           {filteredMenuItems.map((item) => {
             const isVisible = item.available !== false;
-            const badge = getCategoryBadge(item.category);
-            const displayName = language === 'bm' ? (item.nameBm || item.nameEn) : (item.nameEn || item.nameBm);
-            const altName = language === 'bm' ? item.nameEn : item.nameBm;
-            const showAltName = altName && altName.trim().toLowerCase() !== displayName.trim().toLowerCase();
-
+            const displayName = nameOf(item);
             return (
               <AdminMenuItemRow
                 key={item.id}
                 item={item}
-                language={language}
-                tText={tText}
-                badge={badge}
                 displayName={displayName}
-                altName={altName}
-                showAltName={showAltName}
+                categoryName={categoryName(item.category)}
                 isVisible={isVisible}
-                handleToggleAvailable={handleToggleAvailable}
-                handleOpenEditModal={handleOpenEditModal}
-                handleDeleteItem={handleDeleteItem}
-                setLongPressedItem={setLongPressedItem}
+                switchLabel={tText(`Show ${displayName} to customers`, `Papar ${displayName} kepada pelanggan`)}
+                onToggle={handleToggleAvailable}
+                onEdit={handleOpenEditModal}
+                onLongPress={setLongPressedItem}
               />
             );
           })}
         </div>
       )}
 
-      {/* Form Dialog/Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-[2000]" role="presentation">
-          <div role="dialog" aria-modal="true" aria-labelledby="admin-menu-dialog-title" className="bg-card border border-secondary max-w-md w-full rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-5 py-3.5 border-b border-secondary flex justify-between items-center bg-card dark:bg-background/50">
-              <h3 id="admin-menu-dialog-title" className="text-xs font-bold uppercase tracking-wider text-deep-forest dark:text-foreground flex items-center gap-1.5">
-                <Utensils className="w-3.5 h-3.5 text-amber-500" />
-                {editingItem ? tText('Update Menu Item', 'Kemas kini Sajian Menu') : tText('Add New Menu Item', 'Tambah Sajian Menu Baru')}
-              </h3>
-              <button
-                type="button"
-                aria-label={tText('Close menu editor', 'Tutup editor menu')}
-                onClick={() => setIsModalOpen(false)}
-                className="text-muted-foreground hover:text-deep-forest dark:hover:text-foreground transition-colors cursor-pointer p-1 rounded-md"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      <button type="button" className="admin-text-button mt-2" onClick={handleRepairImages} disabled={isRepairingImages}>
+        <RefreshCw size={16} className={isRepairingImages ? 'animate-spin motion-reduce:animate-none' : ''} aria-hidden="true" />
+        {tText('Check and repair menu pictures', 'Semak dan baiki gambar menu')}
+      </button>
+
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {editingItem ? tText('Edit item', 'Kemas kini hidangan') : tText('Add an item', 'Tambah hidangan')}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              {tText('Name, price and category of the item', 'Nama, harga dan kategori hidangan')}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveItem} className="grid gap-4">
+            <label className="admin-field">
+              {tText('Name in Malay', 'Nama dalam Bahasa Melayu')}
+              <Input
+                name="menu-name-bm"
+                autoComplete="off"
+                required
+                value={formState.nameBm}
+                onChange={(e) => setFormState(prev => ({ ...prev, nameBm: e.target.value }))}
+                placeholder={tText('Example: Asam Pedas…', 'Contoh: Asam Pedas…')}
+              />
+            </label>
+            <label className="admin-field">
+              {tText('Name in English', 'Nama dalam Bahasa Inggeris')}
+              <Input
+                name="menu-name-en"
+                autoComplete="off"
+                required
+                value={formState.nameEn}
+                onChange={(e) => setFormState(prev => ({ ...prev, nameEn: e.target.value }))}
+                placeholder={tText('Example: Asam Pedas…', 'Contoh: Asam Pedas…')}
+              />
+            </label>
+            <label className="admin-field">
+              {tText('Unit price (RM)', 'Harga seunit (RM)')}
+              <Input
+                name="menu-price"
+                autoComplete="off"
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                min="0.1"
+                required
+                value={formState.price || ''}
+                onChange={(e) => setFormState(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
+                placeholder="12.00"
+                className="tabular-nums"
+              />
+            </label>
+            <div className="admin-field" role="group" aria-labelledby="menu-category-label">
+              <span id="menu-category-label">{tText('Category', 'Kategori')}</span>
+              <div className="admin-choice">
+                {categories.map(({ key, label }) => (
+                  <button
+                    type="button"
+                    key={key}
+                    aria-pressed={formState.category === key}
+                    onClick={() => setFormState(prev => ({ ...prev, category: key }))}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
+            <label htmlFor="menu-available" className="flex min-h-11 cursor-pointer items-center justify-between gap-4 text-sm font-semibold">
+              {tText('Show to customers', 'Papar kepada pelanggan')}
+              <Switch
+                id="menu-available"
+                size="lg"
+                checked={formState.available}
+                onCheckedChange={(checked) => setFormState(prev => ({ ...prev, available: checked }))}
+              />
+            </label>
 
-            <form onSubmit={handleSaveItem} className="p-4 sm:p-5 space-y-3.5 max-h-[80vh] overflow-y-auto font-sans">
-              {/* Show / Hide Toggle Control */}
-              <div className="bg-card dark:bg-background/40 p-3 rounded-lg border border-secondary/80 dark:border-secondary flex items-center justify-between">
-                <div>
-                  <label className="text-xs font-bold text-deep-forest dark:text-foreground block">
-                    {tText('Show in Order Form', 'Papar dalam Borang Tempahan')}
-                  </label>
-                  <p className="text-xs text-muted-foreground font-normal mt-0.5">
-                    {tText('When enabled, customers can select this item in orders.', 'Pelanggan boleh memilih hidangan ini apabila diaktifkan.')}
-                  </p>
-                </div>
-                <Switch
-                  checked={formState.available}
-                  onCheckedChange={(checked) => setFormState(prev => ({ ...prev, available: checked }))}
-                  aria-label={tText('Show in Order Form', 'Papar dalam Borang Tempahan')}
-                />
-              </div>
-
-              {/* 4 Categories Selector */}
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-1">
-                  {tText('Meal Category (1-4)', 'Kategori Hidangan (1-4)')}
-                </label>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    { key: 'breakfast', num: '1', label: tText('1 - Breakfast', '1 - Sarapan'), icon: <Coffee className="w-3.5 h-3.5 text-amber-500" /> },
-                    { key: 'lunch', num: '2', label: tText('2 - Lunch', '2 - Tengahari'), icon: <Sun className="w-3.5 h-3.5 text-orange-500" /> },
-                    { key: 'hi tea', num: '3', label: tText('3 - Hi-Tea', '3 - Hi-Tea'), icon: <Cake className="w-3.5 h-3.5 text-pink-500" /> },
-                    { key: 'drinks', num: '4', label: tText('4 - Drinks', '4 - Minuman'), icon: <CupSoda className="w-3.5 h-3.5 text-blue-500" /> }
-                  ].map((cat) => (
-                    <button
-                      type="button"
-                      key={cat.key}
-                      onClick={() => setFormState(prev => ({ ...prev, category: cat.key as any }))}
-                      className={`flex items-center gap-2 p-2 rounded-lg border text-xs font-bold transition-all cursor-pointer text-left ${
-                        formState.category === cat.key
-                          ? 'bg-amber-500/10 border-amber-500 text-deep-forest dark:text-foreground ring-1 ring-amber-500'
-                          : 'bg-card border-secondary text-muted-foreground hover:bg-secondary'
-                      }`}
-                    >
-                      {cat.icon}
-                      <span className="truncate">{cat.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Name (English & BM) in 2 columns */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-1">
-                    {tText('Name (English)', 'Nama (Inggeris)')}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formState.nameEn}
-                    onChange={(e) => setFormState(prev => ({ ...prev, nameEn: e.target.value }))}
-                    placeholder="e.g. Asam Pedas"
-                    className="w-full px-3 h-9 border border-secondary rounded-lg text-xs bg-card text-deep-forest dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-1">
-                    {tText('Name (Bahasa Melayu)', 'Nama (Melayu)')}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formState.nameBm}
-                    onChange={(e) => setFormState(prev => ({ ...prev, nameBm: e.target.value }))}
-                    placeholder="Contoh: Asam Pedas"
-                    className="w-full px-3 h-9 border border-secondary rounded-lg text-xs bg-card text-deep-forest dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)]"
-                  />
-                </div>
-              </div>
-
-              {/* Price */}
-              <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-1">
-                  {tText('Price (RM)', 'Harga Seunit (RM)')}
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">RM</span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0.1"
-                    required
-                    value={formState.price || ''}
-                    onChange={(e) => setFormState(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
-                    placeholder="12.00"
-                    className="w-full pl-10 pr-3 h-9 border border-secondary rounded-lg text-xs bg-card text-deep-forest dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[var(--color-sunshine-cta)] font-mono font-bold"
-                  />
-                </div>
-              </div>
-
-              {/* Footer Buttons */}
-              <ResponsiveButtonGroup stackOnMobile={false} className="justify-end pt-3 border-t border-secondary">
-                <button
+            <DialogFooter className="items-stretch sm:items-center">
+              {editingItem && (
+                <Button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-3.5 h-9 border border-secondary hover:bg-card dark:hover:bg-secondary text-muted-foreground font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                  variant="ghost"
+                  className="text-[var(--ui-danger-text)] dark:text-[var(--ui-danger-text)] sm:mr-auto"
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    void handleDeleteItem(editingItem.id, nameOf(editingItem));
+                  }}
                 >
-                  {tText('Cancel', 'Batal')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="flex items-center justify-center gap-1.5 bg-sunshine hover:bg-crisp-carrot disabled:opacity-50 text-deep-forest px-4 h-9 font-bold text-xs rounded-lg shadow-xs transition-all cursor-pointer"
-                >
-                  {isSaving ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Save className="w-3.5 h-3.5" />
-                  )}
-                  <span>{tText('Save Item', 'Simpan Menu')}</span>
-                </button>
-              </ResponsiveButtonGroup>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Quick Action Dialog */}
-      <Dialog open={!!longPressedItem} onOpenChange={(open) => !open && setLongPressedItem(null)}>
-        <DialogContent className="sm:max-w-md bg-card dark:bg-background p-0 border-0 overflow-hidden">
-          <div className="p-4 sm:p-6 bg-card border-b border-card dark:border-secondary">
-            <DialogHeader>
-              <DialogTitle className="text-lg font-bold text-deep-forest dark:text-foreground">
-                {language === 'bm' ? 'Tindakan Pantas' : 'Quick Actions'}: {language === 'bm' ? (longPressedItem?.nameBm || longPressedItem?.nameEn) : (longPressedItem?.nameEn || longPressedItem?.nameBm)}
-              </DialogTitle>
-              <DialogDescription className="text-muted-foreground font-mono">
-                RM {longPressedItem?.price.toFixed(2)}
-              </DialogDescription>
-            </DialogHeader>
-          </div>
-          
-          <div className="p-2 sm:p-4 grid gap-2">
-            <Button 
-              variant="outline" 
-              className="w-full justify-start py-6 text-deep-forest dark:text-foreground hover:bg-card dark:hover:bg-secondary"
-              onClick={() => {
-                if (longPressedItem) {
-                  handleToggleAvailable(longPressedItem);
-                  setLongPressedItem(null);
-                }
-              }}
-            >
-              {longPressedItem?.available !== false ? (
-                <>
-                  <EyeOff className="w-5 h-5 mr-3 text-muted-foreground" />
-                  {tText('Hide from Menu (Out of Stock)', 'Sorot dari Menu (Kehabisan Stok)')}
-                </>
-              ) : (
-                <>
-                  <Eye className="w-5 h-5 mr-3 text-emerald-500" />
-                  {tText('Show on Menu (Available)', 'Papar di Menu (Ada Stok)')}
-                </>
+                  <Trash2 className="size-4" aria-hidden="true" />
+                  {tText('Delete', 'Padam')}
+                </Button>
               )}
-            </Button>
+              <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
+                {tText('Cancel', 'Batal')}
+              </Button>
+              <Button type="submit" isLoading={isSaving}>{tText('Save', 'Simpan')}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-            <Button 
-              variant="outline" 
-              className="w-full justify-start py-6 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 border-indigo-200 dark:border-indigo-900"
+      <Dialog open={!!longPressedItem} onOpenChange={(open) => !open && setLongPressedItem(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{longPressedItem ? nameOf(longPressedItem) : ''}</DialogTitle>
+            <DialogDescription>RM {longPressedItem?.price.toFixed(2)}</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <Button
+              variant="outline"
+              className="justify-start"
               onClick={() => {
-                if (longPressedItem) {
-                  handleOpenEditModal(longPressedItem);
-                  setLongPressedItem(null);
-                }
+                if (!longPressedItem) return;
+                handleToggleAvailable(longPressedItem);
+                setLongPressedItem(null);
               }}
             >
-              <Edit2 className="w-5 h-5 mr-3" />
-              {tText('Quick Edit Item', 'Kemas kini Pantas')}
+              {longPressedItem?.available !== false
+                ? <EyeOff className="size-4" aria-hidden="true" />
+                : <Eye className="size-4" aria-hidden="true" />}
+              {longPressedItem?.available !== false
+                ? tText('Hide from customers', 'Sorok daripada pelanggan')
+                : tText('Show to customers', 'Papar kepada pelanggan')}
             </Button>
-
-            <div className="h-px bg-secondary my-1" />
-
-            <Button 
-              variant="outline" 
-              className="w-full justify-start py-6 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950 border-rose-200 dark:border-rose-900"
+            <Button
+              variant="outline"
+              className="justify-start"
               onClick={() => {
-                if (longPressedItem) {
-                  handleDeleteItem(longPressedItem.id, language === 'bm' ? (longPressedItem.nameBm || longPressedItem.nameEn) : (longPressedItem.nameEn || longPressedItem.nameBm));
-                  setLongPressedItem(null);
-                }
+                if (!longPressedItem) return;
+                handleOpenEditModal(longPressedItem);
+                setLongPressedItem(null);
               }}
             >
-              <Trash2 className="w-5 h-5 mr-3" />
-              {tText('Delete Item', 'Padam Hidangan')}
+              <Edit2 className="size-4" aria-hidden="true" />
+              {tText('Edit item', 'Kemas kini hidangan')}
+            </Button>
+            <Button
+              variant="ghost"
+              className="mt-2 justify-start text-[var(--ui-danger-text)] dark:text-[var(--ui-danger-text)]"
+              onClick={() => {
+                if (!longPressedItem) return;
+                handleDeleteItem(longPressedItem.id, nameOf(longPressedItem));
+                setLongPressedItem(null);
+              }}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              {tText('Delete item', 'Padam hidangan')}
             </Button>
           </div>
         </DialogContent>
@@ -892,4 +583,3 @@ export default function AdminMenuTab({
     </div>
   );
 }
-

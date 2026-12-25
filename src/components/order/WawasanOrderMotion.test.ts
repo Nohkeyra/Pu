@@ -52,7 +52,7 @@ describe('Wawasan order motion — accessible state and meaning', () => {
     );
     expect(html).toContain('WAWASAN');
     expect(html).toContain('RECEIVED');
-    expect(html).toContain('Pending review');
+    expect(html).toContain('Waiting for our check');
     expect(html).toContain('RW-TEST-001');
     expect(html).not.toContain('Booking confirmed');
   });
