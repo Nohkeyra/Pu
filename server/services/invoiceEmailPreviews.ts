@@ -7,6 +7,9 @@ import {
   generatePersistedConsolidatedInvoicePdf,
   generateServerInvoicePdf,
 } from './serverPdfService.js';
+import { readOutstandingInvoice, refuseRepeatReminder } from './paymentReminders.js';
+import { invoiceDate } from '../../src/lib/invoiceBatch.js';
+import { getMalaysiaTodayISO } from '../../src/lib/adminKpiStats.js';
 import { readInvoiceBatch, ConsolidatedInvoiceError } from './consolidatedInvoices.js';
 import {
   buildPetronasInvoiceSubject,
@@ -134,7 +137,9 @@ export async function createInvoiceEmailPreview(
     throw new ConsolidatedInvoiceError('A valid recipient email is required.');
 
   const submissionMode =
-    input.submissionMode === 'petronas_collector' ? 'petronas_collector' : 'standard';
+    input.submissionMode === 'petronas_collector' || input.submissionMode === 'payment_reminder'
+      ? input.submissionMode
+      : 'standard';
 
   if (isInvalidFinanceEmail(input.cc))
     throw new ConsolidatedInvoiceError('The copy needs one valid email address.');
@@ -202,6 +207,15 @@ export async function createInvoiceEmailPreview(
         (sum: number, order: { totalAmount?: number }) => sum + Number(order.totalAmount || 0),
         0
       );
+  }
+
+  // A reminder names only what is still unpaid, read again from the live orders.
+  const outstanding =
+    submissionMode === 'payment_reminder' ? await readOutstandingInvoice({ orderId, batchNo }) : null;
+  if (outstanding) {
+    refuseRepeatReminder(outstanding);
+    invoiceNumbers = outstanding.invoiceNumbers;
+    total = outstanding.totalCents / 100;
   }
 
   if (!pdf.length || pdf.length > MAX_PDF_SIZE || !Number.isFinite(total))
@@ -300,6 +314,7 @@ export async function createInvoiceEmailPreview(
     subjectOverride,
     submissionMode,
     companyCode: verifiedCompanyCode || undefined,
+    ...(outstanding ? { issuedOn: invoiceDate(getMalaysiaTodayISO(new Date(outstanding.issuedMs))) } : {}),
   });
 
   const data = {
@@ -315,6 +330,7 @@ export async function createInvoiceEmailPreview(
     orderId,
     batchNo,
     submissionMode,
+    ...(outstanding ? { reminderOrderIds: outstanding.orderIds, reminderKey: outstanding.key } : {}),
     companyCode: verifiedCompanyCode,
     totalBytes,
     attachmentsMeta,

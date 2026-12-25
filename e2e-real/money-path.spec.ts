@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { CUSTOMER_EMAIL, OTHER_CUSTOMER_EMAIL, ADMIN_EMAIL, MAIL_SINK_URL } from './support/stackEnv';
-import { bearer, orderPayload, paymentAdvice, readOrder, verifiedUser, watchPage } from './support/realStack';
+import { backdateBilling, bearer, orderPayload, paymentAdvice, readOrder, verifiedUser, watchPage } from './support/realStack';
 
 /**
  * The money path on the real server and a real Firestore (emulator): a customer
@@ -170,4 +170,39 @@ test('asks the finance office once, and mails it invoices only after it accepts'
   expect(invoice.raw).toMatch(new RegExp(`^Cc: ${CUSTOMER_EMAIL}`, 'm'));
   expect(invoice.raw).toContain('.pdf');
   expect(problems).toEqual([]);
+});
+
+test('reminds a client of an invoice unpaid for 30 days, only when the admin sends it', async ({ request }) => {
+  const customer = await verifiedUser(request, CUSTOMER_EMAIL);
+  const admin = await verifiedUser(request, ADMIN_EMAIL);
+  const created = await request.post('/api/orders', {
+    headers: bearer(customer), data: orderPayload(customer, 'Pelanggan Lewat', `${runId}-late`),
+  });
+  const { id } = await created.json() as { id: string };
+  const update = (data: Record<string, unknown>) => request.post('/api/admin/orders', { headers: bearer(admin), data: { action: 'update', orderId: id, data } });
+  expect((await update({ status: 'approved' })).status()).toBe(200);
+  expect((await update({ status: 'billed', prices: { lunch: 10 }, totalAmount: 600 })).status()).toBe(200);
+  const { invoiceNo } = await readOrder(request, id) as { invoiceNo: string };
+  const reminders = async () => (await (await request.get(MAIL_SINK_URL)).json() as { raw: string }[])
+    .filter((mail) => /^Subject: .*Ingatan/m.test(mail.raw) && mail.raw.includes(invoiceNo));
+  const prepare = () => request.post('/api/admin/invoice-email-preview', {
+    headers: bearer(admin), data: { orderId: id, email: CUSTOMER_EMAIL, lang: 'bm', submissionMode: 'payment_reminder' },
+  });
+  const send = (previewId: string) => request.post('/api/send-invoice', { headers: bearer(admin), data: { previewId } });
+  const pay = (paymentStatus: string) => request.patch(`/api/admin/orders/${id}/payment`, { headers: bearer(admin), data: { paymentStatus } });
+
+  expect((await prepare()).status(), 'billed today').toBe(409);
+  await backdateBilling(request, id, 31);
+  const first = await prepare();
+  expect(first.status(), await first.text()).toBe(200);
+  expect((await pay('paid')).status()).toBe(200);
+  expect((await send((await first.json()).preview.id)).status(), 'paid after it was prepared').toBe(409);
+  expect((await pay('unpaid')).status()).toBe(200);
+
+  const { preview } = await (await prepare()).json();
+  expect(await reminders(), 'nothing goes out by itself').toHaveLength(0);
+  expect((await send(preview.id)).status()).toBe(202);
+  await expect.poll(async () => (await reminders()).length, { timeout: 60_000 }).toBe(1);
+  await expect.poll(async () => (await readOrder(request, id)).paymentReminderStatus).toBe('delivered');
+  expect((await prepare()).status(), 'once a day').toBe(409);
 });
