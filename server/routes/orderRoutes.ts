@@ -962,7 +962,7 @@ router.post('/calendar-notes', calendarNoteLimiter, async (req, res) => {
     const { date, note, expectedUpdatedAt } = req.body || {};
     if (
       typeof date !== 'string' ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       toISODateString(date) !== date
     ) {
       return res.status(400).json({ success: false, error: 'A valid calendar date is required.' });
