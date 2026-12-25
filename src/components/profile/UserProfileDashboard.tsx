@@ -9,7 +9,8 @@ import {
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { normalizeLocationDetails } from '@/lib/locationDetails';
 import { normalizeBillingAddress } from '@/lib/profileBillingAddress';
-import { isInvalidFinanceEmail, normalizeFinanceEmail } from '@/lib/invoiceRecipients';
+import { isInvalidFinanceEmail, normalizeFinanceEmail, sameCompany } from '@/lib/invoiceRecipients';
+import { saveFinanceEmail, type FinanceEmailProblem } from '@/services/financeEmailService';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, db } from '@/firebaseConfig';
 import { useLanguage } from '@/context/LanguageContext';
@@ -73,6 +74,15 @@ interface UserProfileDashboardProps {
   onTabChange?: (tab: ProfileTab) => void;
 }
 
+const FINANCE_PROBLEMS: Record<FinanceEmailProblem, string> = {
+  INVALID_EMAIL: 'order_finance_email_invalid',
+  OWN_EMAIL: 'finance_email_problem_own',
+  NO_COMPANY: 'finance_email_problem_company',
+  DECLINED: 'finance_email_problem_declined',
+  TOO_MANY: 'finance_email_problem_many',
+  UNAVAILABLE: 'finance_email_problem_unavailable',
+};
+
 export default function UserProfileDashboard({
   isOpen,
   onClose,
@@ -106,6 +116,7 @@ export default function UserProfileDashboard({
   const [editAttn, setEditAttn] = useState('');
   const [editBillingAddress, setEditBillingAddress] = useState('');
   const [editFinanceEmail, setEditFinanceEmail] = useState('');
+  const [isAskingFinance, setIsAskingFinance] = useState(false);
   const [editDepartment, setEditDepartment] = useState('');
   const [editInitials, setEditInitials] = useState('');
   const [selectedCompany, setSelectedCompany] = useState('');
@@ -250,15 +261,39 @@ export default function UserProfileDashboard({
       ...(normalizeBillingAddress(editBillingAddress) !== normalizeBillingAddress(profile?.billingAddress)
         ? { billingAddress: normalizeBillingAddress(editBillingAddress) }
         : {}),
-      ...(financeEmail !== (profile?.financeEmail || '') ? { financeEmail } : {}),
       department: editDepartment,
       division: editDepartment,
       initials: editInitials,
       initialIdentifier: editInitials,
     }, t('Profile Updated', 'Profil Dikemas Kini'), t('Could not update profile details.', 'Gagal mengemas kini profil.'));
-    if (saved) {
-      setEditCompanyCode(verifiedCode);
-      setIsEditingProfile(false);
+    if (!saved) return;
+    setEditCompanyCode(verifiedCode);
+    // A new address, or the same one for another company, is asked for its yes by the server.
+    const isFinanceChanged = financeEmail !== (profile?.financeEmail || '') || (financeEmail && !sameCompany(editTo, profile?.to));
+    if (isFinanceChanged && !(await askFinance(financeEmail, editTo))) return;
+    setIsEditingProfile(false);
+  };
+
+  const askFinance = async (email: string, company: string, resend = false) => {
+    const user = currentUser;
+    if (!user || auth.currentUser?.uid !== user.uid) return false;
+    setIsAskingFinance(true);
+    try {
+      const problem = await saveFinanceEmail(user, { email, company, lang: language, resend });
+      if (auth.currentUser?.uid !== user.uid) return false;
+      if (problem) {
+        toast({ title: tGlobal('finance_email_not_saved'), description: tGlobal(FINANCE_PROBLEMS[problem]), variant: 'error' });
+        return false;
+      }
+      const data = (await getDoc(doc(db, 'users', user.uid))).data() as UserProfile | undefined;
+      if (data && auth.currentUser?.uid === user.uid) setProfile(data);
+      if (email) toast({ title: tGlobal('finance_email_asked'), description: email, variant: 'success' });
+      return true;
+    } catch (error) {
+      console.error('Error reading the finance email answer:', error);
+      return true;
+    } finally {
+      setIsAskingFinance(false);
     }
   };
 
@@ -794,6 +829,8 @@ export default function UserProfileDashboard({
               setEditBillingAddress={setEditBillingAddress}
               editFinanceEmail={editFinanceEmail}
               setEditFinanceEmail={setEditFinanceEmail}
+              isAskingFinance={isAskingFinance}
+              onAskFinanceAgain={() => { void askFinance(profile?.financeEmail || '', profile?.to || '', true); }}
               editDepartment={editDepartment}
               setEditDepartment={setEditDepartment}
               editInitials={editInitials}

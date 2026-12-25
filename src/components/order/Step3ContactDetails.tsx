@@ -24,7 +24,8 @@ import { getBookingNoticeHours, getEarliestBookingSlot } from '@/lib/dateUtils';
 import { handleRadioGroupKeyDown } from '@/lib/radioGroup';
 import { LocationAutocompletePicker } from '@/components/order/LocationAutocompletePicker';
 import { billingAddressForCompany } from '@/lib/orderBillingAddress';
-import { FINANCE_EMAIL_MAX_LENGTH, financeEmailForCompany } from '@/lib/invoiceRecipients';
+import type { FinanceEmailState } from '@/lib/financeEmailApproval';
+import { FinanceEmailField } from '@/components/ui/FinanceEmailField';
 import { LOCATION_DETAILS_MAX_LENGTH } from '@/lib/locationDetails';
 import { PetronasCompanyFieldNotice } from '@/components/order/PetronasCompanyFieldNotice';
 import { OrganizationCombobox, OTHER_ORGANIZATION } from '@/components/order/OrganizationCombobox';
@@ -46,6 +47,8 @@ interface SavedLocation {
 
 interface Step3ContactDetailsProps {
   orderState: OrderState;
+  /** Null: not a company order, or an order for another company than the profile's. */
+  financeField: { saved: string; state: FinanceEmailState } | null;
   setOrderState: Dispatch<SetStateAction<OrderState>>;
   isProfileLoading: boolean;
   savedLocations: SavedLocation[];
@@ -75,6 +78,7 @@ const deliveryIconClass = 'size-4 text-[color:var(--ui-muted)] group-aria-checke
 
 export function Step3ContactDetails({
   orderState,
+  financeField,
   setOrderState,
   isProfileLoading,
   savedLocations,
@@ -186,7 +190,6 @@ export function Step3ContactDetails({
                         companyName: val,
                         companyCode: verified.companyCode,
                         billingAddress: billingAddressForCompany(val, prev),
-                        financeEmail: financeEmailForCompany(val, prev),
                       }));
                     }}
                   />
@@ -417,30 +420,22 @@ export function Step3ContactDetails({
             {fieldErrors.email && <FormError id="email-error" message={fieldErrors.email} />}
           </div>
 
-          {/* The invoice goes straight to their finance office, so nobody has to ask for it later. */}
-          {orderState.eventType === 'pejabat' && (
+          {/* Asked once. Afterwards the profile holds it and this only shows the answer of that office. */}
+          {financeField && (
             <div className="space-y-1.5">
               <Label htmlFor="contact-finance-email" className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
-                {t('order_finance_email')}
+                {t(financeField.saved ? 'order_review_finance_email' : 'order_finance_email')}
               </Label>
-              <Input
+              <FinanceEmailField
                 id="contact-finance-email"
-                type="email"
-                autoComplete="off"
-                maxLength={FINANCE_EMAIL_MAX_LENGTH}
-                value={orderState.financeEmail}
-                onChange={(e) => {
+                email={financeField.saved || orderState.financeEmail}
+                state={financeField.state}
+                onChange={financeField.saved ? undefined : (financeEmail) => {
                   clearFieldError('financeEmail');
-                  setOrderState((prev) => ({ ...prev, financeEmail: e.target.value, financeEmailCompany: undefined }));
+                  setOrderState((prev) => ({ ...prev, financeEmail }));
                 }}
-                placeholder={t('order_finance_email_placeholder')}
-                aria-invalid={Boolean(fieldErrors.financeEmail)}
-                aria-describedby={fieldErrors.financeEmail ? 'finance-email-error' : 'finance-email-hint'}
-                className="h-11 rounded-xl font-sans"
+                error={financeField.saved ? undefined : fieldErrors.financeEmail}
               />
-              {fieldErrors.financeEmail
-                ? <FormError id="finance-email-error" message={fieldErrors.financeEmail} />
-                : <p id="finance-email-hint" className="text-xs text-stone">{t('order_finance_email_hint')}</p>}
             </div>
           )}
         </div>

@@ -62,7 +62,7 @@ Record a new decision here with the date and his words.
 | Tight CSP ("Ketatkan CSP") | 2026-12-19 | security-and-widgets |
 | Widget names, layouts and look settings | 2026-12-19 | security-and-widgets |
 | PakHub data-only order push | 2026-12-23 | security-and-widgets |
-| Customers type their department's finance email themselves, one value in Pu and PakHub ("Maksud saya sync sekali") | 2026-12-25 | invoices-and-petronas |
+| Customers type their finance office's email once ("isi sekali sahaja"), one value in Pu and PakHub; the office must accept before any invoice goes there, then the box turns green; not tied to sign-in, not on the invoice | 2026-12-25 | invoices-and-petronas |
 
 ## Claude's own choices, not a standard and not an owner decision
 

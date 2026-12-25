@@ -389,19 +389,25 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       name: 'Customer', contact: '+60123456789', email: 'customer@example.com',
       eventDate: '2027-11-19', time: '12:00', quantity: 10, meals: ['lunch'],
     };
-
-    it('stores one valid finance email on a company order, and nothing on any other', async () => {
+    it('takes the finance email from the accepted profile only, never from the request', async () => {
       const send = async (extra: Record<string, unknown>) => {
         const res = await fetch(`${baseUrl}/api/orders`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-verified' },
           body: JSON.stringify({ ...orderPayload, idempotencyKey: `finance_${Date.now()}_${Math.random().toString(36).slice(2)}`, ...extra }),
         });
         const body = await res.json();
-        return { status: res.status, saved: res.ok ? (await getFirestore().collection('orders').doc(body.id).get()).data() : null };
+        expect(res.status).toBe(200);
+        const saved = (await getFirestore().collection('orders').doc(body.id).get()).data()!;
+        return { uid: String(saved.userId), financeEmail: saved.financeEmail };
       };
-      expect((await send({ to: 'Agensi Ujian', financeEmail: ' Kewangan@Agensi.example ' })).saved?.financeEmail).toBe('kewangan@agensi.example');
-      expect((await send({ financeEmail: 'kewangan@agensi.example' })).saved).not.toHaveProperty('financeEmail');
-      expect((await send({ to: 'Agensi Ujian', financeEmail: 'a@b.com,c@d.com' })).status).toBe(400);
+      const { uid, financeEmail } = await send({ to: 'Agensi Ujian', financeEmail: 'orang-lain@agensi.example' });
+      expect(financeEmail).toBeUndefined();
+      const email = 'kewangan@agensi.example';
+      await getFirestore().collection('users').doc(uid).set({
+        to: 'Agensi Ujian', financeEmail: email, financeEmailApproval: { email, company: 'Agensi Ujian', status: 'accepted', requestedAtMs: 1 },
+      }, { merge: true });
+      expect((await send({ to: 'AGENSI ujian' })).financeEmail).toBe(email);
+      expect((await send({ to: 'Agensi Lain' })).financeEmail).toBeUndefined();
     });
 
     it('creates only one order when the same request arrives concurrently', async () => {

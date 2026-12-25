@@ -125,7 +125,7 @@ export function SendInvoiceModal({
       id="prepare-invoice-email"
       onClick={prepareEmailPreview}
       disabled={disablePrepare}
-      className="shrink-0"
+      className={showCopyField ? 'w-full' : 'shrink-0'}
     >
       {preparingEmail ? (
         <Loader2 className="w-4 h-4 mr-2 animate-spin" />

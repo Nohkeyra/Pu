@@ -32,7 +32,7 @@ import {
 } from '../../src/lib/orderTimestamp.js';
 import { emptyMenuTitle } from '../../src/services/orderCalculation.js';
 import { CANCEL_REQUEST_HOURS, cancelRequestBlock } from '../../src/lib/orderCancellation.js';
-import { normalizeFinanceEmail } from '../../src/lib/invoiceRecipients.js';
+import { acceptedFinanceEmail } from '../../src/lib/financeEmailApproval.js';
 import { evaluateVerifiedOrderAccess } from '../../src/lib/verifiedOrdering.js';
 import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
 import { createDistributedRateLimiter, createLocalRateLimiter } from '../distributedRateLimit.js';
@@ -254,6 +254,10 @@ router.post(
           typeof rawBody.registrationNumber === 'string' ? rawBody.registrationNumber : undefined
         );
   
+        const financeEmail = acceptedFinanceEmail(
+          (await transaction.get(db.collection('users').doc(callerUid))).data(), resolvedOrgName
+        );
+
         // Whitelist allowed fields to prevent injection of sensitive attributes (e.g. invoiceNo, approvedAt, deletedByAdmin)
         const createdAt = Timestamp.now();
         const sanitizedOrderDoc = {
@@ -294,10 +298,8 @@ router.post(
                 ? rawBody.customerEmail.trim().slice(0, 150)
                 : '') || verifiedAccountEmail,
           accountEmail: verifiedAccountEmail,
-          // Company orders only, checked above. Kept off a private event, which has no finance office.
-          ...(resolvedOrgName !== 'Majlis Persendirian' && normalizeFinanceEmail(rawBody.financeEmail)
-            ? { financeEmail: normalizeFinanceEmail(rawBody.financeEmail) }
-            : {}),
+          // Only an address whose owner accepted, and only for the company it accepted for.
+          ...(financeEmail ? { financeEmail } : {}),
           date: derivedDate,
           eventDate: derivedDate,
           calendarDateKey: derivedDate,

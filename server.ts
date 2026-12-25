@@ -16,6 +16,7 @@ import { getFirestore, reconcileAdminClaims } from './server/firebaseAdmin.js';
 
 import authRoutes from './server/routes/authRoutes.js';
 import emailCodeRoutes from './server/routes/emailCodeRoutes.js';
+import financeEmailRoutes, { startFinanceReminderWorker } from './server/routes/financeEmailRoutes.js';
 import { mountBodyParsers } from './server/bodyParsers.js';
 import orderRoutes from './server/routes/orderRoutes.js';
 import inboxRoutes from './server/routes/inboxRoutes.js';
@@ -236,6 +237,7 @@ async function startServer() {
   // Route handlers (exact paths mapped inside routers)
   app.use('/api', authRoutes);
   app.use('/api', emailCodeRoutes);
+  app.use('/api', financeEmailRoutes);
   app.use('/api', orderRoutes);
   app.use('/api', inboxRoutes);
   app.use('/api', menuRoutes);
@@ -325,6 +327,7 @@ async function startServer() {
   const stopOtwWorker = startOtwWorker();
   const stopBookingWorker = startBookingOutboxWorker();
   const stopOwnerAlerts = startOwnerExceptionWorker();
+  const stopFinanceReminders = startFinanceReminderWorker();
   let shuttingDown = false;
   const shutdown = () => {
     if (shuttingDown) return;
@@ -332,6 +335,7 @@ async function startServer() {
     stopOtwWorker();
     stopBookingWorker();
     stopOwnerAlerts();
+    stopFinanceReminders();
     invoiceQueue.service.stopBackgroundWorker();
     FirestoreDistributedStore.stopPeriodicCleanup();
     const forceExitTimer = setTimeout(() => process.exit(0), 5000);

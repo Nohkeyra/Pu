@@ -1,7 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { MotionConfig } from 'motion/react';
-import App from './App.tsx';
 import { Capacitor } from '@capacitor/core';
 import './index.css';
 import './wawasan-page-backgrounds.css';
@@ -12,6 +11,9 @@ import { ThemeProvider } from './context/ThemeContext.tsx';
 import { LanguageProvider } from './context/LanguageContext.tsx';
 import { SettingsProvider } from './context/SettingsContext.tsx';
 import { ErrorBoundary } from './components/system/ErrorBoundary.tsx';
+import App from './App.tsx';
+import FinanceAnswerEntry from './components/app/FinanceAnswerEntry.tsx';
+import { readFinanceLink } from './lib/financeEmailApproval.ts';
 
 // Strip/disable console.log and debug statements for production builds
 if (import.meta.env.PROD) {
@@ -62,6 +64,14 @@ if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('wawasan-native');
 }
 
+// A finance office opening its request mail sees that one page at once: no splash, no app around it.
+const financeLink = readFinanceLink(window.location.hash);
+if (financeLink.isFinanceLink) {
+  try {
+    if (!localStorage.getItem('wawasan_language')) localStorage.setItem('wawasan_language', financeLink.lang);
+  } catch { /* The page still opens, in the default language. */ }
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
@@ -69,7 +79,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <ThemeProvider>
           <LanguageProvider>
             <MotionConfig reducedMotion="user">
-              <App />
+              {financeLink.isFinanceLink ? <FinanceAnswerEntry /> : <App />}
             </MotionConfig>
           </LanguageProvider>
         </ThemeProvider>

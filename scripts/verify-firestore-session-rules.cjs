@@ -115,16 +115,6 @@ async function main() {
     await expectStatus(customerProfile, token('session-rules-other'), 403, 'PATCH', {
       ...legacy, billingAddress: { stringValue: 'Not my profile' },
     });
-    // financeEmail: the same, up to 150 characters.
-    await expectStatus(customerProfile, customer, 200, 'PATCH', {
-      ...legacy, financeEmail: { stringValue: 'kewangan@example.invalid' },
-    });
-    await expectStatus(customerProfile, customer, 403, 'PATCH', {
-      ...legacy, financeEmail: { stringValue: 'a'.repeat(151) },
-    });
-    await expectStatus(customerProfile, token('session-rules-other'), 403, 'PATCH', {
-      ...legacy, financeEmail: { stringValue: 'lain@example.invalid' },
-    });
 
     await expectStatus(record, 'owner', 200, 'PATCH', { uid: { stringValue: uid } });
     await expectStatus(order, token(uid, true), 403);

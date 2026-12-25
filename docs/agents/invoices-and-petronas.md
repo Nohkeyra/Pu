@@ -26,18 +26,32 @@ The rules are binding. Who approved what: `docs/agents/owner-decisions.md`.
 
 ### Who an invoice email goes to (finance email, 2026-12-25)
 
-- A company order may name the finance office of the customer's department: `financeEmail`, optional,
-  one plain address, never on a private event. It is one shared value for Pu and PakHub: kept on
-  `users/{uid}.financeEmail` (typed once, filled in next time for the same company only) and copied
-  to `orders/{id}.financeEmail` when the order is sent. Later profile changes do not touch old orders.
-- `src/lib/invoiceRecipients.ts` is the only place that decides: with a finance email the invoice goes
-  **to** finance and the customer gets a **copy** (Cc); without one it goes to the customer as before.
-  PakHub's `FinanceEmail` holds the same rule. Change both together.
+- A customer may name the finance office of their department, once, in the profile or on a company
+  order. The app then mails that office a request. Owner: "Mereka hanya perlu isi sekali sahaja, dan
+  app akan menghantar request pada email finance itu untuk accept". One shared value for Pu and PakHub.
+- **Nothing is mailed there before the office accepts.** Until then, after "Tolak" and after 14 days
+  without an answer, invoices go to the customer as before. Accepted: the invoice goes **to** finance
+  and the customer keeps a **copy** (Cc). `src/lib/invoiceRecipients.ts` decides, and PakHub's
+  `FinanceEmail` holds the same rule. Change both together.
+- The office answers on `#/kewangan?t=<token>` with **Terima** or **Tolak**. Opening the link answers
+  nothing, because mail scanners open links. `server/services/financeEmail.ts` keeps the hash of the
+  token in `finance_email_requests`, which clients can never read.
+- One reminder after two days without an answer, for one address only once, never after an answer.
+- The answer is bound to the customer, the address **and** the company. A new address or company asks
+  again; a declined address is not asked again for that customer. Requests are limited per customer,
+  per address and per day, so the form cannot send mail at strangers or use up the invoices' quota.
+- Only the server writes `users/{uid}.financeEmail` and `financeEmailApproval`. Firestore rules refuse
+  them from a client; keep it that way, or anyone could mark any address as accepted.
+- `orders/{id}.financeEmail` exists only when accepted: stamped from the profile when the order is
+  created (never from the request body), or put on the open orders of that company when the office
+  accepts. An order that is already invoiced does not change.
+- It is not a sign-in address and is never printed on an invoice (owner: "jangan kaitkan ... dengan
+  login", "jangan tambah di template invoice").
+- Green edge, check icon and the word "Disahkan" mean accepted, in the customer's box, the booking
+  form and the admin's order details. Never colour alone.
 - Invoices only. Booking news, cancellations and quotations keep going to the customer, and the
-  PETRONAS Email Collector sends no copy.
-- A stranger types this address, so it is mailed only after an admin has billed the order, and the
-  admin sees the real recipients first (billing confirmation, widget, send dialog) and can change them
-  in the send dialog. The server refuses lists, display names and line breaks.
+  PETRONAS Email Collector sends no copy. The admin sees the real recipients before sending and can
+  change them in the send dialog.
 - If the mail server refuses finance but takes the copy, the job is marked failed so the admin sees it.
 
 ### 3. PETRONAS Company Code Autofill, Validation & Email Collector

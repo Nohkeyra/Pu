@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  financeEmailForCompany, invoiceRecipients, isInvalidFinanceEmail, normalizeFinanceEmail,
-  profileFinanceEmailUpdate, withBatchFinanceEmail,
-} from './invoiceRecipients';
+import { invoiceRecipients, isInvalidFinanceEmail, normalizeFinanceEmail, withBatchFinanceEmail } from './invoiceRecipients';
 
 const customer = 'Aina@agensi.example';
 const finance = 'kewangan@agensi.example';
@@ -47,23 +44,5 @@ describe('invoice recipients', () => {
     expect(withBatchFinanceEmail(order, [{ ...named, invoiceBatchNo: 'RW260002' }])).toBe(order);
     const alone = { ...order, invoiceBatchNo: undefined };
     expect(withBatchFinanceEmail(alone, [named])).toBe(alone);
-  });
-});
-
-describe('finance email and the company it belongs to', () => {
-  it('leaves with the company it was filled in for, and stays when typed by hand', () => {
-    const filled = { financeEmail: finance, financeEmailCompany: 'Agensi  A' };
-    expect(financeEmailForCompany('agensi a', filled)).toBe(finance);
-    expect(financeEmailForCompany('Agensi B', filled)).toBe('');
-    expect(financeEmailForCompany('Agensi B', { financeEmail: finance })).toBe(finance);
-  });
-
-  it('is kept in the profile for its own company only, and only when it changed', () => {
-    expect(profileFinanceEmailUpdate('Agensi A', finance, { to: 'Agensi A' })).toBe(finance);
-    expect(profileFinanceEmailUpdate('Agensi A', finance, {})).toBe(finance);
-    expect(profileFinanceEmailUpdate('Agensi B', finance, { to: 'Agensi A' })).toBeNull();
-    expect(profileFinanceEmailUpdate('Agensi A', finance, { to: 'Agensi A', financeEmail: finance })).toBeNull();
-    expect(profileFinanceEmailUpdate('Agensi A', '', { to: 'Agensi A', financeEmail: finance })).toBeNull();
-    expect(profileFinanceEmailUpdate('Agensi A', finance, null)).toBeNull();
   });
 });

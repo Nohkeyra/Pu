@@ -221,6 +221,7 @@ const OrderPageComp = lazyWithRetry(() => import('@/pages/OrderPage'), 'OrderPag
 const AdminPageComp = lazyWithRetry(() => import('@/pages/AdminPage'), 'AdminPage');
 const ProfilePageComp = lazyWithRetry(() => import('@/pages/ProfilePage'), 'ProfilePage');
 const SettingsPageComp = lazyWithRetry(() => import('@/pages/SettingsPage'), 'SettingsPage');
+const FinanceAnswerPageComp = lazyWithRetry(() => import('@/pages/FinanceAnswerPage'), 'FinanceAnswerPage');
 const CalendarPageComp = lazyWithRetry(() => import('@/pages/CalendarPage'), 'CalendarPage');
 
 // The public URL keeps LandingPage. Native cold starts wait for Firebase session
@@ -259,6 +260,7 @@ function AppRoutes({ location }: { location: ReturnType<typeof useLocation> }) {
       <Route path="/settings" element={<SessionGuard><PageTransition><SettingsPageComp /></PageTransition></SessionGuard>} />
       <Route path="/calendar" element={<SessionGuard><PageTransition><CalendarPageComp /></PageTransition></SessionGuard>} />
       <Route path="/admin" element={<PageTransition><AdminPageComp /></PageTransition>} />
+      <Route path="/kewangan" element={<PageTransition><FinanceAnswerPageComp /></PageTransition>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
@@ -268,7 +270,7 @@ export default function AppContent() {
   const location = useLocation();
   const isLandingScreen = !Capacitor.isNativePlatform() && ['/', '/home', '/main'].includes(location.pathname);
   const isAdminScreen = location.pathname === '/admin';
-  const isStandaloneScreen = location.pathname === '/login' || isLandingScreen || isAdminScreen;
+  const isStandaloneScreen = location.pathname === '/login' || location.pathname === '/kewangan' || isLandingScreen || isAdminScreen;
   // APK: the bottom tab bar is the only primary navigation. Web: customer pages carry the top navigation.
   const showBottomNavigation = !isStandaloneScreen && usesBottomNavigation(Capacitor.isNativePlatform());
   const RouteContainer = isLandingScreen ? 'div' : 'main';

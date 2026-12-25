@@ -1,9 +1,8 @@
 /**
- * Who an invoice email goes to. The customer may name the finance office of their own
- * department (`financeEmail`): the invoice then goes there, with a copy to the customer.
- * Only invoices use it; every other email keeps going to the customer.
- *
- * The address is typed by a customer and is mailed only after an admin has billed the order.
+ * Who an invoice email goes to. An order carries `financeEmail` only after the finance office
+ * itself accepted (financeEmailApproval.ts): the invoice then goes there, with a copy to the
+ * customer. Only invoices use it; every other email keeps going to the customer, and the
+ * address is never printed on an invoice or used to sign in.
  */
 export const FINANCE_EMAIL_MAX_LENGTH = 150;
 
@@ -44,34 +43,6 @@ const companyKey = (value: unknown) =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().toUpperCase() : '';
 
 export const sameCompany = (a: unknown, b: unknown) => Boolean(companyKey(a)) && companyKey(a) === companyKey(b);
-
-/**
- * The finance address after the customer picks another company. One typed by hand for this
- * order stays. One filled in from the profile or an earlier order belongs to that company
- * only, so another company's invoice never goes to it.
- */
-export function financeEmailForCompany(
-  company: string,
-  current: { financeEmail: string; financeEmailCompany?: string },
-): string {
-  if (!current.financeEmailCompany) return current.financeEmail;
-  return sameCompany(company, current.financeEmailCompany) ? current.financeEmail : '';
-}
-
-/**
- * The address to keep in the profile after an order, or null when nothing changes. Like the
- * billing address, an order placed once for another company leaves the profile alone.
- */
-export function profileFinanceEmailUpdate(
-  orderCompany: unknown,
-  orderFinanceEmail: unknown,
-  profile: { to?: unknown; financeEmail?: unknown } | null | undefined,
-): string | null {
-  const email = normalizeFinanceEmail(orderFinanceEmail);
-  if (!email || !profile) return null;
-  if (companyKey(profile.to) && !sameCompany(profile.to, orderCompany)) return null;
-  return normalizeFinanceEmail(profile.financeEmail) === email ? null : email;
-}
 
 /**
  * An order on a consolidated invoice, carrying the finance address its fellow orders name when

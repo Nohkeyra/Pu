@@ -4,7 +4,8 @@ import React, { useRef, useState, useEffect } from 'react';
 import { getApiUrl } from '@/lib/api';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { X, Loader2, CheckCircle, XCircle, Send, Copy, Trash2, Truck, MapPin, FileText } from 'lucide-react';
+import {
+  BadgeCheck, X, Loader2, CheckCircle, XCircle, Send, Copy, Trash2, Truck, MapPin, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -417,7 +418,7 @@ export function OrderDetailModal({
                         }
                       : null,
                     selectedOrder.financeEmail
-                      ? { label: t('admin_field_finance_email'), value: selectedOrder.financeEmail }
+                      ? { label: t('admin_field_finance_email'), value: selectedOrder.financeEmail, isConfirmed: true }
                       : null,
                     selectedOrder.notes
                       ? {
@@ -437,6 +438,11 @@ export function OrderDetailModal({
                         </span>
                         <p className="text-sm font-semibold text-foreground leading-snug break-words max-w-[70ch] whitespace-pre-line">
                           {field!.value}
+                          {'isConfirmed' in field! && (
+                            <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap align-bottom text-xs font-bold text-[var(--ui-success)]">
+                              <BadgeCheck className="h-4 w-4" aria-hidden /> {t('finance_email_accepted')}
+                            </span>
+                          )}
                         </p>
                       </div>
                     ))}

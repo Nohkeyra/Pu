@@ -12,7 +12,9 @@ import { onAuthStateChanged, sendEmailVerification, type User } from 'firebase/a
 import { auth, db } from '@/firebaseConfig';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { profileBillingAddressUpdate } from '@/lib/profileBillingAddress';
-import { normalizeFinanceEmail, profileFinanceEmailUpdate, sameCompany } from '@/lib/invoiceRecipients';
+import { normalizeFinanceEmail, sameCompany } from '@/lib/invoiceRecipients';
+import { financeEmailState } from '@/lib/financeEmailApproval';
+import { saveFinanceEmail } from '@/services/financeEmailService';
 import AuthModal from '../auth/AuthModal';
 import { OrderFormTip } from '@/components/order/OrderFormTip';
 import { Step1EventMeal } from './Step1EventMeal';
@@ -37,7 +39,7 @@ import { recordException } from '@/services/crashlyticsService';
 import { emptyMenuTitle, isEmptyMenuTitle } from '@/services/orderCalculation';
 import { useMobileKeyboard } from '@/hooks/native/useMobileKeyboard';
 import { useMascotStepTransition } from '@/hooks/ui/useMascotStepTransition';
-import type { SavedLocation, Order } from '@/types';
+import type { SavedLocation, Order, UserProfile } from '@/types';
 import {
   validateOrderContactDetails,
   getValidOrderStep,
@@ -94,10 +96,8 @@ export interface OrderState {
   name: string;
   contact: string;
   email: string;
-  /** Finance office that gets the invoice; company orders only. */
+  /** Typed here once; afterwards it lives in the profile. Company orders only. */
   financeEmail: string;
-  /** Company the finance email was filled in for; absent once the customer types it. */
-  financeEmailCompany?: string;
   date: string;
   time: string;
   location: string;
@@ -337,8 +337,10 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   // Ghost Demo Shadow State
   const [contactFieldErrors, setContactFieldErrors] = useState<OrderContactErrors>({});
   const pendingContactFocus = useRef<OrderContactField | null>(null);
-  // Last profile read, used to decide whether this order's billing address and finance email are saved back.
-  const profileSnapshot = useRef<{ to?: unknown; billingAddress?: unknown; financeEmail?: unknown } | null>(null);
+  // Last profile read, used to decide whether this order's billing address is saved back.
+  const profileSnapshot = useRef<{ to?: unknown; billingAddress?: unknown } | null>(null);
+  // The finance email saved in the profile, with the answer of that office.
+  const [financeProfile, setFinanceProfile] = useState<UserProfile | null>(null);
   useEffect(() => {
     if (currentStep !== 3 || !pendingContactFocus.current) return;
     const targetId = ORDER_CONTACT_FOCUS_IDS[pendingContactFocus.current];
@@ -413,6 +415,15 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
 
   // Derived Values
   const effectiveState = demoActive ? { ...orderState, ...demoState } : orderState;
+  // The finance email belongs to the customer's own company. Saved: shown with its answer.
+  // Not saved yet: typed here once. Another company than the profile's: not asked at all.
+  const financeCompany = effectiveState.companyName === 'other' ? effectiveState.customCompany : effectiveState.companyName;
+  const isFinanceCompany = !financeProfile?.to || !financeCompany || sameCompany(financeProfile.to, financeCompany);
+  const financeState = financeEmailState(financeProfile);
+  const financeField = effectiveState.eventType !== 'pejabat' || !isFinanceCompany
+    ? null
+    : { saved: financeState === 'none' ? '' : normalizeFinanceEmail(financeProfile?.financeEmail), state: financeState };
+  const financeInput = financeField && !financeField.saved ? normalizeFinanceEmail(orderState.financeEmail) : '';
   const effectiveStep = demoActive ? demoStep : currentStep;
 
   // useCallback Hooks
@@ -557,7 +568,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
 
   // Sync Logged-In User Profile details
   const syncProfileDataToState = (profile: any) => {
-    profileSnapshot.current = { to: profile.to, billingAddress: profile.billingAddress, financeEmail: profile.financeEmail };
+    profileSnapshot.current = { to: profile.to, billingAddress: profile.billingAddress };
+    setFinanceProfile(profile);
     const userTo = profile.to || '';
     const isKnownCompany =
       Boolean(userTo) && (SAVED_COMPANIES.includes(userTo) || Boolean(resolvePetronasCompany(userTo)));
@@ -567,8 +579,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       const nextCustomCompany = prev.customCompany || (!isKnownCompany && userTo ? userTo : '');
       const resolvedCompanyText =
         nextCompanyName === 'other' ? nextCustomCompany : nextCompanyName;
-      // The saved finance email belongs to the profile's own company, never to another one.
-      const savedFinanceEmail = sameCompany(resolvedCompanyText, userTo) ? normalizeFinanceEmail(profile.financeEmail) : '';
       return {
         ...prev,
         companyName: nextCompanyName,
@@ -580,9 +590,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         name: prev.name || profile.name || '',
         contact: prev.contact || profile.contact || '',
         email: prev.email || profile.email || '',
-        ...(!prev.financeEmail && savedFinanceEmail
-          ? { financeEmail: savedFinanceEmail, financeEmailCompany: userTo }
-          : {}),
         billingAddress:
           prev.billingAddress || (typeof profile.billingAddress === 'string' ? profile.billingAddress : ''),
       };
@@ -783,7 +790,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   };
 
   const validateContactStep = () => {
-    const errors = validateOrderContactDetails(effectiveState, tText);
+    const errors = validateOrderContactDetails(
+      { ...effectiveState, financeEmail: financeField && !financeField.saved ? effectiveState.financeEmail : '' }, tText);
     const firstInvalidField = (Object.keys(errors) as OrderContactField[])[0];
     pendingContactFocus.current = firstInvalidField ?? null;
     setContactFieldErrors(errors);
@@ -1072,7 +1080,6 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         name: orderState.name,
         contact: orderState.contact,
         email: orderState.email,
-        financeEmail: isOffice ? normalizeFinanceEmail(orderState.financeEmail) : '',
         date: formattedDateStr,
         eventDate: formattedDateStr,
         time: orderState.time,
@@ -1148,23 +1155,23 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       if (auth.currentUser?.uid !== signedInUser.uid) return;
       setSubmittedOrder(createdOrder);
 
-      // Keep the billing address and finance email in the profile so the next order fills them in.
+      // Keep the full billing address in the profile so the next order fills it in.
       // Best effort: the booking already succeeded, so a failure here only logs.
       const savedAddress = profileBillingAddressUpdate(orderData.to, orderData.billingAddress, profileSnapshot.current);
-      const savedFinanceEmail = profileFinanceEmailUpdate(orderData.to, orderData.financeEmail, profileSnapshot.current);
-      const savedDetails = {
-        ...(savedAddress ? { billingAddress: savedAddress } : {}),
-        ...(savedFinanceEmail ? { financeEmail: savedFinanceEmail } : {}),
-      };
-      if (Object.keys(savedDetails).length) {
+      if (savedAddress) {
         void updateDoc(doc(db, 'users', signedInUser.uid), {
-          ...savedDetails,
+          billingAddress: savedAddress,
           updatedAt: new Date().toISOString(),
         })
           .then(() => {
-            profileSnapshot.current = { ...profileSnapshot.current, ...savedDetails };
+            profileSnapshot.current = { ...profileSnapshot.current, billingAddress: savedAddress };
           })
-          .catch((err) => console.warn('Could not save invoice details to profile:', err));
+          .catch((err) => console.warn('Could not save billing address to profile:', err));
+      }
+      // Typed once here: the server keeps it in the profile and asks that office for its yes.
+      if (financeInput) {
+        void saveFinanceEmail(signedInUser, { email: financeInput, company: orderData.to, lang: language })
+          .then((problem) => { if (problem) console.warn('Could not save the finance email:', problem); });
       }
 
       setEmailStatus('sending');
@@ -1674,6 +1681,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                   <Step3ContactDetails
                     key="step3"
                     orderState={effectiveState}
+                    financeField={financeField}
                     setOrderState={setOrderState}
                     isProfileLoading={isProfileLoading}
                     savedLocations={savedLocations}
@@ -1696,6 +1704,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                   <Step4ReviewSubmit
                     key="step4"
                     orderState={effectiveState}
+                    financeEmail={financeField?.saved || financeInput}
+                    isFinanceAccepted={financeField?.state === 'accepted'}
                     getMealTypesLabel={getMealTypesLabel}
                     isSubmitting={isSubmitting}
                     handleOrderSubmission={handleOrderSubmission}

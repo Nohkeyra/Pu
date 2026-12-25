@@ -1,3 +1,4 @@
+import type { FinanceEmailApproval } from './lib/financeEmailApproval';
 import type { DeliveryStage, RiderSession } from './lib/riderTracking';
 export interface NotificationSettings {
   orderStatus: boolean;
@@ -30,8 +31,9 @@ export interface UserProfile {
   notifyBilledUpdates?: boolean;
   notifyCancelApproval?: boolean;
   savedLocations?: SavedLocation[];
-  /** Finance office of the customer's department; filled on the next order (src/lib/invoiceRecipients.ts). */
+  /** Finance office of the customer's department and its answer. Written by the server only (src/lib/financeEmailApproval.ts). */
   financeEmail?: string;
+  financeEmailApproval?: FinanceEmailApproval;
   /** Full billing address for the invoice "KEPADA / TO" box; filled on the next order. */
   billingAddress?: string;
 }
@@ -115,7 +117,7 @@ export interface Order {
   contact: string;
   phone?: string;
   email: string;
-  /** Finance office of the customer's department: gets the invoice, with a copy to `email`. */
+  /** Finance office that accepted: gets the invoice, with a copy to `email`. Never printed on an invoice. */
   financeEmail?: string;
   date?: string | Date;
   dateTime: string;
