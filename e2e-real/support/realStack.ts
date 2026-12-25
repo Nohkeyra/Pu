@@ -72,18 +72,6 @@ export async function readOrder(request: APIRequestContext, orderId: string): Pr
   return Object.fromEntries(Object.entries(doc.fields ?? {}).map(([k, v]) => [k, plain(v)]));
 }
 
-/** An invoice from some days ago. Only the emulator lets a test turn back the billing date. */
-export async function backdateBilling(request: APIRequestContext, orderId: string, days: number): Promise<void> {
-  const res = await request.patch(
-    `${FIRESTORE_EMULATOR_URL}/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/orders/${orderId}?updateMask.fieldPaths=billedAt`,
-    {
-      headers: { Authorization: 'Bearer owner' },
-      data: { fields: { billedAt: { stringValue: new Date(Date.now() - days * 86_400_000).toISOString() } } },
-    },
-  );
-  expect(res.status(), `backdate order ${orderId}`).toBe(200);
-}
-
 /** A weekday at least nine days ahead (Malaysia time), clear of the 12-hour notice rule.
  *  Orders use 60 pax, the weekend and public holiday minimum, so a holiday still passes. */
 export function upcomingWeekday(): string {
