@@ -507,3 +507,8 @@ for (const [theme, width, height] of [['dark', 390, 844], ['light', 390, 844], [
     });
   }
 }
+for (const theme of ['dark', 'light'] as const) test(`bersih ${theme}`, async ({ page }) => {
+  await open(page, theme, 390, 1720, '/#/profile', true, ['o1', 'o2', 'o3', 'o4', 'o5', 'o6']);
+  await page.waitForTimeout(500);
+  await shot(page, `bersih-${theme}`);
+});
