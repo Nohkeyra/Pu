@@ -104,9 +104,6 @@
 }
 .profile-order-weekday { margin-inline-start: 4px; font-size: 0.875rem; font-weight: 500; color: var(--profile-muted); }
 .profile-order-status { max-width: 100%; }
-/* Status as a dot and a word: same colours as the badge, without its box. */
-.order-status-plain { padding: 0; border: 0; border-radius: 0; background: none; gap: 6px; font-size: 0.8125rem; font-weight: 500; color: inherit; }
-.order-status-plain > span { width: 8px; height: 8px; }
 .profile-order-meta { margin: 0; font-size: 0.875rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
 .profile-order-dishes {
   margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--profile-muted);
@@ -120,58 +117,10 @@
 .profile-order-select input { min-height: auto; width: 20px; height: 20px; accent-color: var(--color-sunshine-cta); }
 .profile-order-footer button { min-width: 44px; min-height: 44px; height: auto; padding-block: 4px; border-radius: 12px; font-size: 0.875rem; white-space: normal; }
 .profile-order-footer .profile-order-details { justify-content: flex-start; margin-inline-start: -8px; padding-inline: 8px; color: var(--ui-action-text); }
-.profile-order-ref { margin-inline-start: auto; min-width: 0; text-align: end; font-size: 0.8125rem; line-height: 1.3; color: var(--profile-muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .profile-order-more { flex-shrink: 0; width: 44px; margin-inline: auto -10px; color: var(--profile-muted); }
-.profile-order-ref + .profile-order-more { margin-inline-start: 0; }
 .profile-order-action-sheet { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; z-index: 1600; }
 .profile-order-edit-sheet, .profile-customer-dialog { z-index: 1600; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
 body:has(.profile-order-action-sheet, .profile-order-edit-sheet, .profile-customer-dialog, .order-details-sheet) [data-slot='dialog-overlay'] { z-index: 1590; }
-/* "Lihat butiran": a sheet from the bottom of a phone, a dialog on wider screens. Only the middle scrolls. */
-.order-details-sheet.app-dialog-panel {
-  z-index: 1600; display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden;
-  background: var(--ui-surface); color: var(--ui-ink); border: 1px solid var(--ui-border);
-}
-@media (max-width: 639px) {
-  .order-details-sheet.app-dialog-panel {
-    inset: auto 0 0; translate: none; width: 100%; max-width: none;
-    max-height: calc(100dvh - 32px - var(--sat, 0px)); border-radius: 20px 20px 0 0; border-width: 1px 0 0;
-  }
-}
-.order-details-top { padding: 20px 64px 16px 20px; background: var(--ui-raised); }
-.order-details-top .order-status-plain { font-size: 0.875rem; }
-.order-details-date { margin: 2px 0 0; font-size: 1.75rem; line-height: 1.25; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.order-details-weekday { margin-inline-start: 4px; font-size: 1rem; font-weight: 500; color: var(--ui-muted); }
-.app-dialog-panel .order-details-when { font-size: 1rem; line-height: 1.45; color: var(--ui-ink); font-variant-numeric: tabular-nums; }
-.order-details-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px; font-size: 0.9375rem; line-height: 1.5; }
-.order-details-body:focus-visible { outline: 2px solid var(--ui-action); outline-offset: -2px; }
-.order-details-body p { margin: 0; overflow-wrap: anywhere; }
-.order-details-section { padding: 16px 0; }
-.order-details-section + .order-details-section { border-top: 1px solid var(--ui-border); }
-.order-details-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-bottom: 8px; }
-.order-details-section-head h3 { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 600; letter-spacing: 0; }
-.order-details-section-head span, .order-details-muted, .order-details-group h4, .order-details-rows dt, .order-details-price dt span, .order-details-ref { color: var(--ui-muted); }
-.order-details-section-head span { font-size: 0.875rem; }
-.order-details-group + .order-details-group { margin-top: 12px; }
-.order-details-group h4 { margin: 0; font-size: 0.8125rem; line-height: 1.5; font-weight: 500; letter-spacing: 0; }
-.order-details-group ul { margin: 0; padding: 0; list-style: none; }
-.order-details-group li { padding-block: 2px; overflow-wrap: anywhere; }
-.order-details-rows, .order-details-price { margin: 0; display: grid; gap: 8px; }
-.order-details-rows > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 12px; }
-.order-details-rows dt { font-size: 0.875rem; line-height: 1.6; }
-.order-details-rows dd, .order-details-price dd { margin: 0; overflow-wrap: anywhere; }
-.order-details-rows dd { white-space: pre-line; }
-.order-details-notes { white-space: pre-line; }
-.order-details-price > div, .order-details-charge { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.order-details-price dt span { display: block; font-size: 0.8125rem; }
-.order-details-price dd, .order-details-charge strong { flex-shrink: 0; font-variant-numeric: tabular-nums; }
-.order-details-total { padding-top: 8px; border-top: 1px solid var(--ui-border); font-size: 1.0625rem; font-weight: 600; }
-.order-details-total:first-child { padding-top: 0; border-top: 0; }
-.order-details-notice { display: grid; gap: 4px; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--ui-raised); }
-.order-details-foot { display: grid; gap: 8px; padding: 12px 20px calc(12px + var(--sab, 0px)); border-top: 1px solid var(--ui-border); }
-.order-details-ref { margin: 0; font-size: 0.8125rem; line-height: 1.4; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.order-details-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.order-details-actions > button { flex: 1 1 9rem; min-height: 48px; height: auto; padding: 8px 12px; gap: 8px; white-space: normal; }
-@media (max-width: 359px) { .order-details-rows > div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 .profile-order-action-sheet .profile-order-actions { display: grid; gap: 8px; }
 .profile-order-actions button { min-height: 48px; height: auto; justify-content: flex-start; white-space: normal; text-align: left; padding: 12px; border-radius: 12px; font-size: 13px; }
 .profile-order-action-sheet [data-slot='dialog-header'] { text-align: left; }

@@ -136,8 +136,7 @@ function OrderItem({
   const bookingReferenceLabel = t('Booking reference', 'Nombor rujukan');
   const documentNo = getOrderDocumentNo(order);
   const menu = orderMenuLine(order);
-  const trackOrder = order.id && canViewRiderTracking(order.status) ? setTrackingOrder : undefined;
-  const trackIsPrimary = Boolean(trackOrder) && getDeliveryStage(order) === 'on_the_way';
+  const trackOrder = order.id && canViewRiderTracking(order.status) && getDeliveryStage(order) === 'on_the_way' ? setTrackingOrder : undefined;
 
   useEffect(() => {
     if (!isFocusedBooking || !cardRef.current) return;
@@ -221,13 +220,13 @@ function OrderItem({
           <Button type="button" size="sm" variant="ghost" className="profile-order-details" onClick={() => onOpenDetails(order)}>
             {t('View details', 'Lihat butiran')}<ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
           </Button>
+          {/* On the card only while the food is on its way; "Lihat butiran" keeps it for other times. */}
           {trackOrder && (
-            <Button type="button" size="sm" variant={trackIsPrimary ? 'primary' : 'ghost'} aria-label={t('Track Delivery', 'Jejak Penghantaran')}
+            <Button type="button" size="sm" variant="primary" aria-label={t('Track Delivery', 'Jejak Penghantaran')}
               onClick={event => trackOrder(order, cardRef.current ? { card: cardRef.current, trigger: event.currentTarget } : undefined)}>
               <Truck className="w-4 h-4 shrink-0" aria-hidden="true" />{t('Track', 'Jejak')}
             </Button>
           )}
-          {documentNo && <span className="profile-order-ref">{documentNo}</span>}
           <Dialog open={actionsOpen} onOpenChange={setActionsOpen}>
             <DialogTrigger asChild>
               <Button type="button" variant="ghost" size="icon" className="profile-order-more"

@@ -1716,13 +1716,11 @@ test('customer booking cards: short, alternating shades, gold only for live trac
     ['Selesai', false],
   ] as const) {
     const card = cards.filter({ hasText: status });
-    const track = card.getByRole('button', { name: 'Jejak Penghantaran', exact: true });
-    // The live Track button is the only one with a fill; details is plain text in the action colour.
+    // Details is plain text in the action colour; Track is on the card only while the food is on its way.
     await expect(card.getByRole('button', { name: 'Lihat butiran', exact: true })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    if (live) await expect(track).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    else await expect(track).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(card.getByRole('button', { name: 'Jejak Penghantaran', exact: true })).toHaveCount(live ? 1 : 0);
     const actions = card.locator('.profile-order-footer button');
-    await expect(actions).toHaveCount(3);
+    await expect(actions).toHaveCount(live ? 3 : 2);
     const boxes = await actions.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect()).map(({ top, width, height }) => ({ top: Math.round(top), width, height })));
     expect(new Set(boxes.map(box => box.top)).size).toBe(1);
     for (const box of boxes) {
