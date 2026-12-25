@@ -115,15 +115,15 @@ export function Step5OrderSuccess({
           <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-foreground">
             {tText('Thank you! We will review your booking and get in touch to confirm.', 'Terima kasih! Kami akan semak tempahan anda dan menghubungi anda untuk pengesahan.')}
           </p>
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-orange-100 px-4 py-2 text-xs font-bold tracking-wide text-orange-800 dark:bg-amber-500/15 dark:text-amber-300">
+          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-orange-100 px-4 py-2 text-sm font-semibold text-orange-800 dark:bg-amber-500/15 dark:text-amber-300">
             <Clock3 className="h-4 w-4" aria-hidden="true" />
-            {tText('PENDING REVIEW', 'MENUNGGU SEMAKAN')}
+            {tText('Pending review', 'Menunggu semakan')}
           </div>
         </div>
       </section>
 
       <section id="booking-summary" aria-labelledby="booking-summary-heading" className="scroll-mt-24 rounded-2xl border border-orange-200/70 bg-[var(--ui-surface)] p-4 text-left shadow-sm dark:border-foreground/10 dark:bg-[var(--ui-canvas)] sm:p-5">
-        <h3 id="booking-summary-heading" className="mb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground dark:text-foreground">{tText('Booking details', 'Butiran tempahan')}</h3>
+        <h3 id="booking-summary-heading" className="order-section-label mb-1">{tText('Booking details', 'Butiran tempahan')}</h3>
         <div className="flex items-center gap-3 border-b border-orange-100 py-3 dark:border-foreground/10">
           <ClipboardList className="h-5 w-5 shrink-0 text-orange-700 dark:text-amber-400" aria-hidden="true" />
           <div className="min-w-0 flex-1 text-sm text-foreground">{tText('Reference number', 'Nombor rujukan')}</div>
@@ -181,7 +181,7 @@ export function Step5OrderSuccess({
             <span className="text-xs text-muted-foreground font-medium">
               {tText('Quotation:', 'Sebut harga:')}
             </span>
-            <span className="text-xs font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded uppercase tracking-wide">
+            <span className="text-xs font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded">
               {tText('Waiting for the price', 'Menunggu harga')}
             </span>
           </div>
@@ -190,7 +190,7 @@ export function Step5OrderSuccess({
 
       {/* Email delivery status */}
       <div className="p-4 bg-card rounded-2xl border border-stone/10 text-left space-y-2.5 shadow-sm" aria-live="polite">
-        <span className="microcopy-12-upper text-stone font-bold uppercase tracking-wider block">
+        <span className="order-field-label">
           {tText('Quotation by email', 'Sebut harga melalui e-mel')}
         </span>
 

@@ -37,6 +37,7 @@ import { drawRefinedBatch } from '../../src/services/refinedInvoiceBatch.js';
 import type { InvoiceBatch } from '../../src/lib/invoiceBatch.js';
 import { getVerifiedOrderCompanyCode } from '../../src/lib/petronasAutofill.js';
 import { mealGuestCount, mealPaxSummary } from '../../src/lib/orderCharges.js';
+import { splitMenuItems } from '../../src/lib/customerOrderDetails.js';
 
 /**
  * A final invoice whose printed lines (meal rows plus charges) do not add up to
@@ -562,25 +563,6 @@ interface TableRowItem {
   rowHeight: number;
   /** Individual invoice only: the menu split into dishes, printed one per line. */
   menuItems?: string[];
-}
-
-/**
- * Split a menu string into dishes for a one-per-line list. Commas, semicolons,
- * line breaks and the " | " section separator end an item, except inside
- * brackets, so "Nasi Lemak (sambal, telur)" stays one dish.
- */
-export function splitMenuItems(menu: string): string[] {
-  const items: string[] = [];
-  let depth = 0, current = '';
-  const push = () => { const item = current.replace(/\s+/g, ' ').trim(); if (item) items.push(item); current = ''; };
-  for (const ch of String(menu ?? '')) {
-    if (ch === '(' || ch === '[') depth++;
-    else if ((ch === ')' || ch === ']') && depth > 0) depth--;
-    if (depth === 0 && (ch === ',' || ch === ';' || ch === '\n' || ch === '|')) { push(); continue; }
-    current += ch;
-  }
-  push();
-  return items;
 }
 
 const C_ESPRESSO = rgb(0.160784, 0.101961, 0.090196);
