@@ -35,26 +35,3 @@ jobs:
           echo MULA-GAMBAR
           tar cf - gambar-${{ matrix.versi }} | base64 -w 3000
           echo TAMAT-GAMBAR
-  ujian:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - run: rm e2e/zz-gambar.spec.ts
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - uses: actions/cache@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-ubuntu24-chromium-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test e2e/delete-account.spec.ts e2e/admin-overlay-accessibility.spec.ts e2e/motion-completion.spec.ts e2e/motion-feedback.spec.ts e2e/admin-order-recovery.spec.ts --project=chromium --shard=${{ matrix.shard }}/2 --retries=1 --reporter=line

@@ -494,6 +494,7 @@ for (const [theme, width, height] of [['dark', 390, 844], ['light', 390, 844], [
         bingkai: [...c.querySelectorAll('*')].filter(e => { const s = getComputedStyle(e); return e.checkVisibility() && parseFloat(s.borderLeftWidth) > 0 && s.borderLeftStyle !== 'none' && !/, 0\)$|transparent/.test(s.borderLeftColor); }).length,
         panjang: c.querySelector('#order-detail-body')!.scrollHeight,
       }))));
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await shot(page, `admin-${id}-${theme}-${width}`);
       const body = page.locator('#order-detail-body');
       if (await body.evaluate(e => e.scrollHeight > e.clientHeight + 2)) {
