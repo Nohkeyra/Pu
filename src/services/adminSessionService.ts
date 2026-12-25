@@ -1,4 +1,5 @@
-import type { User } from 'firebase/auth';
+import { signInWithEmailAndPassword, type User } from 'firebase/auth';
+import { auth } from '@/firebaseConfig';
 import { getApiUrl } from '@/lib/api';
 import { saveAdminToken } from '@/services/authService';
 
@@ -36,4 +37,11 @@ export async function verifyAndStoreAdminSession(user: User): Promise<AdminSessi
   const token = data.claimsUpdated === true ? await user.getIdToken(true) : idToken;
   await saveAdminToken(token);
   return { isAdmin: true, token };
+}
+
+/** Password sign-in followed by the same server-side role check used by other providers. */
+export async function signInWithPasswordAndVerifyAdmin(email: string, password: string): Promise<AdminSessionVerification & { user: User }> {
+  const { user } = await signInWithEmailAndPassword(auth, email, password);
+  const session = await verifyAndStoreAdminSession(user);
+  return { ...session, user };
 }
