@@ -97,14 +97,22 @@ for (const theme of ['light', 'dark']) {
     await page.locator('#contact-location').fill('Lokasi simulasi');
     await page.getByRole('radio', { name: /Ambil di Restoran/ }).click();
     await page.locator('[data-tour="step3-next"]').click();
-    const submit = page.locator('[data-tour="step4-submit"]');
-    await expect(submit).toBeVisible();
-    // Guests see that sending asks them to sign in first.
-    await expect(submit).toHaveAccessibleName('Log masuk & tempah');
+    // A guest gets the sign-in choices where Submit will be, Google first.
+    const signIn = page.locator('[data-tour="step4-sign-in"]');
+    await expect(signIn.getByRole('button')).toHaveText(['Teruskan dengan Google', 'Guna e-mel']);
+    await expect(page.locator('[data-tour="step4-submit"]')).toHaveCount(0);
     await expect(page.locator('.customer-order-summary')).toHaveAttribute('open', '');
-    await expect(page.locator('.customer-next-button')).toHaveCount(1);
     await page.setViewportSize({ width: 320, height: 640 });
-    const reviewActions = page.locator('.customer-review-actions').getByRole('button');
+    await expect.poll(() => signIn.getByRole('button').evaluateAll(buttons =>
+      Math.min(...buttons.map(button => button.getBoundingClientRect().height))
+    )).toBeGreaterThanOrEqual(44);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    // The two-button action row, checked where a guest still has one.
+    await page.locator('.customer-review-actions').getByRole('button').click();
+    const next = page.locator('[data-tour="step3-next"]');
+    await expect(next).toBeVisible();
+    await expect(page.locator('.customer-next-button')).toHaveCount(1);
+    const reviewActions = page.locator('.customer-sticky-action').getByRole('button');
     await expect(reviewActions).toHaveCount(2);
     await expect.poll(() => reviewActions.evaluateAll(buttons =>
       new Set(buttons.map(button => Math.round(button.getBoundingClientRect().top))).size
@@ -117,7 +125,7 @@ for (const theme of ['light', 'dark']) {
       return range.getClientRects().length;
     })).toBe(1);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-    const colors = await submit.evaluate(element => {
+    const colors = await next.evaluate(element => {
       const style = getComputedStyle(element);
       return { ink: style.color, fill: style.backgroundColor };
     });

@@ -4,15 +4,17 @@ import './google-auth.css';
 interface GoogleAuthButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type'> {
   label: string;
   compact?: boolean;
+  /** The first choice on a screen: Google's dark button on light, its white one on dark. */
+  prominent?: boolean;
   busy?: boolean;
 }
 
 /** Google's four-colour G on a neutral, high-contrast button. */
-export function GoogleAuthButton({ label, compact = false, busy = false, className = '', disabled, ...props }: GoogleAuthButtonProps) {
+export function GoogleAuthButton({ label, compact = false, prominent = false, busy = false, className = '', disabled, ...props }: GoogleAuthButtonProps) {
   return (
     <button
       type="button"
-      className={`google-auth-button${compact ? ' google-auth-button--compact' : ''} ${className}`.trim()}
+      className={`google-auth-button${compact ? ' google-auth-button--compact' : ''}${prominent ? ' google-auth-button--prominent' : ''} ${className}`.trim()}
       disabled={disabled || busy}
       aria-busy={busy}
       {...props}
