@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
-import { BadgeCheck, Ban, Clock3, MailQuestion } from 'lucide-react';
+import { Ban, Clock3, MailQuestion } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { FINANCE_EMAIL_MAX_LENGTH } from '@/lib/invoiceRecipients';
 import type { FinanceEmailState } from '@/lib/financeEmailApproval';
 import { cn } from '@/lib/utils';
 import { FormError } from './FormError';
+import { LitCheck } from './LitCheck';
 
 const MARKS = {
-  accepted: { icon: BadgeCheck, word: 'finance_email_accepted', tone: '!text-[var(--ui-confirmed)]' },
+  accepted: { icon: LitCheck, word: 'finance_email_accepted', tone: '!text-[var(--ui-confirmed)]' },
   waiting: { icon: Clock3, word: 'finance_email_waiting', tone: 'text-stone dark:!text-muted-foreground' },
   unanswered: { icon: MailQuestion, word: 'finance_email_unanswered', tone: 'text-stone dark:!text-muted-foreground' },
   declined: { icon: Ban, word: 'finance_email_declined', tone: '!text-[var(--ui-danger)]' },
@@ -35,8 +36,8 @@ interface FinanceEmailFieldProps {
 }
 
 /**
- * The finance office's address with its answer inside the same box: green edge, tick and word
- * once it accepted (owner, 2026-12-25). The same box in the order form and in the profile.
+ * The finance office's address with its answer inside the same box, a box like any other: only the
+ * tick is lit once it accepted (owner, 2026-12-25). The same box in the order form and in the profile.
  */
 export function FinanceEmailField({ id, email, state, onChange, onBlur, error, className, children }: FinanceEmailFieldProps) {
   const { t } = useLanguage();
@@ -51,7 +52,6 @@ export function FinanceEmailField({ id, email, state, onChange, onBlur, error, c
           'flex min-h-11 items-center justify-between gap-3 rounded-xl border bg-[var(--ui-surface)] px-4',
           'border-[var(--ui-border)] transition-shadow duration-200 dark:border-white/12',
           'focus-within:border-[var(--color-sunshine-cta)]/50 focus-within:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]',
-          state === 'accepted' && 'border-[var(--ui-confirmed)] shadow-[0_0_0_2px_color-mix(in_srgb,var(--ui-confirmed)_35%,transparent),0_0_16px_color-mix(in_srgb,var(--ui-confirmed)_35%,transparent)] dark:border-[var(--ui-confirmed)]',
           error && 'border-tomato-burst shadow-[0_0_0_3px_var(--color-danger-soft)] dark:border-tomato-burst',
           className,
         )}
@@ -76,8 +76,8 @@ export function FinanceEmailField({ id, email, state, onChange, onBlur, error, c
           </p>
         )}
         {mark && Icon && (
-          <span className={cn('inline-flex shrink-0 items-center gap-1 text-xs font-bold', mark.tone)}>
-            <Icon className="h-4 w-4" aria-hidden />
+          <span className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs font-bold', mark.tone)}>
+            <Icon className="size-5" aria-hidden />
             {t(mark.word)}
           </span>
         )}

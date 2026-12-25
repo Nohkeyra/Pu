@@ -1,10 +1,11 @@
 import { RESTORAN_CONTACT } from '@/constants/contact';
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { BadgeCheck, Coffee, UtensilsCrossed } from 'lucide-react';
+import { Coffee, UtensilsCrossed } from 'lucide-react';
 import { WizardBackButton } from './WizardBackButton';
 import { OrderSignInPanel } from './OrderSignInPanel';
 import { Button } from '@/components/ui/button';
+import { LitCheck } from '@/components/ui/LitCheck';
 import { ResponsiveButtonGroup } from '@/components/ui/ResponsiveButtonGroup';
 import { getAssetUrl, formatDateDisplay } from '@/lib/utils';
 import { repairDishImage } from '@/lib/imageRepair';
@@ -244,7 +245,7 @@ export function Step4ReviewSubmit({
               <span className="min-w-0 font-bold text-deep-forest dark:text-foreground break-all text-right">
                 {financeEmail}
                 {isFinanceAccepted && (
-                  <BadgeCheck role="img" aria-label={t('finance_email_accepted')} className="ml-1 inline h-4 w-4 align-text-bottom !text-[var(--ui-confirmed)]" />
+                  <LitCheck role="img" aria-label={t('finance_email_accepted')} className="ml-1.5 inline align-middle" />
                 )}
               </span>
             </div>
