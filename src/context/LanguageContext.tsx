@@ -500,6 +500,7 @@ const translations: Translation = {
   admin_details_billing_individual: { en: 'Individual invoice', bm: 'Invois individu' },
   admin_details_billing_consolidated: { en: 'Consolidated invoice', bm: 'Invois konsolidasi' },
   admin_details_set_price: { en: 'Set price and bill', bm: 'Tetapkan harga & bil' },
+  admin_details_enter_price: { en: 'Enter the price', bm: 'Isi harga' },
   admin_details_hold: { en: 'Save price', bm: 'Simpan harga' },
   admin_details_per_person: { en: 'RM per person', bm: 'RM seorang' },
   admin_details_food: { en: 'Food', bm: 'Makanan' },

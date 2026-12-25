@@ -293,6 +293,7 @@ export function OrderDetailModal({
     const hasInvalidPricing = invalidCharges || meals.length === 0 || quantity <= 0
       || meals.some((meal) => !(parseFloat(prices[meal] || '') > 0));
 
+    const missingPrice = meals.find((meal) => !(parseFloat(prices[meal] || '') > 0));
     const holding = billingMode === 'consolidated' && !order.invoiceBatchNo && !hasIndividualInvoice(order);
     const priceAction = holding ? t('admin_details_hold') : invoiceNo ? t('update_invoice') : t('admin_details_set_price');
 
@@ -363,16 +364,15 @@ export function OrderDetailModal({
 
     const totals = (
       <dl className="order-details-price">
-        {(charges.deliveryCharge > 0 || charges.serviceChargeAmount > 0) && (
+        {(charges.deliveryCharge > 0 || charges.serviceChargeAmount > 0) && !(canPrice && missingPrice) && (
           <div><dt>{t('admin_details_food')}</dt><dd>{ringgit(charges.foodSubtotal)}</dd></div>
         )}
         {charges.deliveryCharge > 0 && <div><dt>{t('order_details_price_delivery')}</dt><dd>{ringgit(charges.deliveryCharge)}</dd></div>}
         {charges.serviceChargeAmount > 0 && <div><dt>{t('order_details_price_service')} ({charges.serviceChargeRate}%)</dt><dd>{ringgit(charges.serviceChargeAmount)}</dd></div>}
-        <div className="order-details-total"><dt>{t('order_details_price_total')}</dt><dd>{ringgit(charges.totalAmount)}</dd></div>
+        <div className="order-details-total"><dt>{t('order_details_price_total')}</dt><dd>{canPrice && missingPrice ? t('order_details_price_pending') : ringgit(charges.totalAmount)}</dd></div>
       </dl>
     );
-    // With a price still missing, the button takes the admin to it instead of sitting there greyed out.
-    const missingPrice = meals.find((meal) => !(parseFloat(prices[meal] || '') > 0));
+    // With a price still missing, the button says so and takes the admin to the field; it never bills.
     const savePrice = () => {
       if (!hasInvalidPricing) return handleApprove(order.id || '');
       const field = modalRef.current?.querySelector<HTMLInputElement>(missingPrice ? `#meal-price-${CSS.escape(missingPrice)}` : '#delivery-charge, #service-charge-rate');
@@ -382,7 +382,7 @@ export function OrderDetailModal({
     const saveButton = (id: string, variant: 'primary' | 'outline') => (
       <Button id={id} type="button" variant={variant} disabled={isApproving || (hasInvalidPricing && !missingPrice)} onClick={() => void savePrice()}>
         {isApproving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-        {priceAction}
+        {missingPrice ? t('admin_details_enter_price') : priceAction}
       </Button>
     );
     const priceEditor = (
