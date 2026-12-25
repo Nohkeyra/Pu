@@ -502,8 +502,8 @@ for (const [theme, width, height] of [['dark', 390, 844], ['light', 390, 844], [
       }
       if (OUT.includes('lama')) return;
       if (id === 'a2') { await page.getByRole('heading', { name: 'Harga' }).click(); await page.getByRole('heading', { name: 'Pemesan' }).click(); await page.waitForTimeout(200); await shot(page, `admin-${id}-${theme}-${width}-dibuka`); }
-      if (!['a4', 'aw', 'ax'].includes(id)) { await page.getByRole('button', { name: 'Tindakan lain' }).click(); await page.waitForTimeout(200); await shot(page, `admin-${id}-${theme}-${width}-lain`); }
-      if (id === 'a1') { await page.getByRole('button', { name: 'Tolak', exact: true }).click(); await page.waitForTimeout(200); await shot(page, `admin-${id}-${theme}-${width}-tolak`); }
+      if (!['a4', 'aw', 'ax'].includes(id)) { await box.getByRole('button', { name: 'Tindakan lain' }).click(); await page.waitForTimeout(200); await shot(page, `admin-${id}-${theme}-${width}-lain`); }
+      if (id === 'a1') { await box.getByRole('button', { name: 'Tolak', exact: true }).click(); await page.waitForTimeout(200); await shot(page, `admin-${id}-${theme}-${width}-tolak`); }
     });
   }
 }
