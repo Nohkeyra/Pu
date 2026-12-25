@@ -41,6 +41,13 @@ html.wawasan-native .customer-page > .customer-brand-footer { display: none; }
   :where(.customer-page, .landing-page, .wawasan-admin-shell, .wawasan-login-shell) :is(button, a) { transition: none; }
 }
 
+/* The one lit sign of the app: a neon tick with a dark line, so it reads on a pale field too. */
+.ui-lit-check {
+  color: var(--ui-lit-line);
+  fill: var(--ui-lit);
+  filter: drop-shadow(0 0 2px var(--ui-lit)) drop-shadow(0 0 6px color-mix(in srgb, var(--ui-lit) 70%, transparent));
+}
+
 /* Bold Heritage: a paper edge and a soft cast shadow over Espresso. */
 .dark {
   --rw-paper-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-yellow) 9%, transparent), 0 3px 6px color-mix(in srgb, var(--ui-shadow-warm) 35%, transparent), 0 14px 28px color-mix(in srgb, var(--ui-shadow-warm) 34%, transparent);
