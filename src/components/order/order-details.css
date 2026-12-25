@@ -1,6 +1,6 @@
 /* The details of one order: "Lihat butiran" for the customer. Sentence case, one fact once (owner, 2026-12-25). */
 /* Status as a dot and a word: same colours as the badge, without its box. */
-.order-status-plain { padding: 0; border: 0; border-radius: 0; background: none; gap: 6px; font-size: 0.8125rem; font-weight: 500; color: inherit; }
+.order-status-plain { word-spacing: 0.08em; padding: 0; border: 0; border-radius: 0; background: none; gap: 6px; font-size: 0.8125rem; font-weight: 500; color: inherit; }
 .order-status-plain > span { width: 8px; height: 8px; }
 /* "Lihat butiran": a sheet from the bottom of a phone, a dialog on wider screens. Only the middle scrolls. */
 .order-details-sheet.app-dialog-panel {
@@ -19,7 +19,7 @@
 .order-details-date { margin: 2px 0 0; font-size: min(1.75rem, 11vw); line-height: 1.25; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .order-details-weekday { margin-inline-start: 4px; font-size: 1rem; font-weight: 500; color: var(--ui-muted); }
 .app-dialog-panel .order-details-when { font-size: 1rem; line-height: 1.45; color: var(--ui-ink); font-variant-numeric: tabular-nums; }
-.order-details-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px; font-size: 0.9375rem; line-height: 1.5; }
+.order-details-body { word-spacing: 0.05em; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px; font-size: 0.9375rem; line-height: 1.5; }
 .order-details-body:focus-visible { outline: 2px solid var(--ui-action); outline-offset: -2px; }
 .order-details-body p { margin: 0; overflow-wrap: anywhere; }
 .order-details-section { padding: 16px 0; }

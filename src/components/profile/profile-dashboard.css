@@ -114,8 +114,8 @@
 .profile-order-reason, .profile-order-charge, .profile-order-focus-ref { margin: 0; font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; }
 .profile-order-charge { font-weight: 600; }
 .profile-order-focus-ref { color: var(--profile-muted); }
-.profile-order-footer { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 2px; }
-.profile-order-select { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; cursor: pointer; min-height: 44px; }
+.profile-order-footer { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 6px; }
+.profile-order-select { margin-inline-end: 8px; display: flex; align-items: center; gap: 8px; font-size: 0.875rem; cursor: pointer; min-height: 44px; }
 .profile-order-select input { min-height: auto; width: 20px; height: 20px; accent-color: var(--color-sunshine-cta); }
 .profile-order-footer button { min-width: 44px; min-height: 44px; height: auto; padding-block: 4px; border-radius: 12px; font-size: 0.875rem; white-space: normal; }
 .profile-order-footer .profile-order-details { justify-content: flex-start; margin-inline-start: -8px; padding-inline: 8px; color: var(--ui-action-text); }
