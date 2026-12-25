@@ -95,7 +95,7 @@ for (const theme of ['light', 'dark']) {
     await page.locator('#event-date').fill('2099-12-15');
     await page.locator('#event-time').fill('09:00');
     await page.locator('#contact-location').fill('Lokasi simulasi');
-    await page.getByRole('radio', { name: /Ambil di Restoran/ }).click();
+    await page.getByRole('radio', { name: /Ambil sendiri/ }).click();
     await page.locator('[data-tour="step3-next"]').click();
     // A guest gets the sign-in choices where Submit will be, Google first.
     const signIn = page.locator('[data-tour="step4-sign-in"]');

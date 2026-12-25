@@ -563,7 +563,7 @@ export function Step3ContactDetails({
               </div>
               <div className="w-full">
                 <span className="text-xs sm:text-sm font-bold block leading-tight text-deep-forest dark:text-foreground">
-                  {tText('Self Pickup', 'Ambil di Restoran')}
+                  {tText('Self-pickup', 'Ambil sendiri')}
                 </span>
                 <span className="text-xs text-[var(--ui-muted)] leading-tight font-normal block mt-0.5">
                   {tText('Collect at Presint 2', 'Di Presint 2, Putrajaya')}

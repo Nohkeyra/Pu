@@ -42,7 +42,7 @@ async function pauseSoon(page: Page) {
 async function expectStepThree(page: Page) {
   await expect.poll(() => page.evaluate(() => localStorage.getItem('wawasan_order_draft_step'))).toBe('3');
   const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('wawasan_order_draft_state') || '{}'));
-  expect(draft.customMenu).toBe('Set Box Makanan dan Minuman');
+  expect(draft.customMenu).toBe('Set Box Makanan & Minuman');
 }
 
 test.use({ viewport: { width: 375, height: 812 } });
