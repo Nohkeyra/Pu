@@ -267,7 +267,8 @@ Owner: "Pu admin , butiran tempahan , awak ni memang suka design macam tu ke ?" 
 
 - Fifteen facts in one list under orange capitals → date, time, guests and client on top, then menu by meal, place, notes and price; who booked is folded to a name → the admin sees at once which order it is; 178 words became 88 and the scroll is less than half as long on a phone.
 - Footer: up to five coloured buttons (green, indigo, red outlines) and a second Close → one main action chosen by status (set price and bill, send invoice, answer the cancellation), Reject beside it while the order is pending, the rest behind the three dots with Delete last → one thing to press.
-- Main action with no price: greyed out → it moves to the empty price field.
+- Main action with no price: greyed out → it reads "Enter the price" and moves to the empty field; it turns into "Set price and bill" once every meal has a price. The total reads "Not set yet" until then → nothing looks ready to bill at RM 0.00. Approving without a price stays in the order row's long-press menu.
+- Delete order: the palette's orange, like the actions above it → red (`--ui-delete-text`, #B3261E light, #FF7A70 dark) → the one step that cannot be undone stands apart. `--ui-danger` and `--ui-danger-text` are unchanged.
 - Price of an issued invoice: always open for editing → one line with the total; a tap opens the fields and "Update invoice".
 - Delivery steps: always shown, disabled when passed → from the day of the event (or once on the way) under the address, before that behind the three dots; a passed step disappears.
 - The total in words, the second "Order summary" and the "tell the customer" sentence are gone from here. The summary stays in the order row's menu; the words stay on the PDF.

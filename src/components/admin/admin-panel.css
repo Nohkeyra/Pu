@@ -579,7 +579,7 @@
 .admin-details-panel > button { justify-content: flex-start; min-height: 48px; height: auto; padding: 8px 12px; gap: 12px; border: 0; border-radius: 12px; background: transparent; font-size: .9375rem; font-weight: 500; text-align: start; white-space: normal; }
 .admin-details-panel > button:focus-visible { background: var(--ui-raised); }
 @media (hover: hover) and (pointer: fine) { .admin-details-panel > button:hover { background: var(--ui-raised); } }
-.admin-details-panel > .admin-details-delete { margin-top: 4px; border-top: 1px solid var(--ui-border); border-radius: 0; color: var(--ui-danger-text, var(--ui-ink)); }
+.admin-details-panel > .admin-details-delete { margin-top: 4px; border-top: 1px solid var(--ui-border); border-radius: 0; color: var(--ui-delete-text); }
 @media (min-width: 768px) {
   .admin-details-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
   .admin-details-columns > div + div { border-top: 0; }
