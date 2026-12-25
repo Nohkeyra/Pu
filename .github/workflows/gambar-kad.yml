@@ -18,7 +18,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - if: matrix.versi == 'lama'
-        run: git checkout origin/main -- src
+        run: git checkout origin/claude/hantar-mesej -- src
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -29,7 +29,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-ubuntu24-chromium-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
-      - run: OUT=gambar-${{ matrix.versi }} npx playwright test e2e/zz-gambar.spec.ts --project=chromium --workers=3 --retries=0 --timeout=60000 --global-timeout=240000 --reporter=line
+      - run: OUT=gambar-${{ matrix.versi }} npx playwright test e2e/zz-gambar.spec.ts --project=chromium --workers=3 --retries=0 --timeout=60000 --global-timeout=360000 --reporter=line
       - if: always()
         run: |
           echo MULA-GAMBAR

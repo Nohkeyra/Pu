@@ -442,3 +442,46 @@ test('tindakan', async ({ page }) => {
   await page.waitForTimeout(300);
   await shot(page, 'pilih-dark', true);
 });
+
+const adminOrders = [
+  { ...base, id: 'a1', userId: 'x', status: 'pending', date: '2027-01-14', time: '12:30', quantity: 40, meals: ['lunch'], menu: 'Tengahari: Asam Pedas Ikan Pari, Ayam Masak Merah, Sayur Campur | Minuman: Teh O Ais', notes: 'Dua orang vegetarian', to: 'Klien Satu Contoh', createdAt: '2026-12-24T03:00:00Z' },
+  { ...base, id: 'a2', userId: 'x', status: 'billed', invoiceNo: 'RW000000', officialInvoiceNo: 'RW000000', billedAt: '2026-12-20T04:00:00Z', date: '2027-01-20', time: '08:00', quantity: 60, meals: ['breakfast'], menu: 'Sarapan: Nasi Lemak Ayam Goreng | Minuman: Teh Tarik', prices: { breakfast: 12 }, deliveryCharge: 50, totalAmount: 770, to: 'Klien Dua Contoh', createdAt: '2026-12-10T03:00:00Z' },
+  { ...base, id: 'a3', userId: 'x', status: 'billed', invoiceNo: 'RW000001', officialInvoiceNo: 'RW000001', billedAt: '2026-12-20T04:00:00Z', deliveryStage: 'on_the_way', paymentStatus: 'paid', paidAt: '2026-12-24T04:00:00Z', date: '2026-12-25', time: '09:00', quantity: 30, meals: ['breakfast'], menu: 'Sarapan: Mee Goreng', prices: { breakfast: 10 }, totalAmount: 300, to: 'Klien Tiga Contoh' },
+  { ...base, id: 'a4', userId: 'x', status: 'cancel_requested', date: '2027-02-02', time: '13:00', quantity: 120, meals: ['lunch'], menu: 'Tengahari: Nasi Minyak, Rendang Daging', to: 'Klien Empat Contoh' },
+];
+for (const [theme, width, height] of [['dark', 390, 844], ['light', 390, 844], ['light', 1280, 900]] as const) {
+  for (const [id, client] of [['a1', 'Klien Satu Contoh'], ['a2', 'Klien Dua Contoh'], ['a3', 'Klien Tiga Contoh'], ['a4', 'Klien Empat Contoh']]) {
+    test(`admin ${id} ${theme} ${width}`, async ({ page }) => {
+      if (OUT.includes('lama') && !['a1', 'a2'].includes(id)) return;
+      await page.setViewportSize({ width, height });
+      await page.clock.setFixedTime(new Date('2026-12-25T01:00:00Z'));
+      await setupCommonRoutes(page, { adminVerified: true });
+      await seedAppStorage(page, { language: 'bm', theme, isAdmin: true });
+      await page.route('**/api/admin/orders', route => route.fulfill({ json: { success: true, orders: adminOrders } }));
+      await page.goto('/#/admin?view=orders');
+      const row = page.getByRole('main').getByText(client, { exact: true }).filter({ visible: true }).first();
+      await row.waitFor({ timeout: 30_000 });
+      const named = page.getByRole('button', { name: `Lihat butiran ${client}` }).filter({ visible: true });
+      if (await named.count()) { await named.first().focus(); await page.keyboard.press('Enter'); } else await row.click();
+      const box = page.locator('#order-detail-dialog-container');
+      await box.waitFor();
+      await page.waitForTimeout(700);
+      console.log('KIRA admin', OUT, id, theme, width, JSON.stringify(await box.evaluate(c => ({
+        kata: (c as HTMLElement).innerText.split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length,
+        butang: [...c.querySelectorAll('button')].filter(b => b.checkVisibility()).length,
+        bingkai: [...c.querySelectorAll('*')].filter(e => { const s = getComputedStyle(e); return e.checkVisibility() && parseFloat(s.borderLeftWidth) > 0 && s.borderLeftStyle !== 'none' && !/, 0\)$|transparent/.test(s.borderLeftColor); }).length,
+        panjang: c.querySelector('#order-detail-body')!.scrollHeight,
+      }))));
+      await shot(page, `admin-${id}-${theme}-${width}`);
+      const body = page.locator('#order-detail-body');
+      if (await body.evaluate(e => e.scrollHeight > e.clientHeight + 2)) {
+        await body.evaluate(e => { e.scrollTop = e.scrollHeight; });
+        await shot(page, `admin-${id}-${theme}-${width}-bawah`);
+      }
+      if (OUT.includes('lama')) return;
+      if (id === 'a2') { await page.getByRole('heading', { name: 'Harga' }).click(); await page.getByRole('heading', { name: 'Pemesan' }).click(); await page.waitForTimeout(200); await shot(page, `admin-${id}-${theme}-${width}-dibuka`); }
+      if (id !== 'a4') { await page.getByRole('button', { name: 'Tindakan lain' }).click(); await page.waitForTimeout(200); await shot(page, `admin-${id}-${theme}-${width}-lain`); }
+      if (id === 'a1') { await page.getByRole('button', { name: 'Tolak', exact: true }).click(); await page.waitForTimeout(200); await shot(page, `admin-${id}-${theme}-${width}-tolak`); }
+    });
+  }
+}
