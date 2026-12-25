@@ -95,6 +95,7 @@ Venue search starts from the Search address action. Search and reverse geocoding
 ## Build and optional container deployment
 
 - `npm run build:web` builds the Vite frontend. Vercel forwards same-origin API requests to Render. The configured Firebase Hosting project calls the HTTPS backend directly using `VITE_API_URL`.
+- Vercel deploys `main` only (`git.deploymentEnabled` in `vercel.json`). Branch previews are off because the free plan stops at 100 deployments a day, and each merge already uses two: the merge and its version bump. An older branch follows this once it has merged `main`.
 - In APK CI, `VITE_API_URL_ANDROID` sets the HTTPS API origin for both the web bundle and native clients. Render uses `/healthz` for liveness, while `/api/health` and `/readyz` include Firestore readiness.
 - After deploying the MCP session checks, reconnect existing MCP integrations once to obtain tokens tied to a verified Firebase session.
 - `npm run build:server` bundles the Express backend.
