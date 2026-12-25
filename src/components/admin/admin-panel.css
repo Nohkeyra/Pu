@@ -543,8 +543,8 @@
 }
 .admin-details .order-details-top { position: relative; border-bottom: 1px solid var(--ui-border); }
 .admin-details-client { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 2px -52px -8px 0; }
-.admin-details-client p { flex: 0 1 auto; min-width: 0; margin: 4px 0; font-size: 1rem; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
-.admin-details-client button { min-height: 44px; margin-inline-start: -12px; padding-inline: 12px; gap: 8px; font-size: .875rem; color: var(--ui-action-text); }
+.admin-details-client p { flex: 0 1 auto; min-width: 0; margin: 4px 0; font-size: min(1rem, 6.5vw); line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+.admin-details-client button { min-height: 44px; margin-inline-start: -12px; padding-inline: 12px; gap: 8px; font-size: min(.875rem, 6vw); color: var(--ui-action-text); }
 .admin-details-close { position: absolute; inset: 12px 12px auto auto; width: 44px; height: 44px; border-radius: 12px; color: var(--ui-muted); }
 .admin-details-loading { display: grid; place-items: center; gap: 16px; min-height: 40dvh; padding: 24px; color: var(--ui-muted); }
 .admin-details .order-progress { margin: 16px 0 0; }
@@ -553,7 +553,7 @@
 .admin-details-inline > button { flex: 1 1 8rem; min-height: 44px; height: auto; padding: 8px 12px; gap: 8px; border-radius: 12px; font-size: .875rem; white-space: normal; }
 .admin-details-columns > div + div { border-top: 1px solid var(--ui-border); }
 .admin-details-reference { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.admin-details .admin-details-copy { flex-shrink: 0; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: -12px -12px -12px 0; vertical-align: middle; color: var(--ui-muted); }
+.admin-details .admin-details-copy { flex-shrink: 0; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: -12px -14px -12px 0; color: var(--ui-muted); }
 .admin-details-prices { display: grid; gap: 10px; }
 .admin-details-price-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .admin-details-price-row label { flex: 1 1 8rem; min-width: 0; }
@@ -573,7 +573,9 @@
 .admin-details .order-details-actions > button { flex: 1 1 auto; border-radius: 12px; }
 .admin-details .order-details-actions > .admin-details-quiet { flex: 0 1 auto; }
 .admin-details .order-details-actions > .admin-details-icon { flex: 0 0 48px; width: 48px; padding: 0; }
-.admin-details-panel { display: grid; max-height: 40dvh; overflow-y: auto; }
+.admin-details-invoice .order-details-section-head > span { display: inline-flex; align-items: center; }
+.admin-details-invoice + .order-details-section { border-top: 1px solid var(--ui-border); }
+.admin-details-panel { margin-inline: -12px; display: grid; max-height: 40dvh; overflow-y: auto; }
 .admin-details-panel > button { justify-content: flex-start; min-height: 48px; height: auto; padding: 8px 12px; gap: 12px; border: 0; border-radius: 12px; background: transparent; font-size: .9375rem; font-weight: 500; text-align: start; white-space: normal; }
 .admin-details-panel > button:focus-visible { background: var(--ui-raised); }
 @media (hover: hover) and (pointer: fine) { .admin-details-panel > button:hover { background: var(--ui-raised); } }

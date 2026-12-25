@@ -320,8 +320,8 @@ export function OrderDetailModal({
           </Button>
         )}
         {handleTrack && !pickup && order.id && canViewRiderTracking(order.status) && (
-          <Button type="button" variant="outline" onClick={() => { onClose(); handleTrack(order); }}>
-            <MapPin className="size-4" aria-hidden="true" />{t('order_details_track_label')}
+          <Button type="button" variant="outline" aria-label={t('order_details_track_label')} onClick={() => { onClose(); handleTrack(order); }}>
+            <MapPin className="size-4" aria-hidden="true" />{t(isDue ? 'order_details_track' : 'order_details_track_label')}
           </Button>
         )}
       </>
