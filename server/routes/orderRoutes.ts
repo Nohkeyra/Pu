@@ -1028,7 +1028,7 @@ router.delete('/calendar-notes/:docId', calendarNoteLimiter, async (req, res) =>
       const data = current.data();
       if (!actor.isAdmin && data?.userId !== actor.userId) return { forbidden: true as const };
       const currentUpdatedAt = typeof data?.updatedAt === 'string' ? data.updatedAt : '';
-      if (!expectedUpdatedAt || expectedUpdatedAt !== currentUpdatedAt) {
+      if (expectedUpdatedAt === undefined || expectedUpdatedAt !== currentUpdatedAt) {
         return { conflict: true as const };
       }
       transaction.delete(ref);
