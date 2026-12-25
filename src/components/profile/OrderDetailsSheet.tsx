@@ -102,7 +102,7 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
           </div>
         )}
 
-        <OrderDetailsMenu order={order} />
+        <OrderDetailsMenu order={order} t={t} />
 
         <OrderDetailsSection title={t(pickup ? 'order_details_pickup' : 'order_details_delivery')}>
           <p>{pickup ? RESTORAN_CONTACT.address : clean(order.location) || t('order_details_no_place')}</p>
