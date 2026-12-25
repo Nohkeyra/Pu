@@ -215,14 +215,14 @@ export function Step4ReviewSubmit({
               )}
               {orderState.attn && (
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-foreground dark:text-muted-foreground font-medium">{tText('Attn / U.P', 'Attn / U.P')}</span>
+                  <span className="text-foreground dark:text-muted-foreground font-medium">{t('attn')}</span>
                   <span className="font-bold text-deep-forest dark:text-foreground">{orderState.attn}</span>
                 </div>
               )}
             </>
           )}
           <div className="flex justify-between items-center text-xs">
-            <span className="text-foreground dark:text-muted-foreground font-medium">{tText('PIC Name', 'Nama')}</span>
+            <span className="text-foreground dark:text-muted-foreground font-medium">{orderState.eventType === 'pejabat' ? t('review_name_pic') : tText('Name', 'Nama')}</span>
             <span className="font-bold text-deep-forest dark:text-foreground">{orderState.name}</span>
           </div>
           <div className="flex justify-between items-center text-xs">
