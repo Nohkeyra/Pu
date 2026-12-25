@@ -969,7 +969,9 @@ for (const [theme, width, height, textScale] of [
     await setupCommonRoutes(page, { adminVerified: true });
     await seedAppStorage(page, { language: 'bm', theme, isAdmin: true });
     await page.route('**/api/admin/orders', route => route.fulfill({ json: { success: true, orders: adminDetailOrders } }));
-    await page.goto('/#/admin?view=orders');
+    await page.goto('/#/admin');
+    await page.getByRole('button', { name: 'Muat semula tempahan', exact: true }).click({ timeout: 20_000 });
+    await page.getByRole('navigation', { name: 'Navigasi admin' }).getByRole('button', { name: 'Tempahan', exact: true }).click();
     const openDetails = async (client: string) => {
       const row = page.getByRole('main').getByText(client, { exact: true }).filter({ visible: true }).first();
       await expect(row).toBeVisible({ timeout: 20_000 });
