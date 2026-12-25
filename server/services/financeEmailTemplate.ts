@@ -2,9 +2,13 @@ import { escapeHtml, type NotifyLang } from '../emailService.js';
 import { FINANCE_REQUEST_DAYS } from '../../src/lib/financeEmailApproval.js';
 import type { FinanceRequestMail } from './financeEmail.js';
 
-/** Where the page behind the link lives. The token stays after '#', so no server log ever holds it. */
+/**
+ * Where the page behind the link lives. This server serves the web app too, always in its own
+ * version, so the page is there the moment a request can be mailed. The Vercel copy can be older.
+ * The token stays after '#', so no server log ever holds it.
+ */
 function answerUrl(token: string, lang: NotifyLang): string {
-  const origin = (process.env.PUBLIC_WEB_ORIGIN || 'https://wawasanhub.vercel.app').replace(/\/+$/, '');
+  const origin = (process.env.PUBLIC_WEB_ORIGIN || 'https://restoran-wawasan-bio.onrender.com').replace(/\/+$/, '');
   return `${origin}/#/kewangan?t=${token}&l=${lang}`;
 }
 

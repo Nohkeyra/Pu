@@ -36,6 +36,8 @@ The rules are binding. Who approved what: `docs/agents/owner-decisions.md`.
 - The office answers on `#/kewangan?t=<token>` with **Terima** or **Tolak**. Opening the link answers
   nothing, because mail scanners open links. `server/services/financeEmail.ts` keeps the hash of the
   token in `finance_email_requests`, which clients can never read.
+  The mail links to this server's own copy of the web app (same as the shared order link), because
+  that copy always has the server's version; the Vercel copy can be older.
 - One reminder after two days without an answer, for one address only once, never after an answer.
 - The answer is bound to the customer, the address **and** the company. A new address or company asks
   again; a declined address is not asked again for that customer. Requests are limited per customer,
