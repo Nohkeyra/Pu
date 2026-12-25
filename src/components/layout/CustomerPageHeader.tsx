@@ -73,6 +73,13 @@ export function CustomerPageHeader({ title, subtitle, back, actions }: CustomerP
 
 
   const bm = language === 'bm';
+  const goHome = () => {
+    const home = getCustomerHomePath(Capacitor.isNativePlatform(), Boolean(auth.currentUser));
+    // Already home (the landing): the brand returns to the top instead of doing nothing.
+    if (location.pathname === home) window.scrollTo({ top: 0 });
+    // Back leads to the page left behind, on the web as anywhere else.
+    else navigate(home, { replace: Capacitor.isNativePlatform() });
+  };
   // Web pages carry the top navigation; the APK keeps its bottom tab bar. Android Back is handled
   // by NativeBackButtonHandler, not by this header.
   const isWeb = !usesBottomNavigation(Capacitor.isNativePlatform());
@@ -96,16 +103,14 @@ export function CustomerPageHeader({ title, subtitle, back, actions }: CustomerP
                 <ArrowLeft aria-hidden="true" />
               </Button>
             )}
-            <BrandLogo variant="mark" alt="" className="customer-brand-logo" />
+            {/* Same tap as the name beside it, which carries the label and the keyboard stop. */}
+            <span className="customer-brand-logo cursor-pointer" aria-hidden="true" onClick={goHome}>
+              <BrandLogo variant="mark" alt="" className="h-full w-full" />
+            </span>
           </div>
           <button
             type="button"
-            onClick={() => {
-              const home = getCustomerHomePath(Capacitor.isNativePlatform(), Boolean(auth.currentUser));
-              // Already home (the landing): the brand returns to the top instead of doing nothing.
-              if (location.pathname === home) window.scrollTo({ top: 0 });
-              else navigate(home, { replace: true });
-            }}
+            onClick={goHome}
             className="customer-brand"
             aria-label={t('customer_brand_home')}
           >

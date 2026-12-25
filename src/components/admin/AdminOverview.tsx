@@ -5,7 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import {
   adminSessions, getAdminAgenda, matchesAdminOrderFilter, type AdminScheduleRange,
 } from '@/lib/adminOrderFilters';
-import { isSelfPickup } from '@/lib/orderCharges';
+import { isSelfPickup, orderPlace } from '@/lib/orderCharges';
 import { getDeliveryStage } from '@/lib/riderTracking';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import type { Order } from '@/types';
@@ -192,7 +192,7 @@ export function AdminOverview({
                     <span className="admin-tone-icon" data-tone="blue"><MapPin size={18} aria-hidden="true" /></span>
                     <span className="admin-event-info">
                       <strong>{order.to || order.name || t('admin_client_missing')}</strong>
-                      <small>{order.location?.trim() || t('admin_location_missing')}</small>
+                      <small>{orderPlace(order, language === 'bm') || t('admin_location_missing')}</small>
                     </span>
                     <ChevronRight size={15} aria-hidden="true" />
                   </button>

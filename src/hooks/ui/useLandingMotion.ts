@@ -1,4 +1,4 @@
-import { useEffect, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useState, type PointerEvent, type RefObject } from 'react';
 
 const REVEAL_TARGETS = 'main > section:not(.landing-hero) > .content-container > *';
 const canMove = () => window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
@@ -47,6 +47,33 @@ export function useScrolledMark(page: RefObject<HTMLElement | null>) {
     window.addEventListener('scroll', mark, { passive: true });
     return () => window.removeEventListener('scroll', mark);
   }, [page]);
+}
+
+/** The section being read, or null above the first one and below the last. */
+export function useCurrentSection(ids: readonly string[]) {
+  const [current, setCurrent] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const crossing = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          if (isIntersecting) crossing.add(target.id);
+          else crossing.delete(target.id);
+        }
+        // Where two sections share the band, the upper one is still being read.
+        setCurrent(ids.find((id) => crossing.has(id)) ?? null);
+      },
+      // From just under the header and the section links, where a tapped section lands, to the middle.
+      { rootMargin: '-160px 0px -50% 0px' }
+    );
+    for (const id of ids) {
+      const section = document.getElementById(id);
+      if (section) observer.observe(section);
+    }
+    return () => observer.disconnect();
+  }, [ids]);
+  return current;
 }
 
 const MOST_DEGREES = 5;

@@ -1,3 +1,5 @@
+import { getOrderStatus } from '@/lib/orderStatus';
+import { showConfirm } from '@/lib/nativeService';
 import { calculateOrderCharges, isSelfPickup, mealGuestCount, validCharge, validServiceRate } from '@/lib/orderCharges';
 import {
   useRememberedState,
@@ -202,6 +204,17 @@ export default function AdminPanel({
   const trackingOrigin = useRef<HTMLElement | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const cancelOrder = async (orderId: string) => {
+    const confirmed = await showConfirm({
+      title: t('admin_cancel_order_title'),
+      message: t('admin_cancel_order_confirm'),
+      okButtonTitle: t('admin_cancel_order_yes'),
+      cancelButtonTitle: t('admin_cancel_order_no'),
+    });
+    if (confirmed) await handleUpdateOrderStatus(orderId, { status: 'cancelled' }, t('admin_order_cancelled'));
+  };
+  const rejectCancellation = (orderId: string) =>
+    handleUpdateOrderStatus(orderId, { status: 'approved' }, t('admin_cancellation_rejected'));
   const openSendDialog = (order: Order) => {
     setIsDetailOpen(false);
     openInvoiceSender(order);
@@ -734,11 +747,11 @@ export default function AdminPanel({
             openSendDialog={openSendDialog}
             handleDelete={handleDeleteOrder}
             handleBatchDelete={handleBatchDelete}
-            handleRejectCancellation={(id) =>
-              handleUpdateOrderStatus(id, { status: 'approved' }, 'Cancellation rejected')
-            }
+            handleRejectCancellation={rejectCancellation}
             handleUpdateStatus={(id, status) =>
-              handleUpdateOrderStatus(id, { status: status as any }, `Status updated to ${status}`)
+              status === 'cancelled'
+                ? cancelOrder(id)
+                : handleUpdateOrderStatus(id, { status: status as any }, `${t('admin_status_updated')}: ${getOrderStatus(status, language).label}`)
             }
             toast={toast}
           />
@@ -836,17 +849,13 @@ export default function AdminPanel({
               savingClientDefault={savingDefault}
               getStatusBadge={getStatusBadge}
               isApproving={isApproving}
-              handleCancelOrderAdmin={(id: string) => {
-                handleUpdateOrderStatus(id, { status: 'cancelled' }, 'Order cancelled');
-              }}
-              handleRejectCancellation={(id: string) => {
-                handleUpdateOrderStatus(id, { status: 'approved' }, 'Cancellation rejected');
-              }}
+              handleCancelOrderAdmin={cancelOrder}
+              handleRejectCancellation={async (id: string) => { await rejectCancellation(id); }}
               handleApprove={(id: string) => {
                 handleApprove(id);
               }}
               handleRejectOrder={(id, reasonCode) => {
-                handleUpdateOrderStatus(id, { status: 'rejected', ...(reasonCode ? { rejectionReasonCode: reasonCode } : {}) }, 'Order rejected');
+                handleUpdateOrderStatus(id, { status: 'rejected', ...(reasonCode ? { rejectionReasonCode: reasonCode } : {}) }, t('admin_order_rejected'));
               }}
               handleDeleteOrder={(id: string) => {
                 handleDeleteOrder(id);

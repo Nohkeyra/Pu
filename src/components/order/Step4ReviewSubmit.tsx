@@ -1,3 +1,4 @@
+import { RESTORAN_CONTACT } from '@/constants/contact';
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Coffee, UtensilsCrossed } from 'lucide-react';
@@ -199,11 +200,18 @@ export function Step4ReviewSubmit({
             <span className="text-foreground dark:text-muted-foreground font-medium">{tText('PIC Email', 'E-mel')}</span>
             <span className="font-bold text-deep-forest dark:text-foreground break-all text-right">{orderState.email}</span>
           </div>
-          <div className="flex justify-between items-start text-xs gap-4">
-            <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{tText('Venue Location', 'Lokasi')}</span>
-            <span className="font-bold text-deep-forest dark:text-foreground text-right">{orderState.location}</span>
-          </div>
-          {orderState.locationDetails?.trim() && (
+          {orderState.delivery === 'pickup' ? (
+            <div className="flex justify-between items-start text-xs gap-4">
+              <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{tText('Collect at', 'Tempat ambil')}</span>
+              <span className="font-bold text-deep-forest dark:text-foreground text-right">{RESTORAN_CONTACT.address}</span>
+            </div>
+          ) : (
+            <div className="flex justify-between items-start text-xs gap-4">
+              <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{tText('Venue Location', 'Lokasi')}</span>
+              <span className="font-bold text-deep-forest dark:text-foreground text-right">{orderState.location}</span>
+            </div>
+          )}
+          {orderState.delivery !== 'pickup' && orderState.locationDetails?.trim() && (
             <div className="flex justify-between items-start text-xs gap-4">
               <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{t('order_review_location_details')}</span>
               <span className="min-w-0 font-bold text-deep-forest dark:text-foreground text-right whitespace-pre-wrap break-words">{orderState.locationDetails.trim()}</span>

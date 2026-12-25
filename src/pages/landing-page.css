@@ -95,6 +95,12 @@ body :has(.landing-page) { overflow-x: clip; }
   white-space: nowrap;
   transition: color 150ms ease, background-color 150ms ease;
 }
+/* The section on screen: colour plus a line, so it does not rest on colour alone. */
+.landing-section-nav-link[aria-current] {
+  color: var(--landing-ink);
+  box-shadow: inset 0 -2px var(--landing-accent);
+  border-radius: 0;
+}
 @media (hover: hover) {
   .landing-section-nav-link:hover { color: var(--landing-ink); background: color-mix(in srgb, var(--landing-ink) 6%, transparent); }
 }
@@ -361,9 +367,10 @@ body :has(.landing-page) { overflow-x: clip; }
   overflow-x: auto;
   padding: 5px;
   max-width: 100%;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   min-width: 0;
 }
+.landing-menu-categories::-webkit-scrollbar { display: none; }
 .landing-menu-categories button {
   display: flex;
   align-items: center;
@@ -382,6 +389,7 @@ body :has(.landing-page) { overflow-x: clip; }
   transition-duration: 0.2s;
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
+.landing-menu-categories button:active { scale: 0.96; }
 @media (hover: hover) {
   .landing-menu-categories button:hover {
     border-color: var(--landing-accent);
@@ -415,7 +423,8 @@ body :has(.landing-page) { overflow-x: clip; }
   outline: 0;
   border: 0;
   color: var(--landing-ink);
-  font-size: 12px;
+  /* 16px: below that, a phone browser zooms the page when the field is tapped. */
+  font-size: 16px;
   min-height: 44px;
   padding-block: 10px;
 }
@@ -482,8 +491,11 @@ body :has(.landing-page) { overflow-x: clip; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(to top, var(--landing-surface), transparent 60%);
+  /* Only the lower edge melts into the card: a taller fade laid a white veil over the food in light mode.
+     The large first photo is much taller, so its fade is held to the same height as the others. */
+  background: linear-gradient(to top, var(--landing-surface), transparent min(32%, 64px));
 }
+.dark .landing-menu-photo::after { background: linear-gradient(to top, var(--landing-surface), transparent 60%); }
 .landing-menu-photo img {
   width: 100%;
   height: 100%;
@@ -590,7 +602,9 @@ body :has(.landing-page) { overflow-x: clip; }
   color: var(--landing-ink);
   font-size: 14px;
   font-weight: 700;
+  transition: border-color 0.2s ease, scale 0.15s ease-out;
 }
+.landing-menu-footer button:active { scale: 0.96; }
 .landing-menu-card.is-featured .landing-menu-footer button {
   gap: 8px;
   padding: 0 24px;
@@ -708,7 +722,7 @@ body :has(.landing-page) { overflow-x: clip; }
   box-shadow: 0 8px 20px color-mix(in srgb, #211A19 23%, transparent);
   font-size: 13px;
   font-weight: 750;
-  transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease, scale 150ms ease-out;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .landing-order-callout > a.landing-button-primary:hover {
@@ -801,6 +815,16 @@ body :has(.landing-page) { overflow-x: clip; }
     flex: auto;
     min-width: 0;
     max-width: 360px;
+  }
+}
+
+/* A phone has no room for the words beside the button: the words keep the full width and the
+   button goes under them. */
+@media (max-width: 767px) {
+  .landing-order-callout {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
   }
 }
 
@@ -897,13 +921,8 @@ body :has(.landing-page) { overflow-x: clip; }
     padding: 10px 12px;
   }
   .landing-order-callout {
-    flex-direction: column;
-    align-items: flex-start;
     padding: 25px;
     gap: 22px;
-  }
-  .landing-order-callout > a {
-    width: 100%;
   }
   .landing-heritage-rule {
     height: 12px;
@@ -1008,15 +1027,17 @@ body :has(.landing-page) { overflow-x: clip; }
 .landing-round-button {
   display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none;
   border: 1px solid var(--landing-line); border-radius: 50%; background: transparent; color: var(--landing-ink);
-  transition: background-color .2s ease, opacity .2s ease;
+  transition: background-color .2s ease, opacity .2s ease, scale .15s ease-out;
 }
+.landing-round-button:not(:disabled):active { scale: .96; }
 .landing-round-button:disabled { opacity: .5; cursor: not-allowed; }
 @media (hover: hover) { .landing-round-button:not(:disabled):hover { background: var(--landing-surface); } }
 .landing-button-gold {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px;
   padding: 12px 24px; border-radius: var(--ui-radius-button); background: var(--ui-action); color: var(--ui-on-action);
-  font-size: 14px; font-weight: 700; text-decoration: none;
+  font-size: 14px; font-weight: 700; text-decoration: none; transition: scale .15s ease-out;
 }
+.landing-button-gold:active { scale: .96; }
 
 .landing-story, .landing-experience, .landing-reviews, .landing-visit {
   position: relative; padding-block: clamp(64px, 9vw, 128px); background: var(--landing-canvas);
@@ -1112,6 +1133,15 @@ body :has(.landing-page) { overflow-x: clip; }
 .landing-visit-info dl { display: grid; gap: 32px; margin: 0; }
 .landing-visit-info dt { margin-bottom: 8px; }
 .landing-visit-info dd { margin: 0; font-size: 14px; line-height: 1.7; color: var(--landing-ink); }
+/* 44px tall for a finger; the negative margin keeps the lines as close as plain text. */
+.landing-visit-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-block: 10px; overflow-wrap: anywhere;
+  color: var(--landing-ink); text-decoration: underline; text-decoration-color: var(--landing-accent-text);
+  text-decoration-thickness: 1px; text-underline-offset: 4px;
+}
+/* Two links under each other keep 44px each; the row takes back the empty edge around them. */
+.landing-visit-info dd:has(.landing-visit-link) { margin-block: -10px; }
+@media (hover: hover) { .landing-visit-link:hover { color: var(--landing-accent-text); } }
 .landing-visit-info .landing-button-gold { margin-top: auto; }
 .landing-visit-media { display: grid; grid-template-rows: auto minmax(280px, 1fr); gap: 24px; }
 .landing-visit-photo { margin: 0; overflow: hidden; }

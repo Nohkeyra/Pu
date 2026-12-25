@@ -15,6 +15,8 @@ interface Batik3DMotionProps {
   style?: React.CSSProperties;
   alt?: string;
   src?: string;
+  /** 'sync' paints the pattern with the page, for a pattern that was decoded beforehand. */
+  decoding?: 'async' | 'sync';
 }
 
 export const Batik3DMotion: React.FC<Batik3DMotionProps> = ({
@@ -30,6 +32,7 @@ export const Batik3DMotion: React.FC<Batik3DMotionProps> = ({
   style = {},
   alt = 'Batik Pattern Background',
   src,
+  decoding = 'async',
 }) => {
   const batikUrl = src || getAssetUrl('/assets/heritage/batik_pattern_hd.jpg');
 
@@ -41,7 +44,7 @@ export const Batik3DMotion: React.FC<Batik3DMotionProps> = ({
         <img
           src={batikUrl}
           alt={alt}
-          decoding="async"
+          decoding={decoding}
           style={{
             maskImage,
             WebkitMaskImage: maskImage,

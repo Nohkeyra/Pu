@@ -19,3 +19,5 @@ body { background-color: var(--ui-canvas); color: var(--ui-ink); }
    on-action/on-feature ink, so a bright label cannot erase a filled button. */
 .dark :is(.text-emerald-600, .text-emerald-400, .text-green-600, .text-green-400) { color: color-mix(in srgb, var(--ui-green) 45%, var(--ui-paper)); }
 .dark .text-crisp-carrot { color: color-mix(in srgb, var(--ui-orange) 65%, var(--ui-paper)); }
+/* Light: the raw orange and amber are 3.2 to 3.6:1 on white, below 4.5:1 for small text. */
+:root:not(.dark) :is(.text-crisp-carrot, .text-amber-600) { color: var(--ui-action-text); }

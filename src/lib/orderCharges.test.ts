@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateOrderCharges, initialOrderCharges, orderFoodSubtotal, calculateOrderPricing, verifyRecordedOrderPricing, orderGuestCount, normalizePaxByMeal, mealGuestCount, mealPaxSummary } from './orderCharges';
+import { calculateOrderCharges, initialOrderCharges, orderFoodSubtotal, calculateOrderPricing, verifyRecordedOrderPricing, orderGuestCount, normalizePaxByMeal, mealGuestCount, mealPaxSummary, orderPlace } from './orderCharges';
 
 describe('Wawasan invoice charges', () => {
   it('calculates service charge on food only, separately from delivery', () => {
@@ -88,5 +88,16 @@ describe('pax per meal', () => {
   it('summarises differing pax in meal order', () => {
     expect(mealPaxSummary(order)).toBe('5 / 10 / 8');
     expect(mealPaxSummary({ quantity: 10, meals: ['breakfast', 'lunch'] })).toBeUndefined();
+  });
+});
+
+describe('where the food is handed over', () => {
+  it('names the restaurant for a self-pickup order without an address', () => {
+    expect(orderPlace({ location: '', delivery: 'pickup' }, true)).toBe('Ambil di restoran');
+    expect(orderPlace({ delivery: { method: 'pickup' } }, false)).toBe('Collect at the restaurant');
+  });
+  it('keeps a typed address, and leaves a missing delivery address missing', () => {
+    expect(orderPlace({ location: ' Menara PjH ', delivery: 'pickup' }, true)).toBe('Menara PjH');
+    expect(orderPlace({ location: '', delivery: 'delivery' }, true)).toBe('');
   });
 });

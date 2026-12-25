@@ -1024,9 +1024,14 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         date: formattedDateStr,
         eventDate: formattedDateStr,
         time: orderState.time,
-        location: orderState.location,
-        locationDetails: orderState.locationDetails.trim(),
-        locationCoordinates: orderState.locationCoordinates,
+        // An address typed before choosing self-pickup is not where the food goes.
+        ...(orderState.delivery === 'pickup'
+          ? { location: '', locationDetails: '' }
+          : {
+              location: orderState.location,
+              locationDetails: orderState.locationDetails.trim(),
+              locationCoordinates: orderState.locationCoordinates,
+            }),
         billingAddress: orderState.billingAddress.trim(),
         // With pax per meal, quantity is the largest and paxByMeal names each meal.
         ...submittedGuests(orderState.mealTypes, orderState.mealGuests, orderState.guests),

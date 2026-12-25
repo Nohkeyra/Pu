@@ -176,23 +176,8 @@ export function Step5OrderSuccess({
         </div>
         
         <div className="border-t border-stone/10 pt-2.5 mt-2 space-y-1.5">
+          {/* No price here: the restaurant sets it. An estimate drawn from nothing read as a quote. */}
           <div className="flex justify-between items-center">
-            <span className="text-xs font-bold text-deep-forest uppercase tracking-wider">
-              {tText('Est. Price per Pax:', 'Anggaran Harga per Pax:')}
-            </span>
-            <span className="text-xs font-bold text-deep-forest select-all">
-              RM {(12 * (orderState.mealTypes.length || 1)).toFixed(2)} - RM {(22 * (orderState.mealTypes.length || 1)).toFixed(2)}
-            </span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-xs font-bold text-deep-forest uppercase tracking-wider">
-              {tText('Estimated Total:', 'Anggaran Jumlah Kasar:')}
-            </span>
-            <span className="text-sm font-bold text-orange-600 dark:text-orange-400 select-all">
-              RM {((orderState.guests || 1) * 12 * (orderState.mealTypes.length || 1)).toLocaleString('en-US', { minimumFractionDigits: 2 })} - RM {((orderState.guests || 1) * 22 * (orderState.mealTypes.length || 1)).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-            </span>
-          </div>
-          <div className="flex justify-between items-center pt-1.5 border-t border-dashed border-stone/10">
             <span className="text-xs text-muted-foreground font-medium">
               {tText('Official Invoice:', 'Invois Rasmi:')}
             </span>

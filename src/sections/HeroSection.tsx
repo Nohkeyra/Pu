@@ -27,6 +27,7 @@ const HeroSection = React.memo(() => {
             src={HERITAGE_BATIK_PATTERN_URL}
             alt=""
             imgClassName="heritage-hero-batik-image"
+            decoding="sync"
           />
         </div>
         <div className="heritage-hero-glow" />

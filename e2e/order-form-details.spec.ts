@@ -93,3 +93,25 @@ test('a typed billing address survives picking a company and is shown for review
   await expect(review).toContainText('Aras 5, Menara Contoh, Putrajaya');
   await expect(review).toContainText('Blok C, Aras 3, Bilik Mesyuarat 2');
 });
+
+test('self-pickup needs no venue address', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openOrder(page);
+  await reachDetails(page);
+  await page.locator('[data-tour="step2-next"]').click();
+  await page.locator('#order-company-select').click();
+  await page.getByRole('option').nth(1).click();
+  await page.locator('#contact-name').fill('Ahmad bin Abdullah');
+  await page.locator('#contact-phone').fill('0123456789');
+  await page.locator('#contact-email').fill('ahmad@contoh.com.my');
+  await page.locator('#event-date').fill(plainWeekday());
+  await page.locator('#event-time').fill('12:30');
+  await expect(page.locator('#contact-location')).toBeVisible();
+  await page.getByRole('radio', { name: 'Ambil di Restoran' }).click();
+  await expect(page.locator('#contact-location')).toHaveCount(0);
+  await page.locator('[data-tour="step3-next"]').click();
+  const review = page.locator('[data-tour="step4-review"]');
+  await expect(review).toBeVisible();
+  await expect(review).toContainText('Tempat ambil');
+  await expect(review).not.toContainText('Lokasi');
+});

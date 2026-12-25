@@ -6,13 +6,15 @@ import { useTheme } from '@/context/ThemeContext';
 
 export interface SplashScreenProps {
   isLoading: boolean;
+  /** The splash starts to fade: the page under it can be drawn. */
+  onLeave?: () => void;
   onComplete?: () => void;
 }
 
 const SPLASH_DURATION_MS = 600;
 const FAILSAFE_MS = 6000;
 
-export default function SplashScreen({ isLoading, onComplete }: SplashScreenProps) {
+export default function SplashScreen({ isLoading, onLeave, onComplete }: SplashScreenProps) {
   const { language } = useLanguage();
   const { theme } = useTheme();
   const reduceMotion = Boolean(useReducedMotion());
@@ -21,8 +23,10 @@ export default function SplashScreen({ isLoading, onComplete }: SplashScreenProp
   const [loadedImages, setLoadedImages] = useState(0);
   const completed = useRef(false);
   const onCompleteRef = useRef(onComplete);
+  const onLeaveRef = useRef(onLeave);
 
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+  useEffect(() => { onLeaveRef.current = onLeave; }, [onLeave]);
 
   const complete = useCallback(() => {
     if (completed.current) return;
@@ -45,6 +49,7 @@ export default function SplashScreen({ isLoading, onComplete }: SplashScreenProp
       return;
     }
     setExiting(true);
+    onLeaveRef.current?.();
     const exitTimer = window.setTimeout(complete, reduceMotion ? 0 : 180);
     return () => window.clearTimeout(exitTimer);
   }, [complete, minimumElapsed, isLoading, reduceMotion]);
@@ -60,6 +65,7 @@ export default function SplashScreen({ isLoading, onComplete }: SplashScreenProp
       animate={{ opacity: exiting ? 0 : 1 }}
       transition={{ duration: reduceMotion ? 0 : 0.18 }}
       data-sign-ready={signReady}
+      data-loading={isLoading}
       aria-label={bm ? 'Skrin pembukaan Restoran Wawasan' : 'Restoran Wawasan opening screen'}
     >
       <style>{`
@@ -93,11 +99,12 @@ export default function SplashScreen({ isLoading, onComplete }: SplashScreenProp
         .splash-welcome__progress{display:block;width:80px;height:4px;overflow:hidden;border-radius:99px;background:rgba(237,125,19,.2)}
         .splash-welcome__progress:after{content:'';display:block;width:50%;height:100%;border-radius:inherit;background:#ed7d13;animation:splash-progress 1.2s ease-in-out infinite}
         .splash-welcome--dark .splash-welcome__progress:after{background:#ffd18a}
+        .splash-welcome[data-loading=false] .splash-welcome__progress:after{width:100%;animation:none}
         @keyframes splash-progress{from{transform:translateX(-110%)}to{transform:translateX(210%)}}
         @media (orientation:landscape) and (min-width:480px){.splash-welcome__layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:clamp(16px,5vw,40px);max-width:1000px;padding-block:20px}.splash-welcome__stage{width:min(100%,62dvh,420px)}.splash-welcome__content{gap:clamp(12px,4dvh,28px)}.splash-welcome__heading{font-size:clamp(1.65rem,min(5vw,7.7dvh),3rem)}}
         @media (min-width:768px) and (orientation:portrait){.splash-welcome__layout{max-width:820px;gap:clamp(24px,5vh,42px)}.splash-welcome__stage{width:min(58vw, min(48vh,520px))}.splash-welcome__heading{font-size:clamp(2.5rem,5vw,3.8rem)}.splash-welcome__tagline{font-size:1.1rem}}
         @media (max-height:560px) and (orientation:portrait){.splash-welcome__layout{gap:8px;padding-top:calc(12px + var(--splash-safe-top));padding-bottom:calc(48px + var(--splash-safe-bottom))}.splash-welcome__stage{width:min(54vw,38dvh,260px)}.splash-welcome__content{gap:8px}.splash-welcome__heading{font-size:clamp(1.4rem,7vw,2rem)}}
-        @media (prefers-reduced-motion:reduce){.splash-welcome__wall--night{transition:none}.splash-welcome__progress:after{animation:none;transform:translateX(50%)}}
+        @media (prefers-reduced-motion:reduce){.splash-welcome__wall--night{transition:none}.splash-welcome__progress:after{animation:none;transform:translateX(50%)}.splash-welcome[data-loading=false] .splash-welcome__progress:after{transform:none}}
       `}</style>
 
       <img className="splash-welcome__wall splash-welcome__wall--day" src={getAssetUrl('/assets/illustrations/wawasan-native-wall-day.webp')} alt="" aria-hidden="true" />

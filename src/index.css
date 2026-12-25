@@ -6,6 +6,11 @@
 /* Tailwind v4: restore v3 `darkMode: ["class"]` behaviour (dark: follows .dark, not OS setting) */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Browser-drawn parts (date and time icons, scrollbars, select lists) follow the app's theme,
+   not the phone's. */
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+
 @theme {
   /* Design System Tokens */
   --color-brand-gold: var(--rw-gold);

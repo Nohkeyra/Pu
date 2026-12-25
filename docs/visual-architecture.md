@@ -214,6 +214,15 @@ Owner request, from a video he liked. Each change is old → new → reason.
 - Landing header: always 64px → 52px once the page has left the top, back to 64px at the top → more room for the food. `--customer-header-height` keeps the full height on the landing, so nothing below moves; `--customer-header-current` is the height now, for the section links that stick to it. Other pages keep one height.
 - Menu cards: only the photo grew on hover → the card also turns up to 5° towards the pointer with a soft light on it → depth on a desktop. Mouse only.
 
+Polish pass 2026-12-25 (owner asked for `/impeccable polish`, landing first):
+
+- Opening: splash, empty screen, loader, empty screen, landing → the first page loads during the splash (`src/lib/entryPage.ts`), is remembered for its lazy route (`src/lib/lazyWithRetry.ts`) and is drawn under it while it fades → one continuous opening. The Wawasan loader still shows when a page is slow and between pages. The first page has no fade of its own, so the title coming into focus can be seen.
+- Hero order: the description appeared before the title → title, line, description (300 ms), buttons (400 ms).
+- Section links: no sign of where you are → the section on screen is marked with colour and a line.
+- Press feedback: only the hero buttons and the callout → every button on the landing presses to 0.96, the large quick-link cards to 0.99.
+- Order callout: words and button side by side down to 360px → stacked below 768px.
+- Menu photos, light mode: the fade into the card covered 60% of the photo and laid a white veil over the food → 32%. Dark mode is unchanged.
+
 Motion runs only under `prefers-reduced-motion: no-preference`. Code: `src/hooks/ui/useLandingMotion.ts`. Browser checks: `e2e/landing-motion.spec.ts`.
 
 ### Tap to see what is inside (2026-12-25)

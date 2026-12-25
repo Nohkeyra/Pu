@@ -913,7 +913,7 @@ export default function UserProfileDashboard({
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => setConfirmDialog(null)}>
-            {t('Cancel', 'Batal')}
+            {confirmDialog?.type === 'cancel' ? t('Keep order', 'Kekalkan tempahan') : t('Cancel', 'Batal')}
           </Button>
           <Button
             variant="destructive"

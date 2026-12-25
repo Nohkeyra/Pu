@@ -503,7 +503,8 @@ for (const theme of ['dark', 'light'] as const) {
       ['Open-Source Licenses', 'Open-Source Licenses'],
       ['FAQ', 'Frequently Asked Questions'],
     ] as const) {
-      await page.locator('.settings-row', { has: page.getByText(row, { exact: true }) }).getByRole('button').click();
+      // The words of a row open it too, not only its small button.
+      await page.locator('.settings-row', { has: page.getByText(row, { exact: true }) }).click({ position: { x: 90, y: 24 } });
       const dialog = page.getByRole('dialog', { name: title });
       await expect(dialog).toBeVisible();
       const body = dialog.locator('[data-slot=dialog-header] + div');
@@ -877,7 +878,8 @@ for (const [width, height, theme] of [[320, 640, 'dark'], [393, 780, 'light'], [
     await event.click();
     const detail = page.getByRole('dialog');
     await expect(detail.getByText('Self-pickup', { exact: true })).toBeVisible();
-    await expect(detail.getByText('Location unavailable', { exact: true })).toBeVisible();
+    // A self-pickup order without an address is not missing one.
+    await expect(detail.getByText('Collect at the restaurant', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(detail).toHaveCount(0);
     await expect(event).toBeFocused();

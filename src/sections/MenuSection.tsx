@@ -42,7 +42,7 @@ const MenuCard = React.memo(
           <button
             type="button"
             onClick={onOrder}
-            aria-label={bm ? 'Mulakan tempahan katering' : 'Start a catering order'}
+            aria-label={bm ? `Tempah katering: ${item.nameBm}` : `Order catering: ${item.nameEn}`}
           >
             <span>{bm ? 'Tempah' : 'Order'}</span>
             <ArrowRight size={16} aria-hidden="true" />

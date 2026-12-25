@@ -39,6 +39,7 @@ import {
   Cloud,
   CheckCircle2,
   AlertTriangle,
+  HelpCircle,
   Play,
   Fingerprint,
   LogOut,
@@ -224,8 +225,8 @@ export default function SettingsPage() {
       toast({
         title: language === 'bm' ? 'Akaun Google Dihubungkan' : 'Google Account Connected',
         description: language === 'bm'
-          ? 'Google kini menggunakan akaun Wawasan yang sama. UID dan rekod sedia ada dikekalkan.'
-          : 'Google now uses the same Wawasan account. Your UID and existing records are preserved.',
+          ? 'Google kini menggunakan akaun Wawasan yang sama. Rekod sedia ada dikekalkan.'
+          : 'Google now uses the same Wawasan account. Your existing records are kept.',
         variant: 'success',
       });
     } catch (error) {
@@ -905,6 +906,7 @@ export default function SettingsPage() {
                         {hasAdminBiometrics ? (language === 'bm' ? 'Aktif' : 'Enabled') : (language === 'bm' ? 'Sediakan' : 'Set Up')}
                       </span>
                       <Switch
+                        aria-label={language === 'bm' ? 'Keselamatan Biometrik Admin' : 'Admin Biometric Security'}
                         checked={hasAdminBiometrics}
                         onCheckedChange={async (checked) => {
                           await triggerLightImpact();
@@ -1021,7 +1023,7 @@ export default function SettingsPage() {
                     title={language === 'bm' ? 'Akaun Google' : 'Google Account'}
                     description={googleLinked
                       ? (language === 'bm' ? 'Google boleh digunakan untuk log masuk ke akaun Wawasan yang sama.' : 'Google can sign in to the same Wawasan account.')
-                      : (language === 'bm' ? 'Hubungkan Google tanpa menukar UID atau rekod akaun anda.' : 'Connect Google without changing your UID or account records.')}
+                      : (language === 'bm' ? 'Log masuk dengan Google. Akaun dan rekod tempahan anda kekal.' : 'Sign in with Google. Your account and order records stay the same.')}
                     action={googleLinked ? (
                       <span className="inline-flex min-h-11 max-w-full items-center gap-2 text-xs font-semibold text-deep-forest dark:text-foreground" role="status">
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34A853]" aria-hidden="true" />
@@ -1046,6 +1048,7 @@ export default function SettingsPage() {
                   action={
                     <div className="flex items-center gap-2">
                       <Switch
+                        aria-label={language === 'bm' ? 'Log masuk biometrik pada peranti ini' : 'Biometric sign-in on this device'}
                         checked={customerBiometric.enabled}
                         onCheckedChange={async (checked) => {
                           await triggerLightImpact();
@@ -1261,7 +1264,7 @@ export default function SettingsPage() {
           {/* SECTION 3: SUPPORT */}
           <SettingsSection id="settings-support" title={language === 'bm' ? 'Sokongan' : 'Support'}>
             <SettingsRow
-              icon={AlertTriangle}
+              icon={HelpCircle}
               iconBg="bg-amber-500/10"
               iconColor="text-amber-600 dark:text-amber-400"
               title={language === 'bm' ? 'Soalan Lazim (FAQ)' : 'FAQ'}
@@ -1914,7 +1917,7 @@ export default function SettingsPage() {
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-3 text-xs text-foreground py-2">
               {[
-                { name: 'React 18 & React DOM', license: 'MIT License', desc: 'The library for web and native user interfaces' },
+                { name: 'React 19 & React DOM', license: 'MIT License', desc: 'The library for web and native user interfaces' },
                 { name: 'Capacitor Core & Plugins', license: 'MIT License', desc: 'Cross-platform native mobile runtime' },
                 { name: 'Tailwind CSS', license: 'MIT License', desc: 'A utility-first CSS framework for rapid UI styling' },
                 { name: 'Lucide React', license: 'ISC License', desc: 'Beautiful & consistent icon library' },

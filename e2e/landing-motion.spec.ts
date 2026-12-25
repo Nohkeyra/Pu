@@ -106,3 +106,46 @@ test('between phone and desktop, Our Story fills the row and the page keeps one 
     .evaluateAll((sections) => new Set(sections.map((section) => getComputedStyle(section).backgroundColor)).size);
   expect(colours).toBe(1);
 });
+
+test('the section on screen is marked in the section links, and the contacts can be tapped', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 900 });
+  await openLanding(page);
+  const sections = page.getByRole('navigation', { name: 'Di halaman ini' });
+  await expect(sections.locator('[aria-current]')).toHaveCount(0);
+  for (const [id, name] of [['menu', 'Menu'], ['reviews', 'Ulasan'], ['story', 'Kisah']] as const) {
+    await page.locator(`#${id}`).evaluate((section) => section.scrollIntoView({ behavior: 'instant', block: 'start' }));
+    await expect(sections.locator('[aria-current]')).toHaveText(name);
+  }
+  // The current link stays inside the row, also where the row is wider than the screen.
+  const [row, link] = await Promise.all([sections.boundingBox(), sections.locator('[aria-current]').boundingBox()]);
+  expect(link!.x).toBeGreaterThanOrEqual(row!.x);
+  expect(link!.x + link!.width).toBeLessThanOrEqual(row!.x + row!.width);
+
+  const visit = page.locator('.landing-visit-info');
+  for (const start of ['tel:+60', 'https://wa.me/60', 'mailto:']) {
+    const contact = visit.locator(`a[href^="${start}"]`);
+    await expect(contact).toHaveCount(1);
+    expect((await contact.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('the splash opens straight onto the landing: no loader and no empty screen between them', async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __opening: string[] }).__opening = seen;
+    const look = () => {
+      const splash = document.querySelector('.splash-welcome');
+      const landing = document.querySelector('.landing-hero');
+      const loader = document.querySelector('img[alt="Loading"]');
+      const state = loader ? 'loader' : landing ? 'landing' : splash ? 'splash' : 'empty';
+      if (seen.at(-1) !== state) seen.push(state);
+      if (!landing || splash) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await openLanding(page);
+  await expect(page.locator('.splash-welcome')).toHaveCount(0, { timeout: 15_000 });
+  const opening = await page.evaluate(() => (window as unknown as { __opening: string[] }).__opening);
+  // Before React starts the document is empty; from the splash on, every frame shows something.
+  expect(opening.slice(opening.indexOf('splash'))).toEqual(['splash', 'landing']);
+});

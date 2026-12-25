@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, useCallback } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { CheckCircle2, AlertTriangle, XCircle, X, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/context/LanguageContext';
 
 /**
  * Toast — P3 status-token aligned.
@@ -87,6 +88,7 @@ interface ToastItemProps { toast: ToastMessage; onDismiss: (id: string) => void;
 const ToastItem: React.FC<ToastItemProps> = ({ toast, onDismiss }) => {
   const { id, title, description, variant = 'info' } = toast;
   const reduceMotion = useReducedMotion();
+  const { t } = useLanguage();
   const variants = {
     success: { Icon: CheckCircle2, iconClass: 'text-[var(--color-success)]',  stripe: 'bg-[var(--color-success)]',  surface: 'card-happening border-[color-mix(in_srgb,var(--color-success)_28%,transparent)]' },
     error:   { Icon: XCircle,         iconClass: 'text-[var(--color-error)]',    stripe: 'bg-[var(--color-error)]',    surface: 'card-happening bg-rose-50/90 dark:bg-rose-950/40 border border-[var(--color-error)]/40 text-[var(--color-error)]'   },
@@ -106,7 +108,7 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onDismiss }) => {
       exit={reduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.9, transition: { duration: 0.15 } }}
       transition={reduceMotion ? { duration: 0 } : undefined}
       className={cn(
-        "pointer-events-auto flex items-start gap-3 p-4 rounded-2xl shadow-xl transition-all duration-300 max-w-full relative overflow-hidden backdrop-blur-md",
+        "pointer-events-auto flex items-start gap-3 p-4 rounded-2xl shadow-xl max-w-full relative overflow-hidden backdrop-blur-md",
         V.surface
       )}
     >
@@ -121,7 +123,7 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onDismiss }) => {
       <button
         type="button"
         onClick={() => onDismiss(id)}
-        aria-label="Close notification"
+        aria-label={t('close_notification')}
         className={cn(
           "inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-sunshine-cta)] dark:hover:bg-white/10 shrink-0",
           variant === 'error' ? "text-[var(--color-error)] hover:bg-[var(--color-error)]/10" : "text-stone hover:text-deep-forest"

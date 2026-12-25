@@ -1,3 +1,4 @@
+import { orderPlace } from '@/lib/orderCharges';
 import { MapPin, Users, CalendarDays } from 'lucide-react';
 import {
   Dialog,
@@ -53,7 +54,7 @@ export function OrderReadingCard({
             </p>
             <div className="flex items-start gap-2 text-sm">
               <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <p>{order.location || (bm ? 'Lokasi belum diisi' : 'Location not provided')}</p>
+              <p>{orderPlace(order, bm) || (bm ? 'Lokasi belum diisi' : 'Location not provided')}</p>
             </div>
             <div className="flex items-start gap-2 text-sm">
               <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
