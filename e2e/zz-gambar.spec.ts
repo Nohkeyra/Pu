@@ -340,6 +340,12 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(cards(page)).toHaveCount(7, { timeout: 20_000 });
     await page.waitForTimeout(400);
     await shot(page, `senarai-390-${theme}`, true);
+    console.log('KIRA', OUT, theme, JSON.stringify(await cards(page).evaluateAll(all => all.map(c => ({
+      kata: (c as HTMLElement).innerText.split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length,
+      butang: c.querySelectorAll('button').length,
+      bingkai: 1 + [...c.querySelectorAll('*')].filter(e => { const s = getComputedStyle(e); return parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none' && !/, 0\)$|transparent/.test(s.borderTopColor); }).length,
+      tinggi: Math.round(c.getBoundingClientRect().height),
+    })))));
   });
   for (const id of ['o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7']) {
     test(`butiran ${id} ${theme}`, async ({ page }) => {
@@ -358,22 +364,28 @@ for (const theme of ['dark', 'light'] as const) {
   }
   test(`borang ${theme}`, async ({ page }) => {
     test.setTimeout(120_000);
-    await open(page, theme, 390, 844, '/#/order');
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+        return /webgl/.test(kind) ? null : (real as any).call(this, kind, ...rest);
+      } as never;
+    });
+    await open(page, theme, 390, 1700, '/#/order');
     await page.locator('[data-tour="step1-event-type"] button').first().click();
     await page.locator('[data-tour="step1-meal-tengahari"]').click();
     await page.waitForTimeout(400);
-    await shot(page, `langkah1-${theme}`, true);
+    await shot(page, `langkah1-${theme}`);
     await page.locator('[data-tour="step1-next"]').click();
     await expect(page.locator('[data-tour="step2-next"]')).toBeVisible();
     await page.waitForTimeout(1200);
     await page.locator('[data-tour="step2-dish-list"] button').first().click().catch(() => {});
-    await shot(page, `langkah2-${theme}`, true);
+    await shot(page, `langkah2-${theme}`);
     await page.locator('[data-tour="step2-next"]').click();
     await page.locator('#contact-name').fill('Aina Contoh');
     const fold = page.locator('details:has(#order-attn)');
     if (!await fold.evaluate((d: HTMLDetailsElement) => d.open)) await fold.locator('summary').click();
     await page.waitForTimeout(600);
-    await shot(page, `langkah3-${theme}`, true);
+    await shot(page, `langkah3-${theme}`);
     await page.locator('#contact-phone').fill('0100000000');
     await page.locator('#contact-email').fill('aina@example.com');
     await page.locator('#order-attn').fill('Puan Rosnah Contoh');
@@ -385,7 +397,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.locator('[data-tour="step3-next"]').click();
     await expect(page.locator('[data-tour="step4-submit"]')).toBeVisible();
     await page.waitForTimeout(500);
-    await shot(page, `langkah4-${theme}`, true);
+    await shot(page, `langkah4-${theme}`);
   });
 }
 test('kecil', async ({ page }) => {
