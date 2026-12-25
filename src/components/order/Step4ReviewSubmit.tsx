@@ -244,7 +244,7 @@ export function Step4ReviewSubmit({
               <span className="min-w-0 font-bold text-deep-forest dark:text-foreground break-all text-right">
                 {financeEmail}
                 {isFinanceAccepted && (
-                  <BadgeCheck role="img" aria-label={t('finance_email_accepted')} className="ml-1 inline h-4 w-4 align-text-bottom text-[var(--ui-success)]" />
+                  <BadgeCheck role="img" aria-label={t('finance_email_accepted')} className="ml-1 inline h-4 w-4 align-text-bottom !text-[var(--ui-confirmed)]" />
                 )}
               </span>
             </div>

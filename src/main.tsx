@@ -75,15 +75,21 @@ if (financeLink.isFinanceLink) {
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <SettingsProvider>
-        <ThemeProvider>
-          <LanguageProvider>
-            <MotionConfig reducedMotion="user">
-              {financeLink.isFinanceLink ? <FinanceAnswerEntry /> : <App />}
-            </MotionConfig>
-          </LanguageProvider>
-        </ThemeProvider>
-      </SettingsProvider>
+      {financeLink.isFinanceLink ? (
+        <LanguageProvider>
+          <FinanceAnswerEntry />
+        </LanguageProvider>
+      ) : (
+        <SettingsProvider>
+          <ThemeProvider>
+            <LanguageProvider>
+              <MotionConfig reducedMotion="user">
+                <App />
+              </MotionConfig>
+            </LanguageProvider>
+          </ThemeProvider>
+        </SettingsProvider>
+      )}
     </ErrorBoundary>
   </React.StrictMode>,
 );

@@ -42,6 +42,9 @@
   --ui-danger-text: #8C3B0A;
   /* Success icon/text token: keep >=4.5:1 on canvas, white and raised surfaces. */
   --ui-success: color-mix(in srgb, var(--ui-green) 65%, var(--ui-ink));
+  /* A plain, lit green for "Disahkan" (owner 2026-12-25: "nyalakan hijau sekeliling container").
+     --ui-success is too grey to read as lit. >=4.5:1 on canvas and white. */
+  --ui-confirmed: #1B7A3A;
   --ui-shadow-ink: var(--ui-ink);
   /* Botanical Oatmeal: warm depth and readable decorative motifs. */
   --ui-shadow-warm: color-mix(in srgb, var(--ui-border) 84%, var(--ui-muted));
@@ -209,6 +212,7 @@
   --ui-danger-text: var(--ui-action-text);
   /* Status text must remain readable on both espresso canvas and raised surfaces. */
   --ui-success: color-mix(in srgb, var(--ui-green) 45%, var(--ui-paper));
+  --ui-confirmed: #4FD67F;
   --ui-shadow-ink: var(--ui-canvas);
   /* Botanical Espresso: keep the approved dark palette, add bronze depth. */
   --ui-shadow-warm: black;

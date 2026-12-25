@@ -448,7 +448,7 @@ export function OrderDetailModal({
                         <p className="text-sm font-semibold text-foreground leading-snug break-words max-w-[70ch] whitespace-pre-line">
                           {field!.value}
                           {'isConfirmed' in field! && (
-                            <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap align-bottom text-xs font-bold text-[var(--ui-success)]">
+                            <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap align-bottom text-xs font-bold text-[var(--ui-confirmed)]">
                               <BadgeCheck className="h-4 w-4" aria-hidden /> {t('finance_email_accepted')}
                             </span>
                           )}

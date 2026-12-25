@@ -7,10 +7,10 @@ import { cn } from '@/lib/utils';
 import { FormError } from './FormError';
 
 const MARKS = {
-  accepted: { icon: BadgeCheck, word: 'finance_email_accepted', tone: 'text-[var(--ui-success)]' },
-  waiting: { icon: Clock3, word: 'finance_email_waiting', tone: 'text-stone dark:text-muted-foreground' },
-  unanswered: { icon: MailQuestion, word: 'finance_email_unanswered', tone: 'text-stone dark:text-muted-foreground' },
-  declined: { icon: Ban, word: 'finance_email_declined', tone: 'text-[var(--ui-danger)]' },
+  accepted: { icon: BadgeCheck, word: 'finance_email_accepted', tone: '!text-[var(--ui-confirmed)]' },
+  waiting: { icon: Clock3, word: 'finance_email_waiting', tone: 'text-stone dark:!text-muted-foreground' },
+  unanswered: { icon: MailQuestion, word: 'finance_email_unanswered', tone: 'text-stone dark:!text-muted-foreground' },
+  declined: { icon: Ban, word: 'finance_email_declined', tone: '!text-[var(--ui-danger)]' },
 } as const;
 
 const HINTS: Record<FinanceEmailState, string> = {
@@ -48,10 +48,10 @@ export function FinanceEmailField({ id, email, state, onChange, onBlur, error, c
       <div
         data-finance-state={state}
         className={cn(
-          'flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-xl border bg-white/95 px-4 dark:bg-[var(--ui-canvas)]',
+          'flex min-h-11 items-center justify-between gap-3 rounded-xl border bg-[var(--ui-surface)] px-4',
           'border-[var(--ui-border)] transition-shadow duration-200 dark:border-white/12',
           'focus-within:border-[var(--color-sunshine-cta)]/50 focus-within:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]',
-          state === 'accepted' && 'border-[var(--ui-success)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--ui-success)_28%,transparent)] dark:border-[var(--ui-success)]',
+          state === 'accepted' && 'border-[var(--ui-confirmed)] shadow-[0_0_0_2px_color-mix(in_srgb,var(--ui-confirmed)_35%,transparent),0_0_16px_color-mix(in_srgb,var(--ui-confirmed)_35%,transparent)] dark:border-[var(--ui-confirmed)]',
           error && 'border-tomato-burst shadow-[0_0_0_3px_var(--color-danger-soft)] dark:border-tomato-burst',
           className,
         )}
@@ -68,15 +68,15 @@ export function FinanceEmailField({ id, email, state, onChange, onBlur, error, c
             placeholder={t('order_finance_email_placeholder')}
             aria-invalid={Boolean(error)}
             aria-describedby={describedBy}
-            className="min-h-11 min-w-0 flex-[1_1_12rem] bg-transparent text-sm font-medium text-deep-forest outline-none placeholder:text-stone/80 dark:text-[var(--ui-legacy-white)] dark:placeholder:text-stone-300/70"
+            className="min-h-11 min-w-0 flex-1 truncate !bg-transparent text-sm font-medium text-deep-forest outline-none placeholder:text-stone/80 dark:text-[var(--ui-legacy-white)] dark:placeholder:text-stone-300/70"
           />
         ) : (
-          <p id={id} aria-describedby={describedBy} className="min-w-0 flex-[1_1_12rem] break-all py-2.5 text-sm font-semibold text-deep-forest dark:text-foreground">
+          <p id={id} aria-describedby={describedBy} className="min-w-0 flex-1 break-all py-2.5 text-sm font-semibold text-deep-forest dark:text-foreground">
             {email || '—'}
           </p>
         )}
         {mark && Icon && (
-          <span className={cn('inline-flex shrink-0 items-center gap-1 pb-2.5 pt-0 text-xs font-bold sm:py-2.5', mark.tone)}>
+          <span className={cn('inline-flex shrink-0 items-center gap-1 text-xs font-bold', mark.tone)}>
             <Icon className="h-4 w-4" aria-hidden />
             {t(mark.word)}
           </span>

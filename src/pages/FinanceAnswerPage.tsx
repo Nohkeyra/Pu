@@ -124,7 +124,7 @@ function Outcome({ titleRef, icon: Icon, isGood, heading, text, detail }: {
 }) {
   return (
     <div role="status">
-      <Icon className={isGood ? 'mb-4 h-12 w-12 text-[var(--ui-success)]' : 'mb-4 h-10 w-10 text-muted-foreground'} aria-hidden />
+      <Icon className={isGood ? 'mb-4 h-12 w-12 text-[var(--ui-confirmed)]' : 'mb-4 h-10 w-10 text-muted-foreground'} aria-hidden />
       <h1 ref={titleRef} tabIndex={-1} className="text-2xl font-bold leading-snug outline-none">{heading}</h1>
       {text && <p className="mt-2 text-base text-muted-foreground">{text}</p>}
       {detail && <p className="mt-1 font-semibold [overflow-wrap:anywhere]">{detail}</p>}
