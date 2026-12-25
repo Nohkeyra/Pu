@@ -1,6 +1,7 @@
 import { isRestrictedBookingDay, minimumServingQuantity, MIN_RESTRICTED_DAY_PAX } from '../../src/lib/bookingPolicy.js';
 import { HOLIDAY_COVERAGE_END } from '../../src/constants/malaysiaHolidays.js';
 import { getBookingNoticeError, toISODateString, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
+import { isPcs, MAX_PCS, MIN_PCS } from '../../src/lib/dishPcs.js';
 import { largestMealPax, normalizePaxByMeal } from '../../src/lib/orderCharges.js';
 
 export interface ValidationError {
@@ -85,6 +86,13 @@ export function validateOrderPayload(body: any, now = Date.now()): { valid: bool
         ? 'Bilangan pax pesanan mesti sama dengan pax terbesar antara hidangan.'
         : 'The order quantity must equal the largest pax of its meals.' });
     }
+  }
+
+  // Pieces per person of a dish counted by the piece. Older apps send none.
+  if (Array.isArray(body.dishes) && body.dishes.some((dish: any) => dish?.pcsPerPax !== undefined && !isPcs(dish.pcsPerPax))) {
+    errors.push({ field: 'dishes', message: body.lang === 'bm'
+      ? `Bilangan pcs per pax mesti nombor bulat ${MIN_PCS} hingga ${MAX_PCS}.`
+      : `Pieces per pax must be a whole number from ${MIN_PCS} to ${MAX_PCS}.` });
   }
 
   if (Number.isSafeInteger(qty) && qty > 0 && qty <= 10000) {

@@ -4,6 +4,7 @@ import { SAVED_COMPANIES } from '@/constants/companies';
 import { resolvePetronasCompany, resolveVerifiedPetronasCode } from './petronasAutofill';
 import { toISODateString } from './dateUtils';
 import { mealGuestsFromOrder, syncMealGuests } from './formMealPax';
+import { splitPcs, startPcs } from './dishPcs';
 import { isEmptyMenuTitle } from '@/services/orderCalculation';
 
 type CatalogItem = MenuItem & { name?: string };
@@ -54,7 +55,8 @@ export function restoreReorderMenu(
   const unresolved: string[] = [];
   const explicitCustom: string[] = [];
   const meals = restoreReorderMeals(order.meals);
-  const match = (name: string, category?: string) => {
+  const match = (text: string, category?: string) => {
+    const { name, pcs } = splitPcs(text);
     const key = normalize(name);
     if (!key) return;
     const find = (items: readonly CatalogItem[]) => {
@@ -70,9 +72,9 @@ export function restoreReorderMenu(
     };
     const current = find(catalog);
     const candidates = current.length ? current : find(fallback);
-    if (candidates.length !== 1) { unresolved.push(name); return; }
+    if (candidates.length !== 1) { unresolved.push(text); return; }
     const item = candidates[0];
-    dishes.set(item.id, item);
+    dishes.set(item.id, startPcs({ ...item, pcsPerPax: pcs }, item));
   };
 
   const menu = text(order.menu);
@@ -99,7 +101,7 @@ export function restoreReorderMenu(
         else if (item && typeof item === 'object') {
           const data = item as Record<string, unknown>;
           const found = [...catalog, ...fallback].find(entry => entry.id === data.id && matchesCategory(entry, category));
-          if (found) dishes.set(found.id, found);
+          if (found) dishes.set(found.id, startPcs({ ...found, pcsPerPax: data.pcsPerPax }, found));
           else match(text(data.nameBm) || text(data.nameEn) || text(data.name), category);
         }
       }
@@ -119,8 +121,8 @@ export function restoreReorderMenu(
 export function reconcileReorderMenu(
   previous: OrderState, seed: MenuSelection, restored: MenuSelection,
 ): OrderState {
-  const sameIds = (a: readonly MenuItem[], b: readonly MenuItem[]) =>
-    a.length === b.length && a.every((item, index) => item.id === b[index].id);
+  const sameIds = (a: MenuSelection['dishes'], b: MenuSelection['dishes']) =>
+    a.length === b.length && a.every((item, index) => item.id === b[index].id && item.pcsPerPax === b[index].pcsPerPax);
   if (!sameIds(previous.dishes, seed.dishes) || previous.customMenu !== seed.customMenu) return previous;
   return { ...previous, ...restored };
 }
