@@ -590,6 +590,7 @@ export default function CalendarPage() {
       const dateStr = format(selectedDay, 'yyyy-MM-dd');
       const uid = isAdmin ? 'admin' : currentUser!.uid;
       const docId = `${uid}_${dateStr}`;
+      const existingNote = calendarNotes.find(note => note.id === docId);
 
       const token = isAdmin
         ? localStorage.getItem('wawasan_admin_token') || (await currentUser?.getIdToken())
@@ -601,27 +602,34 @@ export default function CalendarPage() {
       };
 
       const deletingNote = !noteText.trim();
+      let res: Response;
       if (deletingNote) {
-        if (!calendarNotes.some(note => note.id === docId)) {
+        if (!existingNote) {
           toast({ title: tl('No note to remove', 'Tiada nota untuk dipadam') });
           return;
         }
-        const res = await fetch(getApiUrl(`/api/calendar-notes/${encodeURIComponent(docId)}`), {
+        res = await fetch(getApiUrl(`/api/calendar-notes/${encodeURIComponent(docId)}`), {
           method: 'DELETE',
-          headers
+          headers: { ...headers, 'If-Match': existingNote.updatedAt },
         });
-        if (!res.ok) throw new Error('Failed to delete note');
       } else {
-        const res = await fetch(getApiUrl('/api/calendar-notes'), {
+        res = await fetch(getApiUrl('/api/calendar-notes'), {
           method: 'POST',
           headers,
           body: JSON.stringify({
             date: dateStr,
-            note: noteText.trim()
+            note: noteText.trim(),
+            expectedUpdatedAt: existingNote?.updatedAt ?? null,
           })
         });
-        if (!res.ok) throw new Error('Failed to save note');
       }
+
+      if (res.status === 409) {
+        await loadNotesFromApi();
+        toast({ title: tl('Note changed elsewhere', 'Nota telah berubah pada peranti lain. Muat semula sebelum mencuba lagi.'), variant: 'error' });
+        return;
+      }
+      if (!res.ok) throw new Error(deletingNote ? 'Failed to delete note' : 'Failed to save note');
 
       await loadNotesFromApi();
       await triggerMediumImpact();
@@ -639,6 +647,8 @@ export default function CalendarPage() {
     await triggerLightImpact();
     try {
       if (!currentUser && !isAdmin) return;
+      const note = calendarNotes.find(item => item.id === noteId);
+      if (!note) return;
       const token = isAdmin
         ? localStorage.getItem('wawasan_admin_token') || (await currentUser?.getIdToken())
         : await currentUser!.getIdToken();
@@ -646,11 +656,17 @@ export default function CalendarPage() {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
+        'If-Match': note.updatedAt,
       };
       const res = await fetch(getApiUrl(`/api/calendar-notes/${encodeURIComponent(noteId)}`), {
         method: 'DELETE',
         headers
       });
+      if (res.status === 409) {
+        await loadNotesFromApi();
+        toast({ title: tl('Note changed elsewhere', 'Nota telah berubah pada peranti lain. Muat semula sebelum mencuba lagi.'), variant: 'error' });
+        return;
+      }
       if (!res.ok) throw new Error('Failed to delete note');
       await loadNotesFromApi();
       await triggerMediumImpact();

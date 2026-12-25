@@ -959,7 +959,7 @@ router.post('/calendar-notes', calendarNoteLimiter, async (req, res) => {
     const actor = await getCalendarNoteActor(req);
     if (!actor)
       return res.status(401).json({ success: false, error: 'Sign in to save calendar notes.' });
-    const { date, note } = req.body || {};
+    const { date, note, expectedUpdatedAt } = req.body || {};
     if (
       typeof date !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
@@ -970,19 +970,41 @@ router.post('/calendar-notes', calendarNoteLimiter, async (req, res) => {
     if (typeof note !== 'string' || !note.trim() || note.trim().length > 500) {
       return res.status(400).json({ success: false, error: 'Note must contain 1–500 characters.' });
     }
+    if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null && typeof expectedUpdatedAt !== 'string') {
+      return res.status(400).json({ success: false, error: 'Invalid calendar note version.' });
+    }
+
     const docId = `${actor.userId}_${date}`;
-    const db = getFirestore();
-    await db
-      .collection('calendar_notes')
-      .doc(docId)
-      .set({
+    const ref = getFirestore().collection('calendar_notes').doc(docId);
+    const outcome = await getFirestore().runTransaction(async (transaction) => {
+      const current = await transaction.get(ref);
+      const currentData = current.data();
+      const currentUpdatedAt = typeof currentData?.updatedAt === 'string' ? currentData.updatedAt : '';
+      if (current.exists && (typeof expectedUpdatedAt !== 'string' || expectedUpdatedAt !== currentUpdatedAt)) {
+        return { conflict: true as const };
+      }
+      if (!current.exists && typeof expectedUpdatedAt === 'string') {
+        return { conflict: true as const };
+      }
+
+      const updatedAt = new Date(Math.max(Date.now(), Date.parse(currentUpdatedAt) + 1 || 0)).toISOString();
+      transaction.set(ref, {
         date,
         userId: actor.userId,
         userName: actor.isAdmin ? 'Admin' : 'Customer',
         note: note.trim(),
-        updatedAt: new Date().toISOString(),
+        updatedAt,
       });
-    return res.json({ success: true, docId });
+      return { conflict: false as const, updatedAt };
+    });
+    if (outcome.conflict) {
+      return res.status(409).json({
+        success: false,
+        code: 'CALENDAR_NOTE_CONFLICT',
+        error: 'This note changed on another device. Reload it before saving again.',
+      });
+    }
+    return res.json({ success: true, docId, updatedAt: outcome.updatedAt });
   } catch (err) {
     console.error('[Calendar Notes] POST Error:', err);
     return res.status(500).json({ success: false, error: 'Could not save calendar note.' });
@@ -998,14 +1020,29 @@ router.delete('/calendar-notes/:docId', calendarNoteLimiter, async (req, res) =>
     if (typeof docId !== 'string' || !docId || docId.length > 200 || docId.includes('/')) {
       return res.status(400).json({ success: false, error: 'Invalid note ID.' });
     }
-    const db = getFirestore();
-    const ref = db.collection('calendar_notes').doc(docId);
-    const note = await ref.get();
-    if (!note.exists) return res.status(404).json({ success: false, error: 'Note not found.' });
-    if (!actor.isAdmin && note.data()?.userId !== actor.userId) {
-      return res.status(403).json({ success: false, error: 'Not authorized to delete this note.' });
+    const expectedUpdatedAt = req.get('If-Match');
+    const ref = getFirestore().collection('calendar_notes').doc(docId);
+    const outcome = await getFirestore().runTransaction(async (transaction) => {
+      const current = await transaction.get(ref);
+      if (!current.exists) return { missing: true as const };
+      const data = current.data();
+      if (!actor.isAdmin && data?.userId !== actor.userId) return { forbidden: true as const };
+      const currentUpdatedAt = typeof data?.updatedAt === 'string' ? data.updatedAt : '';
+      if (expectedUpdatedAt === undefined || expectedUpdatedAt !== currentUpdatedAt) {
+        return { conflict: true as const };
+      }
+      transaction.delete(ref);
+      return { deleted: true as const };
+    });
+    if ('missing' in outcome) return res.status(404).json({ success: false, error: 'Note not found.' });
+    if ('forbidden' in outcome) return res.status(403).json({ success: false, error: 'Not authorized to delete this note.' });
+    if ('conflict' in outcome) {
+      return res.status(409).json({
+        success: false,
+        code: 'CALENDAR_NOTE_CONFLICT',
+        error: 'This note changed on another device. Reload it before deleting.',
+      });
     }
-    await ref.delete();
     return res.json({ success: true });
   } catch (err) {
     console.error('[Calendar Notes] DELETE Error:', err);
