@@ -45,6 +45,7 @@ export async function deleteCustomerData(
       if (page.size < PAGE_SIZE) break;
     }
   }
+  await db.collection('customer_inbox').doc(uid).delete();
   await db.collection('users').doc(uid).delete();
   // If Auth deletion fails, the user can reauthenticate and retry.
   // Keep the marker so an old token cannot recreate personal data.

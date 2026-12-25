@@ -37,6 +37,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { getApiUrl } from '@/lib/api';
 
+import { CustomerInbox } from './CustomerInbox';
 import { ProfileNavigation, type ProfileTab } from '@/components/profile/ProfileNavigation';
 import '@/components/profile/profile-dashboard.css';
 
@@ -725,6 +726,7 @@ export default function UserProfileDashboard({
           animate={{ opacity: 1, y: 0 }}
           transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
         >
+          {activeTab === 'orders' && currentUser && <div className="mb-4"><CustomerInbox /></div>}
           {activeTab === 'orders' && (
             <ProfileOrdersTab
               orders={orders}

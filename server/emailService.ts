@@ -2,6 +2,8 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { getMessaging } from "firebase-admin/messaging";
 import { getAdminApp, getFirestore, hasAdminCredentials, type OrderData } from "./firebaseAdmin.js";
 import { maskEmail } from "./telemetry.js";
+import { addInboxMessage } from "./services/customerInbox.js";
+import { rejectionReasonText } from "../src/lib/rejectionReasons.js";
 import { hasPositiveOrderPricing } from "../src/lib/adminKpiStats.js";
 
 export function createBrevoTransporter(): Transporter {
@@ -458,6 +460,30 @@ export async function customerWantsStatusUpdate(
   }
 }
 
+/**
+ * Keeps a status change in the customer's in-app inbox, in both languages. The profile
+ * switches do not apply: they stop interruptions, and an inbox interrupts nobody.
+ */
+export async function saveStatusMessage(
+  order: Partial<OrderData> & { id?: string; uid?: string; rejectionReasonCode?: unknown },
+  newStatus: string,
+  previousStatus?: string,
+): Promise<void> {
+  const uid = order.userId || order.uid;
+  if (!uid || !order.id) return;
+  const notice = statusNotice(newStatus, previousStatus);
+  const text = (lang: NotifyLang) => {
+    const reason = rejectionReasonText(order.rejectionReasonCode, lang);
+    const copy = getStatusCopy(notice, order.name || "", order.invoiceNo || "", lang, { cancellationCharge: order.cancellationCharge });
+    return notice === 'rejected'
+      ? { title: copy.heading, body: reason || copy.pushBody }
+      : { title: copy.pushTitle, body: copy.pushBody };
+  };
+  // A new order is announced once, even when its job is retried; any later step may happen again.
+  const id = notice === 'pending' ? `${order.id}:pending` : `${order.id}:${notice}:${Date.now()}`;
+  await addInboxMessage(uid, { id, orderId: order.id, status: notice, bm: text('bm'), en: text('en') });
+}
+
 /** Delivery news is a notification only, never an email (owner, 2026-12-23). */
 const PUSH_ONLY_STATUSES = new Set(['in_transit', 'delivered']);
 
@@ -474,6 +500,7 @@ export async function notifyCustomerOfStatusChange(
     console.log("[StatusNotify] Disabled via ENABLE_ORDER_STATUS_NOTIFICATIONS=false; skipping.");
     return;
   }
+  await saveStatusMessage(order, newStatus, previousStatus).catch((err) => console.error("[StatusNotify] Inbox message not saved:", err));
   if (!(await customerWantsStatusUpdate(order, newStatus, previousStatus))) {
     console.log("[StatusNotify] Customer turned off %s updates; skipping.", newStatus);
     return;

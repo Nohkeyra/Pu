@@ -18,6 +18,7 @@ import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { getOrderStatus } from '@/lib/orderStatus';
 import { isActiveCustomerBooking, rankCustomerBookings } from '@/lib/customerBookingFocus';
 import { formatDateDisplay } from '@/lib/utils';
+import { CustomerInbox } from '@/components/profile/CustomerInbox';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { isAwaitingConsolidation } from '@/lib/billingMode';
 import './customer-dashboard.css';
@@ -104,6 +105,8 @@ export default function CustomerDashboard() {
             <span>{t('customer_verify_email')}</span>
           </div>
         )}
+        {/* Only when there is something new; the whole list lives on the Profile. */}
+        <div className="mb-4 empty:hidden"><CustomerInbox quiet /></div>
         <div className="customer-dashboard-grid">
           <Card asChild variant="outlined" padding="none" className="customer-dashboard-latest">
             <section aria-labelledby="latest-booking-title">
