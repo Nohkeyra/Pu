@@ -38,6 +38,8 @@ interface CartonViewProps {
 interface ViewportProps extends CartonViewProps {
   active?: boolean;
   miniature?: boolean;
+  /** Called with the canvas right after each drawn frame, while its picture can be copied. */
+  onFrame?: (canvas: HTMLCanvasElement) => void;
   onReady?: () => void;
   onSettled?: (folded: boolean) => void;
   onUnavailable?: () => void;

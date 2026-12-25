@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { addAfterEffect, Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import {
   BufferGeometry, CanvasTexture, CircleGeometry, Float32BufferAttribute, Group, LinearFilter, LinearMipmapLinearFilter, MathUtils,
@@ -44,6 +44,7 @@ interface PreviewProps {
   onToggle?: () => void;
   foodImage?: string;
   bowl?: boolean;
+  onFrame?: (canvas: HTMLCanvasElement) => void;
   onReady: () => void;
   onSettled?: (folded: boolean) => void;
   onUnavailable: () => void;
@@ -788,6 +789,18 @@ function InlineRoom({ exploded, children }: { exploded: boolean; children: React
   return <group ref={room}>{children}</group>;
 }
 
+function FrameTap({ onFrame }: { onFrame: (canvas: HTMLCanvasElement) => void }) {
+  const canvas = useThree(state => state.gl.domElement);
+  const drawn = useRef(false);
+  useFrame(() => { drawn.current = true; });
+  useEffect(() => addAfterEffect(() => {
+    if (!drawn.current) return;
+    drawn.current = false;
+    onFrame(canvas);
+  }), [canvas, onFrame]);
+  return null;
+}
+
 function PreviewObjects(props: PreviewProps) {
   const resources = useCartonResources();
   if (!props.tableItems) {
@@ -838,6 +851,7 @@ export default function KraftLunchBox3D(props: PreviewProps) {
         <Lightformer intensity={0.8} color="#f1f5ff" position={[3, 1.8, 0]} rotation={[0, -Math.PI / 2, 0]} scale={[3, 2, 1]} />
       </Environment>}
       <PreviewObjects {...props} />
+      {props.onFrame && <FrameTap onFrame={props.onFrame} />}
       {!props.miniature && !props.tableItems && <ContactShadows position={[0, -0.012, 0]} scale={5.5} opacity={0.55} blur={2.6} far={1.6} resolution={96} smooth={false} />}
       {!props.miniature && !props.tableItems && <OrbitControls
         target={[-0.14, 0.5, -0.12]}

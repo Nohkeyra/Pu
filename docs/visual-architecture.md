@@ -116,8 +116,8 @@ permission or animation dependency is required. The order route uses
 scroll container that prevents the progress navigation from sticking.
 
 Pre-Pack uses the same procedural `KraftLunchBox3D` model in the inline
-scene, compact thumbnail and preview sheet. The sheet never shares the GPU with
-the other two (see "Steady progress card"). The four doubled corner gussets form the carton body,
+scene, compact thumbnail and preview sheet. Only one of them mounts a WebGL canvas
+at a time (see "Steady progress card"). The four doubled corner gussets form the carton body,
 while two dust flaps, the main lid and its tabs handle closing. The Order
 steps drive the poses and selections drive the cropped food texture. The
 sheet starts on the first selected dish and its dish cards switch the food
@@ -233,7 +233,7 @@ there, and now replaces the open/close tap in the order preview.
 Owner's screen recording: the red card flickered as it pinned itself under the header.
 
 - One limit for docking and undocking → it lets go only once 64px of the scene shows again → a phone's address bar shifts the measurement by up to 40px and flipped the card back and forth.
-- The compact card's 3D box was created at each docking (about half a second of nothing) → it is drawn once, shortly after the page opens, and kept → the inline scene and the compact card may both hold a canvas; both draw only on demand and both close while the preview sheet is open.
+- The compact card built its own 3D box at each docking (about half a second of nothing) → it copies the picture of the scene's box after every drawn frame → always there, and one 3D canvas instead of two. Where the scene is not shown (APK, phone form steps) the card still draws its own.
 - Instant swap → the card's colour and content fade in over 220 ms; none with Reduce Motion.
 
 ### Landing layout fixes (2026-12-25)

@@ -92,7 +92,7 @@ test.describe('high-DPI carton rendering', () => {
       }), { timeout: 15_000 }).toBe(true);
     };
 
-    await expectHighDpi(page.locator('.lc-preview-mini-art canvas'));
+    await expectHighDpi(page.locator('.lc-paper-art canvas'));
     await page.locator('[data-tour="step1-event-type"] button').last().click();
     await page.locator('[data-tour="step1-meal-sarapan"]').click();
     await page.locator('[data-tour="step1-next"]').click();
@@ -161,10 +161,14 @@ test('the docked bar holds through a small shift and keeps its drawn box', async
   await openOrder(page, 'dark', false);
   const progress = page.locator('.customer-order-progress');
   const canvas = page.locator('.lc-preview-mini-art canvas');
-  // Drawn before the bar first docks.
   await expect(progress).toHaveAttribute('data-preview-docked', 'false');
-  await expect(canvas).toHaveCount(1, { timeout: 15_000 });
-  await canvas.evaluate(element => { (element as HTMLElement).dataset.first = 'yes'; });
+  // Drawn before the bar first docks, from the page's only 3D canvas.
+  const drawn = () => canvas.evaluate(element => {
+    const { width, height } = element as HTMLCanvasElement;
+    return (element as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, width, height).data.some(value => value > 0);
+  });
+  await expect.poll(drawn, { timeout: 15_000 }).toBe(true);
+  await expect(page.locator('canvas:not(.lc-preview-mini-picture)')).toHaveCount(1);
   const sceneBelowHeader = (amount: number) => page.evaluate(shown => {
     const top = document.querySelector('.customer-page-header')!.getBoundingClientRect().bottom + 6;
     const bottom = document.querySelector('.customer-order-preview-anchor')!.getBoundingClientRect().bottom;
@@ -180,8 +184,8 @@ test('the docked bar holds through a small shift and keeps its drawn box', async
   await expect(progress).toHaveAttribute('data-preview-docked', 'false');
   await sceneBelowHeader(-10);
   await expect(progress).toHaveAttribute('data-preview-docked', 'true');
-  await expect(canvas).toHaveAttribute('data-first', 'yes');
   await expect(canvas).toBeVisible();
+  expect(await drawn()).toBe(true);
 });
 
 test('mini artwork responds to the system motion preference', async ({ page }) => {
@@ -489,7 +493,8 @@ test('full catering table shows a paper bowl, a carton and two drinks without ch
   await expect(stage).toHaveAttribute('data-carton-count', '1');
   await expect(stage).toHaveAttribute('data-drink-count', '2');
   await expect(stage.locator('canvas')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.lc-preview-mini-art canvas')).toHaveCount(0);
+  // The sheet has the only 3D canvas; the bar keeps a copied picture.
+  await expect(page.locator('canvas:not(.lc-preview-mini-picture)')).toHaveCount(1);
   await expect(sheet.getByRole('listitem')).toHaveCount(4);
   await expect(sheet.getByRole('listitem').filter({ hasText: 'Teh Tarik' }).locator('img')).toHaveAttribute('src', /teh_tarik\.webp(?:\?|$)/);
   await expect(sheet.getByRole('listitem').filter({ hasText: 'Milo' }).locator('img')).toHaveAttribute('src', /milo\.webp(?:\?|$)/);
