@@ -93,7 +93,7 @@
 .profile-order-list { display: grid; gap: 8px; }
 .profile-order { border-radius: 14px; min-width: 0; }
 .profile-order-card {
-  display: flex; flex-direction: column; padding: 12px 14px 4px;
+  display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 4px;
   border-radius: 14px; background: var(--ui-surface); border: 1px solid var(--profile-border);
 }
 .profile-order-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
@@ -104,15 +104,17 @@
 }
 .profile-order-weekday { margin-inline-start: 4px; font-size: 0.875rem; font-weight: 500; color: var(--profile-muted); }
 .profile-order-status { max-width: 100%; }
+.profile-order-meta, .profile-order-dishes, .profile-order-reason { word-spacing: 0.08em; }
 .profile-order-meta { margin: 0; font-size: 0.875rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
 .profile-order-dishes {
   margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--profile-muted);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.profile-order-reason, .profile-order-charge, .profile-order-focus-ref { margin: 4px 0 0; font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; }
+.profile-order-reason { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-order-reason, .profile-order-charge, .profile-order-focus-ref { margin: 0; font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; }
 .profile-order-charge { font-weight: 600; }
 .profile-order-focus-ref { color: var(--profile-muted); }
-.profile-order-footer { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.profile-order-footer { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 2px; }
 .profile-order-select { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; cursor: pointer; min-height: 44px; }
 .profile-order-select input { min-height: auto; width: 20px; height: 20px; accent-color: var(--color-sunshine-cta); }
 .profile-order-footer button { min-width: 44px; min-height: 44px; height: auto; padding-block: 4px; border-radius: 12px; font-size: 0.875rem; white-space: normal; }

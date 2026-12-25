@@ -4,7 +4,7 @@
 .order-status-plain > span { width: 8px; height: 8px; }
 /* "Lihat butiran": a sheet from the bottom of a phone, a dialog on wider screens. Only the middle scrolls. */
 .order-details-sheet.app-dialog-panel {
-  z-index: 1600; display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden;
+  z-index: 1600; scrollbar-gutter: auto; display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden;
   background: var(--ui-surface); color: var(--ui-ink); border: 1px solid var(--ui-border);
 }
 @media (max-width: 639px) {
@@ -13,9 +13,10 @@
     max-height: calc(100dvh - 32px - var(--sat, 0px)); border-radius: 20px 20px 0 0; border-width: 1px 0 0;
   }
 }
-.order-details-top { padding: 20px 64px 16px 20px; background: var(--ui-raised); }
+.order-details-top { padding: 20px max(64px, 4rem) 16px 20px; background: var(--ui-raised); }
 .order-details-top .order-status-plain { font-size: 0.875rem; }
-.order-details-date { margin: 2px 0 0; font-size: 1.75rem; line-height: 1.25; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.order-details-sheet .order-status-plain { max-width: 100%; white-space: normal; }
+.order-details-date { margin: 2px 0 0; font-size: min(1.75rem, 11vw); line-height: 1.25; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .order-details-weekday { margin-inline-start: 4px; font-size: 1rem; font-weight: 500; color: var(--ui-muted); }
 .app-dialog-panel .order-details-when { font-size: 1rem; line-height: 1.45; color: var(--ui-ink); font-variant-numeric: tabular-nums; }
 .order-details-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px; font-size: 0.9375rem; line-height: 1.5; }
@@ -23,9 +24,10 @@
 .order-details-body p { margin: 0; overflow-wrap: anywhere; }
 .order-details-section { padding: 16px 0; }
 .order-details-section + .order-details-section { border-top: 1px solid var(--ui-border); }
-.order-details-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-bottom: 8px; }
-.order-details-section-head h3 { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 600; letter-spacing: 0; }
-.order-details-section-head span, .order-details-muted, .order-details-group h4, .order-details-rows dt, .order-details-price dt span, .order-details-ref { color: var(--ui-muted); }
+.order-details-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+.order-details-section-head:not(:last-child) { margin-bottom: 8px; }
+.order-details-section h3 { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 600; letter-spacing: 0; }
+.order-details-section-head span, .order-details-fold summary, .order-details-muted, .order-details-group h4, .order-details-rows dt, .order-details-price dt span, .order-details-ref { color: var(--ui-muted); }
 .order-details-section-head span { font-size: 0.875rem; }
 .order-details-group + .order-details-group { margin-top: 12px; }
 .order-details-group h4 { margin: 0; font-size: 0.8125rem; line-height: 1.5; font-weight: 500; letter-spacing: 0; }
@@ -37,6 +39,17 @@
 .order-details-rows dd, .order-details-price dd { margin: 0; overflow-wrap: anywhere; }
 .order-details-rows dd { white-space: pre-line; }
 .order-details-notes { white-space: pre-line; }
+.order-details-fold { padding: 4px 0; }
+.order-details-fold summary { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; }
+.order-details-fold summary::-webkit-details-marker { display: none; }
+.order-details-fold summary:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; border-radius: 8px; }
+.order-details-fold summary h3 { flex: 0 0 auto; color: var(--ui-ink); }
+.order-details-fold summary span { flex: 1 1 auto; min-width: 0; text-align: end; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-details-fold[open] summary span { visibility: hidden; }
+.order-details-fold summary svg { transition: transform 160ms ease; }
+.order-details-fold[open] summary svg { transform: rotate(180deg); }
+.order-details-fold[open] { padding-bottom: 16px; }
+@media (prefers-reduced-motion: reduce) { .order-details-fold summary svg { transition: none; } }
 .order-details-price > div, .order-details-charge { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .order-details-price dt span { display: block; font-size: 0.8125rem; }
 .order-details-price dd, .order-details-charge strong { flex-shrink: 0; font-variant-numeric: tabular-nums; }
