@@ -131,11 +131,11 @@ const pricingMealLabels: Record<string, string> = {
  * prints in and the stored number is revealed once. The number shown is always the stored one:
  * nothing is counted up or invented.
  */
-function InvoiceSection({ invoiceNo, title, children }: { invoiceNo: string; title: string; children: ReactNode }) {
+function InvoiceSection({ invoiceNo, title, copy, children }: { invoiceNo: string; title: string; copy: ReactNode; children: ReactNode }) {
   const justIssued = useInvoiceJustIssued(invoiceNo);
   return (
     <div className="admin-details-invoice invoice-issued" data-revealed={justIssued || undefined}>
-      <OrderDetailsSection title={title} aside={<InvoiceNumberReveal invoiceNo={invoiceNo} revealed={justIssued} />}>
+      <OrderDetailsSection title={title} aside={<><InvoiceNumberReveal invoiceNo={invoiceNo} revealed={justIssued} />{copy}</>}>
         {children}
       </OrderDetailsSection>
     </div>
@@ -327,7 +327,8 @@ export function OrderDetailModal({
       </>
     );
 
-    const reference = order.invoiceNo || order.id;
+    // The invoice number once there is one; before that, the order's own reference.
+    const reference = invoiceNo || order.invoiceNo || order.id;
     const copyReference = async () => {
       if (!reference) return;
       try {
@@ -338,6 +339,11 @@ export function OrderDetailModal({
         console.error('Clipboard failed', err);
       }
     };
+    const copyButton = (
+      <Button type="button" variant="ghost" size="icon" className="admin-details-copy" onClick={() => void copyReference()} aria-label={t('admin_details_copy')}>
+        <Copy className="size-4" aria-hidden="true" />
+      </Button>
+    );
     const name = clean(order.name);
     const attn = clean(order.attn);
     const people = [
@@ -351,14 +357,7 @@ export function OrderDetailModal({
       { label: t('admin_field_submitted'), value: order.createdAt ? formatDateTimeDisplay(order.createdAt) : '' },
       {
         label: t('admin_details_reference'),
-        value: reference ? (
-          <span className="admin-details-reference">
-            {reference}
-            <Button type="button" variant="ghost" size="icon" onClick={() => void copyReference()} aria-label={t('admin_details_copy')}>
-              <Copy className="size-4" aria-hidden="true" />
-            </Button>
-          </span>
-        ) : '',
+        value: reference && !invoiceNo ? <span className="admin-details-reference">{reference}{copyButton}</span> : '',
       },
     ].filter((row) => row.value);
 
@@ -464,7 +463,7 @@ export function OrderDetailModal({
 
             <div>
               {invoiceNo && (
-                <InvoiceSection key={order.id} invoiceNo={invoiceNo} title={t('admin_details_invoice')}>
+                <InvoiceSection key={order.id} invoiceNo={invoiceNo} title={t('admin_details_invoice')} copy={copyButton}>
                   {canRecordOrderPayment(order) && (
                     <div className="admin-details-payment">
                       <p>

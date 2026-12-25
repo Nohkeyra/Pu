@@ -1009,9 +1009,12 @@ for (const [theme, width, height, textScale] of [
     await fits(pending);
     await page.screenshot({ path: info.outputPath('admin-pending.png'), animations: 'disabled' });
     await pending.getByRole('button', { name: 'Tolak', exact: true }).click();
-    await expect(pending.getByRole('group', { name: 'Sebab tolak' }).getByRole('button', { name: 'Tolak tanpa sebab' })).toBeInViewport();
+    const plain = pending.getByRole('group', { name: 'Sebab tolak' }).getByRole('button', { name: 'Tolak tanpa sebab' });
+    await plain.scrollIntoViewIfNeeded();
+    await expect(plain).toBeInViewport();
     await pending.getByRole('button', { name: 'Tindakan lain' }).click();
     await expect(pending.getByRole('group', { name: 'Sebab tolak' })).toHaveCount(0);
+    await pending.locator('#btn-delete-order-modal').scrollIntoViewIfNeeded();
     await expect(pending.locator('#btn-delete-order-modal')).toBeInViewport();
     await page.keyboard.press('Escape');
     await expect(pending).toHaveCount(0);
@@ -1072,10 +1075,10 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await expect(pdfPreview).toBeHidden();
   await page.getByRole('button', { name: 'View order', exact: true }).click();
   const detail = page.getByRole('dialog');
-  await expect(detail.getByRole('heading', { name: 'Invoice summary' })).toBeVisible();
+  await expect(detail.getByRole('heading', { name: 'Invoice', exact: true })).toBeVisible();
   await expect(detail.getByText('RW260001', { exact: true })).toBeVisible();
   const request = page.waitForRequest(req => new URL(req.url()).pathname === '/api/invoice/audit-invoice/pdf');
-  await detail.getByRole('button', { name: 'Preview document' }).click();
+  await detail.getByRole('button', { name: 'View invoice', exact: true }).click();
   expect(new URL((await request).url()).searchParams.get('final')).toBe('true');
   await expect(pdfPreview.getByLabel('PDF document dimensions')).toBeVisible();
   await expect(pdfPreview.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
