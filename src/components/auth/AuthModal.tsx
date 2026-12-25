@@ -8,6 +8,7 @@ import {
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/firebaseConfig';
 import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton';
+import { EmailCodeForm } from '@/components/auth/EmailCodeForm';
 import { signInWithGoogle, googleAuthErrorMessage, isGooglePopupDismissed } from '@/services/googleAuthService';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
@@ -55,6 +56,10 @@ interface AuthModalProps {
   isAdminAuth?: boolean;
   /** Customer sheet only: a line under the title in place of the usual one. */
   intro?: string;
+  /** Signed in, but this address is not verified yet: the sheet only asks for the code sent to it. */
+  verifyEmail?: string;
+  /** With verifyEmail: the older way, a link by e-mail, for when no code can be sent. */
+  onVerifyByLink?: () => void;
   /**
    * Show the fingerprint / Face ID prompt automatically when the sign-in form
    * opens and biometrics are enabled for this role (default true). The admin
@@ -63,13 +68,16 @@ interface AuthModalProps {
   autoPromptBiometric?: boolean;
 }
 
-type AuthMode = 'signin' | 'signup' | 'forgot';
+/** 'code' is where customers start: Google, or a code by e-mail. 'signin' is the password form. */
+type AuthMode = 'code' | 'signin' | 'signup' | 'forgot';
 
-export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'signin', isAdminAuth = false, intro, autoPromptBiometric = true }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'signin', isAdminAuth = false, intro, verifyEmail, onVerifyByLink, autoPromptBiometric = true }: AuthModalProps) {
   const { language, t: tKey } = useLanguage();
   const { toast } = useToast();
   const signInCustomerWithGoogle = useCustomerGoogleSignIn();
-  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const startMode: AuthMode = !isAdminAuth && (verifyEmail || initialMode === 'signin') ? 'code' : initialMode;
+  const [mode, setMode] = useState<AuthMode>(startMode);
+  const [codeStage, setCodeStage] = useState<'email' | 'code'>('email');
   const [isLoading, setIsLoading] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const modeHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -241,22 +249,20 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
   }, [isOpen, refreshBiometricState]);
 
   // Standard biometric flow: opening the sign-in form with biometrics enabled shows the
-  // system prompt once. Cancelling leaves the password form (and a retry button) in place.
+  // system prompt once. Cancelling leaves the form (and a retry button) in place.
   useEffect(() => {
-    if (!isOpen || !autoPromptBiometric || mode !== 'signin' || !hasStoredBiometrics) return;
+    if (!isOpen || !autoPromptBiometric || verifyEmail || (mode !== 'signin' && mode !== 'code') || !hasStoredBiometrics) return;
     const timer = window.setTimeout(() => {
       if (autoPromptedRef.current || document.visibilityState !== 'visible') return;
       autoPromptedRef.current = true;
       void handleBiometricLoginRef.current();
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [isOpen, autoPromptBiometric, mode, hasStoredBiometrics]);
+  }, [isOpen, autoPromptBiometric, verifyEmail, mode, hasStoredBiometrics]);
 
   useEffect(() => {
-    if (isOpen && initialMode) {
-      setMode(initialMode);
-    }
-  }, [isOpen, initialMode]);
+    if (isOpen) setMode(startMode);
+  }, [isOpen, startMode]);
 
   useEffect(() => {
     if (isOpen && shouldFocusModeHeading.current) {
@@ -495,6 +501,62 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
     }
   };
 
+  const finishCodeSignIn = () => {
+    toast({
+      title: tKey('auth_signed_in'),
+      description: verifyEmail ? undefined : intro,
+      variant: 'success',
+    });
+    resetForm();
+    onSuccess?.();
+    onClose();
+  };
+
+  const enteringCode = mode === 'code' && codeStage === 'code';
+  const title = {
+    code: verifyEmail ? tKey('auth_verify_title') : enteringCode ? tKey('auth_check_email_title') : t('Sign In', 'Log Masuk'),
+    signin: t('Sign In', 'Log Masuk'),
+    signup: t('Register Account', 'Daftar Akaun Baru'),
+    forgot: t('Reset Password', 'Set Semula Kata Laluan'),
+  }[mode];
+  const modeLink = 'inline-flex min-h-11 items-center px-1 text-sm text-[var(--ui-action-text)] font-semibold hover:underline';
+
+  // Customers: Google first. It is one tap, needs no password and its e-mail is already
+  // verified, so the order can be sent straight away.
+  const googleFirst = (
+    <div className="space-y-4">
+      <GoogleAuthButton
+        prominent
+        label={tKey('auth_google_continue')}
+        busy={isLoading}
+        onClick={handleGoogleSignIn}
+      />
+      <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
+        <span className="h-px flex-1 bg-border" />
+        <span>{tKey('auth_or_email')}</span>
+        <span className="h-px flex-1 bg-border" />
+      </div>
+    </div>
+  );
+
+  const biometricButton = hasStoredBiometrics && (
+    <Button
+      type="button"
+      variant="secondary"
+      size="lg"
+      onClick={handleBiometricLogin}
+      disabled={isLoading}
+      className="w-full mt-3 font-semibold flex items-center justify-center gap-2"
+    >
+      <Fingerprint className="w-5 h-5 text-[var(--ui-action-text)] shrink-0" />
+      <span>
+        {isAdminAuth
+          ? t('Unlock Admin with Fingerprint / Face ID', 'Buka Kunci Admin dengan Cap Jari / Wajah')
+          : t('Sign In with Fingerprint / Face ID', 'Log Masuk dengan Cap Jari / Wajah')}
+      </span>
+    </Button>
+  );
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -517,7 +579,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
           transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}
           role="dialog"
           aria-modal="true"
-          aria-label={mode === 'signin' ? t('Sign In', 'Log Masuk') : mode === 'signup' ? t('Register Account', 'Daftar Akaun Baru') : t('Reset Password', 'Set Semula Kata Laluan')}
+          aria-label={title}
           className="app-auth-panel relative w-full max-w-lg bg-card border border-border rounded-3xl shadow-2xl z-10 flex-shrink-0 my-auto max-sm:my-0 max-sm:mt-auto max-sm:rounded-b-none max-sm:rounded-t-[2rem] overflow-hidden max-h-[90vh] max-sm:max-h-[92vh] flex flex-col"
         >
           {/* Mobile Bottom Sheet Pull Pill */}
@@ -544,38 +606,46 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
             {/* Header */}
             <div className="app-auth-heading text-left mb-6 pr-10">
               <h2 ref={modeHeadingRef} tabIndex={-1} className="font-display text-xl font-semibold text-foreground leading-tight">
-                {mode === 'signin' && t('Sign In', 'Log Masuk')}
-                {mode === 'signup' && t('Register Account', 'Daftar Akaun Baru')}
-                {mode === 'forgot' && t('Reset Password', 'Set Semula Kata Laluan')}
+                {title}
               </h2>
-              <p className="text-sm leading-relaxed text-muted-foreground mt-2 font-sans">
-                {mode === 'signin' && (isAdminAuth
+              {!enteringCode && !verifyEmail && <p className="text-sm leading-relaxed text-muted-foreground mt-2 font-sans">
+                {(mode === 'signin' || mode === 'code') && (isAdminAuth
                   ? t('Use an administrator email or Google account', 'Guna e-mel atau akaun Google pentadbir')
                   : intro ?? t('Access your saved profile & catering invoice history', 'Akses profil & sejarah invois katering anda'))}
                 {mode === 'signup' && t('Create a profile for instant billing auto-population', 'Daftar profil untuk automasi maklumat bil tempahan')}
                 {mode === 'forgot' && t('Enter your registered email to receive reset instructions', 'Masukkan e-mel anda untuk menerima arahan set semula')}
-              </p>
+              </p>}
             </div>
 
-            {/* Auth Form */}
-            <form onSubmit={handleSubmit} className="space-y-4 font-sans text-foreground">
-              {/* Customers: Google first. It is one tap, needs no password and its e-mail is
-                  already verified, so the order can be sent straight away. */}
-              {mode === 'signin' && !isAdminAuth && (
-                <div className="space-y-4">
-                  <GoogleAuthButton
-                    prominent
-                    label={tKey('auth_google_continue')}
-                    busy={isLoading}
-                    onClick={handleGoogleSignIn}
-                  />
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
-                    <span className="h-px flex-1 bg-border" />
-                    <span>{tKey('auth_or_email')}</span>
-                    <span className="h-px flex-1 bg-border" />
-                  </div>
+            {mode === 'code' && (
+              <div className="space-y-4">
+                {!verifyEmail && codeStage === 'email' && googleFirst}
+                <EmailCodeForm
+                  fixedEmail={verifyEmail}
+                  email={email}
+                  onEmailChange={setEmail}
+                  onSignedIn={finishCodeSignIn}
+                  onStageChange={setCodeStage}
+                />
+                {!verifyEmail && codeStage === 'email' && biometricButton}
+                <div className="mt-6 border-t border-border pt-4 text-center text-xs">
+                  {verifyEmail
+                    ? onVerifyByLink && (
+                      <button type="button" className={modeLink} onClick={onVerifyByLink}>{tKey('auth_verify_link_instead')}</button>
+                    )
+                    : (
+                      <>
+                        {codeStage === 'email' && <p className="text-muted-foreground">{tKey('auth_first_time')}</p>}
+                        <button type="button" className={modeLink} onClick={() => handleModeChange('signin')}>{tKey('auth_use_password')}</button>
+                      </>
+                    )}
                 </div>
-              )}
+              </div>
+            )}
+
+            {/* Password sign-in, registration and reset */}
+            {mode !== 'code' && <form onSubmit={handleSubmit} className="space-y-4 font-sans text-foreground">
+              {mode === 'signin' && !isAdminAuth && googleFirst}
 
               {/* Registration Fields */}
               {mode === 'signup' && (
@@ -831,24 +901,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                 <ArrowRight className="w-4 h-4 ml-1" />
               </Button>
 
-              {/* Quick Biometric Access Button */}
-              {mode === 'signin' && hasStoredBiometrics && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="lg"
-                  onClick={handleBiometricLogin}
-                  disabled={isLoading}
-                  className="w-full mt-3 font-semibold flex items-center justify-center gap-2"
-                >
-                  <Fingerprint className="w-5 h-5 text-[var(--ui-action-text)] shrink-0" />
-                  <span>
-                    {isAdminAuth
-                      ? t('Unlock Admin with Fingerprint / Face ID', 'Buka Kunci Admin dengan Cap Jari / Wajah')
-                      : t('Sign In with Fingerprint / Face ID', 'Log Masuk dengan Cap Jari / Wajah')}
-                  </span>
-                </Button>
-              )}
+              {mode === 'signin' && biometricButton}
 
               {mode === 'signin' && isAdminAuth && (
                 <div className="mt-4 space-y-3">
@@ -867,6 +920,9 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
               {/* Toggle modes */}
               <div className="text-center mt-6 pt-4 border-t border-border text-xs">
+                {mode === 'signin' && !isAdminAuth && (
+                  <button type="button" className={modeLink} onClick={() => handleModeChange('code')}>{tKey('auth_use_code')}</button>
+                )}
                 {mode === 'signin' && !isAdminAuth && (
                   <p className="text-muted-foreground">
                     {t("First time booking?", "Pertama kali menempah?")}{' '}
@@ -901,7 +957,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                   </button>
                 )}
               </div>
-            </form>
+            </form>}
           </div>
         </motion.div>
       </div>

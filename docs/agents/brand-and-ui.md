@@ -93,7 +93,8 @@ it through the tokens and shared patterns below.
   order without one; say "Pilih menu dahulu, log masuk semasa menghantar". Google is the first
   and strongest choice for customers (`GoogleAuthButton prominent`), above every e-mail field;
   the admin sheet keeps e-mail first. On the last order step a guest sees `OrderSignInPanel`
-  where Submit will be, and lands on Submit, focused, after signing in. PakHub follows the same
+  where Submit will be, and lands on Submit, focused, after signing in. Under Google comes a six-digit code by e-mail
+  (`EmailCodeForm`: one plain field, not six boxes); the password is a text link. PakHub follows the same
   order and wording in native form.
 
 All colour values live in `tokens/colors.css`. Change the token, not a page.

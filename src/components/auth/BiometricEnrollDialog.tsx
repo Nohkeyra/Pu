@@ -56,6 +56,11 @@ export function BiometricEnrollDialog({ open, onOpenChange, role, onEnabled }: B
       setError(t('Please sign in first.', 'Sila log masuk dahulu.'));
       return;
     }
+    if (user.providerData.every((provider) => provider.providerId !== 'password')) {
+      // Fingerprint sign-in unlocks a saved password; Google and e-mail code accounts have none.
+      setError(t('This account signs in with Google or an email code, so it has no password to save.', 'Akaun ini log masuk dengan Google atau kod e-mel, jadi tiada kata laluan untuk disimpan.'));
+      return;
+    }
     if (!password) {
       setError(t('Enter your password.', 'Masukkan kata laluan anda.'));
       return;
