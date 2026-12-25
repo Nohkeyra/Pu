@@ -146,6 +146,15 @@ describe('GET /menu dish text', () => {
     expect(item).toMatchObject({ price: 10 });
   });
 
+  it('fixes only the language that had a mistake', async () => {
+    await getFirestore().collection('menu').doc('pisang_goreng_crisp').set({
+      nameBm: 'Pisang Goreng Crisp', nameEn: 'Pisang Goreng Crisp', price: 4.5, descBm: 'Pisang goreng bertepung rangup rangup manis keemasan',
+    });
+    const item = await readMenu('pisang_goreng_crisp');
+    expect(item?.descBm).toBe('Pisang goreng bertepung rangup manis keemasan');
+    expect(item).not.toHaveProperty('descEn');
+  });
+
   it('keeps every word an admin wrote', async () => {
     const own = { nameBm: 'Mee Kari', nameEn: 'Mee Kari', price: 10, descBm: 'Mee kari dengan kerang hari ini', descEn: 'Yellow noodles in rich curry gravy with tofu puffs, cockles & egg' };
     await getFirestore().collection('menu').doc('mee_kari_sarapan').set(own);
