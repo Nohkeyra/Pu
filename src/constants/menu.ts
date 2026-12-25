@@ -668,7 +668,7 @@ export const DEFAULT_MENU_ITEMS: MenuItem[] = [
     nameEn: 'Pisang Goreng Crisp',
     nameBm: 'Pisang Goreng Crisp',
     descEn: 'Crispy battered local sweet bananas fried golden brown',
-    descBm: 'Pisang goreng bertepung rangup rangup manis keemasan',
+    descBm: 'Pisang goreng bertepung rangup manis keemasan',
     price: 4.50,
     category: 'hi tea',
     image: MENU_CUTOUT_IMAGES["Pisang Goreng Crisp"]

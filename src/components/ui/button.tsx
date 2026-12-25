@@ -95,10 +95,15 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         onClick={handleClick}
         {...props}
       >
-        {isLoading && (
-          <Loader2 className="w-4 h-4 animate-spin shrink-0 mr-1.5 text-current" aria-hidden="true" />
+        {/* Slot takes exactly one child: with asChild a second one, even `false`, crashes the page. */}
+        {asChild ? children : (
+          <>
+            {isLoading && (
+              <Loader2 className="w-4 h-4 animate-spin shrink-0 mr-1.5 text-current" aria-hidden="true" />
+            )}
+            {children}
+          </>
         )}
-        {children}
       </Comp>
     )
   }
