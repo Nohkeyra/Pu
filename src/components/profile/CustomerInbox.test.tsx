@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { CustomerInbox } from './CustomerInbox';
 
 const inbox = vi.hoisted(() => ({ unread: 0 }));
@@ -21,7 +22,7 @@ vi.mock('@/components/ui/dialog', () => {
 
 const render = (unread: number) => {
   inbox.unread = unread;
-  return renderToStaticMarkup(<CustomerInbox />);
+  return renderToStaticMarkup(<MemoryRouter><CustomerInbox /></MemoryRouter>);
 };
 
 describe('CustomerInbox', () => {

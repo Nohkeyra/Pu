@@ -117,7 +117,8 @@ cleanup; the "Restoran Wawasan" wordmark and logo artwork change only when he as
 that. If a request makes text unreadable or a control hard to use, say so once, then follow him.
 
 Now: dark theme by default; light mode stays light with forest green brand frames; APK bottom
-tab bar, web top navigation.
+tab bar, web top navigation; no screen shows everything at once: a card holds one title, one line
+of key facts and one status, and the rest is one tap away; labels in sentence case.
 
 ---
 
