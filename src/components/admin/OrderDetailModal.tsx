@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { Ban, BellRing, CheckCircle, Copy, FileText, Loader2, MapPin, MessageSquare, MoreHorizontal, Send, Trash2, Truck, X } from 'lucide-react';
+import { Ban, CheckCircle, Copy, FileText, Loader2, MapPin, MessageSquare, MoreHorizontal, Send, Trash2, Truck, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LitCheck } from '@/components/ui/LitCheck';
 import { Input } from '@/components/ui/input';
