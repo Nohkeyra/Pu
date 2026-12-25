@@ -34,6 +34,13 @@ test('frontend-only hosting does not redundantly bundle the backend', () => {
   assert.equal(scripts['build:prod'], 'npm run build');
 });
 
+test('Vercel deploys main only, so branch pushes cannot use up the daily deployment limit', () => {
+  // The free plan allows 100 deployments a day. On 2026-12-25 branch previews used 72 of
+  // the last 100 and v1.3.472 could not reach the live site.
+  const { git } = JSON.parse(read('vercel.json'));
+  assert.deepEqual(git.deploymentEnabled, { '**': false, main: true });
+});
+
 test('Nginx invoice preview limit matches the dedicated Express JSON parser', () => {
   const nginx = read('nginx/nginx.conf');
   const parsers = read('server/bodyParsers.ts');
