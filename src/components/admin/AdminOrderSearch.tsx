@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LayoutList, Search, SlidersHorizontal, Table2, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { DateField } from '@/components/ui/date-field';
 import { adminOrderFilterOptions } from '@/lib/adminOrderFilters';
 
 export type AdminOrderLayout = 'list' | 'table';
@@ -87,8 +88,8 @@ export function AdminOrderSearch({ filters, onChange, clients, resultCount, layo
             {clients.map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
-        <label>{t('admin_date_from')}<input id="admin-date-from" type="date" value={from} onChange={(event) => onChange({ from: event.target.value })} /></label>
-        <label>{t('admin_date_to')}<input id="admin-date-to" type="date" value={to} onChange={(event) => onChange({ to: event.target.value })} /></label>
+        <label>{t('admin_date_from')}<DateField id="admin-date-from" type="date" value={from} onChange={(event) => onChange({ from: event.target.value })} /></label>
+        <label>{t('admin_date_to')}<DateField id="admin-date-to" type="date" value={to} onChange={(event) => onChange({ to: event.target.value })} /></label>
       </div>
       <div className="admin-results-strip">
         <p role="status">{resultCount} {t(resultCount === 1 ? 'admin_result_single' : 'admin_results')}</p>

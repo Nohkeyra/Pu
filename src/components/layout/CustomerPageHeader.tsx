@@ -141,7 +141,7 @@ export function CustomerPageHeader({ title, subtitle, back, actions }: CustomerP
                 </DialogHeader>
                 <div className="space-y-1">
                   {actions.map(({ label, onSelect }) => (
-                    <Button key={label} type="button" variant="ghost" className="h-auto min-h-12 w-full justify-between whitespace-normal rounded-xl px-3 py-3 text-left" onClick={() => { setActionsOpen(false); onSelect(); }}>
+                    <Button key={label} type="button" variant="ghost" className="h-auto min-h-12 w-full justify-between whitespace-normal px-3 py-3 text-left" onClick={() => { setActionsOpen(false); onSelect(); }}>
                       <span>{label}</span><ChevronRight className="ml-3 h-4 w-4 shrink-0" aria-hidden="true" />
                     </Button>
                   ))}

@@ -73,7 +73,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         });
         await page.goto('/__rider-reveal');
         await page.evaluate(dark => document.documentElement.classList.toggle('dark', dark), dark);
-        const trigger = page.getByRole('button', { name: 'Track Delivery', exact: true });
+        const trigger = page.getByRole('button', { name: 'Track delivery', exact: true });
         await expect(trigger).toBeVisible();
         const card = page.locator('.profile-order-card');
         await page.evaluate(() => document.fonts.ready);

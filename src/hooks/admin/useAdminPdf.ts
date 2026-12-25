@@ -128,7 +128,7 @@ export function useAdminPdf({ t, language, toast, authHeaders }: UseAdminPdfProp
         toast({
           title: t('error'),
           description:
-            'Pilih pesanan daripada invois tersimpan yang sama / Select orders from the same saved invoice.',
+            'Pilih tempahan daripada invois tersimpan yang sama / Select orders from the same saved invoice.',
           variant: 'error',
         });
         return;

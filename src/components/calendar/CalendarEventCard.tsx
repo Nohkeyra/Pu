@@ -33,7 +33,7 @@ export function CalendarEventCard({
     onOpenDetails(order);
   };
   const longPressProps = useLongPress(() => onLongPress(order), openDetails, { delay: 400 });
-  const people = `${totalPax} ${tl('people', 'orang')}`;
+  const people = `${totalPax} pax`;
   const title = isAdmin ? (order.to || order.name || '—') : (eventTime || people);
   const facts = isAdmin ? [eventTime, people].filter(Boolean).join(' · ') : (eventTime ? people : '');
 
@@ -44,7 +44,7 @@ export function CalendarEventCard({
         {...longPressProps}
         onClick={(event) => { if (event.detail === 0) openDetails(); }}
         aria-label={`${tl('View details', 'Lihat butiran')} ${title}`}
-        className="grid min-w-0 gap-0.5 rounded-lg py-3 text-left select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ui-action)]"
+        className="grid min-w-0 gap-0.5 rounded-xl py-3 text-left select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ui-action)]"
       >
         <span className="flex min-w-0 items-center justify-between gap-3">
           <strong className="min-w-0 truncate text-[15px] font-bold text-foreground">{title}</strong>

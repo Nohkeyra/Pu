@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Bell, MessageCircle } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { formatMoment } from '@/lib/dateUtils';
 import { useCustomerInbox } from '@/hooks/ui/useCustomerInbox';
 import { getCustomerBookingPath } from '@/lib/appEntryRoutes';
 import { launchWhatsApp } from '@/lib/nativeService';
@@ -29,9 +30,7 @@ export function CustomerInbox() {
   // Also what arrives, or finishes loading, while the list is open.
   useEffect(() => { if (open && unread > 0) void markRead(); }, [open, unread, markRead]);
 
-  const when = (at: string) => new Intl.DateTimeFormat(language === 'bm' ? 'ms-MY' : 'en-MY', {
-    day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur',
-  }).format(new Date(at));
+  const when = (at: string) => formatMoment(at, language);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -61,7 +60,7 @@ export function CustomerInbox() {
             {messages.map((message) => (
               <li key={message.id} className="py-3">
                 <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="text-sm font-bold text-foreground">
+                  <h3 className="text-sm font-semibold text-foreground">
                     {message.title}
                     {message.unread && <span className="ml-2 text-xs font-semibold text-[var(--ui-action-text)]">{t('inbox_unread')}</span>}
                   </h3>

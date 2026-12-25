@@ -23,4 +23,27 @@ assert.doesNotMatch(customer, /\.customer-page::before\s*\{/, 'Customer page can
 assert.match(background, /\.customer-page::before\s*\{/, 'Missing central customer canvas');
 assert.match(customer, /\.customer-order-page \.customer-botanical-decoration/, 'Missing order ornament container');
 assert.match(customer, /\.customer-order-page \.wawasan-order-footer-flower/, 'Missing footer ornament');
+
+// One look for one thing (owner 2026-12-25, "Cari juga yang tak sekata"). A button's or field's
+// corner, height and weight come from its component; a date on screen comes from dateUtils.
+const uneven = [];
+const walk = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((entry) =>
+  entry.isDirectory() ? walk(`${dir}/${entry.name}`) : [`${dir}/${entry.name}`]);
+// The landing page, the live map and the animated demo keep a drawing style of their own.
+const ownStyle = /landing|heritage|delivery\/|ghost\/|NativeWelcome|living-canvas|brand-fonts|\.test\./i;
+for (const file of walk('src').filter((name) => !ownStyle.test(name))) {
+  const source = read(file);
+  if (file.endsWith('.css')) {
+    for (const [, weight] of source.matchAll(/font-weight:\s*(\d+)/g)) {
+      if (!['400', '500', '600', '700'].includes(weight)) uneven.push(`${file}: font-weight ${weight}`);
+    }
+  }
+  if (file.endsWith('.tsx') && !file.startsWith('src/components/ui/')) {
+    for (const [tag] of source.matchAll(/<(?:Button|Input|SelectTrigger|Textarea)\b[^>]*?className="[^"]*"/g)) {
+      const corner = tag.match(/\brounded-(?:sm|md|lg|xl|2xl|3xl|\[(?!var)[^\]]+\])/);
+      if (corner) uneven.push(`${file}: ${corner[0]} on ${tag.match(/^<\w+/)[0]}>`);
+    }
+  }
+}
+assert.deepEqual(uneven, [], `Use the shared button, field and text styles:\n${uneven.join('\n')}`);
 console.log(`PASS: ${mappings.length} independent Tailwind tokens; one customer ambient canvas owner; Order decorations preserved.`);

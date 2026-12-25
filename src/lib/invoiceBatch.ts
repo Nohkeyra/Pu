@@ -68,7 +68,7 @@ export function invoiceRecipient(order: InvoiceRecord, address = ''): InvoiceRec
   };
 }
 export function validateInvoiceGroup(orders: InvoiceRecord[], address = ''): InvoiceRecipient {
-  if (!orders.length) throw new Error('Pilih pesanan / Select orders.');
+  if (!orders.length) throw new Error('Pilih tempahan / Select orders.');
   const recipient = invoiceRecipient(orders[0], address);
   if (
     !recipient.company ||

@@ -58,7 +58,7 @@ export function LivingPaperOrderScene({ step, language, selectedNames, guests, p
           </a>
         )}
         <div className="lc-paper-footer" aria-live="polite" aria-atomic="true">
-          <span>{guests} pax · {count} {selectionLabel} · {isBox ? (bm ? 'Set Box' : 'Pre-Pack') : (bm ? 'Bufet' : 'Buffet')}{isDemo ? ' · DEMO' : ''}</span>
+          <span>{guests} pax · {count} {selectionLabel} · {isBox ? 'Set box' : (bm ? 'Bufet' : 'Buffet')}{isDemo ? ' · DEMO' : ''}</span>
         </div>
         {count > 0 && !confirmed && (
           <div className="lc-paper-slips" aria-hidden="true" key={`${step}-${selectedNames.join('|')}`}>

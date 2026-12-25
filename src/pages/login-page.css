@@ -2,7 +2,7 @@
 .wawasan-login-shell { min-height: 100dvh; height: auto; overflow: clip visible; padding: calc(76px + var(--sat, 0px)) 24px calc(40px + var(--sab, 0px)); }
 .login-stage { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 440px; }
 .login-art { display: none; }
-.wawasan-login-shell .panel-surface { position: relative; background: var(--ui-surface); color: var(--ui-ink); border: 1px solid var(--ui-border); border-radius: 24px; box-shadow: var(--rw-paper-shadow); }
+.wawasan-login-shell .panel-surface { position: relative; background: var(--ui-surface); color: var(--ui-ink); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sheet); box-shadow: var(--rw-paper-shadow); }
 .wawasan-login-shell .login-card { border-top: 5px solid var(--ui-yellow); }
 .wawasan-login-shell .login-card .h-32 { width: 88px; height: 88px; }
 .wawasan-login-shell .login-card .pattern-dots { display: none; }
@@ -15,7 +15,7 @@
 }
 html.wawasan-native .wawasan-login-shell { padding: calc(56px + var(--sat, 0px)) max(15px, var(--sal, 0px)) calc(20px + var(--sab, 0px)); }
 html.wawasan-native .wawasan-login-shell > header .content-container { height: 56px; }
-html.wawasan-native .wawasan-login-shell .panel-surface { padding: 16px; border-radius: 15px; }
+html.wawasan-native .wawasan-login-shell .panel-surface { padding: 16px; border-radius: var(--ui-radius-card); }
 html.wawasan-native .login-card .h-32 { width: 64px; height: 64px; margin-bottom: 12px; }
 html.wawasan-native .login-card .mb-6 { margin-bottom: 16px; }
 html.wawasan-native .login-card h1 { font-size: 1.6rem; }

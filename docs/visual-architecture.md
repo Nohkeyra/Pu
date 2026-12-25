@@ -260,7 +260,7 @@ tempat nak display semua maklumat ... make it simple , click to view more".
 - Combine invoices: a tick row added to each card → the tick stands where "Lihat butiran" was → choosing adds no height.
 - "Lihat butiran": opened the PDF → a sheet (bottom sheet on a phone, dialog from 640px) with status, date, time, guests on top, then menu by meal, delivery, price, notes; who booked is folded to a name; the quotation or invoice opens from the foot. Code: `src/components/profile/OrderDetailsSheet.tsx`, `src/components/order/order-details.css`, `src/lib/customerOrderDetails.ts`.
 - Price: shown only from an issued invoice, and its lines only when they add up to the stored total.
-- Booking form labels: small capitals with wide spacing → sentence case (`.order-field-label`, `.order-section-label`). The customer's name comes first; department and Attn are folded under "Tambah butiran lain".
+- Booking form labels: small capitals with wide spacing → sentence case (now `.field-label`; `.order-section-label`). The customer's name comes first; department and Attn are folded under "Tambah butiran lain".
 - Browser checks: `e2e/delete-account.spec.ts` ("customer booking cards", "Lihat butiran").
 
 ### Admin order details, simple first (2026-12-25)
@@ -312,3 +312,20 @@ Owner request: add these on top of the existing motion; nothing existing is repl
 
 Rules: an animation plays only when stored data changes while the element is on screen (components snapshot their first value and are keyed per order), so opening an order or scrolling a list never replays it. The base CSS is the final state, so Reduce Motion shows the end at once. Colours come from tokens only. Browser checks: `e2e/motion-feedback.spec.ts` and the last test in `e2e/welcome-sign-light.spec.ts`.
 
+### One look for one thing (2026-12-25)
+
+Owner: "Cari juga yang tak sekata". Measured over 42 scenes first; each line is old → new → reason.
+
+- Dates on screen: five forms (14/01/2027, 2027-01-14, 28 Disember 2026, 28 Dis 26, 01/14/2027 in the date box) → "14 Jan 27", with a time "14 Jan 27 · 12:30 PM", from `formatDay`, `formatMoment` and `formatEvent` in `src/lib/dateUtils.ts` → a date is read once, not worked out. DD/MM/YYYY stays on PDFs and exports. Date and time boxes: `src/components/ui/date-field.tsx`.
+- Fields: 16 mixes of height, corner and text → 48px, 12px corner, 14px text, from `ui/input`, `ui/select`, `ui/textarea`. Labels: nine styles, some in capitals or with icons → `.field-label` (14px semibold).
+- Buttons: 11 corners, text from 12 to 16px, weights 600 to 850 → 12px corner, 14px semibold; 16px for the one main action of a page.
+- Corners come from `tokens/radius.css`: 14px cards, 12px buttons and fields, 24px sheets and dialogs. Weights are 400, 500, 600 and 700 only.
+- Headings: 14 to 18px, 600 to 800 → 1rem semibold for a section, 20px for a dialog.
+- "..." sheets: some rows boxed, some not, text in four colours → `.action-list`, one box for every row.
+- Red: deletes and cancels were yellow, orange, pink or red → always `--ui-delete-text`, also the `danger` button. Orange (`--ui-danger`) stays for errors and warnings. Signing out is not a delete and has no colour.
+- Selected filter: filled on one page, outlined on another, pill or box → a box with the action border and a light tint.
+- Page edges: 10, 15 and 27px → one gutter per app shell, so the profile banner, tabs and cards line up.
+- Capitals: Title Case and ALL CAPS mixed in both languages → sentence case. Brand lettering, the calendar's weekday row and the settings group titles keep theirs.
+- Words (bm): emel → e-mel, kemaskini → kemas kini, pesanan → tempahan, acara → majlis, pentadbir → admin, pemberitahuan → notifikasi, tetamu/orang → pax. Legal texts are unchanged.
+- **Never respell a stored or parsed word**: "Majlis Persendirian", "Tengahari: " in menu text, and "Tengahari" in `/api/widget/pending-orders`, which the price widget on installed phones looks for.
+- `npm run lint:visual` stops a new corner on a shared button or field, and any other font weight.

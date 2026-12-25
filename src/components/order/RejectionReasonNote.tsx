@@ -15,7 +15,7 @@ export function RejectionReasonNote({ order, language, className }: RejectionRea
   const reason = rejectionReasonText(order.rejectionReasonCode, language);
   if (!reason) return null;
   return (
-    <p className={className ?? 'text-xs text-rose-700 dark:text-rose-300 leading-relaxed'} data-testid="rejection-reason">
+    <p className={className ?? 'text-xs text-[var(--ui-delete-text)] leading-relaxed'} data-testid="rejection-reason">
       <span className="font-bold">{language === 'bm' ? 'Sebab ditolak: ' : 'Reason: '}</span>
       {reason}
     </p>

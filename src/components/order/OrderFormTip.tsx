@@ -51,7 +51,7 @@ export function OrderFormTip({ language }: { language: string }) {
         size="icon"
         type="button"
         onClick={dismiss}
-        className="h-7 w-7 rounded-lg hover:bg-foreground/5 dark:hover:bg-foreground/10 shrink-0"
+        className="h-7 w-7 hover:bg-foreground/5 dark:hover:bg-foreground/10 shrink-0"
         aria-label={language === 'bm' ? 'Tutup' : 'Dismiss'}
       >
         <X className="w-4 h-4" />

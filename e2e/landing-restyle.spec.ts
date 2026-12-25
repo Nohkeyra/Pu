@@ -39,7 +39,7 @@ for (const theme of ['light', 'dark'] as const) {
     page,
   }) => {
     await openLanding(page, theme);
-    await page.locator('.heritage-hero-actions').getByRole('link', { name: 'Lihat Menu' }).click();
+    await page.locator('.heritage-hero-actions').getByRole('link', { name: 'Lihat menu' }).click();
     const categories = page.getByRole('group', { name: 'Kategori menu' });
     await categories.getByRole('button', { name: 'Minuman', exact: true }).click();
     await expect(categories.getByRole('button', { name: 'Minuman', exact: true })).toHaveAttribute(

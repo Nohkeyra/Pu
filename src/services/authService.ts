@@ -271,8 +271,8 @@ export async function authenticateAdminWithBiometrics(
 
   const result = await promptBiometric(options, {
     reason: 'Sahkan identiti untuk mengakses panel kawalan admin Restoran Wawasan.',
-    title: 'Pengesahan Biometrik Admin',
-    description: 'Hanya kakitangan dan pentadbir yang diberi kuasa sahaja.',
+    title: 'Pengesahan biometrik admin',
+    description: 'Hanya kakitangan dan admin yang diberi kuasa sahaja.',
   });
 
   if (result.ok) {
@@ -397,7 +397,7 @@ async function enrollBiometricCredentials(
     if (!options.skipVerify) {
       const prompt = await promptBiometric(options, {
         reason: 'Sahkan cap jari / wajah anda untuk mengaktifkan log masuk biometrik.',
-        title: 'Aktifkan Log Masuk Biometrik',
+        title: 'Aktifkan log masuk biometrik',
       });
       if (!prompt.ok) return false;
     }
@@ -545,7 +545,7 @@ export async function authenticateCustomerWithBiometrics(
 
   const prompt = await promptBiometric(options, {
     reason: 'Sahkan identiti untuk log masuk ke akaun Restoran Wawasan.',
-    title: 'Pengesahan Biometrik Pelanggan',
+    title: 'Pengesahan biometrik pelanggan',
   });
   if (!prompt.ok) {
     return {

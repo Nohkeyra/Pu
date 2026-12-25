@@ -19,7 +19,7 @@ export function BillingModeField({
   order, mode, onModeChange, clientDefaultMode, onSetClientDefault, savingClientDefault, language,
 }: Props) {
   const bm = language === 'bm';
-  const client = order.to || order.company || (bm ? 'klien ini' : 'this client');
+  const client = order.to || order.company || (bm ? 'pelanggan ini' : 'this client');
 
   // The invoice numbers are already in the invoice summary; only the billing state is added here.
   if (order.invoiceBatchNo) {

@@ -12,7 +12,7 @@ export interface InvoiceEmailDetails {
   issuedOn?: string;
 }
 export const INVOICE_EMAIL_NOTE =
-  'Sila abaikan emel ini jika pembayaran telah dibuat.\nJika terdapat sebarang kesilapan, pembatalan atau pertukaran kuantiti, sila maklumkan melalui WhatsApp ke 017 315 7721.';
+  'Sila abaikan e-mel ini jika pembayaran telah dibuat.\nJika terdapat sebarang kesilapan, pembatalan atau pertukaran kuantiti, sila maklumkan melalui WhatsApp ke 017 315 7721.';
 const escape = (value: string) =>
   value.replace(
     /[&<>"']/g,
@@ -32,10 +32,10 @@ export function invoiceEmailTemplate(details: InvoiceEmailDetails) {
   const greeting = bm ? `Salam hormat ${details.company},` : `Dear ${details.company},`,
     message = reminder
       ? bm
-        ? `Rekod kami menunjukkan invois di bawah, bertarikh ${details.issuedOn}, belum dibayar. Invois dilampirkan semula bersama butiran bank untuk memudahkan urusan tuan/puan. Abaikan emel ini jika bayaran telah dibuat.`
+        ? `Rekod kami menunjukkan invois di bawah, bertarikh ${details.issuedOn}, belum dibayar. Invois dilampirkan semula bersama butiran bank untuk memudahkan urusan tuan/puan. Abaikan e-mel ini jika bayaran telah dibuat.`
         : `Our records show that the invoice${several ? 's' : ''} below, dated ${details.issuedOn}, ${several ? 'are' : 'is'} still unpaid. The invoice is attached again with our bank details. Please ignore this email if payment has been made.`
       : bm
-      ? 'Bersama emel ini dilampirkan invois untuk semakan pihak tuan/puan.'
+      ? 'Bersama e-mel ini dilampirkan invois untuk semakan pihak tuan/puan.'
       : 'Please find your invoice attached for your review.',
     thanks = bm
       ? 'Terima kasih atas kepercayaan anda kepada Restoran Wawasan.'

@@ -7,7 +7,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { formatDateTimeDisplay } from '@/lib/utils';
+import { adminEventLabel } from '@/lib/adminOrderFilters';
 import type { Order } from '@/types';
 export function OrderReadingCard({
   order,
@@ -28,12 +28,12 @@ export function OrderReadingCard({
     >
       <DialogContent className="sm:max-w-lg max-h-[85dvh] overflow-y-auto bg-background text-foreground p-4 sm:p-5">
         <DialogHeader>
-          <DialogTitle className="text-sm font-semibold uppercase tracking-wider">
-            {bm ? 'Ringkasan pesanan' : 'Order summary'}
+          <DialogTitle>
+            {bm ? 'Ringkasan tempahan' : 'Order summary'}
           </DialogTitle>
           <DialogDescription>
             {bm
-              ? 'Ringkasan pesanan untuk dibaca dengan jelas.'
+              ? 'Ringkasan tempahan untuk dibaca dengan jelas.'
               : 'Order summary.'}
           </DialogDescription>
         </DialogHeader>
@@ -50,7 +50,7 @@ export function OrderReadingCard({
             <p className="flex items-center gap-2 text-base font-semibold">
               <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
               {order.quantity ?? order.guests ?? 0}
-              <span className="text-sm font-medium">{bm ? 'orang' : 'pax'}</span>
+              <span className="text-sm font-medium">pax</span>
             </p>
             <div className="flex items-start gap-2 text-sm">
               <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -58,11 +58,11 @@ export function OrderReadingCard({
             </div>
             <div className="flex items-start gap-2 text-sm">
               <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <p>{formatDateTimeDisplay(order.dateTime || order.eventDate || order.date)}</p>
+              <p>{adminEventLabel(order, language)}</p>
             </div>
             {order.menu && (
               <div className="border-t border-border pt-3">
-                <h3 className="mb-2 text-sm uppercase tracking-wider opacity-70">Menu</h3>
+                <h3 className="mb-2 text-base font-semibold">Menu</h3>
                 <p className="text-sm leading-relaxed">{order.menu}</p>
               </div>
             )}

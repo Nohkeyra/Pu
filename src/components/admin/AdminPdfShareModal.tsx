@@ -61,7 +61,7 @@ export function AdminPdfShareModal({
           directory: Directory.Documents,
         });
         toast({
-          title: language === 'bm' ? 'PDF Disimpan' : 'PDF Saved',
+          title: language === 'bm' ? 'PDF disimpan' : 'PDF saved',
           description: language === 'bm'
             ? 'Invois disimpan dalam folder Documents.'
             : 'Invoice saved in the Documents folder.',
@@ -134,7 +134,7 @@ export function AdminPdfShareModal({
         <div className="px-4 sm:px-8 py-3 sm:py-5 border-b border-secondary flex items-center justify-between bg-card/80 dark:bg-background/80 backdrop-blur-md flex-shrink-0" id="pdf-preview-header">
           <div className="flex-1 min-w-0">
             <h2 id="pdf-preview-title" className="text-xl md:text-2xl font-display font-bold text-deep-forest dark:text-foreground truncate">
-              {previewFileName || 'PDF Invoice Preview'}
+              {previewFileName || 'PDF invoice preview'}
             </h2>
             <p className="text-xs md:text-sm text-muted-foreground mt-0.5">
               {t('pdf_preview_desc')}
@@ -159,7 +159,7 @@ export function AdminPdfShareModal({
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center space-y-4 text-muted-foreground">
               <WawasanLoader size={64} />
-              <p className="font-bold tracking-widest uppercase text-xs text-muted-foreground animate-pulse">{t('loading') || 'Generating Document'}</p>
+              <p className="font-bold text-xs text-muted-foreground animate-pulse">{t('loading') || 'Generating document'}</p>
             </div>
           )}
         </div>
@@ -169,9 +169,9 @@ export function AdminPdfShareModal({
           <Button
             id="btn-pdf-download"
             onClick={handleDownload}
-            className="bg-[var(--color-sunshine-cta)] text-[var(--ui-on-action)] hover:brightness-110 rounded-2xl px-5 sm:px-10 py-3 sm:py-5 h-auto font-bold shadow-xl shadow-[var(--color-sunshine-cta)]/20 transition-all active:scale-[0.96] flex-1 md:flex-none uppercase tracking-widest"
+            className="flex-1 md:flex-none"
           >
-            <FileDown className="w-6 h-6 mr-3" />
+            <FileDown className="size-[18px]" aria-hidden="true" />
             {t('download')}
           </Button>
           {Capacitor.isNativePlatform() && (
@@ -179,9 +179,9 @@ export function AdminPdfShareModal({
               id="btn-pdf-share"
               variant="outline"
               onClick={handleShare}
-              className="rounded-2xl px-5 sm:px-8 py-3 sm:py-5 h-auto font-bold flex-1 sm:flex-none uppercase tracking-wide border-secondary"
+              className="flex-1 sm:flex-none"
             >
-              <Share2 className="w-5 h-5 mr-2" />
+              <Share2 className="size-[18px]" aria-hidden="true" />
               {language === 'bm' ? 'Kongsi' : 'Share'}
             </Button>
           )}
@@ -189,7 +189,7 @@ export function AdminPdfShareModal({
             id="btn-pdf-preview-close"
             variant="ghost"
             onClick={onClose}
-            className="hidden sm:inline-flex text-muted-foreground hover:text-foreground hover:bg-card dark:hover:bg-secondary rounded-2xl px-5 sm:px-10 py-3 sm:py-5 h-auto font-bold uppercase tracking-widest transition-all dark:text-muted-foreground"
+            className="hidden sm:inline-flex text-muted-foreground hover:text-foreground dark:text-muted-foreground"
           >
             {t('close')}
           </Button>

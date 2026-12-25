@@ -103,8 +103,8 @@ export function useNativeNotifications() {
         try {
           await PushNotifications.createChannel({
             id: 'order_status',
-            name: 'Kemas Kini Tempahan / Order Updates',
-            description: 'Pemberitahuan status tempahan (diluluskan, invois, dibatalkan). / Order status notifications.',
+            name: 'Kemas kini tempahan / Order updates',
+            description: 'Notifikasi status tempahan (diluluskan, invois, dibatalkan). / Order status notifications.',
             importance: 4, // HIGH — heads-up notification
             visibility: 1, // PUBLIC — full content on lockscreen
             vibration: true,
@@ -114,7 +114,7 @@ export function useNativeNotifications() {
           await PushNotifications.createChannel({
             id: 'new_orders',
             name: 'Tempahan Baharu (Admin) / New Orders',
-            description: 'Notifikasi tempahan baharu dan permintaan pembatalan bagi pentadbir.',
+            description: 'Notifikasi tempahan baharu dan permintaan pembatalan bagi admin.',
             importance: 5, // MAX importance
             visibility: 1,
             vibration: true,

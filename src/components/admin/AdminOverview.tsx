@@ -2,6 +2,7 @@ import { useMemo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { animate, useReducedMotion } from 'motion/react';
 import { ArrowRight, BellRing, CalendarDays, CheckCircle2, ChevronRight, CirclePlus, FileWarning, MailWarning, MapPin, RefreshCw, Truck, Users, XCircle } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { formatEventDay, formatEventTime } from '@/lib/dateUtils';
 import {
   adminSessions, getAdminAgenda, matchesAdminOrderFilter, type AdminScheduleRange,
 } from '@/lib/adminOrderFilters';
@@ -78,10 +79,8 @@ export function AdminOverview({
   const lead = shown.find(({ order }) => !matchesAdminOrderFilter(order, 'in_transit', today) &&
     !['completed', 'delivered'].includes(order.status || '') && getDeliveryStage(order) !== 'delivered') ?? shown[0];
 
-  const locale = language === 'bm' ? 'ms-MY' : 'en-MY';
-  const shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'Asia/Kuala_Lumpur' });
-  const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'Asia/Kuala_Lumpur' });
-  const todayDate = new Date(`${today}T00:00:00+08:00`);
+  const lang = language === 'bm' ? 'bm' : 'en';
+  const todayDay = formatEventDay(today, lang);
   const count = (filter: string) => orders.filter((order) => matchesAdminOrderFilter(order, filter, today, conflictIds)).length;
   // Only what has something waiting is listed; an empty list says so plainly.
   const actions = actionFilters.map((action) => ({ ...action, total: count(action.filter) })).filter(({ total }) => total > 0);
@@ -112,8 +111,8 @@ export function AdminOverview({
             <li key={event.order.id || event.order.orderId} className={event === lead ? 'admin-mobile-lead' : undefined}>
               <button type="button" className="admin-event-row" onClick={() => onOpenOrder(event.order)}>
                 <span className="admin-event-time">
-                  <strong>{event.time || '—'}</strong>
-                  <small>{shortDate.format(new Date(`${event.date}T00:00:00+08:00`))}</small>
+                  <strong>{formatEventTime(event.time) || '—'}</strong>
+                  <small>{formatEventDay(event.date, lang).short}</small>
                 </span>
                 <span className="admin-event-info">
                   <strong>{event.order.to || event.order.name || t('admin_client_missing')}</strong>
@@ -140,7 +139,7 @@ export function AdminOverview({
     <div className="admin-today">
       <section className="admin-hero">
         <div>
-          <p><CalendarDays size={16} aria-hidden="true" /> <time dateTime={today}>{fullDate.format(todayDate)}</time></p>
+          <p><CalendarDays size={16} aria-hidden="true" /> <time dateTime={today}>{todayDay.short} · {todayDay.weekday}</time></p>
           <h1>{t('admin_today')}</h1>
         </div>
         <div className="admin-hero-actions">

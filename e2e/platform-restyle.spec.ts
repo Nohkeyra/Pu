@@ -101,7 +101,9 @@ for (const theme of ['light', 'dark']) {
     const signIn = page.locator('[data-tour="step4-sign-in"]');
     await expect(signIn.getByRole('button')).toHaveText(['Teruskan dengan Google', 'Guna kod e-mel']);
     await expect(page.locator('[data-tour="step4-submit"]')).toHaveCount(0);
-    await expect(page.locator('.customer-order-summary')).toHaveAttribute('open', '');
+    // The review already holds every fact, so the summary under it stays folded (owner, 2026-12-25).
+    await expect(page.locator('.customer-order-summary')).toBeVisible();
+    await expect(page.locator('.customer-order-summary')).not.toHaveAttribute('open', '');
     await page.setViewportSize({ width: 320, height: 640 });
     await expect.poll(() => signIn.getByRole('button').evaluateAll(buttons =>
       Math.min(...buttons.map(button => button.getBoundingClientRect().height))

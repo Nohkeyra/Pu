@@ -61,7 +61,7 @@ import {
 import { ms, enUS } from 'date-fns/locale';
 import { getMalaysiaHolidayInfo } from '@/constants/malaysiaHolidays';
 import { getAdminEventTime } from '@/lib/adminOrderFilters';
-import { formatEventTime, getEarliestBookingSlot } from '@/lib/dateUtils';
+import { formatDay, formatEventDay, formatEventTime, getEarliestBookingSlot } from '@/lib/dateUtils';
 import { orderPlace } from '@/lib/orderCharges';
 import { isRestrictedBookingDay, MIN_RESTRICTED_DAY_PAX } from '@/lib/bookingPolicy';
 import { cn, toJSDate } from '@/lib/utils';
@@ -333,20 +333,20 @@ export default function CalendarPage() {
       try {
         const parsed = parseISO(order.dateTime);
         if (!isNaN(parsed.getTime())) {
-          return format(parsed, 'EEEE, dd MMM yyyy', { locale: dateLocale });
+          return formatDay(parsed, language);
         }
       } catch {
         // ignore
       }
     }
     const oDateStr = getOrderDateString(order);
-    return oDateStr ? format(parseISO(oDateStr), 'EEEE, dd MMM yyyy', { locale: dateLocale }) : '';
+    return oDateStr ? formatDay(oDateStr, language) : '';
   };
 
   const formatNoteTimestamp = (value: string): string => {
     try {
       const parsed = parseISO(value);
-      return Number.isNaN(parsed.getTime()) ? '—' : format(parsed, 'hh:mm a');
+      return Number.isNaN(parsed.getTime()) ? '—' : formatEventTime(format(parsed, 'HH:mm'));
     } catch {
       return '—';
     }
@@ -372,8 +372,8 @@ export default function CalendarPage() {
         setPublicOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus as any } : o));
         setCalendarRefresh(prev => prev + 1);
         toast({
-          title: language === 'bm' ? 'Status Dikemas kini' : 'Status Updated',
-          description: language === 'bm' ? `Status acara ditukar kepada ${getOrderStatus(newStatus, 'bm').label}.` : `Event status changed to ${getOrderStatus(newStatus, 'en').label}.`,
+          title: language === 'bm' ? 'Status dikemas kini' : 'Status updated',
+          description: language === 'bm' ? `Status majlis ditukar kepada ${getOrderStatus(newStatus, 'bm').label}.` : `Event status changed to ${getOrderStatus(newStatus, 'en').label}.`,
           variant: 'success'
         });
       } else {
@@ -388,7 +388,7 @@ export default function CalendarPage() {
       console.error('Failed to update event status:', err);
       toast({
         title: language === 'bm' ? 'Ralat' : 'Error',
-        description: language === 'bm' ? 'Gagal mengemas kini status acara.' : 'Failed to update event status.',
+        description: language === 'bm' ? 'Gagal mengemas kini status majlis.' : 'Failed to update event status.',
         variant: 'error'
       });
     }
@@ -400,10 +400,10 @@ export default function CalendarPage() {
       const timeText = getCustomerSelectedEventTime(ord);
       const paxCount = ord.guests || ord.quantity || 0;
       const refNumber = ord.invoiceNo || ord.id?.slice(0, 8).toUpperCase();
-      const clientName = ord.to || ord.name || (language === 'bm' ? 'Pelanggan Katering' : 'Catering Client');
+      const clientName = ord.to || ord.name || (language === 'bm' ? 'Pelanggan katering' : 'Catering client');
 
       const lines = [
-        `📋 ${language === 'bm' ? 'Acara Katering' : 'Catering Event'} #${refNumber}`,
+        `📋 ${language === 'bm' ? 'Majlis Katering' : 'Catering Event'} #${refNumber}`,
         `👤 ${language === 'bm' ? 'Pelanggan' : 'Client'}: ${clientName}`,
         ord.company && ord.company !== ord.to ? `🏢 ${language === 'bm' ? 'Syarikat' : 'Company'}: ${ord.company}` : '',
         `📅 ${language === 'bm' ? 'Tarikh' : 'Date'}: ${dateText}`,
@@ -418,8 +418,8 @@ export default function CalendarPage() {
         await navigator.clipboard.writeText(text);
       }
       toast({
-        title: language === 'bm' ? 'Berjaya Disalin' : 'Copied to Clipboard',
-        description: language === 'bm' ? 'Ringkasan acara katering telah disalin.' : 'Catering event summary copied.',
+        title: language === 'bm' ? 'Berjaya disalin' : 'Copied to clipboard',
+        description: language === 'bm' ? 'Ringkasan majlis katering telah disalin.' : 'Catering event summary copied.',
         variant: 'success'
       });
       setQuickActionEvent(null);
@@ -427,7 +427,7 @@ export default function CalendarPage() {
       console.error('Failed to copy event summary:', err);
       toast({
         title: language === 'bm' ? 'Ralat' : 'Error',
-        description: language === 'bm' ? 'Gagal menyalin ringkasan acara.' : 'Failed to copy summary.',
+        description: language === 'bm' ? 'Gagal menyalin ringkasan majlis.' : 'Failed to copy summary.',
         variant: 'error'
       });
     }
@@ -438,10 +438,10 @@ export default function CalendarPage() {
     const timeText = getCustomerSelectedEventTime(ord);
     const paxCount = ord.guests || ord.quantity || 0;
     const refNumber = ord.invoiceNo || ord.id?.slice(0, 8).toUpperCase();
-    const clientName = ord.to || ord.name || (language === 'bm' ? 'Pelanggan Katering' : 'Catering Client');
+    const clientName = ord.to || ord.name || (language === 'bm' ? 'Pelanggan katering' : 'Catering client');
 
     const lines = [
-      `📋 *${language === 'bm' ? 'Acara Katering' : 'Catering Event'} #${refNumber}*`,
+      `📋 *${language === 'bm' ? 'Majlis Katering' : 'Catering Event'} #${refNumber}*`,
       `👤 *${language === 'bm' ? 'Pelanggan' : 'Client'}*: ${clientName}`,
       ord.company && ord.company !== ord.to ? `🏢 *${language === 'bm' ? 'Syarikat' : 'Company'}*: ${ord.company}` : '',
       `📅 *${language === 'bm' ? 'Tarikh' : 'Date'}*: ${dateText}`,
@@ -628,7 +628,7 @@ export default function CalendarPage() {
         await loadNotesFromApi();
         toast({
           title: tl('Note changed on another device', 'Nota dah berubah pada peranti lain'),
-          description: tl('Your text is still here. Check the new note, then press Save Note again to replace it.', 'Teks awak masih di sini. Semak nota baharu, kemudian tekan Simpan lagi untuk menggantikannya.'),
+          description: tl('Your text is still here. Check the new note, then press Save note again to replace it.', 'Teks awak masih di sini. Semak nota baharu, kemudian tekan Simpan lagi untuk menggantikannya.'),
           variant: 'error',
           duration: 6000,
         });
@@ -766,11 +766,11 @@ export default function CalendarPage() {
 
   // Quick preset tags for kitchen/operations
   const notePresets = [
-    tl('Allergen Alert', 'Awas Alahan'),
-    tl('VIP Protocol', 'Protokol VIP'),
-    tl('Early Delivery', 'Hantar Awal'),
-    tl('Extra Sambal', 'Sambal Tambahan'),
-    tl('Buffet Setup', 'Susun Atur Bufet'),
+    tl('Allergen alert', 'Awas alahan'),
+    tl('VIP protocol', 'Protokol VIP'),
+    tl('Early delivery', 'Hantar awal'),
+    tl('Extra sambal', 'Sambal tambahan'),
+    tl('Buffet setup', 'Susun atur bufet'),
   ];
 
   const selectedDaySessions = selectedDay ? getDailySessions(selectedDay) : null;
@@ -790,7 +790,7 @@ export default function CalendarPage() {
     : calendarDataError
       ? tl('Booking information could not be confirmed.', 'Maklumat tempahan belum dapat dipastikan.')
       : selectedDayTotalPax > 0
-        ? `${selectedDayTotalPax} ${isAdmin ? tl('guests booked', 'tetamu ditempah') : t('customer_session_servings')}`
+        ? `${selectedDayTotalPax} ${tl('pax booked', 'pax ditempah')}`
         : selectedDayOrders.length > 0
           ? `${selectedDayOrders.length} ${selectedDayOrders.length === 1 ? tl('booking', 'tempahan') : tl('bookings', 'tempahan')}`
           : tl('No bookings found for this date.', 'Tiada tempahan untuk tarikh ini.');
@@ -821,8 +821,8 @@ export default function CalendarPage() {
                   variant="secondary"
                   size="icon"
                   onClick={handlePrevMonth}
-                  className="rounded-xl shrink-0 bg-card dark:bg-secondary text-foreground hover:bg-secondary border border-secondary/60"
-                  aria-label={tl('Previous Month', 'Bulan Sebelumnya')}
+                  className="shrink-0 bg-card dark:bg-secondary text-foreground hover:bg-secondary border border-secondary/60"
+                  aria-label={tl('Previous month', 'Bulan sebelumnya')}
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </Button>
@@ -843,8 +843,8 @@ export default function CalendarPage() {
                   variant="secondary"
                   size="icon"
                   onClick={handleNextMonth}
-                  className="rounded-xl shrink-0 bg-card dark:bg-secondary text-foreground hover:bg-secondary border border-secondary/60"
-                  aria-label={tl('Next Month', 'Bulan Seterusnya')}
+                  className="shrink-0 bg-card dark:bg-secondary text-foreground hover:bg-secondary border border-secondary/60"
+                  aria-label={tl('Next month', 'Bulan seterusnya')}
                 >
                   <ChevronRight className="w-5 h-5" />
                 </Button>
@@ -853,7 +853,7 @@ export default function CalendarPage() {
                 <div className="customer-calendar-date-summary" role="status" aria-atomic="true">
                   {selectedDay ? (
                     <>
-                      <h3>{format(selectedDay, 'EEE, d MMM yyyy', { locale: dateLocale })}</h3>
+                      <h3>{formatDay(selectedDay, language)} <span className="event-weekday">{formatEventDay(format(selectedDay, 'yyyy-MM-dd'), language).weekday}</span></h3>
                       {selectedHoliday && (
                         <p className="font-bold text-[var(--ui-action-text)]">
                           {language === 'bm' ? selectedHoliday.nameBm : selectedHoliday.nameEn}
@@ -861,7 +861,7 @@ export default function CalendarPage() {
                       )}
                       <p>{selectedDaySummary}</p>
                       {canStartBooking && isRestrictedBookingDay(selectedDayDate) && (
-                        <p>{tl(`Weekends and public holidays: at least ${MIN_RESTRICTED_DAY_PAX} pax.`, `Hujung minggu dan cuti umum: sekurang-kurangnya ${MIN_RESTRICTED_DAY_PAX} orang.`)}</p>
+                        <p>{tl(`Weekends and public holidays: at least ${MIN_RESTRICTED_DAY_PAX} pax.`, `Hujung minggu dan cuti umum: sekurang-kurangnya ${MIN_RESTRICTED_DAY_PAX} pax.`)}</p>
                       )}
                       {!canStartBooking && selectedDayOrders.length === 0 && (
                         <p>{tl('New bookings cannot be made for past dates.', 'Tempahan baharu tidak boleh dibuat untuk tarikh yang telah berlalu.')}</p>
@@ -873,7 +873,7 @@ export default function CalendarPage() {
                 </div>
                 <div className="customer-calendar-date-actions">
                   <Button type="button" variant="outline" size="compact" onClick={handleToday}>
-                    {tl('Today', 'Hari Ini')}
+                    {tl('Today', 'Hari ini')}
                   </Button>
                   {selectedDayHasBookings ? (
                     <Button
@@ -935,7 +935,7 @@ export default function CalendarPage() {
                       className={cn(
                         "customer-calendar-weekday relative z-10 py-2.5 sm:py-3 text-center text-xs sm:text-xs font-bold tracking-widest uppercase select-none drop-shadow-xs",
                         day.weekend
-                          ? "text-rose-300 dark:text-rose-400 font-bold"
+                          ? "text-[var(--ui-delete-text)] font-bold"
                           : "text-amber-100 dark:text-amber-200/90"
                       )}
                     >
@@ -994,7 +994,7 @@ export default function CalendarPage() {
                           format(day, 'EEEE, d MMMM yyyy', { locale: dateLocale }),
                           ...(isCurrentDay ? [tl('Today', 'Hari ini')] : []),
                           ...(holiday ? [language === 'bm' ? holiday.nameBm : holiday.nameEn] : []),
-                          ...(hasOrders ? [totalPax > 0 ? `${totalPax} ${isAdmin ? tl('pax booked', 'pax ditempah') : t('customer_session_servings')}` : `${dayOrders.length} ${tl('bookings', 'tempahan')}`] : []),
+                          ...(hasOrders ? [totalPax > 0 ? `${totalPax} ${tl('pax booked', 'pax ditempah')}` : `${dayOrders.length} ${tl('bookings', 'tempahan')}`] : []),
                           ...(dayNotes.length ? [tl('Has note', 'Ada nota')] : []),
                         ].join(', ')}
                         className={cn(
@@ -1031,7 +1031,7 @@ export default function CalendarPage() {
                                 : holiday
                                 ? "text-amber-600 dark:text-amber-400 font-bold"
                                 : isWeekendDay
-                                ? "text-rose-500 dark:text-rose-400"
+                                ? "text-[var(--ui-delete-text)]"
                                 : "text-foreground group-hover:text-crisp-carrot"
                             )}>
                               {format(day, 'd')}
@@ -1103,7 +1103,7 @@ export default function CalendarPage() {
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="text-[13px] font-bold tabular-nums text-[var(--ui-action-text)]" aria-hidden="true">30</span>
-                    {tl('People booked', 'Jumlah orang')}
+                    {tl('Pax booked', 'Jumlah pax')}
                   </span>
                   {isAdmin && (
                   <span className="inline-flex items-center gap-1.5">
@@ -1133,12 +1133,12 @@ export default function CalendarPage() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 ref={agendaHeading} tabIndex={-1} className="customer-calendar-agenda-title font-display font-bold text-base sm:text-lg text-foreground leading-tight">
-                        {format(selectedDay, 'EEEE, dd MMMM yyyy', { locale: dateLocale })}
+                      <h3 ref={agendaHeading} tabIndex={-1} className="customer-calendar-agenda-title font-display font-semibold text-base sm:text-lg text-foreground leading-tight">
+                        {formatDay(selectedDay, language)} <span className="event-weekday">{formatEventDay(format(selectedDay, 'yyyy-MM-dd'), language).weekday}</span>
                       </h3>
                       {isToday(selectedDay) && (
                         <span className="px-2 py-0.5 rounded-full bg-crisp-carrot/10 text-crisp-carrot text-xs font-bold">
-                          {tl('Today', 'Hari Ini')}
+                          {tl('Today', 'Hari ini')}
                         </span>
                       )}
                     </div>
@@ -1164,7 +1164,7 @@ export default function CalendarPage() {
                           {label} <strong className="tabular-nums text-foreground">{pax}</strong>
                         </span>
                       ))}
-                      {' '}{tl('people', 'orang')}
+                      {' '}pax
                     </p>
                   )}
                 </div>
@@ -1218,8 +1218,8 @@ export default function CalendarPage() {
                   {isAdmin && (
                   <div className="customer-calendar-internal-notes lg:col-span-5 space-y-3">
                     <div className="flex items-center justify-between pb-1">
-                      <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                        {tl('Operational Notes', 'Nota Operasi')}
+                      <span className="text-xs font-bold text-muted-foreground">
+                        {tl('Operational notes', 'Nota operasi')}
                       </span>
                     </div>
 
@@ -1258,7 +1258,7 @@ export default function CalendarPage() {
                                       variant="ghost"
                                       size="icon"
                                       onClick={() => handleDeleteNote(n.id)}
-                                      className="text-muted-foreground hover:text-rose-500 p-0.5 h-6 w-6 rounded transition-colors"
+                                      className="text-muted-foreground hover:text-[var(--ui-delete-text)] p-0.5 h-6 w-6 rounded transition-colors"
                                       aria-label={tl('Delete note', 'Padam nota')}
                                     >
                                       <Trash2 className="w-3 h-3" />
@@ -1303,14 +1303,14 @@ export default function CalendarPage() {
                               size="sm"
                               onClick={handleSaveNote}
                               disabled={isSavingNote || !noteText.trim()}
-                              className="text-xs font-semibold rounded-lg gap-1"
+                              className=" gap-1"
                             >
                               {isSavingNote ? (
                                 <span className="w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
                               ) : (
                                 <Plus className="w-3.5 h-3.5" />
                               )}
-                              {tl('Save Note', 'Simpan')}
+                              {tl('Save note', 'Simpan')}
                             </Button>
                           </div>
                         </div>
@@ -1344,8 +1344,8 @@ export default function CalendarPage() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-4 text-white">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase bg-crisp-carrot px-2 py-0.5 rounded-md">
-                        {tl('Catering Event', 'Acara Katering')}
+                      <span className="text-xs font-bold bg-crisp-carrot px-2 py-0.5 rounded-md">
+                        {tl('Catering event', 'Majlis katering')}
                       </span>
                       <Button
                         variant="ghost"
@@ -1358,7 +1358,7 @@ export default function CalendarPage() {
                       </Button>
                     </div>
                     <DialogTitle className="font-display font-bold text-base tracking-tight mt-1 text-white">
-                      {selectedOrder.guests || selectedOrder.quantity || 0} Pax • {selectedOrder.meals?.join(' & ') || tl('Event', 'Acara')}
+                      {selectedOrder.guests || selectedOrder.quantity || 0} pax · {selectedOrder.meals?.join(' & ') || tl('Event', 'Majlis')}
                     </DialogTitle>
                   </div>
                 </div>
@@ -1367,8 +1367,8 @@ export default function CalendarPage() {
                 <div className="p-4 overflow-y-auto space-y-3.5 text-xs flex-grow">
                   <div className="pb-2.5 border-b border-card dark:border-secondary flex items-center justify-between">
                     <div>
-                      <h4 className="text-sm font-bold text-foreground">
-                        {isAdmin ? selectedOrder.to || selectedOrder.name : tl('Catering Session', 'Sesi Katering')}
+                      <h4 className="text-sm font-semibold text-foreground">
+                        {isAdmin ? selectedOrder.to || selectedOrder.name : tl('Catering session', 'Sesi katering')}
                       </h4>
                       <p className="text-xs text-crisp-carrot font-semibold mt-0.5">
                         #{selectedOrder.invoiceNo || selectedOrder.id?.slice(0, 8).toUpperCase()}
@@ -1395,7 +1395,7 @@ export default function CalendarPage() {
                       <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                       <div>
                         <span className="font-semibold text-foreground">
-                          {orderPlace(selectedOrder, language === 'bm') || tl('Delivery Location', 'Lokasi Penghantaran')}
+                          {orderPlace(selectedOrder, language === 'bm') || tl('Delivery location', 'Lokasi penghantaran')}
                         </span>
                         {selectedOrder.to && (
                           <span className="text-muted-foreground block text-xs">{selectedOrder.to}</span>
@@ -1408,10 +1408,10 @@ export default function CalendarPage() {
                         <UtensilsCrossed className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                         <div className="flex-grow">
                           <span className="font-semibold text-foreground block mb-1">
-                            {tl('Menu & Dishes', 'Menu & Hidangan')}
+                            {tl('Menu & dishes', 'Menu & hidangan')}
                           </span>
                           {selectedOrder.menu && (
-                            <p className="bg-card dark:bg-secondary p-2 rounded-lg text-xs font-semibold text-foreground">
+                            <p className="bg-card dark:bg-secondary p-2 rounded-xl text-xs font-semibold text-foreground">
                               {selectedOrder.menu}
                             </p>
                           )}
@@ -1436,7 +1436,7 @@ export default function CalendarPage() {
                           <span className="font-semibold text-foreground block">
                             {tl('Notes', 'Nota')}
                           </span>
-                          <p className="bg-card dark:bg-secondary p-2 rounded-lg text-xs text-muted-foreground italic mt-0.5">
+                          <p className="bg-card dark:bg-secondary p-2 rounded-xl text-xs text-muted-foreground italic mt-0.5">
                             "{selectedOrder.notes}"
                           </p>
                         </div>
@@ -1451,7 +1451,7 @@ export default function CalendarPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setSelectedOrder(null)}
-                    className="text-xs font-semibold rounded-lg"
+                    className=" "
                   >
                     {tl('Close', 'Tutup')}
                   </Button>
@@ -1466,9 +1466,9 @@ export default function CalendarPage() {
                         navigate(memberBookingPath(selectedOrder.id));
                       }
                     }}
-                    className="text-xs font-semibold rounded-lg shadow-xs"
+                    className=" shadow-xs"
                   >
-                    {isAdmin ? tl('Open in Admin', 'Buka di Admin') : tl('View in Profile', 'Lihat di Profil')}
+                    {isAdmin ? tl('Open in admin', 'Buka di admin') : tl('View in profile', 'Lihat di profil')}
                   </Button>
                 </div>
 
@@ -1483,14 +1483,14 @@ export default function CalendarPage() {
                 <DialogHeader>
                   <div className="flex items-center justify-between gap-2">
                     <DialogTitle className="text-lg font-bold text-deep-forest dark:text-foreground">
-                      {tl('Quick Actions', 'Tindakan Pantas')}: #{quickActionEvent?.invoiceNo || quickActionEvent?.id?.slice(0, 8).toUpperCase()}
+                      {tl('Quick actions', 'Tindakan pantas')}: #{quickActionEvent?.invoiceNo || quickActionEvent?.id?.slice(0, 8).toUpperCase()}
                     </DialogTitle>
                     {quickActionEvent && (
                       <OrderStatusBadge status={quickActionEvent.status} language={language} />
                     )}
                   </div>
                   <DialogDescription className="text-muted-foreground font-medium">
-                    {isAdmin ? (quickActionEvent?.to || quickActionEvent?.name) : tl('Corporate Catering Event', 'Acara Katering Korporat')} • {quickActionEvent?.guests || quickActionEvent?.quantity || 0} {tl('Pax', 'Orang')}
+                    {isAdmin ? (quickActionEvent?.to || quickActionEvent?.name) : tl('Corporate catering event', 'Majlis katering korporat')} · {quickActionEvent?.guests || quickActionEvent?.quantity || 0} pax
                   </DialogDescription>
                 </DialogHeader>
               </div>
@@ -1508,7 +1508,7 @@ export default function CalendarPage() {
                   }}
                 >
                   <Eye className="w-4 h-4 mr-3 text-crisp-carrot" />
-                  {tl('View Event Details', 'Lihat Butiran Acara')}
+                  {tl('View event details', 'Lihat butiran majlis')}
                 </Button>
 
                 <Button
@@ -1521,7 +1521,7 @@ export default function CalendarPage() {
                   }}
                 >
                   <Copy className="w-4 h-4 mr-3 text-blue-500" />
-                  {tl('Copy Event Summary', 'Salin Ringkasan Acara')}
+                  {tl('Copy event summary', 'Salin ringkasan majlis')}
                 </Button>
 
                 <Button
@@ -1548,7 +1548,7 @@ export default function CalendarPage() {
                     }}
                   >
                     <CalendarPlus className="w-4 h-4 mr-3 text-amber-600" />
-                    {tl('Book Another Event on this Date', 'Tempah Acara Baru pada Tarikh Ini')}
+                    {tl('Book another event on this date', 'Tempah majlis baru pada tarikh ini')}
                   </Button>
                 )}
 
@@ -1559,7 +1559,7 @@ export default function CalendarPage() {
                     {quickActionEvent.status === 'pending' && quickActionEvent.id && (
                       <Button
                         variant="outline"
-                        className="w-full justify-start py-5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950 border-emerald-200 dark:border-emerald-900 font-bold cursor-pointer"
+                        className="w-full justify-start py-5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950 border-emerald-200 dark:border-emerald-900 cursor-pointer"
                         onClick={() => {
                           if (quickActionEvent.id) {
                             handleQuickUpdateStatus(quickActionEvent.id, 'approved');
@@ -1568,14 +1568,14 @@ export default function CalendarPage() {
                         }}
                       >
                         <Check className="w-4 h-4 mr-3 text-emerald-600" />
-                        {tl('Approve Catering Event', 'Luluskan Acara Katering')}
+                        {tl('Approve catering event', 'Luluskan majlis katering')}
                       </Button>
                     )}
 
                     {quickActionEvent.status === 'approved' && quickActionEvent.id && hasPositiveOrderPricing(quickActionEvent) && (
                       <Button
                         variant="outline"
-                        className="w-full justify-start py-5 text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 border-indigo-200 dark:border-indigo-900 font-bold cursor-pointer"
+                        className="w-full justify-start py-5 text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 border-indigo-200 dark:border-indigo-900 cursor-pointer"
                         onClick={() => {
                           if (quickActionEvent.id) {
                             handleQuickUpdateStatus(quickActionEvent.id, 'billed');
@@ -1584,7 +1584,7 @@ export default function CalendarPage() {
                         }}
                       >
                         <FileSpreadsheet className="w-4 h-4 mr-3 text-indigo-600" />
-                        {tl('Mark as Billed', 'Tandakan Sebagai Dibilkan')}
+                        {tl('Mark as billed', 'Tandakan sebagai dibilkan')}
                       </Button>
                     )}
 
@@ -1598,7 +1598,7 @@ export default function CalendarPage() {
                       }}
                     >
                       <ExternalLink className="w-4 h-4 mr-3 text-muted-foreground" />
-                      {tl('Open in Admin Dashboard', 'Buka di Papan Pemuka Admin')}
+                      {tl('Open in admin dashboard', 'Buka di papan pemuka admin')}
                     </Button>
                   </>
                 )}
@@ -1614,7 +1614,7 @@ export default function CalendarPage() {
                     }}
                   >
                     <UserIcon className="w-4 h-4 mr-3 text-muted-foreground" />
-                    {tl('View in My Profile', 'Lihat di Profil Saya')}
+                    {tl('View in my profile', 'Lihat di profil saya')}
                   </Button>
                 )}
               </div>

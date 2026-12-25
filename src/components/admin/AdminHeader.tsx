@@ -64,7 +64,7 @@ export function AdminHeader({
               onSelect: toggleTheme,
             },
             { key: 'settings', icon: Settings, label: t('nav_settings'), onSelect: () => navigate('/settings') },
-            { key: 'logout', icon: LogOut, label: t('admin_logout'), tone: 'danger', separated: true, onSelect: () => { void onLogout(); } },
+            { key: 'logout', icon: LogOut, label: t('admin_logout'), separated: true, onSelect: () => { void onLogout(); } },
           ]}
         />
       </div>

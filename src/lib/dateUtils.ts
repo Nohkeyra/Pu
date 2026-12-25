@@ -1,7 +1,9 @@
 /**
  * Date Formatting Utilities
  *
- * Standard Display Format: DD/MM/YYYY (e.g. 05/01/2026) with slashes.
+ * On screen: "14 Jan 27", and "14 Jan 27 · 12:30 PM" with a time (formatDay, formatMoment,
+ * formatEventDay, formatEventTime). One form in every screen of the app (owner, 2026-12-25).
+ * DD/MM/YYYY (formatDateDisplay) stays for documents and exports only.
  * Internal Storage & Querying: YYYY-MM-DD (e.g. 2026-01-05).
  */
 
@@ -42,6 +44,30 @@ export function formatEventTime(time: string | undefined): string {
   if (!match) return text;
   const hour = Number(match[1]);
   return `${hour % 12 || 12}:${match[2]} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+/** "14 Jan 27" for any stored date. */
+export function formatDay(val: unknown, language: string, fallback = '-'): string {
+  const isDayOnly = typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val.trim());
+  const date = toJSDate(val);
+  if (!date) return fallback;
+  const iso = isDayOnly
+    ? (val as string).trim()
+    : [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  return formatEventDay(iso, language === 'bm' ? 'bm' : 'en').short;
+}
+
+/** "27 Dis 26 · 11:00 AM", in Malaysian time, for the moment something happened. */
+export function formatMoment(val: unknown, language: string, fallback = '-'): string {
+  const date = toJSDate(val);
+  if (!date) return fallback;
+  const malaysia = new Date(date.getTime() + 8 * 3_600_000).toISOString();
+  return `${formatEventDay(malaysia.slice(0, 10), language === 'bm' ? 'bm' : 'en').short} · ${formatEventTime(malaysia.slice(11, 16))}`;
+}
+
+/** The event itself: its day, and its time when one is stored. */
+export function formatEvent(day: unknown, time: string | undefined, language: string, fallback = '-'): string {
+  return [formatDay(day, language, fallback), formatEventTime(time)].filter(Boolean).join(' · ');
 }
 
 /**

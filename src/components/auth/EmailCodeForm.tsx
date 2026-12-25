@@ -138,7 +138,7 @@ export function EmailCodeForm({ fixedEmail, email = '', onEmailChange, onSignedI
       >
         {!fixedEmail && (
           <div className="space-y-1">
-            <label htmlFor="auth-code-email" className="microcopy-12-upper font-bold uppercase tracking-wider text-muted-foreground">
+            <label htmlFor="auth-code-email" className="field-label">
               {t('email_code_address')}
             </label>
             <div className="relative">
@@ -159,7 +159,7 @@ export function EmailCodeForm({ fixedEmail, email = '', onEmailChange, onSignedI
           </div>
         )}
         {alert}
-        <Button type="submit" variant="primary" size="lg" isLoading={busy} className="w-full font-semibold">
+        <Button type="submit" variant="primary" size="lg" isLoading={busy} className="w-full">
           {t('email_code_send')}
           <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
         </Button>
@@ -177,7 +177,7 @@ export function EmailCodeForm({ fixedEmail, email = '', onEmailChange, onSignedI
         {t('email_code_sent_to')} <strong className="[overflow-wrap:anywhere] text-foreground">{request.email}</strong>. {t('email_code_valid')}
       </p>
       <div className="space-y-2">
-        <label htmlFor="auth-code" className="microcopy-12-upper font-bold uppercase tracking-wider text-muted-foreground">
+        <label htmlFor="auth-code" className="field-label">
           {t('email_code_label')}
         </label>
         <input
@@ -202,7 +202,7 @@ export function EmailCodeForm({ fixedEmail, email = '', onEmailChange, onSignedI
         />
       </div>
       {alert || <p id={`${id}-hint`} className="text-xs text-muted-foreground">{t('email_code_spam_hint')}</p>}
-      <Button type="submit" variant="primary" size="lg" isLoading={busy} className="w-full font-semibold">
+      <Button type="submit" variant="primary" size="lg" isLoading={busy} className="w-full">
         {t(fixedEmail ? 'email_code_verify' : 'email_code_sign_in')}
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-x-4">

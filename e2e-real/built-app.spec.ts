@@ -43,9 +43,9 @@ async function startOrder(page: Page) {
   await page.goto('/#/order');
   await closeUpdateNotice(page);
   await expect(page.getByRole('heading', { name: 'Order', exact: true })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('radio', { name: /Office Feast/ }).click();
+  await page.getByRole('radio', { name: /Office feast/ }).click();
   await page.getByRole('button', { name: /^Lunch\b/ }).click();
-  await page.getByRole('button', { name: 'Next: Choose Menu' }).click();
+  await page.getByRole('button', { name: 'Next: choose menu' }).click();
   await expect(page.getByRole('heading', { name: 'Choose your dishes' })).toBeVisible({ timeout: 15_000 });
 }
 
@@ -87,7 +87,7 @@ test('a customer signs in on the order form against real Firebase Auth', async (
 
   await startOrder(page);
   await page.getByRole('button', { name: 'Asam Pedas', exact: true }).click();
-  await page.getByRole('button', { name: 'Next: Details' }).click();
+  await page.getByRole('button', { name: 'Next: details' }).click();
 
   const guestCard = page.locator('.customer-guest-card');
   await expect(guestCard).toBeVisible({ timeout: 15_000 });
@@ -116,7 +116,7 @@ test('the admin signs in and sees a new order from the real database', async ({ 
   // The admin home is today's agenda; this order is days ahead, so open the Orders view.
   await page.goto('/#/admin?view=orders');
   await closeUpdateNotice(page);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await signInThroughModal(page, ADMIN_EMAIL);
 
   // Each order is rendered for both layouts; look for the one that is shown.

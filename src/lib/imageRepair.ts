@@ -84,7 +84,7 @@ export function repairDishImage(item: any, options: ImageRepairOptions = {}): st
  * Generates an SVG data URI as an emergency in-memory fallback visual
  */
 export function generateFallbackSvgDataUri(title: string, category: string = 'food'): string {
-  const cleanTitle = (title || 'Wawasan Special')
+  const cleanTitle = (title || 'Wawasan special')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');

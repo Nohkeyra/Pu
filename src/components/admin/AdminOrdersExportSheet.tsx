@@ -68,8 +68,8 @@ export function AdminOrdersExportSheet({
     triggerLightImpact();
     if (targetOrders.length === 0) {
       toast({
-        title: isBm ? 'Tiada Rekod' : 'No Records',
-        description: isBm ? 'Tiada pesanan untuk dieksport' : 'There are no orders to export',
+        title: isBm ? 'Tiada rekod' : 'No Records',
+        description: isBm ? 'Tiada tempahan untuk dieksport' : 'There are no orders to export',
         variant: 'warning',
       });
       return;
@@ -88,8 +88,8 @@ export function AdminOrdersExportSheet({
     triggerLightImpact();
     if (targetOrders.length === 0) {
       toast({
-        title: isBm ? 'Tiada Rekod' : 'No Records',
-        description: isBm ? 'Tiada pesanan untuk dieksport' : 'There are no orders to export',
+        title: isBm ? 'Tiada rekod' : 'No Records',
+        description: isBm ? 'Tiada tempahan untuk dieksport' : 'There are no orders to export',
         variant: 'warning',
       });
       return;
@@ -133,7 +133,7 @@ export function AdminOrdersExportSheet({
             <FileText size={20} aria-hidden="true" />
             <span>
               <strong>{isBm ? 'Invois konsolidasi (PDF)' : 'Consolidated invoice (PDF)'}</strong>
-              <small>{isBm ? 'Satu klien sahaja' : 'One client only'}</small>
+              <small>{isBm ? 'Satu pelanggan sahaja' : 'One client only'}</small>
             </span>
             <ChevronRight size={18} aria-hidden="true" />
           </button>

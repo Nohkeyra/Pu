@@ -110,8 +110,8 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
   const sheetDish = foodDishes.find(dish => dish.id === sheetDishChoice?.id) ?? packedDish;
   const menuDish = step === 2 ? foodDishes.at(-1) : packedDish;
   const isBox = preparationType === 'meal_box';
-  // Same names Step 1 shows for the choice (Set Box / Bufet in BM)
-  const servingStyle = isBox ? (bm ? 'Set Box' : 'Pre-Pack') : (bm ? 'Bufet' : 'Buffet');
+  // Same names Step 1 shows for the choice (set box, bufet)
+  const servingStyle = isBox ? 'Set box' : (bm ? 'Bufet' : 'Buffet');
   const mini = nativeCompact || docked || isKeyboardVisible;
   const folded = step >= 4 && openedStep !== step;
   const carton = {
@@ -256,7 +256,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
           <DialogContent className="lc-preview-sheet">
             <DialogHeader>
               <DialogTitle>{bm ? 'Pratonton tempahan' : 'Order preview'}</DialogTitle>
-              <DialogDescription>{guests} {bm ? 'orang' : 'pax'} · {servingStyle}</DialogDescription>
+              <DialogDescription>{guests} pax · {servingStyle}</DialogDescription>
             </DialogHeader>
             {selections.length ? (
               <ul className="lc-preview-selected">

@@ -6,7 +6,7 @@
 .wawasan-skeleton {
   position: relative;
   overflow: hidden;
-  border-radius: .5rem;
+  border-radius: var(--ui-radius-button);
   background: color-mix(in srgb, var(--ui-ink) 9%, var(--ui-surface));
 }
 .wawasan-skeleton::after {
@@ -23,7 +23,7 @@
 }
 .wawasan-skeleton-card {
   border: 1px solid var(--ui-border);
-  border-radius: 14px;
+  border-radius: var(--ui-radius-card);
   background: var(--ui-surface);
 }
 @keyframes wawasan-skeleton-sweep { to { transform: translateX(100%); } }

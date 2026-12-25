@@ -62,7 +62,7 @@ export default function FinanceAnswerPage() {
 
   return (
     <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-background px-4 py-8 text-foreground">
-      <div className="w-full max-w-md rounded-3xl border border-[var(--ui-border)] bg-card p-6 shadow-sm sm:p-8" aria-busy={view.state === 'loading'}>
+      <div className="w-full max-w-md rounded-2xl border border-[var(--ui-border)] bg-card p-6 shadow-sm sm:p-8" aria-busy={view.state === 'loading'}>
         <div className="mb-6 flex items-center gap-3">
           <BrandLogo className="h-12 w-12 shrink-0" />
           <p className="font-artistic text-xl leading-tight">Restoran Wawasan</p>

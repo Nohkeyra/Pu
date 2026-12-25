@@ -32,7 +32,7 @@ export function DeviceNotificationSwitch({ permission }: { permission: DevicePer
     <SettingsRow
       icon={Bell}
       iconBg="bg-rose-500/10"
-      iconColor="text-rose-600 dark:text-rose-400"
+      iconColor="text-[var(--ui-delete-text)]"
       title={title}
       action={<Switch checked={notificationsEnabled && !missing} onCheckedChange={(checked) => void toggle(checked)} aria-label={title} />}
     />
@@ -59,18 +59,18 @@ export function DeviceNotificationRows({ permission: device }: { permission: Dev
     try {
       if (!Capacitor.isNativePlatform()) {
         if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification(isBm ? 'Ujian Notifikasi Wawasan' : 'Wawasan Notification Test', {
+          new Notification(isBm ? 'Ujian notifikasi Wawasan' : 'Wawasan notification Test', {
             body: isBm ? 'Kebenaran notifikasi berfungsi dengan cemerlang!' : 'Notification permissions working perfectly!',
             icon: '/assets/brand/wawasan_logo.svg'
           });
           toast({
-            title: isBm ? 'Notifikasi Dihantar' : 'Notification Dispatched',
+            title: isBm ? 'Notifikasi dihantar' : 'Notification dispatched',
             description: isBm ? 'Notifikasi ujian telah dipaparkan.' : 'Test notification sent.',
             variant: 'success'
           });
         } else {
           toast({
-            title: isBm ? 'Perlu Kebenaran' : 'Permission Needed',
+            title: isBm ? 'Perlu kebenaran' : 'Permission needed',
             description: isBm ? 'Sila benarkan notifikasi terlebih dahulu.' : 'Please allow notifications first.',
             variant: 'error'
           });
@@ -87,7 +87,7 @@ export function DeviceNotificationRows({ permission: device }: { permission: Dev
         await LocalNotifications.schedule({
           notifications: [
             {
-              title: isBm ? 'Ujian Peranti Wawasan Pak Usop' : 'Wawasan Pak Usop Device Test',
+              title: isBm ? 'Ujian peranti Wawasan Pak Usop' : 'Wawasan Pak Usop device Test',
               body: isBm ? 'Saluran notifikasi OS peranti anda berfungsi dengan sempurna!' : 'Your device OS notification channel is fully operational!',
               id: Math.floor(Math.random() * 100000),
               schedule: { at: new Date(Date.now() + 500) },
@@ -100,13 +100,13 @@ export function DeviceNotificationRows({ permission: device }: { permission: Dev
         });
 
         toast({
-          title: isBm ? 'Ujian Dipicu' : 'Test Triggered',
+          title: isBm ? 'Ujian dipicu' : 'Test triggered',
           description: isBm ? 'Notifikasi peranti telah dihantar.' : 'Local test notification dispatched.',
           variant: 'success'
         });
       } else {
         toast({
-          title: isBm ? 'Kebenaran Ditolak' : 'Permission Blocked',
+          title: isBm ? 'Kebenaran ditolak' : 'Permission blocked',
           description: isBm ? 'Sila buka Tetapan OS untuk benarkan notifikasi.' : 'Please open OS Settings to enable notifications.',
           variant: 'error'
         });
@@ -114,7 +114,7 @@ export function DeviceNotificationRows({ permission: device }: { permission: Dev
     } catch (err) {
       console.warn('Local notification test error:', err);
       toast({
-        title: isBm ? 'Ujian Notifikasi' : 'Notification Test',
+        title: isBm ? 'Ujian notifikasi' : 'Notification Test',
         description: err instanceof Error ? err.message : 'Failed to schedule local test notification.',
         variant: 'error'
       });
@@ -185,7 +185,7 @@ export function DeviceNotificationRows({ permission: device }: { permission: Dev
               </p>
               <ul>
                 <li>{isBm ? 'Tetapkan penggunaan bateri app kepada "Tidak dihadkan" dalam Maklumat App.' : 'Set the app\'s battery usage to "Unrestricted" in App info.'}</li>
-                <li>{isBm ? 'Pastikan saluran notifikasi "Kemas Kini Tempahan" aktif pada skrin kunci.' : 'Make sure the "Order Updates" notification channel is on for the lock screen.'}</li>
+                <li>{isBm ? 'Pastikan saluran notifikasi "Kemas kini tempahan" aktif pada skrin kunci.' : 'Make sure the "Order updates" notification channel is on for the lock screen.'}</li>
               </ul>
             </div>
           )}

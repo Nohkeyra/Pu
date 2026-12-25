@@ -142,7 +142,7 @@ test('Malay language, settings switch and general catering actions have accurate
   await setup(page, { language: 'bm' });
   await open(page, '/settings');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ms-MY');
-  await expect(page.getByRole('switch', { name: 'Analitik Penggunaan', exact: true })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Analitik penggunaan', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Navigasi utama', exact: true })).toBeVisible();
   await open(page, '/');
   await expect(page.locator('.landing-menu-footer button').first()).toHaveAccessibleName('Tempah katering: Asam Pedas Ikan Pari');
@@ -155,7 +155,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.route('**/api/menu', route => route.fulfill({ json: { success: true, menuItems: DEFAULT_MENU_ITEMS, isDefault: true } }));
     await open(page);
     await menuStep(page);
-    await expect(page.locator('.customer-menu-heading h2')).toHaveText('Choose your dishes');
+    await expect(page.locator('.customer-step-heading h2')).toHaveText('Choose your dishes');
     await expect(page.getByRole('button', { name: 'Retry menu', exact: true })).toBeVisible();
     const summary = page.locator('.customer-order-summary');
     await expect(summary).not.toHaveAttribute('open', '');

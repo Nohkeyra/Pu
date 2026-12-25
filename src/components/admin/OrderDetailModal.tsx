@@ -19,7 +19,7 @@ import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
 import { getAdminOfficialInvoiceNo, getAdminOrderPax, hasInvoiceEmailProblem, invoiceEmailProblemKeys } from '@/lib/adminOrderFilters';
 import { getApiUrl } from '@/lib/api';
 import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
-import { formatEventDay, formatEventTime } from '@/lib/dateUtils';
+import { formatEventDay, formatEventTime, formatMoment } from '@/lib/dateUtils';
 import { showConfirm } from '@/lib/nativeService';
 import { calculateOrderCharges, isSelfPickup, mealGuestCount, mealPaxSummary, orderPlace, validCharge, validServiceRate } from '@/lib/orderCharges';
 import { getOrderStatus } from '@/lib/orderStatus';
@@ -29,7 +29,7 @@ import { canSendReminder, lastReminderMs, reminderDueDays } from '@/lib/paymentR
 import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
 import { REJECTION_REASON_CODES, rejectionReasonText, type RejectionReasonCode } from '@/lib/rejectionReasons';
 import { canViewRiderTracking, getDeliveryStage, type DeliveryStage } from '@/lib/riderTracking';
-import { formatDateTimeDisplay, formatRinggit } from '@/lib/utils';
+import { formatRinggit } from '@/lib/utils';
 import type { Order } from '@/types';
 import { BillingModeField } from './BillingModeField';
 
@@ -147,7 +147,7 @@ function InvoiceSection({ invoiceNo, title, copy, children }: { invoiceNo: strin
 const clean = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
 /**
- * "Butiran pesanan" for the admin (owner, 2026-12-25: simple first, tap for more). On top: when, how many
+ * "Butiran tempahan" for the admin (owner, 2026-12-25: simple first, tap for more). On top: when, how many
  * and for whom. Then the menu, the place and the price. One main action at the foot, chosen by status; the
  * rest is quiet, and cancelling and deleting wait behind the three dots.
  */
@@ -367,7 +367,7 @@ export function OrderDetailModal({
       // Without a boss's name the form stores the customer's own name as Attn.
       { label: t('admin_field_attn'), value: attn !== name ? attn : '' },
       { label: t('admin_field_company_code'), value: getVerifiedOrderCompanyCode(order) || '' },
-      { label: t('admin_field_submitted'), value: order.createdAt ? formatDateTimeDisplay(order.createdAt) : '' },
+      { label: t('admin_field_submitted'), value: order.createdAt ? formatMoment(order.createdAt, lang) : '' },
       {
         label: t('admin_details_reference'),
         value: reference && !invoiceNo ? <span className="admin-details-reference">{reference}{copyButton}</span> : '',
@@ -489,7 +489,7 @@ export function OrderDetailModal({
                         {paid && (
                           <small>
                             {t(order.paymentVerifiedBy === 'payment_advice' ? 'verified_by_payment_advice' : 'verified_by_admin')}
-                            {order.paidAt ? ` · ${formatDateTimeDisplay(order.paidAt)}` : ''}
+                            {order.paidAt ? ` · ${formatMoment(order.paidAt, lang)}` : ''}
                           </small>
                         )}
                         {waitingDays > 0 && (

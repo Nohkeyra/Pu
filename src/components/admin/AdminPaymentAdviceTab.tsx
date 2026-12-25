@@ -1,4 +1,5 @@
 import { useLanguage } from '@/context/LanguageContext';
+import { formatMoment } from '@/lib/dateUtils';
 import { useToast } from '@/components/ui/Toast';
 import { isUnreviewedAdvice } from '@/lib/paymentAdvice';
 import type { PaymentAdviceMessage, PaymentAdviceState } from '@/hooks/admin/usePaymentAdvice';
@@ -26,12 +27,7 @@ export default function AdminPaymentAdviceTab({ advice }: { advice: PaymentAdvic
   const { toast } = useToast();
   const { messages, loading, error, reviewingId, reload, markReviewed } = advice;
 
-  const dateLabel = (value: string) => {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime())
-      ? value
-      : date.toLocaleString(language === 'bm' ? 'ms-MY' : 'en-MY', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' });
-  };
+  const dateLabel = (value: string) => formatMoment(value, language, value);
 
   const statusLabel = (message: PaymentAdviceMessage) => {
     if (message.status === 'matched') return t('admin_advice_status_matched');
@@ -55,7 +51,7 @@ export default function AdminPaymentAdviceTab({ advice }: { advice: PaymentAdvic
       {!error && !loading && messages.length === 0 && (
         <div className="admin-overview-panel px-4 py-10 text-center">
           <Mail size={28} className="mx-auto mb-3 text-[color:var(--ui-muted)]" aria-hidden="true" />
-          <h2 className="font-bold">{t('admin_advice_empty_title')}</h2>
+          <h2 className="font-semibold">{t('admin_advice_empty_title')}</h2>
           <p className="mt-1 text-sm text-[color:var(--ui-muted)]">{t('admin_advice_empty_body')}</p>
         </div>
       )}

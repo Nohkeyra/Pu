@@ -11,7 +11,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { useToast } from '@/components/ui/Toast';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
+import { DateField } from '@/components/ui/date-field';
 import { Textarea } from '@/components/ui/textarea';
 import { auth } from '@/firebaseConfig';
 import { getApiUrl } from '@/lib/api';
@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import { motion, useMotionValue, useTransform, useReducedMotion, animate, type Variants, type PanInfo } from 'motion/react';
 import type { Order } from '@/types';
-import { getDisplayInvoiceNo, getOrderDocumentNo, formatDateDisplay } from '@/lib/utils';
+import { getDisplayInvoiceNo, getOrderDocumentNo } from '@/lib/utils';
 import { RESTORAN_CONTACT } from '@/constants/contact';
 import { launchWhatsApp } from '@/lib/nativeService';
 import { orderGuestCount } from '@/lib/orderCharges';
@@ -44,7 +44,7 @@ import { canRemindRestaurant } from '@/lib/orderStatus';
 import { rejectionReasonText } from '@/lib/rejectionReasons';
 import { cancelRequestBlock } from '@/lib/orderCancellation';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
-import { formatEventDay, formatEventTime } from '@/lib/dateUtils';
+import { formatDay, formatEventDay, formatEventTime } from '@/lib/dateUtils';
 import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -202,7 +202,7 @@ function OrderItem({
           <span className="profile-order-status">{getStatusBadge(order.status)}</span>
         </div>
         <p className="profile-order-meta">
-          {[eventTime, `${orderGuestCount(order)?.toLocaleString('en-MY') ?? '–'} ${t('guests', 'orang')}`].filter(Boolean).join(' · ')}
+          {[eventTime, `${orderGuestCount(order)?.toLocaleString('en-MY') ?? '–'} pax`].filter(Boolean).join(' · ')}
         </p>
         {menu && <p className="profile-order-dishes">{menu}</p>}
         {rejectionReason && <p className="profile-order-reason" data-testid="rejection-reason">{rejectionReason}</p>}
@@ -226,7 +226,7 @@ function OrderItem({
           )}
           {/* On the card only while the food is on its way; "Lihat butiran" also has it on the day itself. */}
           {trackOrder && (
-            <Button type="button" size="sm" variant="primary" aria-label={t('Track Delivery', 'Jejak Penghantaran')}
+            <Button type="button" size="sm" variant="primary" aria-label={t('Track delivery', 'Jejak penghantaran')}
               onClick={event => trackOrder(order, cardRef.current ? { card: cardRef.current, trigger: event.currentTarget } : undefined)}>
               <Truck className="w-4 h-4 shrink-0" aria-hidden="true" />{t('Track', 'Jejak')}
             </Button>
@@ -243,7 +243,7 @@ function OrderItem({
                 <DialogTitle>{t('Order actions', 'Tindakan tempahan')}</DialogTitle>
                 <DialogDescription>{[eventDay?.short, documentNo].filter(Boolean).join(' · ') || displayReference}</DialogDescription>
               </DialogHeader>
-              <div className="profile-order-actions" onClickCapture={(event) => {
+              <div className="action-list" onClickCapture={(event) => {
                 const target = event.target;
                 if (target instanceof Element) {
                   const button = target.closest('button');
@@ -251,125 +251,104 @@ function OrderItem({
                 }
               }}>
           {(order.status || '').toLowerCase() === 'billed' && order.id && (
-            <Button
+            <Button variant="outline"
               onClick={(e) => {
                 e.stopPropagation();
                 setConfirmDialog({ type: 'delete', orderId: order.id! });
               }}
               disabled={deletingOrderId === order.id}
-              variant="outline"
-              size="sm"
-              className="rounded-lg border-rose-500/40 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-bold text-xs gap-1.5 h-8 px-3"
             >
               {deletingOrderId === order.id ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="size-[18px] shrink-0 animate-spin" />
               ) : (
-                <EyeOff className="w-3.5 h-3.5" />
+                <EyeOff className="size-[18px] shrink-0" />
               )}
               <span>{t('Hide from my list', 'Sorok dari senarai saya')}</span>
             </Button>
           )}
 
-          <Button
+          <Button variant="outline"
             onClick={(e) => {
               e.stopPropagation();
               onReorder(order);
             }}
-            variant="outline"
-            size="sm"
-            className="rounded-lg border-secondary text-deep-forest dark:text-foreground hover:bg-secondary font-bold text-xs gap-1.5 h-8 px-3"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
-            <span>{t('Reorder', 'Pesan Semula')}</span>
+            <RotateCcw className="size-[18px] shrink-0" />
+            <span>{t('Reorder', 'Tempah semula')}</span>
           </Button>
 
-          <Button
+          <Button variant="outline"
             onClick={(e) => {
               e.stopPropagation();
               setPreviewOrder(order);
             }}
-            variant="ghost"
-            size="sm"
-            className="rounded-lg text-deep-forest dark:text-foreground hover:bg-secondary font-bold text-xs gap-1.5 h-8 px-3"
           >
-            <FileDown className="w-3.5 h-3.5" />
+            <FileDown className="size-[18px] shrink-0" />
             <span>{text(hasIssuedInvoice(order) ? 'order_details_view_invoice' : 'order_details_view_quotation')}</span>
           </Button>
 
-          <Button
+          <Button variant="outline"
             onClick={(e) => {
               e.stopPropagation();
               const invNo = getOrderDocumentNo(order);
-              const formattedDateStr = formatDateDisplay(order.date || order.eventDate || order.dateTime);
-              const message = `Salam Restoran Wawasan Pak Usop, saya ingin bertanyakan tentang pesanan${invNo ? ` #${invNo}` : ''} (${order.eventType === 'pejabat' ? 'Jamuan Pejabat' : 'Majlis Katering'}, ${orderGuestCount(order) ?? '-'} pax, Tarikh: ${formattedDateStr}).`;
+              const formattedDateStr = formatDay(order.date || order.eventDate || order.dateTime, lang);
+              const message = `Salam Restoran Wawasan Pak Usop, saya ingin bertanyakan tentang tempahan${invNo ? ` #${invNo}` : ''} (${order.eventType === 'pejabat' ? 'Jamuan Pejabat' : 'Majlis Katering'}, ${orderGuestCount(order) ?? '-'} pax, Tarikh: ${formattedDateStr}).`;
               launchWhatsApp({
                 phone: RESTORAN_CONTACT.whatsappRaw,
                 message,
               });
             }}
-            variant="outline"
-            size="sm"
-            className="rounded-lg border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-bold text-xs gap-1.5 h-8 px-3"
           >
-            <MessageCircle className="w-3.5 h-3.5" />
-            <span>{t('WhatsApp', 'Bantuan WA')}</span>
+            <MessageCircle className="size-[18px] shrink-0" />
+            <span>{t('WhatsApp', 'WhatsApp restoran')}</span>
           </Button>
 
           {order.id && canRemindRestaurant(order.status) && (
-            <Button
+            <Button variant="outline"
               onClick={(e) => {
                 e.stopPropagation();
                 handleRemindRestaurant(order);
               }}
               disabled={pokingOrderId === order.id}
-              variant="outline"
-              size="sm"
-              className="rounded-lg border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 font-bold text-xs gap-1.5 h-8 px-3"
             >
               {pokingOrderId === order.id ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="size-[18px] shrink-0 animate-spin" />
               ) : (
-                <BellRing className="w-3.5 h-3.5" />
+                <BellRing className="size-[18px] shrink-0" />
               )}
               <span>{t('Remind the restaurant', 'Ingatkan restoran')}</span>
             </Button>
           )}
 
           {order.id && order.status === 'pending' && setEditingOrder && (
-            <Button
+            <Button variant="outline"
               onClick={(e) => {
                 e.stopPropagation();
                 setEditingOrder(order);
               }}
-              variant="outline"
-              size="sm"
-              className="rounded-lg border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 font-bold text-xs gap-1.5 h-8 px-3"
             >
-              <Pencil className="w-3.5 h-3.5" />
-              <span>{t('Edit Notes', 'Nota/Masa')}</span>
+              <Pencil className="size-[18px] shrink-0" />
+              <span>{t('Edit note or time', 'Ubah nota atau masa')}</span>
             </Button>
           )}
 
           {order.id && cancelBlock === null && (
-            <Button
+            <Button variant="outline" data-danger
               onClick={(e) => {
                 e.stopPropagation();
                 setConfirmDialog({ type: 'cancel', orderId: order.id! });
               }}
               disabled={cancellingOrderId === order.id}
-              variant="ghost"
-              size="sm"
-              className="rounded-lg text-red-500 hover:text-red-600 hover:bg-red-500/10 font-bold text-xs gap-1.5 h-8 px-3"
             >
-              {cancellingOrderId === order.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Ban className="w-3.5 h-3.5" />}
+              {cancellingOrderId === order.id ? <Loader2 className="size-[18px] shrink-0 animate-spin" /> : <Ban className="size-[18px] shrink-0" />}
               <span>{text('customer_cancel_send')}</span>
             </Button>
           )}
 
           {cancelBlock === 'too_late' && isUpcoming && (
-            <Button asChild variant="ghost" size="sm" className="rounded-lg font-bold text-xs gap-1.5 min-h-11 h-auto px-3 py-2 whitespace-normal text-left">
+            <Button variant="outline" asChild>
               <a href={`tel:+${RESTORAN_CONTACT.phoneRaw}`}>
-                <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <Phone className="size-[18px] shrink-0" aria-hidden="true" />
                 <span>{text('customer_cancel_too_late')}</span>
               </a>
             </Button>
@@ -454,7 +433,7 @@ export function ProfileOrdersTab({
       }
 
       toast({
-        title: t('Order Updated', 'Pesanan Dikemas Kini'),
+        title: t('Order updated', 'Tempahan dikemas kini'),
         description: t('Your order notes and serving time have been updated.', 'Nota dan masa sajian anda telah dikemas kini.'),
         variant: 'success'
       });
@@ -462,8 +441,8 @@ export function ProfileOrdersTab({
     } catch (err: any) {
       console.error('Failed to update pending order:', err);
       toast({
-        title: t('Update Failed', 'Gagal Dikemas Kini'),
-        description: err.message || t('Could not update order details.', 'Gagal mengemas kini pesanan.'),
+        title: t('Update failed', 'Gagal dikemas kini'),
+        description: err.message || t('Could not update order details.', 'Gagal mengemas kini tempahan.'),
         variant: 'error'
       });
     } finally {
@@ -494,7 +473,7 @@ export function ProfileOrdersTab({
     <Card className="profile-section profile-orders-section bg-card dark:bg-card/40 border border-secondary/80 dark:border-foreground/10 p-5 sm:p-6 shadow-sm space-y-5">
       <CardHeader className="profile-section-header batik-header flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-secondary/80 dark:border-foreground/10 font-sans p-0 space-y-0">
         <div>
-          <CardTitle className="text-base sm:text-lg font-bold text-deep-forest dark:text-foreground flex items-center gap-2">
+          <CardTitle className="text-base sm:text-lg font-semibold text-deep-forest dark:text-foreground flex items-center gap-2">
             <History className="w-5 h-5 text-[var(--ui-action-text)]" />
             <span>{t('Your orders', 'Tempahan anda')}</span>
           </CardTitle>
@@ -508,10 +487,10 @@ export function ProfileOrdersTab({
                 onClick={() => setIsSelectMode(true)}
                 variant="outline"
                 size="sm"
-                className="rounded-lg border-secondary text-deep-forest dark:text-foreground hover:bg-secondary font-bold text-xs gap-1.5"
+                className="border-secondary text-deep-forest dark:text-foreground hover:bg-secondary gap-1.5"
               >
                 <FileDown className="w-3.5 h-3.5" />
-                <span>{t('Combine Invoices', 'Gabung Invois')}</span>
+                <span>{t('Combine invoices', 'Gabung invois')}</span>
               </Button>
             ) : (
               <div className="flex items-center gap-2">
@@ -519,15 +498,15 @@ export function ProfileOrdersTab({
                   onClick={handleSelectAllForCombine}
                   variant="ghost"
                   size="sm"
-                  className="rounded-lg text-stone hover:bg-secondary font-bold text-xs"
+                  className="text-stone hover:bg-secondary "
                 >
-                  {selectedOrders.size === orders.length ? t('Deselect All', 'Batal Semua') : t('Select All', 'Pilih Semua')}
+                  {selectedOrders.size === orders.length ? t('Deselect all', 'Batal semua') : t('Select all', 'Pilih semua')}
                 </Button>
                 <Button
                   onClick={() => setIsSelectMode(false)}
                   variant="ghost"
                   size="sm"
-                  className="rounded-lg text-stone hover:bg-secondary font-bold text-xs"
+                  className="text-stone hover:bg-secondary "
                 >
                   {t('Done', 'Selesai')}
                 </Button>
@@ -535,7 +514,7 @@ export function ProfileOrdersTab({
                   <Button
                     onClick={() => setShowCombineModal(true)}
                     size="sm"
-                    className="rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground "
                   >
                     {t(`Export ${selectedOrders.size} Invoices`, `Eksport ${selectedOrders.size} Invois`)}
                   </Button>
@@ -581,7 +560,7 @@ export function ProfileOrdersTab({
       ) : ordersError && orders.length === 0 ? null : orders.length === 0 ? (
         <EmptyState
           icon={<Utensils className="w-10 h-10 opacity-70" aria-hidden />}
-          title={t('No Past Orders Found', 'Tiada Rekod Tempahan')}
+          title={t('No past orders found', 'Tiada rekod tempahan')}
           description={t(
             'Your submitted catering bookings will automatically appear here once ordered.',
             'Tempahan katering yang dihantar akan dipaparkan di sini secara automatik.'
@@ -640,24 +619,23 @@ export function ProfileOrdersTab({
 
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="profile-order-time" className="text-sm font-semibold">{t('Serving time', 'Masa sajian')}</Label>
-              <Input 
+              <Label htmlFor="profile-order-time">{t('Serving time', 'Masa sajian')}</Label>
+              <DateField
                 type="time"
                 id="profile-order-time"
                 value={editTime}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditTime(e.target.value)}
-                className="rounded-xl h-11 font-sans"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="profile-order-notes" className="text-sm font-semibold">{t('Special notes', 'Nota tambahan')}</Label>
+              <Label htmlFor="profile-order-notes">{t('Special notes', 'Nota tambahan')}</Label>
               <Textarea
                 id="profile-order-notes"
                 value={editNotes}
                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setEditNotes(e.target.value)}
                 placeholder={t('Type special instructions (e.g. less spicy)', 'Taip arahan khas (cth: kurang pedas)')}
-                className="rounded-xl min-h-[90px] font-sans"
+                className="min-h-[90px] font-sans"
               />
             </div>
           </div>
@@ -666,14 +644,14 @@ export function ProfileOrdersTab({
             <Button
               variant="outline"
               onClick={() => setEditingOrder(null)}
-              className="rounded-xl border-secondary font-bold text-xs"
+              className="border-secondary "
             >
               {t('Cancel', 'Batal')}
             </Button>
             <Button
               onClick={handleSavePendingEdit}
               disabled={isSavingEdit}
-              className="rounded-xl font-bold text-xs gap-1.5"
+              className=" gap-1.5"
             >
               {isSavingEdit ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               <span>{t('Save changes', 'Simpan perubahan')}</span>

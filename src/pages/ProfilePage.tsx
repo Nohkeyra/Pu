@@ -60,7 +60,7 @@ export default function ProfilePage() {
     return (
       <div className="min-h-screen bg-cream dark:bg-background flex flex-col items-center justify-center p-6 space-y-3">
         <WawasanLoader size={80} />
-        <p className="text-xs font-semibold tracking-widest text-amber-800 dark:text-amber-400 uppercase animate-pulse">Memuatkan...</p>
+        <p className="text-xs font-semibold text-amber-800 dark:text-amber-400 animate-pulse">Memuatkan...</p>
       </div>
     );
   }
@@ -109,10 +109,10 @@ export default function ProfilePage() {
                     setAuthMode('signin');
                     setAuthModalOpen(true);
                   }}
-                  className="customer-profile-signin w-full min-h-12 rounded-xl text-sm font-bold flex items-center justify-center gap-2"
+                  className="customer-profile-signin w-full min-h-12 text-sm flex items-center justify-center gap-2"
                 >
                   <LogIn className="w-5 h-5" />
-                  <span>{language === 'bm' ? 'Log Masuk' : 'Sign In'}</span>
+                  <span>{language === 'bm' ? 'Log masuk' : 'Sign in'}</span>
                 </Button>
 
                 <Button
@@ -121,10 +121,10 @@ export default function ProfilePage() {
                     setAuthMode('signup');
                     setAuthModalOpen(true);
                   }}
-                  className="customer-profile-register w-full min-h-12 rounded-xl text-sm font-bold flex items-center justify-center gap-2"
+                  className="customer-profile-register w-full min-h-12 text-sm flex items-center justify-center gap-2"
                 >
                   <UserPlus className="w-5 h-5 text-[var(--ui-action-text)]" />
-                  <span>{language === 'bm' ? 'Daftar Akaun' : 'Sign Up'}</span>
+                  <span>{language === 'bm' ? 'Daftar akaun' : 'Sign up'}</span>
                 </Button>
               </div>
 
@@ -132,7 +132,7 @@ export default function ProfilePage() {
                 <Button
                   variant="ghost"
                   onClick={() => navigate('/order')}
-                  className="w-full py-3 px-2 min-h-[44px] text-xs font-semibold text-stone hover:text-deep-forest dark:hover:text-foreground flex items-center justify-center gap-2 transition-colors group text-center leading-relaxed whitespace-normal h-auto"
+                  className="w-full py-3 px-2 min-h-[44px] text-stone hover:text-deep-forest dark:hover:text-foreground flex items-center justify-center gap-2 transition-colors group text-center leading-relaxed whitespace-normal h-auto"
                 >
                   <span>
                     {t('customer_guest_identity')}

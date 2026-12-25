@@ -35,7 +35,7 @@ export function PetronasCompanyFieldNotice({
         <div className="min-w-0">
           <div className="font-bold">
             {isBm ? 'Kod Syarikat PETRONAS:' : 'PETRONAS Company Code:'}{' '}
-            <span className="font-mono">{displayedCode}</span>
+            <span className="tabular-nums">{displayedCode}</span>
           </div>
           <div className="text-xs opacity-85 truncate">{verified.entity.name}</div>
         </div>
@@ -76,9 +76,9 @@ export function PetronasCompanyFieldNotice({
               key={candidate.code}
               type="button"
               onClick={() => onSelectCanonical(candidate.name, candidate.code)}
-              className="text-left rounded-lg border border-amber-500/40 bg-card dark:bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground dark:text-muted-foreground hover:bg-amber-100/80 dark:hover:bg-amber-900/40 transition-colors"
+              className="text-left rounded-xl border border-amber-500/40 bg-card dark:bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground dark:text-muted-foreground hover:bg-amber-100/80 dark:hover:bg-amber-900/40 transition-colors"
             >
-              <span className="font-mono font-bold text-amber-700 dark:text-amber-300 mr-1.5">
+              <span className="tabular-nums font-bold text-amber-700 dark:text-amber-300 mr-1.5">
                 {candidate.code}
               </span>
               <span>{candidate.name}</span>

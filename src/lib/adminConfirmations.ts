@@ -1,7 +1,7 @@
 import { hasIndividualInvoice, type BillingMode } from './billingMode';
 import { malaysiaDate } from './otwSession';
 import { getOrderEventDate } from './orderTimestamp';
-import { formatDateDisplay } from './utils';
+import { formatDay } from './dateUtils';
 import { invoiceRecipients } from './invoiceRecipients';
 import type { Order } from '@/types';
 
@@ -61,7 +61,7 @@ export function paymentConfirmation(order: Order, invoiceNo: string, paid: boole
 export function deliveryDayConfirmation(order: Order, language: Language, now = new Date()): AdminConfirmation | null {
   const day = getOrderEventDate(order);
   if (day === malaysiaDate(now)) return null;
-  const date = day ? formatDateDisplay(day) : '';
+  const date = day ? formatDay(day, language) : '';
   return language === 'bm'
     ? question(language, 'Majlis ini bukan hari ini', `Tarikh majlis: ${date || 'tidak diketahui'}. Pelanggan akan dimaklumkan sekarang. Teruskan?`)
     : question(language, 'This event is not today', `Event date: ${date || 'unknown'}. The customer is told now. Go on?`);

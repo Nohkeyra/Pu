@@ -14,13 +14,13 @@ describe('summarizeStepOne', () => {
 
   it('recaps choices and names the next missing piece', () => {
     const s = summarizeStepOne({ eventType: 'pejabat', mealTypes: [], preparationType: 'buffet', guests: 30 }, bm);
-    expect(s.parts).toEqual(['Jamuan Pejabat', '30 pax', 'Bufet']);
+    expect(s.parts).toEqual(['Jamuan pejabat', '30 pax', 'Bufet']);
     expect(s.hint).toBe('Pilih sekurang-kurangnya satu sajian');
   });
 
   it('lists meals in screen order regardless of tap order', () => {
     const s = summarizeStepOne({ eventType: 'lain', mealTypes: ['hitea', 'sarapan'], preparationType: 'meal_box', guests: 5 }, en);
-    expect(s.parts).toEqual(['Private Event', 'Breakfast + Hi-Tea', '5 pax', 'Pre-Pack Box']);
+    expect(s.parts).toEqual(['Catering event', 'Breakfast + Hi-Tea', '5 pax', 'Set box']);
     expect(s.complete).toBe(true);
     expect(s.hint).toBeNull();
   });
@@ -33,7 +33,7 @@ describe('summarizeStepOne', () => {
 
   it('asks for pax when the count is empty', () => {
     const s = summarizeStepOne({ eventType: 'pejabat', mealTypes: ['tengahari'], preparationType: 'meal_box', guests: 0 }, en);
-    expect(s.parts).toEqual(['Office Feast', 'Lunch', 'Pre-Pack Box']);
+    expect(s.parts).toEqual(['Office feast', 'Lunch', 'Set box']);
     expect(s.hint).toBe('Enter the number of pax');
   });
 });

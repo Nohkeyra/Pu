@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { FormError } from '@/components/ui/FormError';
 import { ResponsiveButtonGroup } from '@/components/ui/ResponsiveButtonGroup';
 import { Label } from '@/components/ui/label';
+import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -109,7 +110,7 @@ export function Step3ContactDetails({
           so another card here only pushed the first field down (UI review 2026-12-18, item 2). */}
       <div className="customer-step-heading batik-header">
         <h2>
-          {tText('Enter Booking Details', 'Butiran Tempahan')}
+          {tText('Enter booking details', 'Butiran tempahan')}
         </h2>
         <p>
           {tText(
@@ -138,9 +139,9 @@ export function Step3ContactDetails({
                 onClick={handleSyncFromActiveProfile}
                 variant="outline"
                 size="sm"
-                className="h-8 px-2.5 text-xs font-bold rounded-lg shrink-0 border-primary/30 text-[var(--ui-action-text)] hover:bg-primary/15"
+                className="h-8 px-2.5 shrink-0 border-primary/30 text-[var(--ui-action-text)] hover:bg-primary/15"
               >
-                {tText('Re-sync Profile', 'Kemaskini daripada Profil')}
+                {tText('Re-sync profile', 'Kemas kini daripada Profil')}
               </Button>
             )}
           </div>
@@ -156,7 +157,7 @@ export function Step3ContactDetails({
 
             {/* Ministry / Main Organization */}
             <div className="space-y-1.5">
-              <Label htmlFor="order-company-select" className="order-field-label">
+              <Label htmlFor="order-company-select" className="field-label">
                 <span>
                   {tText(
                     'Company / Ministry / Main Agency *',
@@ -165,7 +166,7 @@ export function Step3ContactDetails({
                 </span>
               </Label>
               {isProfileLoading ? (
-                <Skeleton className="h-11 w-full rounded-xl" />
+                <Skeleton className="h-12 w-full rounded-xl" />
               ) : (
                 <>
                   <OrganizationCombobox
@@ -215,7 +216,7 @@ export function Step3ContactDetails({
                           fieldErrors.customCompany ? 'custom-company-error' : undefined
                         }
                         required
-                        className="mt-2 h-11 rounded-xl font-sans bg-card dark:bg-background/60 border-secondary dark:border-secondary/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
+                        className="mt-2 font-sans bg-card dark:bg-background/60 border-secondary dark:border-secondary/80 focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 shadow-xs"
                       />
                       {fieldErrors.customCompany && (
                         <FormError id="custom-company-error" message={fieldErrors.customCompany} />
@@ -261,7 +262,7 @@ export function Step3ContactDetails({
 
             {/* After the company: picking one can fill this address. */}
             <div className="space-y-1.5">
-              <Label htmlFor="order-billing-address" className="order-field-label">
+              <Label htmlFor="order-billing-address" className="field-label">
                 {tText('Company billing address', 'Alamat bil syarikat')}
               </Label>
               <Input
@@ -284,7 +285,7 @@ export function Step3ContactDetails({
         <div className="space-y-1.5">
           <Label
             htmlFor="contact-name"
-            className="order-field-label"
+            className="field-label"
           >
             {orderState.eventType === 'pejabat' ? `${t('name_pic')} *` : tText('Full name *', 'Nama penuh *')}
           </Label>
@@ -300,7 +301,7 @@ export function Step3ContactDetails({
             placeholder={tText('e.g. Ahmad bin Abdullah', 'Contoh: Ahmad bin Abdullah')}
             aria-invalid={Boolean(fieldErrors.name)}
             aria-describedby={fieldErrors.name ? 'name-error' : undefined}
-            className="h-11 rounded-xl font-sans"
+            className="font-sans"
           />
           {fieldErrors.name && <FormError id="name-error" message={fieldErrors.name} />}
         </div>
@@ -312,7 +313,7 @@ export function Step3ContactDetails({
             open={Boolean(orderState.department || orderState.attn) || undefined}
           >
             <summary>
-              <span className="order-field-label">{t('order_more_details')}</span>
+              <span className="field-label">{t('order_more_details')}</span>
               <span className="order-more-details-side">
                 {t('order_optional')}
                 <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
@@ -320,25 +321,25 @@ export function Step3ContactDetails({
             </summary>
             <div className="space-y-4 pb-4">
               <div className="space-y-1.5">
-                <Label htmlFor="order-department" className="order-field-label">{t('order_department_field')}</Label>
+                <Label htmlFor="order-department" className="field-label">{t('order_department_field')}</Label>
                 <Input
                   id="order-department"
                   value={orderState.department || ''}
                   onChange={(e) => setOrderState((prev) => ({ ...prev, department: e.target.value }))}
                   placeholder={tText('e.g. Information Technology', 'Contoh: Teknologi Maklumat')}
-                  className="h-11 rounded-xl font-sans"
+                  className="font-sans"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="order-attn" className="order-field-label">{t('order_attn_field')}</Label>
+                <Label htmlFor="order-attn" className="field-label">{t('order_attn_field')}</Label>
                 <Input
                   id="order-attn"
                   value={orderState.attn || ''}
                   aria-describedby="order-attn-hint"
                   onChange={(e) => setOrderState((prev) => ({ ...prev, attn: e.target.value }))}
                   placeholder={tText('e.g. Puan Rosnah', 'Contoh: Puan Rosnah')}
-                  className="h-11 rounded-xl font-sans"
+                  className="font-sans"
                 />
                 <p id="order-attn-hint" className="text-xs text-stone">{t('order_attn_hint')}</p>
               </div>
@@ -350,7 +351,7 @@ export function Step3ContactDetails({
         <div className="space-y-1.5">
           <Label
             htmlFor="contact-phone"
-            className="order-field-label"
+            className="field-label"
           >
             {tText('Phone number *', 'Nombor telefon *')}
           </Label>
@@ -368,7 +369,7 @@ export function Step3ContactDetails({
             placeholder={tText('e.g. 012-345 6789', 'Contoh: 012-345 6789')}
             aria-invalid={Boolean(fieldErrors.contact)}
             aria-describedby={fieldErrors.contact ? 'contact-error' : undefined}
-            className="h-11 rounded-xl font-sans"
+            className="font-sans"
           />
           {fieldErrors.contact && <FormError id="contact-error" message={fieldErrors.contact} />}
         </div>
@@ -378,7 +379,7 @@ export function Step3ContactDetails({
           <div className="space-y-1.5">
             <Label
               htmlFor="contact-email"
-              className="order-field-label"
+              className="field-label"
             >
               {tText('Email address *', 'Alamat e-mel *')}
             </Label>
@@ -395,7 +396,7 @@ export function Step3ContactDetails({
               placeholder={tText('e.g. ahmad@gmail.com', 'Contoh: ahmad@gmail.com')}
               aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={fieldErrors.email ? 'email-error' : undefined}
-              className="h-11 rounded-xl font-sans"
+              className="font-sans"
             />
             {fieldErrors.email && <FormError id="email-error" message={fieldErrors.email} />}
           </div>
@@ -403,7 +404,7 @@ export function Step3ContactDetails({
           {/* Asked once. Afterwards the profile holds it and this only shows the answer of that office. */}
           {financeField && (
             <div className="space-y-1.5">
-              <Label htmlFor="contact-finance-email" className="order-field-label">
+              <Label htmlFor="contact-finance-email" className="field-label">
                 {t(financeField.saved ? 'order_review_finance_email' : 'order_finance_email')}
               </Label>
               <FinanceEmailField
@@ -432,7 +433,7 @@ export function Step3ContactDetails({
                   <div className="flex items-center justify-between">
                     <Label
                       htmlFor="event-date"
-                      className="order-field-label"
+                      className="field-label"
                     >
                       {tText('Event date *', 'Tarikh majlis *')}
                     </Label>
@@ -440,7 +441,7 @@ export function Step3ContactDetails({
                       {requiresNotice ? tText('Min. 12 hours notice', 'Min. 12 jam awal') : tText('Same-day booking', 'Tempahan hari sama')}
                     </span>
                   </div>
-                  <input
+                  <DateField
                     id="event-date"
                     data-tour="step3-date"
                     type="date"
@@ -453,18 +454,17 @@ export function Step3ContactDetails({
                     }}
                     aria-invalid={Boolean(fieldErrors.date)}
                     aria-describedby={fieldErrors.date ? 'date-error' : undefined}
-                    className="touch-target-row w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-foreground dark:bg-secondary rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
                   />
                   {fieldErrors.date && <FormError id="date-error" message={fieldErrors.date} />}
                 </div>
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="event-time"
-                    className="order-field-label"
+                    className="field-label"
                   >
                     {tText('Serving time *', 'Masa majlis *')}
                   </Label>
-                  <input
+                  <DateField
                     id="event-time"
                     data-tour="step3-time"
                     type="time"
@@ -476,7 +476,6 @@ export function Step3ContactDetails({
                     }}
                     aria-invalid={Boolean(fieldErrors.time)}
                     aria-describedby={fieldErrors.time ? 'time-error' : undefined}
-                    className="touch-target-row w-full h-11 px-4 border border-stone/20 bg-card text-deep-forest dark:text-foreground dark:bg-secondary rounded-xl font-sans text-sm outline-none focus-visible:border-crisp-carrot focus-visible:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]"
                   />
                   {fieldErrors.time && <FormError id="time-error" message={fieldErrors.time} />}
                 </div>
@@ -492,7 +491,7 @@ export function Step3ContactDetails({
                   <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                   <div className="space-y-0.5 text-xs">
                     <Badge variant="warning" className="font-bold">
-                      {tText('Public Holiday Detected:', 'Cuti Umum Diimbas:')} {holidayInfo.nameBm}{' '}
+                      {tText('Public holiday detected:', 'Cuti umum diimbas:')} {holidayInfo.nameBm}{' '}
                       ({holidayInfo.nameEn})
                     </Badge>
                     <p className="text-muted-foreground text-xs leading-relaxed">
@@ -511,14 +510,14 @@ export function Step3ContactDetails({
 
         {/* Delivery vs Pickup Method Cards */}
         <div className="space-y-1.5 pt-1">
-          <Label className="order-field-label">
+          <Label className="field-label">
             {tText('Delivery method *', 'Kaedah penghantaran *')}
           </Label>
 
           <div
             className="grid grid-cols-2 gap-2.5"
             role="radiogroup"
-            aria-label={tText('Delivery method', 'Kaedah Penghantaran')}
+            aria-label={tText('Delivery method', 'Kaedah penghantaran')}
             aria-invalid={Boolean(fieldErrors.delivery)}
             aria-describedby={fieldErrors.delivery ? 'delivery-method-error' : undefined}
             onKeyDown={handleRadioGroupKeyDown}
@@ -541,7 +540,7 @@ export function Step3ContactDetails({
               </div>
               <div className="w-full">
                 <span className="text-xs sm:text-sm font-bold block leading-tight text-deep-forest dark:text-foreground">
-                  {tText('Delivery', 'Hantar ke Lokasi')}
+                  {tText('Delivery', 'Hantar ke lokasi')}
                 </span>
                 <span className="text-xs text-[var(--ui-muted)] leading-tight font-normal block mt-0.5">
                   {tText('Direct to venue', 'Dihantar ke majlis')}
@@ -609,7 +608,7 @@ export function Step3ContactDetails({
             <div className="space-y-1.5">
               <Label
                 htmlFor="location-details"
-                className="order-field-label"
+                className="field-label"
               >
                 {t('order_location_details_label')}
               </Label>
@@ -624,7 +623,7 @@ export function Step3ContactDetails({
                   setOrderState((prev) => ({ ...prev, locationDetails }));
                 }}
                 placeholder={t('order_location_details_placeholder')}
-                className="rounded-xl font-sans"
+                className="font-sans"
               />
               <p id="location-details-hint" className="text-xs text-stone">
                 {t('order_location_details_hint')}
@@ -637,7 +636,7 @@ export function Step3ContactDetails({
         <div className="space-y-1.5 pt-1">
           <Label
             htmlFor="contact-notes"
-            className="order-field-label"
+            className="field-label"
           >
             {tText('Additional notes (optional)', 'Nota tambahan (pilihan)')}
           </Label>
@@ -649,7 +648,7 @@ export function Step3ContactDetails({
               'e.g. Vegetarian attendees, buffer tables needed, etc.',
               'Contoh: Ada tetamu yang vegetarian, perlu meja buffet, dll.'
             )}
-            className="rounded-xl min-h-[70px] font-sans"
+            className="min-h-[70px] font-sans"
           />
         </div>
       </div>
@@ -669,9 +668,9 @@ export function Step3ContactDetails({
         <Button
           onClick={validateAndNext}
           data-tour="step3-next"
-          className="customer-next-button flex-1 bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] min-h-12 rounded-2xl font-bold text-sm shadow-crisp"
+          className="customer-next-button flex-1 bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)] min-h-12 text-sm shadow-crisp"
         >
-          {tText('Next: Review', 'Seterusnya: Semak')}
+          {tText('Next: review', 'Seterusnya: semak')}
           <ArrowRight className="w-4 h-4 ml-1.5" />
         </Button>
       </ResponsiveButtonGroup>

@@ -92,7 +92,7 @@ export function KraftFoldPreview({
   const canToggleByTap = foodItems.some(item => item.image) && ready && !unavailable;
 
   return (
-    <section className="lc-fold-preview" aria-label={bm ? 'Kotak Pre-Pack' : 'Pre-Pack box'}>
+    <section className="lc-fold-preview" aria-label={bm ? 'Kotak makanan' : 'Meal box'}>
       <div className="lc-fold-stage" data-folded={settled} data-exploded={Boolean(view.exploded)}
         data-table-preview={Boolean(view.tableItems)}
         data-food-count={foodItems.length}

@@ -117,7 +117,7 @@ export const ResponsiveImage: React.FC<ResponsiveImageProps> = ({
       alt.toLowerCase().includes('drink') ||
       alt.toLowerCase().includes('water');
 
-    const displayName = alt ? alt.replace(/\s+Catering|\s+Kaw|\s+434|\s+Nasi Impit/gi, '') : 'Wawasan Special';
+    const displayName = alt ? alt.replace(/\s+Catering|\s+Kaw|\s+434|\s+Nasi Impit/gi, '') : 'Wawasan special';
 
     return (
       <div
@@ -158,7 +158,7 @@ export const ResponsiveImage: React.FC<ResponsiveImageProps> = ({
               {displayName}
             </span>
             <span className="text-xs uppercase font-bold tracking-widest text-amber-600/80 dark:text-amber-400/80">
-              {isDrink ? 'Authentic Drink' : 'Heritage Food'}
+              {isDrink ? 'Authentic drink' : 'Heritage food'}
             </span>
           </div>
         </div>

@@ -101,7 +101,7 @@ export function InvoiceBatchDialog({
           <br />
           {recipient?.email}
           <br />
-          {orders.length} {bm ? 'pesanan dipilih' : 'selected orders'}
+          {orders.length} {bm ? 'tempahan dipilih' : 'selected orders'}
         </p>
         {!existing && (
           <>
@@ -121,7 +121,7 @@ export function InvoiceBatchDialog({
               />
               <p className="text-xs text-muted-foreground">
                 {bm
-                  ? 'Alamat ini juga digunakan untuk pesanan lama yang belum mempunyai alamat bil.'
+                  ? 'Alamat ini juga digunakan untuk tempahan lama yang belum mempunyai alamat bil.'
                   : 'This address also applies to older selected orders without a billing address.'}
               </p>
             </div>
@@ -152,7 +152,7 @@ export function InvoiceBatchDialog({
                   <thead>
                     <tr className="bg-muted">
                       <th className="p-3 text-left">{bm ? 'Halaman' : 'Page'}</th>
-                      <th>{bm ? 'Pesanan' : 'Orders'}</th>
+                      <th>{bm ? 'Tempahan' : 'Orders'}</th>
                       <th className="p-3 text-right">RM</th>
                     </tr>
                   </thead>

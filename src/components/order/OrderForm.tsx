@@ -51,7 +51,7 @@ import {
 import { evaluateVerifiedOrderAccess } from '@/lib/verifiedOrdering';
 import { clearOrderContactDraft, readOrderContactDraft, saveOrderContactDraft } from '@/lib/orderContactDraft';
 import { useCustomerGoogleSignIn } from '@/hooks/auth/useCustomerGoogleSignIn';
-import { toMalaysiaDateTime } from '@/lib/dateUtils';
+import { formatEvent, toMalaysiaDateTime } from '@/lib/dateUtils';
 import { restoreReorderState, restoreReorderMenu, reconcileReorderMenu } from '@/lib/reorderRestoration';
 import { resolvePetronasCompany, resolveVerifiedPetronasCode } from '@/lib/petronasAutofill';
 import {
@@ -575,7 +575,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
     if (mealTypes.length === 0) return tText('Not selected', 'Belum dipilih');
     const labels: Record<'sarapan' | 'tengahari' | 'hitea', string> = {
       sarapan: tText('Breakfast', 'Sarapan'),
-      tengahari: tText('Lunch', 'Makan Tengah Hari'),
+      tengahari: tText('Lunch', 'Tengah hari'),
       hitea: tText('Hi-Tea', 'Hi-Tea'),
     };
     return mealTypes.map((m) => labels[m]).join(', ');
@@ -621,7 +621,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         const profile = userSnap.data();
         syncProfileDataToState(profile);
         toast({
-          title: tText('Profile Details Synced', 'Profil Disegerakkan'),
+          title: tText('Profile details synced', 'Profil disegerakkan'),
           description: tText(
             'Corporate billing details auto-filled from active session.',
             'Butiran bil korporat diisi daripada sesi profil aktif.'
@@ -704,7 +704,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       console.error('Error detecting location:', err);
       const errMsg = err instanceof Error ? err.message : String(err);
       toast({
-        title: tText('Location Error', 'Ralat Lokasi'),
+        title: tText('Location error', 'Ralat lokasi'),
         description: errMsg.includes('denied')
           ? tText(
               'Please enable location permissions in your settings.',
@@ -833,7 +833,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       if (!effectiveState.eventType) {
         triggerWarning();
         toast({
-          title: tText('Event Type Required', 'Pilih Jenis Majlis'),
+          title: tText('Event type required', 'Pilih jenis majlis'),
           description: tText(
             'Please select whether this is a corporate or other event.',
             'Sila pilih sama ada ini jamuan pejabat atau majlis lain.'
@@ -845,7 +845,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       if (effectiveState.mealTypes.length === 0) {
         triggerWarning();
         toast({
-          title: tText('Meal Type Required', 'Pilih Jenis Hidangan'),
+          title: tText('Meal type required', 'Pilih jenis hidangan'),
           description: tText(
             'Please select the serving time/meal block.',
             'Sila pilih hidangan yang diperlukan.'
@@ -857,7 +857,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       if (!effectiveState.guests || effectiveState.guests < minimumServingQuantity(effectiveState.preparationType)) {
         triggerWarning();
         toast({
-          title: tText('Minimum Quantity Required', 'Kuantiti Minimum Diperlukan'),
+          title: tText('Minimum quantity required', 'Kuantiti minimum diperlukan'),
           description: effectiveState.preparationType === 'buffet' ? tText('Minimum buffet order is 20 pax.', 'Minimum tempahan bufet ialah 20 pax.') : tText('Minimum catering order is 1 pax.', 'Minimum tempahan katering ialah 1 pax.'),
           variant: 'warning',
         });
@@ -1232,7 +1232,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           return;
         }
         toast({
-          title: tText('Order Saved for Later', 'Tempahan Disimpan'),
+          title: tText('Order saved for later', 'Tempahan disimpan'),
           description: tText(
             "Confirmation was unavailable. Your order is saved on this device so you can retry safely.",
             'Pengesahan tidak tersedia. Tempahan disimpan pada peranti ini supaya anda boleh mencuba semula dengan selamat.'
@@ -1311,7 +1311,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
     );
 
     const shareData = {
-      title: 'Restoran Wawasan Catering Booking Reference',
+      title: 'Restoran Wawasan catering booking reference',
       text: `${textMsg} ${getShareableUrl()}`,
       url: getShareableUrl(),
     };
@@ -1337,8 +1337,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   const selectionCount = selectedItems.length;
   const selectedMenuSummary = (
     <div className="customer-order-note-items">
-      <span className="order-field-label">
-        {tText('Selected Menu Items', 'Menu Pilihan')}
+      <span className="field-label">
+        {tText('Selected menu items', 'Menu pilihan')}
       </span>
       {selectionCount > 0 ? (
         <ul className="customer-order-note-list">
@@ -1353,7 +1353,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         <span className="microcopy-12 text-stone italic block">
           {isDishStep
             ? tText('No dishes selected yet.', 'Belum ada hidangan dipilih.')
-            : tText('Select dishes in Step 2 or use the Pre-Pack Box set.', 'Pilih lauk di Langkah 2 atau gunakan Set Box.')}
+            : tText('Select dishes in Step 2 or use the set box.', 'Pilih lauk di Langkah 2 atau gunakan set box.')}
         </span>
       )}
     </div>
@@ -1364,7 +1364,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       <details
         className="customer-live-summary customer-order-summary rounded-2xl border p-5 sm:p-6 relative"
         key={isDishStep ? 'menu-note' : 'order-summary'}
-        open={!isDishStep && (!isNativePresentation || effectiveStep >= 4)}
+        open={!isNativePresentation && !isDishStep && effectiveStep < 4}
       >
         <summary className="customer-order-summary-heading">
           <span className="customer-order-summary-label">
@@ -1374,7 +1374,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
             {/* Same heading, art and item list on every step (UI review 2026-12-18:
                 the summary looked different on step 2 only). */}
             <span className="customer-order-summary-count" aria-live="polite">
-              {effectiveState.guests} {tText('pax', 'orang')} ·{' '}
+              {effectiveState.guests} pax ·{' '}
               <motion.span
                 key={selectionCount}
                 className="inline-block"
@@ -1404,42 +1404,42 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
             {selectedMenuSummary}
             <div className="flex justify-between items-center">
               <span className="text-stone font-medium">
-                {tText('Event Type:', 'Jenis Majlis:')}
+                {tText('Event type:', 'Jenis majlis:')}
               </span>
               <span className="font-bold text-deep-forest dark:text-foreground">
                 {effectiveState.eventType === 'pejabat'
-                  ? tText('Office Feast', 'Jamuan Pejabat')
+                  ? tText('Office feast', 'Jamuan pejabat')
                   : effectiveState.eventType === 'lain'
-                    ? tText('Private Event', 'Lain-Lain')
-                    : tText('Not Selected', 'Belum Dipilih')}
+                    ? tText('Catering event', 'Majlis katering')
+                    : tText('Not selected', 'Belum dipilih')}
               </span>
             </div>
 
             <div className="flex justify-between items-center">
               <span className="text-stone font-medium">
-                {tText('Guest Count:', 'Kuantiti Pax:')}
+                {tText('Guest count:', 'Kuantiti:')}
               </span>
               <span className="font-bold text-deep-forest dark:text-foreground">
-                {effectiveState.guests} {tText('pax', 'orang')}
+                {effectiveState.guests} pax
               </span>
             </div>
 
             <div className="flex justify-between items-center">
               <span className="text-stone font-medium">
-                {tText('Serving Time:', 'Hidangan Untuk:')}
+                {tText('Serving time:', 'Sajian:')}
               </span>
               <span className="font-bold text-deep-forest dark:text-foreground text-right">
-                {getMealTypesLabel() || tText('Not Selected', 'Belum Dipilih')}
+                {getMealTypesLabel() || tText('Not selected', 'Belum dipilih')}
               </span>
             </div>
 
             {effectiveState.date && (
               <div className="flex justify-between items-center">
                 <span className="text-stone font-medium">
-                  {tText('Date & Time:', 'Tarikh & Masa:')}
+                  {tText('Date & time:', 'Tarikh & masa:')}
                 </span>
                 <span className="font-bold text-deep-forest dark:text-foreground">
-                  {effectiveState.date} @ {effectiveState.time}
+                  {formatEvent(effectiveState.date, effectiveState.time, language)}
                 </span>
               </div>
             )}
@@ -1456,7 +1456,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
               />
               <div className="customer-quote-basis relative z-10 flex justify-between items-center">
                 <span className="text-stone-300 text-xs font-medium">
-                  {tText('Pricing Basis:', 'Asas Harga:')}
+                  {tText('Pricing basis:', 'Asas harga:')}
                 </span>
                 <span className="font-semibold text-[var(--ui-action-text)] text-xs">
                   {tText('Inquiry / Custom Quote', 'Pertanyaan / Sebut Harga')}
@@ -1466,10 +1466,10 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
               <div className="relative z-10 flex items-center justify-between gap-3 pt-2 border-t border-white/10">
                 <div className="min-w-0 flex flex-col gap-0.5 lg:flex-1 lg:flex-row lg:items-baseline lg:justify-between lg:gap-3">
                   <span className="text-sm font-semibold">
-                    {tText('Catering Price:', 'Harga Katering:')}
+                    {tText('Catering price:', 'Harga katering:')}
                   </span>
                   <span className="customer-quote-status text-sm font-semibold lg:text-sm">
-                    {tText('Quotation Pending', 'Menunggu Sebut Harga')}
+                    {tText('Quotation pending', 'Menunggu sebut harga')}
                   </span>
                 </div>
               </div>
@@ -1484,7 +1484,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                 className="customer-whatsapp-inquiry w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
                 <Phone className="w-3.5 h-3.5" />
-                <span>{tText('Direct WhatsApp Inquiry', 'Tanya Direct WhatsApp')}</span>
+                <span>{tText('Direct WhatsApp inquiry', 'Tanya direct WhatsApp')}</span>
               </a>
             </div>
           </div>
@@ -1736,6 +1736,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                     onEmailSignIn={openEmailSignIn}
                     setCurrentStep={navigateStep}
                     triggerLightImpact={triggerLightImpact}
+                    language={language}
                     tText={tText}
                     t={t}
                   />
@@ -1805,7 +1806,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           <Button
             type="button"
             onClick={handleEndDemo}
-            className="bg-stone-900/90 hover:bg-black text-white px-3.5 py-1.5 h-auto rounded-full text-xs font-bold shadow-lg border border-white/20 flex items-center gap-1.5 backdrop-blur-md cursor-pointer active:scale-[0.96]"
+            className="bg-stone-900/90 hover:bg-black text-white px-3.5 py-1.5 h-auto rounded-full shadow-lg border border-white/20 flex items-center gap-1.5 backdrop-blur-md cursor-pointer active:scale-[0.96]"
           >
             <span>{tText('Skip demo', 'Langkau demo')}</span><X className="w-3.5 h-3.5" aria-hidden="true" />
           </Button>

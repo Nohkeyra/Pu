@@ -75,7 +75,7 @@
    (about 11.1em wide in Uncial Antiqua locally, up to ~11.6em on CI; /11.8 keeps 8px spare there), between 12px and 18px. */
 .customer-brand-name {display:block;white-space:nowrap;font-size:clamp(12px,calc((100cqw - 8px) / 11.8),18px);line-height:1.2;letter-spacing:0;max-width:100%}
 .customer-brand-caption {display:block;margin-top:3px;font-size:0.625rem;font-weight:700;line-height:1.4;text-transform:uppercase;letter-spacing:2px;color:var(--customer-accent)}
-:is(.customer-page,.customer-page-header) .customer-header-icon {min-width:44px;width:44px;height:44px;min-height:44px;border-radius:14px;flex:none;background:transparent;color:var(--customer-ink);border:1px solid transparent;padding:0}
+:is(.customer-page,.customer-page-header) .customer-header-icon {min-width:44px;width:44px;height:44px;min-height:44px;border-radius:var(--ui-radius-card);flex:none;background:transparent;color:var(--customer-ink);border:1px solid transparent;padding:0}
 :is(.customer-page,.customer-page-header) .customer-header-icon svg {width:20px;height:20px}
 @media (hover: hover) {
   :is(.customer-page,.customer-page-header) .customer-header-icon:hover {background:var(--customer-soft);color:var(--customer-ink)}
@@ -84,11 +84,11 @@
 .customer-settings-content {max-width:1000px;padding-bottom:calc(100px + var(--sab,0px));display:flex;flex-direction:column;gap:16px}
 .customer-page :is(button,a,input):focus-visible {outline:3px solid var(--customer-accent);outline-offset:3px}
 .customer-page .settings-section {scroll-margin-top:calc(var(--customer-header-height) + 20px)}
-.customer-page .settings-section>h2 {font-size:.75rem;letter-spacing:1px;color:var(--customer-ink);font-weight:700;padding:12px 14px;border:1px solid var(--customer-line);border-radius:12px;background:var(--customer-surface)}
+.customer-page .settings-section>h2 {font-size:.75rem;letter-spacing:1px;color:var(--customer-ink);font-weight:700;padding:12px 14px;border:1px solid var(--customer-line);border-radius:var(--ui-radius-button);background:var(--customer-surface)}
 .customer-page .settings-section-card {
   background: var(--customer-surface);
   border: 1px solid var(--customer-line);
-  border-radius: 15px;
+  border-radius: var(--ui-radius-card);
   box-shadow: var(--rw-paper-shadow);
 }
 .customer-page .settings-row {min-height:64px;border-color:var(--customer-line);padding:10px 14px;column-gap:12px}
@@ -118,13 +118,13 @@
   padding: 5px;
   border: 1px solid var(--customer-line);
   background: var(--customer-surface);
-  border-radius: 16px;
+  border-radius: var(--ui-radius-card);
   box-shadow: none;
 }
 .customer-settings-tabs button {
   flex: 1 1 auto;
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: var(--ui-radius-button);
   padding: 8px 4px;
   font-size: 0.75rem;
   font-weight: 600;
@@ -149,7 +149,7 @@
   padding: 12px 16px;
   border: 1px solid var(--customer-line);
   background: var(--customer-soft);
-  border-radius: 16px;
+  border-radius: var(--ui-radius-card);
   box-shadow: var(--rw-choice-shadow);
   position: sticky;
   top: calc(var(--customer-header-height) + 6px);
@@ -186,20 +186,19 @@ html.light .customer-page .customer-progress-extras button {color:color-mix(in s
 .customer-page .customer-form-panel {
   background: var(--customer-surface);
   border: 1px solid var(--customer-line);
-  border-radius: 15px;
+  border-radius: var(--ui-radius-card);
   box-shadow: var(--rw-paper-shadow);
 }
 .customer-step-content {padding:15px}
 .customer-step-one {display:flex;flex-direction:column;gap:20px}
 /* Same band as the Settings section labels (12px vertical, 12px radius). No left inset, so the
    question lines up with the field labels below it; the batik fades out on the left anyway. */
-.customer-step-heading {padding:12px 14px 12px 0;border-radius:12px}
+.customer-step-heading {padding:12px 14px 12px 0;border-radius:var(--ui-radius-button)}
 .customer-step-heading h2 {margin:0;font-family:var(--font-display);font-size:clamp(1.25rem, 2.5vw, 1.625rem);font-weight:700;line-height:1.2;letter-spacing:-.025em;color:var(--customer-ink)}
 .customer-step-heading p {margin:4px 0 0;font-size:0.8125rem;line-height:1.45;color:var(--customer-muted)}
-/* One label style in every order step (owner, 2026-12-25): sentence case, never shouting capitals.
-   The field label is 14px; the section label above a group of fields or dishes is 16px. */
-.order-field-label, .order-section-label { display: block; font-family: var(--font-body); font-weight: 600; line-height: 1.4; letter-spacing: 0; color: var(--ui-ink); }
-.order-field-label { font-size: 0.875rem; }
+/* Labels in every order step share .field-label (shared-interface.css); the section label above a
+   group of fields or dishes is one size up, 16px. */
+.order-section-label { display: block; font-family: var(--font-body); font-weight: 600; line-height: 1.4; letter-spacing: 0; color: var(--ui-ink); }
 .order-section-label { font-size: 1rem; }
 .order-section-label.on-dark { color: inherit; }
 .order-more-details { border-block: 1px solid var(--ui-border); }
@@ -217,7 +216,7 @@ html.light .customer-page .customer-progress-extras button {color:color-mix(in s
   height: auto;
   padding: 14px 12px;
   border: 1px solid var(--customer-line);
-  border-radius: 14px;
+  border-radius: var(--ui-radius-card);
   background: var(--customer-surface);
   color: var(--customer-ink);
   box-shadow: var(--rw-choice-shadow);
@@ -243,12 +242,12 @@ html.light .customer-page .customer-progress-extras button {color:color-mix(in s
 .customer-step-one .customer-serving-choice .customer-choice-icon {width:22px;flex:none}
 .customer-step-one .customer-quantity {border:0;background:transparent;padding:0;border-radius:0}
 .customer-step-one .customer-step-next {min-height:46px}
-.customer-step-one .customer-quantity-controls {gap:0;border:1px solid var(--customer-line);border-radius:12px;background:var(--customer-soft)}
-.customer-step-one .customer-quantity-controls :is(button,input) {border:0;background:transparent;border-radius:10px;box-shadow:none;color:var(--customer-ink);height:44px}
+.customer-step-one .customer-quantity-controls {gap:0;border:1px solid var(--customer-line);border-radius:var(--ui-radius-button);background:var(--customer-soft)}
+.customer-step-one .customer-quantity-controls :is(button,input) {border:0;background:transparent;border-radius:var(--ui-radius-button);box-shadow:none;color:var(--customer-ink);height:44px}
 .customer-step-one .customer-quantity-controls input {width:48px;font-size:0.9375rem;background:var(--customer-surface)}
 .customer-page .customer-next-button {
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: var(--ui-radius-button);
   /* A single action surface keeps the on-action ink legible in both modes. */
   background: var(--ui-action);
   color: var(--ui-on-action);
@@ -331,7 +330,7 @@ html:has(.customer-page) { scroll-padding-block-end: calc(var(--bottom-nav-occup
     margin-inline: -8px;
     padding: 8px;
     width: calc(100% + 16px);
-    border-radius: 16px;
+    border-radius: var(--ui-radius-card);
     background: var(--customer-surface);
     box-shadow: 0 -6px 18px color-mix(in srgb, var(--ui-shadow-ink) 12%, transparent);
   }
@@ -352,6 +351,8 @@ html:has(.customer-page) { scroll-padding-block-end: calc(var(--bottom-nav-occup
 .customer-page .settings-row-action [data-slot=switch-thumb] {position:absolute;left:7px;top:13px;width:18px;height:18px;translate:none;transform:none;background:var(--customer-muted);box-shadow:none}
 .customer-page .settings-row-action [role=switch][data-state=checked] [data-slot=switch-thumb] {left:23px;background:var(--customer-surface)}
 .customer-page .settings-row:has(input[type=range]) .settings-row-action {flex:1 1 100%;padding-left:47px}
+/* The Google button is wide: it takes its own line, so the words beside the icon keep theirs. */
+.customer-page .settings-row:has(.google-auth-button) .settings-row-action {flex:1 1 100%;padding-left:47px}
 .customer-page .settings-row:has(input[type=range]) .settings-row-action>div {width:100%}
 .customer-page .settings-row-action input[type=range] {appearance:none;height:44px;min-width:0;background:transparent;cursor:pointer}
 .customer-page .settings-row-action input[type=range]::-webkit-slider-runnable-track {height:4px;border-radius:99px;background:var(--customer-line)}
@@ -525,13 +526,13 @@ html.wawasan-native .customer-page .settings-row { min-height: 60px; padding: 8p
 /* Expanded guidance under a Settings row (battery saver): same inset as the row copy. */
 .customer-page .settings-row-note { padding: 0 14px 14px 61px; color: var(--customer-muted); font-size: .75rem; line-height: 1.55; }
 .customer-page .settings-row-note ul { margin-top: 6px; padding-left: 16px; list-style: disc; display: grid; gap: 4px; }
-.customer-order-page .customer-live-summary { background: var(--customer-surface); color: var(--customer-ink); border: 1px solid var(--customer-line); border-radius: 20px; box-shadow: var(--rw-paper-shadow); }
+.customer-order-page .customer-live-summary { background: var(--customer-surface); color: var(--customer-ink); border: 1px solid var(--customer-line); border-radius: var(--ui-radius-sheet); box-shadow: var(--rw-paper-shadow); }
 .customer-order-page .customer-quote-box { background: var(--customer-soft); border: 1px solid var(--customer-line); color: var(--customer-ink); }
 .customer-order-page .customer-quote-box > div:not(.customer-quote-batik) > span { color: var(--customer-ink); }
 .customer-order-page .customer-quote-box .customer-quote-status,
 .customer-order-page .customer-quote-box > div:not(.customer-quote-batik) > span:last-child { color: var(--customer-accent-text); }
 .customer-order-page .customer-quote-batik { opacity: .045; }
-.customer-order-page .customer-whatsapp-inquiry { background: color-mix(in srgb, var(--ui-green) 85%, var(--ui-shadow-ink)); color: var(--ui-paper); border-radius: 12px; min-height: 48px; }
+.customer-order-page .customer-whatsapp-inquiry { background: color-mix(in srgb, var(--ui-green) 85%, var(--ui-shadow-ink)); color: var(--ui-paper); border-radius: var(--ui-radius-button); min-height: 48px; }
 @media (min-width: 960px) {
   .customer-settings-page .customer-settings-content { display: grid; grid-template-columns: 180px minmax(0, 1fr); column-gap: 32px; align-items: start; }
   .customer-settings-content > :not(.customer-settings-tabs) { grid-column: 2; }
@@ -565,7 +566,7 @@ html.wawasan-native .customer-progress-extras button { padding-block: 4px; }
 .customer-order-summary-content { padding-top: 16px; border-top: 1px solid var(--customer-line); margin-top: 12px; }
 .customer-page .customer-order-summary { overflow: visible; }
 .customer-page :is(.customer-order-summary, .settings-advanced) > summary:focus-visible { outline: 3px solid var(--customer-accent); outline-offset: 3px; border-radius: 8px; }
-.settings-advanced { border: 1px solid var(--customer-line); border-radius: 18px; background: var(--customer-surface); padding: 4px 16px; }
+.settings-advanced { border: 1px solid var(--customer-line); border-radius: var(--ui-radius-card); background: var(--customer-surface); padding: 4px 16px; }
 .settings-advanced > summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; font: 700 .875rem/1.4 var(--font-body); cursor: pointer; }
 .settings-advanced > summary::after { content: '+'; font-size: 1.25rem; color: var(--customer-accent-text); }
 .settings-advanced[open] > summary::after { content: '−'; }
@@ -588,20 +589,13 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
   --menu-card-stage: color-mix(in srgb, var(--ui-yellow) 7%, var(--customer-surface));
   --menu-card-selected: color-mix(in srgb, var(--ui-orange) 12%, var(--customer-surface));
 }
-.customer-menu-heading h2 {
-  color: var(--customer-ink);
-  font: 700 clamp(1.5rem, 4vw, 2rem)/1.15 var(--font-display);
-  letter-spacing: -.025em;
-  margin: 0;
-}
-.customer-menu-heading p { margin: 5px 0 0; font-size: .8125rem; color: var(--customer-muted); }
 .customer-page .customer-menu-search,
-.customer-menu-filter { background: var(--customer-surface); border: 1px solid var(--menu-card-line); border-radius: 10px; color: var(--customer-ink); }
+.customer-menu-filter { background: var(--customer-surface); border: 1px solid var(--menu-card-line); border-radius: var(--ui-radius-button); color: var(--customer-ink); }
 .customer-menu-search::placeholder { color: var(--customer-muted); }
 @media (hover: hover) {
   .customer-menu-filter:hover { border-color: var(--customer-accent); }
 }
-.customer-menu-filter[aria-pressed="true"] { background: var(--ui-action); border-color: var(--ui-action); color: var(--ui-on-action); }
+.customer-menu-filter[aria-pressed="true"] { background: color-mix(in srgb, var(--ui-action) 14%, var(--ui-surface)); border-color: var(--ui-action); color: var(--ui-ink); }
 .customer-menu-selected-count { background: var(--ui-action); color: var(--ui-on-action); }
 .dark .customer-order-form[data-step="2"] .lc-paper-slip { color: var(--ui-on-yellow); }
 
@@ -613,7 +607,7 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
   overflow: hidden;
   padding: 0;
   border: 1px solid var(--menu-card-line);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-button);
   background: var(--customer-surface);
   color: var(--customer-ink);
   box-shadow: 0 3px 8px color-mix(in srgb, var(--ui-shadow-ink) 14%, transparent);
@@ -670,7 +664,7 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
 /* The box beside it (two to a row) keeps its own height instead of growing an empty strip. */
 .customer-menu-dish:nth-child(odd):not([data-pcs]):has(+ [data-pcs]),
 .customer-menu-dish[data-pcs]:nth-child(odd) + .customer-menu-dish:not([data-pcs]) { align-self: start; }
-.customer-menu-dish[data-pcs] { border-radius: 12px; box-shadow: 0 3px 8px color-mix(in srgb, var(--ui-shadow-ink) 14%, transparent); }
+.customer-menu-dish[data-pcs] { border-radius: var(--ui-radius-button); box-shadow: 0 3px 8px color-mix(in srgb, var(--ui-shadow-ink) 14%, transparent); }
 .customer-menu-dish[data-pcs] > .customer-menu-card { border-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; box-shadow: none; }
 .customer-menu-pcs {
   display: flex;
@@ -710,7 +704,7 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
 
 .customer-page .customer-order-form:is([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-summary {
   border-inline-start: 4px solid var(--customer-accent);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-button);
   background: var(--menu-note-paper);
   box-shadow: 0 4px 10px color-mix(in srgb, var(--ui-shadow-ink) 15%, transparent);
   padding: 10px 14px;
@@ -852,16 +846,16 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 }
 
 /* Guest sign-in card on the contact step: an offer (autofill), not a warning. */
-.customer-page .customer-guest-card {display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 4px 4px 14px;border:1px solid var(--customer-line);border-radius:12px;background:var(--customer-soft);color:var(--customer-ink)}
+.customer-page .customer-guest-card {display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 4px 4px 14px;border:1px solid var(--customer-line);border-radius:var(--ui-radius-button);background:var(--customer-soft);color:var(--customer-ink)}
 .customer-guest-card-icon {flex:none;width:18px;height:18px;color:var(--customer-accent-text)}
 .customer-guest-card-copy {flex:1;min-width:0;margin:0;font-size:0.8125rem;line-height:1.35;color:var(--customer-ink)}
-.customer-order-signin {display:grid;gap:10px;padding:16px;border:1px solid var(--customer-line);border-radius:16px;background:var(--customer-soft);color:var(--customer-ink)}
-.customer-order-signin h3 {margin:0;font-size:1.0625rem;font-weight:700;line-height:1.3}
+.customer-order-signin {display:grid;gap:10px;padding:16px;border:1px solid var(--customer-line);border-radius:var(--ui-radius-card);background:var(--customer-soft);color:var(--customer-ink)}
+.customer-order-signin h3 {margin:0;font-size:1rem;font-weight:600;line-height:1.3}
 .customer-order-signin p {margin:0 0 4px;font-size:0.875rem;line-height:1.5}
 .customer-page .customer-order-signin .customer-order-signin-email {min-height:44px;font-size:0.875rem;font-weight:700;color:var(--customer-accent-text)}
-.customer-order-signed-in {padding:12px 14px;border:1px solid var(--customer-line);border-radius:12px;background:var(--customer-soft);color:var(--customer-ink);font-size:0.875rem;line-height:1.5;overflow-wrap:anywhere}
+.customer-order-signed-in {padding:12px 14px;border:1px solid var(--customer-line);border-radius:var(--ui-radius-button);background:var(--customer-soft);color:var(--customer-ink);font-size:0.875rem;line-height:1.5;overflow-wrap:anywhere}
 .customer-order-signed-in p {margin:0}
-.customer-page .customer-guest-card .customer-guest-card-action {flex:none;min-height:44px;padding:8px 14px;border-radius:10px;font-size:0.8125rem;font-weight:700;color:var(--customer-accent-text);background:transparent;border:0;box-shadow:none}
+.customer-page .customer-guest-card .customer-guest-card-action {flex:none;min-height:44px;padding:8px 14px;border-radius:var(--ui-radius-button);font-size:0.8125rem;font-weight:700;color:var(--customer-accent-text);background:transparent;border:0;box-shadow:none}
 
 
 /* Order flow · dark colour-only theme layer. Keeps all existing markup, spacing and typography. */

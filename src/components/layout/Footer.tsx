@@ -24,7 +24,7 @@ function FacebookGlyph({ className }: { className?: string }) {
 function BrandMark() {
   return (
     <div className="w-12 h-12 shrink-0 flex items-center justify-center rounded-2xl bg-amber-500/10 dark:bg-foreground/5 border border-amber-500/20 dark:border-foreground/10 p-2 shadow-md shadow-black/30">
-      <BrandLogo variant="mark" alt="Restoran Wawasan Logo" className="w-full h-full" />
+      <BrandLogo variant="mark" alt="Restoran Wawasan logo" className="w-full h-full" />
     </div>
   );
 }
@@ -104,10 +104,10 @@ export default function Footer() {
               onClick={() => window.dispatchEvent(new CustomEvent('app:open-privacy-policy'))}
               className="hover:text-white transition-colors min-h-[44px] inline-flex items-center text-white/75 hover:text-[var(--ui-action-text)] cursor-pointer"
             >
-              {bm ? 'Dasar Privasi' : 'Privacy Policy'}
+              {bm ? 'Dasar privasi' : 'Privacy policy'}
             </button>
             <Link to="/order" className="hover:text-white transition-colors min-h-[44px] inline-flex items-center text-white/75 hover:text-[var(--ui-action-text)]">
-              {bm ? 'Tempah Dalam Talian' : 'Order Online'}
+              {bm ? 'Tempah dalam talian' : 'Order online'}
             </Link>
           </div>
         </div>

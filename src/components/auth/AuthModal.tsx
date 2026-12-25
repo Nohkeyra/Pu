@@ -13,17 +13,7 @@ import { signInWithGoogle, googleAuthErrorMessage, isGooglePopupDismissed } from
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/button';
-import { 
-  Mail, 
-  Lock, 
-  User, 
-  Phone, 
-  Building, 
-  Briefcase,
-  X, 
-  ArrowRight, 
-  ChevronDown,
-  Fingerprint, Eye, EyeOff } from 'lucide-react';
+import { X, ArrowRight, ChevronDown, Fingerprint, Eye, EyeOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { SAVED_COMPANIES } from '@/constants/companies';
 import { PetronasCompanyFieldNotice } from '@/components/order/PetronasCompanyFieldNotice';
@@ -167,16 +157,16 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
       if (isAdminAuth) {
         const res = await authenticateBiometric({
           reason: 'Sahkan identiti untuk mengakses panel kawalan admin Restoran Wawasan.',
-          title: 'Pengesahan Biometrik Admin',
+          title: 'Pengesahan biometrik admin',
         });
         if (res.success) {
-          finishSignedIn(t('Successfully verified Admin biometrics!', 'Berjaya disahkan dengan Biometrik Admin!'));
+          finishSignedIn(t('Successfully verified Admin biometrics!', 'Berjaya disahkan dengan biometrik admin!'));
           return;
         }
         if (res.cancelled) return; // user chose the password form instead
         await refreshBiometricState(); // stale credentials may have been removed
         toast({
-          title: t('Biometric Failed', 'Biometrik Gagal'),
+          title: t('Biometric failed', 'Biometrik gagal'),
           description: res.error || t('Biometric verification failed.', 'Pengesahan biometrik gagal.'),
           variant: 'error'
         });
@@ -185,7 +175,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
       const res = await authenticateCustomerWithBiometrics({
         reason: 'Sahkan identiti untuk log masuk ke akaun Restoran Wawasan.',
-        title: 'Pengesahan Biometrik Pelanggan',
+        title: 'Pengesahan biometrik pelanggan',
       });
 
       if (res.success && res.creds) {
@@ -197,7 +187,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
             await deleteCustomerBiometricCredentials();
             setHasStoredBiometrics(false);
             toast({
-              title: t('Sign in again', 'Sila Log Masuk Semula'),
+              title: t('Sign in again', 'Sila log masuk semula'),
               description: t(
                 'Your password changed. Sign in with your password, then re-enable biometrics.',
                 'Kata laluan anda telah berubah. Log masuk dengan kata laluan, kemudian aktifkan semula biometrik.'
@@ -215,7 +205,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
       if (res.cancelled) return;
       await refreshBiometricState();
       toast({
-        title: t('Biometric Failed', 'Biometrik Gagal'),
+        title: t('Biometric failed', 'Biometrik gagal'),
         description: res.lockedOut
           ? t('Biometrics are temporarily locked. Please use your password.', 'Biometrik dikunci sementara. Sila guna kata laluan.')
           : t('Verification failed. You can sign in with your password.', 'Pengesahan gagal. Anda boleh log masuk dengan kata laluan.'),
@@ -224,7 +214,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
     } catch (err) {
       console.warn('Biometric login failed:', err);
       toast({
-        title: t('Biometric Failed', 'Biometrik Gagal'),
+        title: t('Biometric failed', 'Biometrik gagal'),
         description: t('An unexpected error occurred during biometric verification.', 'Ralat tidak dijangka berlaku semasa pengesahan biometrik.'),
         variant: 'error'
       });
@@ -292,7 +282,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
   const notifyBiometricNotEnabled = () => {
     toast({
-      title: t('Biometrics not enabled', 'Biometrik Tidak Diaktifkan'),
+      title: t('Biometrics not enabled', 'Biometrik tidak diaktifkan'),
       description: t(
         'Fingerprint / Face ID was not confirmed. You can enable it later in Settings.',
         'Cap jari / Face ID tidak disahkan. Anda boleh aktifkannya kemudian dalam Tetapan.'
@@ -307,7 +297,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
     await refreshBiometricState();
     if (enrolled) {
       toast({
-        title: t('Biometrics Enabled', 'Biometrik Diaktifkan'),
+        title: t('Biometrics enabled', 'Biometrik diaktifkan'),
         description: t('Next time, sign in with your fingerprint / Face ID.', 'Lain kali, log masuk dengan cap jari / Face ID.'),
         variant: 'success'
       });
@@ -326,8 +316,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
       await signInWithGoogle({ requireAdmin: true });
       triggerNotification(NotificationType.Success);
       toast({
-        title: t('Signed in with Google', 'Log Masuk Google Berjaya'),
-        description: t('Administrator access verified.', 'Akses pentadbir telah disahkan.'),
+        title: t('Signed in with Google', 'Log masuk Google berjaya'),
+        description: t('Administrator access verified.', 'Akses admin telah disahkan.'),
         variant: 'success',
       });
       resetForm();
@@ -338,7 +328,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
       if (!isGooglePopupDismissed(error)) {
         triggerNotification(NotificationType.Error);
         toast({
-          title: t('Google Sign-In Failed', 'Log Masuk Google Gagal'),
+          title: t('Google Sign-In failed', 'Log masuk Google gagal'),
           description: googleAuthErrorMessage(error, language, 'admin'),
           variant: 'error',
           duration: 7000,
@@ -371,7 +361,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
     if (!email) {
       triggerNotification(NotificationType.Warning);
       toast({
-        title: t('Email Required', 'E-mel Diperlukan'),
+        title: t('Email required', 'E-mel diperlukan'),
         description: t('Please enter your email address.', 'Sila masukkan alamat e-mel anda.'),
         variant: 'warning'
       });
@@ -458,7 +448,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
         triggerNotification(NotificationType.Success);
         toast({
-          title: t('Account Created', 'Akaun Dicipta'),
+          title: t('Account created', 'Akaun dicipta'),
           description: verificationSent
             ? t('Check your email to verify your account before submitting orders.', 'Sila semak e-mel untuk mengesahkan akaun sebelum menghantar tempahan.')
             : t('Account saved. Open Order to resend your email verification link.', 'Akaun disimpan. Buka Tempahan untuk menghantar semula pautan pengesahan.'),
@@ -471,14 +461,14 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
         await sendPasswordResetEmail(auth, email);
         triggerNotification(NotificationType.Success);
         toast({
-          title: t('Email Sent', 'E-mel Dihantar'),
+          title: t('Email sent', 'E-mel dihantar'),
           description: t('Password reset instructions have been sent to your email.', 'Arahan set semula kata laluan telah dihantar ke e-mel anda.'),
           variant: 'success'
         });
         handleModeChange('signin');
       }
     } catch (err) {
-      console.error('Authentication Error:', err);
+      console.error('Authentication error:', err);
       const authError = err as { code?: string; message?: string };
       let errMsg = authError.message || '';
       if (isStaleCredentialError(err) && authError.code !== 'auth/user-disabled') {
@@ -492,7 +482,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
       }
       triggerNotification(NotificationType.Error);
       toast({
-        title: t('Authentication Failed', 'Ralat Autentikasi'),
+        title: t('Authentication failed', 'Ralat autentikasi'),
         description: errMsg,
         variant: 'error'
       });
@@ -514,10 +504,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
   const enteringCode = mode === 'code' && codeStage === 'code';
   const title = {
-    code: verifyEmail ? tKey('auth_verify_title') : enteringCode ? tKey('auth_check_email_title') : t('Sign In', 'Log Masuk'),
-    signin: t('Sign In', 'Log Masuk'),
-    signup: t('Register Account', 'Daftar Akaun Baru'),
-    forgot: t('Reset Password', 'Set Semula Kata Laluan'),
+    code: verifyEmail ? tKey('auth_verify_title') : enteringCode ? tKey('auth_check_email_title') : t('Sign in', 'Log masuk'),
+    signin: t('Sign in', 'Log masuk'),
+    signup: t('Register account', 'Daftar akaun baru'),
+    forgot: t('Reset password', 'Set semula kata laluan'),
   }[mode];
   const modeLink = 'inline-flex min-h-11 items-center px-1 text-sm text-[var(--ui-action-text)] font-semibold hover:underline';
 
@@ -546,7 +536,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
       size="lg"
       onClick={handleBiometricLogin}
       disabled={isLoading}
-      className="w-full mt-3 font-semibold flex items-center justify-center gap-2"
+      className="w-full mt-3 flex items-center justify-center gap-2"
     >
       <Fingerprint className="w-5 h-5 text-[var(--ui-action-text)] shrink-0" />
       <span>
@@ -580,16 +570,11 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          className="app-auth-panel relative w-full max-w-lg bg-card border border-border rounded-3xl shadow-2xl z-10 flex-shrink-0 my-auto max-sm:my-0 max-sm:mt-auto max-sm:rounded-b-none max-sm:rounded-t-[2rem] overflow-hidden max-h-[90vh] max-sm:max-h-[92vh] flex flex-col"
+          className="app-auth-panel border-t-batik relative w-full max-w-lg bg-card border border-border rounded-[var(--ui-radius-sheet)] shadow-2xl z-10 flex-shrink-0 my-auto overflow-hidden max-h-[90vh] max-sm:max-h-[92vh] flex flex-col"
         >
-          {/* Mobile Bottom Sheet Pull Pill */}
-          <div className="w-12 h-1.5 bg-secondary rounded-full mx-auto my-2.5 sm:hidden shrink-0" aria-hidden="true" />
 
           {/* Batik stays in the heading corner; form fields retain a calm surface. */}
           <div className="app-auth-batik pattern-batik" aria-hidden="true" />
-
-          {/* Accent Gold Line */}
-          <div className="relative h-[3px] bg-gradient-to-r from-sunshine-cta via-honey to-sunshine-cta z-10 shrink-0" />
 
           {/* Close button */}
           <Button
@@ -610,7 +595,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
               </h2>
               {!enteringCode && !verifyEmail && <p className="text-sm leading-relaxed text-muted-foreground mt-2 font-sans">
                 {(mode === 'signin' || mode === 'code') && (isAdminAuth
-                  ? t('Use an administrator email or Google account', 'Guna e-mel atau akaun Google pentadbir')
+                  ? t('Use an administrator email or Google account', 'Guna e-mel atau akaun Google admin')
                   : intro ?? t('Access your saved profile & catering invoice history', 'Akses profil & sejarah invois katering anda'))}
                 {mode === 'signup' && t('Create a profile for instant billing auto-population', 'Daftar profil untuk automasi maklumat bil tempahan')}
                 {mode === 'forgot' && t('Enter your registered email to receive reset instructions', 'Masukkan e-mel anda untuk menerima arahan set semula')}
@@ -651,11 +636,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
               {mode === 'signup' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label htmlFor="signup-name" className="microcopy-12-upper uppercase tracking-wider font-bold text-muted-foreground">
-                      {t('Full Name *', 'Nama Penuh *')}
+                    <label htmlFor="signup-name" className="field-label">
+                      {t('Full name *', 'Nama penuh *')}
                     </label>
                     <div className="relative">
-                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
                         id="signup-name"
                         type="text"
@@ -663,18 +647,17 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                         onChange={(e) => setName(e.target.value)}
                         placeholder={t('e.g. Dato’ Ahmad', 'cth. Dato’ Ahmad')}
                         autoComplete="name"
-                        className="w-full h-11 pl-10 pr-4 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
+                        className="w-full h-12 pl-4 pr-4 bg-background border border-[var(--ui-border)] rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
                         required
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor="signup-contact" className="microcopy-12-upper uppercase tracking-wider font-bold text-muted-foreground">
-                      {t('Contact Number *', 'No. Telefon *')}
+                    <label htmlFor="signup-contact" className="field-label">
+                      {t('Contact number *', 'No. Telefon *')}
                     </label>
                     <div className="relative">
-                      <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
                         id="signup-contact"
                         type="tel"
@@ -682,18 +665,17 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                         onChange={(e) => setContact(formatPhoneNumber(e.target.value))}
                         placeholder={t('e.g. 012-345 6789', 'cth. 012-345 6789')}
                         autoComplete="tel"
-                        className="w-full h-11 pl-10 pr-4 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
+                        className="w-full h-12 pl-4 pr-4 bg-background border border-[var(--ui-border)] rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
                         required
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor="signup-company" className="microcopy-12-upper uppercase tracking-wider font-bold text-muted-foreground">
+                    <label htmlFor="signup-company" className="field-label">
                       {t('Organization / Company', 'Syarikat / Organisasi')}
                     </label>
                     <div className="relative">
-                      <Building className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                       <select
                         id="signup-company"
                         value={selectedCompany}
@@ -709,7 +691,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                           }
                         }}
                         autoComplete="organization"
-                        className="w-full h-11 pl-10 pr-10 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200 appearance-none"
+                        className="w-full h-12 pl-4 pr-10 bg-background border border-[var(--ui-border)] rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200 appearance-none"
                       >
                         <option value="" className="text-muted-foreground bg-background">-- {t('Select Company / Organization', 'Pilih Syarikat / Organisasi')} --</option>
                         {SAVED_COMPANIES.map((company, idx) => (
@@ -717,26 +699,25 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                             {company}
                           </option>
                         ))}
-                        <optgroup label={t('PETRONAS Group Entities', 'Entiti Kumpulan PETRONAS')}>
+                        <optgroup label={t('PETRONAS group entities', 'Entiti kumpulan PETRONAS')}>
                           {PETRONAS_COMPANIES.map((entity) => (
                             <option key={entity.code} value={entity.name} className="text-foreground bg-background">
                               {entity.code} — {entity.name}
                             </option>
                           ))}
                         </optgroup>
-                        <option value="other" className="text-[var(--ui-action-text)] bg-background font-semibold">{t('Other (Specify)', 'Lain-lain (Nyatakan)')}</option>
+                        <option value="other" className="text-[var(--ui-action-text)] bg-background font-semibold">{t('Other (specify)', 'Lain-lain (nyatakan)')}</option>
                       </select>
                       <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                     </div>
                     {selectedCompany === 'other' && (
                       <div className="relative mt-2">
                         <label htmlFor="signup-custom-company" className="sr-only">
-                          {t('Other Company Name', 'Nama Syarikat Lain')}
+                          {t('Other company name', 'Nama syarikat lain')}
                         </label>
-                        <Building className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <input
                           id="signup-custom-company"
-                          aria-label={t('Other Company Name', 'Nama Syarikat Lain')}
+                          aria-label={t('Other company name', 'Nama syarikat lain')}
                           type="text"
                           value={to}
                           onChange={(e) => {
@@ -745,7 +726,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                             setCompanyCode(resolveVerifiedPetronasCode(nextVal).companyCode);
                           }}
                           placeholder={t('e.g. PMO Putrajaya', 'cth. PMO Putrajaya')}
-                          className="w-full h-11 pl-10 pr-4 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
+                          className="w-full h-12 pl-4 pr-4 bg-background border border-[var(--ui-border)] rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
                         />
                       </div>
                     )}
@@ -767,36 +748,34 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label htmlFor="signup-department" className="microcopy-12-upper uppercase tracking-wider font-bold text-muted-foreground">
+                      <label htmlFor="signup-department" className="field-label">
                         {t('Division / Department', 'Bahagian / Jabatan')}
                       </label>
                       <div className="relative">
-                        <Briefcase className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <input
                           id="signup-department"
                           type="text"
                           value={department}
                           onChange={(e) => setDepartment(e.target.value)}
                           placeholder={t('e.g. Finance Division', 'cth. Bahagian Kewangan')}
-                          className="w-full h-11 pl-10 pr-4 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
+                          className="w-full h-12 pl-4 pr-4 bg-background border border-[var(--ui-border)] rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
                         />
                       </div>
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor="signup-attn" className="microcopy-12-upper uppercase tracking-wider font-bold text-muted-foreground">
+                    <label htmlFor="signup-attn" className="field-label">
                       {tKey('attn_field')}
                     </label>
                     <div className="relative">
-                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input
                         id="signup-attn"
                         type="text"
                         value={attn}
                         onChange={(e) => setAttn(e.target.value)}
                         placeholder={t('e.g. Mr Ahmad / Ms Siti', 'cth. Encik Ahmad / Puan Siti')}
-                        className="w-full h-11 pl-10 pr-4 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
+                        className="w-full h-12 pl-4 pr-4 bg-background border border-[var(--ui-border)] rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
                       />
                     </div>
                   </div>
@@ -805,11 +784,10 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
               {/* Core Email Field */}
               <div className="space-y-1">
-                <label htmlFor="auth-email" className="microcopy-12-upper uppercase tracking-wider font-bold text-muted-foreground">
-                  {t('Email Address *', 'Alamat E-mel *')}
+                <label htmlFor="auth-email" className="field-label">
+                  {t('Email address *', 'Alamat e-mel *')}
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <input
                     id="auth-email"
                     type="email"
@@ -817,7 +795,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t('e.g. name@organisation.gov.my', 'cth. nama@organisasi.gov.my')}
                     autoComplete="email"
-                    className="w-full h-11 pl-10 pr-4 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
+                    className="w-full h-12 pl-4 pr-4 bg-background border border-[var(--ui-border)] rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
                     required
                   />
                 </div>
@@ -827,21 +805,20 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
               {mode !== 'forgot' && (
                 <div className="space-y-1">
                   <div className="flex justify-between items-center">
-                    <label htmlFor="auth-password" className="microcopy-12-upper uppercase tracking-wider font-bold text-muted-foreground">
-                      {t('Password *', 'Kata Laluan *')}
+                    <label htmlFor="auth-password" className="field-label">
+                      {t('Password *', 'Kata laluan *')}
                     </label>
                     {mode === 'signin' && (
                       <button
                         type="button"
                         onClick={() => handleModeChange('forgot')}
-                        className="microcopy-12-upper inline-flex min-h-11 items-center text-[var(--ui-action-text)] hover:underline"
+                        className="text-sm font-semibold inline-flex min-h-11 items-center text-[var(--ui-action-text)] hover:underline"
                       >
-                        {t('Forgot Password?', 'Lupa Kata Laluan?')}
+                        {t('Forgot password?', 'Lupa kata laluan?')}
                       </button>
                     )}
                   </div>
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <input
                       id="auth-password"
                       type={showPassword ? 'text' : 'password'}
@@ -849,7 +826,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
                       autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                      className="w-full h-11 pl-10 pr-12 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
+                      className="w-full h-12 pl-4 pr-12 bg-background border border-[var(--ui-border)] rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:border-kiwi/60 focus:ring-1 focus:ring-kiwi/40 outline-none transition-all duration-200"
                       required
                       aria-describedby={mode === 'signup' ? 'auth-password-rule' : undefined}
                     />
@@ -857,7 +834,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                       type="button"
                       onClick={() => setShowPassword((shown) => !shown)}
                       aria-label={showPassword ? t('Hide password', 'Sembunyikan kata laluan') : t('Show password', 'Tunjukkan kata laluan')}
-                      className="absolute right-0 top-0 grid h-11 w-11 place-items-center rounded-lg text-muted-foreground hover:text-foreground"
+                      className="absolute right-0 top-0 grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:text-foreground"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                     </button>
@@ -893,11 +870,11 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
                 variant="primary"
                 size="lg"
                 isLoading={isLoading}
-                className="w-full mt-6 font-semibold"
+                className="w-full mt-6 "
               >
-                {mode === 'signin' && t('Sign In', 'Log Masuk')}
-                {mode === 'signup' && t('Register Profile', 'Daftar Profil')}
-                {mode === 'forgot' && t('Send Reset Instructions', 'Hantar Arahan Set Semula')}
+                {mode === 'signin' && t('Sign in', 'Log masuk')}
+                {mode === 'signup' && t('Register profile', 'Daftar profil')}
+                {mode === 'forgot' && t('Send Reset instructions', 'Hantar arahan set semula')}
                 <ArrowRight className="w-4 h-4 ml-1" />
               </Button>
 

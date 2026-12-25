@@ -25,7 +25,7 @@ const MEAL_ORDER: StepOneMeal[] = ['sarapan', 'tengahari', 'hitea'];
 
 function mealLabel(meal: StepOneMeal, t: Translate): string {
   if (meal === 'sarapan') return t('Breakfast', 'Sarapan');
-  if (meal === 'tengahari') return t('Lunch', 'Tengah Hari');
+  if (meal === 'tengahari') return t('Lunch', 'Tengah hari');
   return 'Hi-Tea';
 }
 
@@ -36,8 +36,8 @@ function mealLabel(meal: StepOneMeal, t: Translate): string {
  */
 export function summarizeStepOne(selection: StepOneSelection, t: Translate): StepOneSummary {
   const parts: string[] = [];
-  if (selection.eventType === 'pejabat') parts.push(t('Office Feast', 'Jamuan Pejabat'));
-  if (selection.eventType === 'lain') parts.push(t('Private Event', 'Majlis Katering'));
+  if (selection.eventType === 'pejabat') parts.push(t('Office feast', 'Jamuan pejabat'));
+  if (selection.eventType === 'lain') parts.push(t('Catering event', 'Majlis katering'));
 
   const meals = MEAL_ORDER.filter((meal) => selection.mealTypes.includes(meal));
   if (meals.length > 0) parts.push(meals.map((meal) => mealLabel(meal, t)).join(' + '));
@@ -45,7 +45,7 @@ export function summarizeStepOne(selection: StepOneSelection, t: Translate): Ste
   const minimum = minimumServingQuantity(selection.preparationType);
   const guestsValid = Number.isFinite(selection.guests) && selection.guests >= minimum;
   if (selection.guests > 0) parts.push(`${selection.guests} pax`);
-  parts.push(selection.preparationType === 'buffet' ? t('Buffet', 'Bufet') : t('Pre-Pack Box', 'Set Box'));
+  parts.push(selection.preparationType === 'buffet' ? t('Buffet', 'Bufet') : 'Set box');
 
   let hint: string | null = null;
   if (!selection.eventType) {

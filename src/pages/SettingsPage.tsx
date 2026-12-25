@@ -103,7 +103,7 @@ function SettingsSection({
   return (
     <section id={id} className="settings-section space-y-2">
       {title && (
-        <h2 className="batik-header text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+        <h2 className="batik-header text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           {title}
         </h2>
       )}
@@ -221,7 +221,7 @@ export default function SettingsPage() {
       await linkCurrentUserWithGoogle();
       setGoogleLinked(true);
       toast({
-        title: language === 'bm' ? 'Akaun Google Dihubungkan' : 'Google Account Connected',
+        title: language === 'bm' ? 'Akaun Google dihubungkan' : 'Google account connected',
         description: language === 'bm'
           ? 'Google kini menggunakan akaun Wawasan yang sama. Rekod sedia ada dikekalkan.'
           : 'Google now uses the same Wawasan account. Your existing records are kept.',
@@ -230,7 +230,7 @@ export default function SettingsPage() {
     } catch (error) {
       if (!isGooglePopupDismissed(error)) {
         toast({
-          title: language === 'bm' ? 'Tidak Dapat Hubungkan Google' : 'Could Not Connect Google',
+          title: language === 'bm' ? 'Tidak dapat hubungkan Google' : 'Could not connect Google',
           description: googleAuthErrorMessage(error, language, 'link'),
           variant: 'error',
           duration: 7000,
@@ -252,15 +252,15 @@ export default function SettingsPage() {
       setOfflinePendingCount(getPendingOrdersCount());
 
       toast({
-        title: language === 'bm' ? 'Cache Sementara Dibersihkan' : 'Temporary Cache Cleared',
+        title: language === 'bm' ? 'Cache sementara dibersihkan' : 'Temporary cache cleared',
         description: language === 'bm'
-          ? 'Draf, pesanan luar talian dan sesi akaun anda dikekalkan.'
+          ? 'Draf, tempahan luar talian dan sesi akaun anda dikekalkan.'
           : 'Drafts, offline orders and account sessions were preserved.',
         variant: 'success',
       });
     } catch {
       toast({
-        title: language === 'bm' ? 'Gagal Membersihkan Cache' : 'Cache Clear Failed',
+        title: language === 'bm' ? 'Gagal membersihkan cache' : 'Cache clear failed',
         description: language === 'bm' ? 'Sila cuba sebentar lagi.' : 'Please try again.',
         variant: 'error',
       });
@@ -281,9 +281,9 @@ export default function SettingsPage() {
         setPendingOrdersDialogOpen(true);
       } else {
         toast({
-          title: language === 'bm' ? 'Semua Data Terkini' : 'Already Up to Date',
+          title: language === 'bm' ? 'Semua data terkini' : 'Already up to date',
           description: language === 'bm'
-            ? 'Tiada pesanan luar talian yang menunggu.'
+            ? 'Tiada tempahan luar talian yang menunggu.'
             : 'No pending offline orders found in queue.',
           variant: 'success',
         });
@@ -292,7 +292,7 @@ export default function SettingsPage() {
       toast({
         title: language === 'bm' ? 'Ralat' : 'Error',
         description: language === 'bm'
-          ? 'Gagal menyemak pesanan luar talian.'
+          ? 'Gagal menyemak tempahan luar talian.'
           : 'Failed to check offline orders.',
         variant: 'error',
       });
@@ -336,13 +336,13 @@ export default function SettingsPage() {
       await signOut(auth);
       sessionStorage.removeItem('wawasan_session_started');
       toast({
-        title: language === 'bm' ? 'Log Keluar Berjaya' : 'Signed Out',
+        title: language === 'bm' ? 'Log keluar berjaya' : 'Signed out',
         description: language === 'bm' ? 'Anda telah dilog keluar.' : 'You have been signed out securely.',
         variant: 'success',
       });
     } catch {
       toast({
-        title: language === 'bm' ? 'Ralat Log Keluar' : 'Sign Out Failed',
+        title: language === 'bm' ? 'Ralat log keluar' : 'Sign out failed',
         description: language === 'bm' ? 'Gagal melog keluar. Cuba lagi.' : 'Could not sign out.',
         variant: 'error',
       });
@@ -372,10 +372,10 @@ export default function SettingsPage() {
   }>({ status: 'idle' });
 
   const [diagTests, setDiagTests] = useState<{ id: string; status: 'idle' | 'running' | 'pass' | 'fail'; name: string }[]>([
-    { id: 'combined_invoice', name: 'Combined Invoice Service', status: 'idle' },
-    { id: 'consolidated_invoice', name: 'Consolidated Invoice Service', status: 'idle' },
+    { id: 'combined_invoice', name: 'Combined invoice service', status: 'idle' },
+    { id: 'consolidated_invoice', name: 'Consolidated invoice service', status: 'idle' },
     { id: 'db_latency', name: 'Cloud Firestore Ping', status: 'idle' },
-    { id: 'auth_session', name: 'Admin Session Integrity', status: 'idle' }
+    { id: 'auth_session', name: 'Admin session integrity', status: 'idle' }
   ]);
 
   const [testEmailAddress, setTestEmailAddress] = useState('');
@@ -391,7 +391,7 @@ export default function SettingsPage() {
   // F-AUTH-TOAST-DEDUP (audit 2026-09-02): runAllDiagnostics() fires several
   // admin-authenticated checks in parallel (Firebase, FCM, Calendar). If the
   // admin session is invalid, each of them independently calls
-  // handleUnauthorized(), which used to show its own "Admin Session Expired"
+  // handleUnauthorized(), which used to show its own "Admin session expired"
   // toast every time — stacking 2-3 identical toasts on screen from a single
   // logical event. This ref debounces the toast (not the cleanup) so only
   // one shows per burst; a later, genuinely separate expiry (e.g. minutes
@@ -411,9 +411,9 @@ export default function SettingsPage() {
       if (now - lastUnauthorizedToastAtRef.current > 3000) {
         lastUnauthorizedToastAtRef.current = now;
         toast({
-          title: language === 'bm' ? 'Sesi Admin Tamat' : 'Admin Session Expired',
+          title: language === 'bm' ? 'Sesi admin tamat' : 'Admin session expired',
           description: language === 'bm' 
-            ? 'Sesi pentadbir anda tidak sah atau telah tamat. Sila log masuk semula di Tab Admin.' 
+            ? 'Sesi admin anda tidak sah atau telah tamat. Sila log masuk semula di Tab Admin.' 
             : 'Your admin session is invalid or has expired. Please log in again in the Admin Tab.',
           variant: 'error'
         });
@@ -432,7 +432,7 @@ export default function SettingsPage() {
     
     if (nextState) {
       toast({
-        title: "Developer Console Enabled",
+        title: "Developer console enabled",
         description: "Inspector console initialized.",
       });
       try {
@@ -455,14 +455,14 @@ export default function SettingsPage() {
       } catch (err) {
         console.error('Failed to load Eruda:', err);
         toast({
-          title: "Console Load Failed",
+          title: "Console load failed",
           description: "Could not load eruda module.",
           variant: "error"
         });
       }
     } else {
       toast({
-        title: "Console Disabled",
+        title: "Console disabled",
         description: "Inspector console closed.",
       });
       if (erudaWin.eruda) {
@@ -483,7 +483,7 @@ export default function SettingsPage() {
       if (await handleUnauthorized(response)) {
         setDiagFirebase({ 
           status: 'fail', 
-          message: language === 'bm' ? 'Sesi pentadbir telah tamat' : 'Admin session expired' 
+          message: language === 'bm' ? 'Sesi admin telah tamat' : 'Admin session expired' 
         });
         return;
       }
@@ -512,7 +512,7 @@ export default function SettingsPage() {
       if (await handleUnauthorized(response)) {
         setDiagFcm({
           status: 'fail',
-          message: language === 'bm' ? 'Sesi pentadbir telah tamat' : 'Admin session expired'
+          message: language === 'bm' ? 'Sesi admin telah tamat' : 'Admin session expired'
         });
         return;
       }
@@ -540,7 +540,7 @@ export default function SettingsPage() {
       if (await handleUnauthorized(response)) {
         setDiagCalendar({
           status: 'fail',
-          message: language === 'bm' ? 'Sesi pentadbir telah tamat' : 'Admin session expired'
+          message: language === 'bm' ? 'Sesi admin telah tamat' : 'Admin session expired'
         });
         return;
       }
@@ -619,7 +619,7 @@ export default function SettingsPage() {
     try {
       const response = await fetch(getApiUrl('/api/diagnostics/pdf'), { headers: authHeaders() });
       if (await handleUnauthorized(response)) {
-        setDiagPdf({ status: 'fail', message: language === 'bm' ? 'Sesi pentadbir telah tamat' : 'Admin session expired' });
+        setDiagPdf({ status: 'fail', message: language === 'bm' ? 'Sesi admin telah tamat' : 'Admin session expired' });
         return;
       }
       const result = await response.json();
@@ -651,7 +651,7 @@ export default function SettingsPage() {
     e.preventDefault();
     if (!testEmailAddress) {
       toast({
-        title: 'Email Required',
+        title: 'Email required',
         description: 'Please enter a recipient email address',
         variant: 'error'
       });
@@ -670,7 +670,7 @@ export default function SettingsPage() {
       if (await handleUnauthorized(response)) {
         setDiagEmail({
           status: 'fail',
-          message: language === 'bm' ? 'Sesi pentadbir telah tamat' : 'Admin session expired'
+          message: language === 'bm' ? 'Sesi admin telah tamat' : 'Admin session expired'
         });
         return;
       }
@@ -679,7 +679,7 @@ export default function SettingsPage() {
         const data = await response.json();
         setDiagEmail({ status: 'pass', message: `Email sent (ID: ${data.messageId})` });
         toast({
-          title: 'Email Dispatched',
+          title: 'Email dispatched',
           description: 'Test email delivered successfully.',
           variant: 'success'
         });
@@ -687,7 +687,7 @@ export default function SettingsPage() {
         const data = await response.json();
         setDiagEmail({ status: 'fail', message: data.error || 'SMTP delivery failed' });
         toast({
-          title: 'Email Failed',
+          title: 'Email failed',
           description: data.error || 'SMTP delivery failed',
           variant: 'error'
         });
@@ -696,7 +696,7 @@ export default function SettingsPage() {
       const errorMsg = err instanceof Error ? err.message : 'Network error';
       setDiagEmail({ status: 'fail', message: errorMsg });
       toast({
-        title: 'Network Error',
+        title: 'Network error',
         description: errorMsg,
         variant: 'error'
       });
@@ -726,21 +726,21 @@ export default function SettingsPage() {
 
       if (response.ok) {
         toast({
-          title: 'FCM Push Dispatched',
+          title: 'FCM Push dispatched',
           description: "Test notification broadcasted to topic 'new_orders'.",
           variant: 'success'
         });
       } else {
         const data = await response.json();
         toast({
-          title: 'FCM Push Failed',
+          title: 'FCM Push failed',
           description: data.error || 'Failed to dispatch push notification',
           variant: 'error'
         });
       }
     } catch (err: unknown) {
       toast({
-        title: 'Network Error',
+        title: 'Network error',
         description: err instanceof Error ? err.message : 'Push dispatch failed',
         variant: 'error'
       });
@@ -766,9 +766,9 @@ export default function SettingsPage() {
       setCheckingUpdates(false);
       if (error) {
         toast({
-          title: language === 'bm' ? 'Ralat Semakan' : 'Check Failed',
+          title: language === 'bm' ? 'Ralat semakan' : 'Check failed',
           description: language === 'bm' 
-            ? 'Gagal menyemak kemaskini terkini.' 
+            ? 'Gagal menyemak kemas kini terkini.' 
             : 'Could not check for updates.',
           variant: 'error',
         });
@@ -777,13 +777,13 @@ export default function SettingsPage() {
 
       if (hasUpdate && config) {
         toast({
-          title: language === 'bm' ? 'Kemaskini Tersedia' : 'Update Available',
+          title: language === 'bm' ? 'Kemas kini tersedia' : 'Update available',
           description: `v${config.latestVersion} ${language === 'bm' ? 'sedia dimuat turun.' : 'is ready to download.'}`,
           variant: 'success',
         });
       } else {
         toast({
-          title: language === 'bm' ? 'Aplikasi Terkini' : 'Up to Date',
+          title: language === 'bm' ? 'Aplikasi terkini' : 'Up to date',
           description: `v${activeVersion} ${language === 'bm' ? 'adalah versi terkini.' : 'is the latest version.'}`,
           variant: 'success',
         });
@@ -845,7 +845,7 @@ export default function SettingsPage() {
           </nav>
 
           {/* SECTION 1: ACCOUNT & SECURITY */}
-          <SettingsSection id="settings-account" title={language === 'bm' ? 'Akaun & Keselamatan' : 'Account & Security'}>
+          <SettingsSection id="settings-account" title={language === 'bm' ? 'Akaun & keselamatan' : 'Account & security'}>
             {isAdmin || currentUser?.uid === 'admin' || isAdminAccount ? (
               <>
                 <div className="p-4 sm:p-5 flex items-center justify-between gap-3 border-b border-secondary/70 dark:border-foreground/5 bg-stone-50/50 dark:bg-white/[0.02]">
@@ -855,9 +855,9 @@ export default function SettingsPage() {
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-deep-forest dark:text-foreground truncate">
-                        {language === 'bm' ? 'Pentadbir Wawasan' : 'Wawasan Administrator'}
+                        {language === 'bm' ? 'Admin Wawasan' : 'Wawasan administrator'}
                       </p>
-                      <p className="text-xs text-muted-foreground truncate font-mono">
+                      <p className="text-xs text-muted-foreground truncate tabular-nums">
                         {currentUser?.email || RESTORAN_CONTACT.email}
                       </p>
                     </div>
@@ -872,7 +872,7 @@ export default function SettingsPage() {
                   icon={UserCircle}
                   iconBg="bg-amber-500/10"
                   iconColor="text-amber-600 dark:text-amber-400"
-                  title={language === 'bm' ? 'Maklumat Profil Pentadbir' : 'Admin Profile Info'}
+                  title={language === 'bm' ? 'Maklumat profil admin' : 'Admin profile info'}
                   action={
                     <Button
                       type="button"
@@ -882,7 +882,7 @@ export default function SettingsPage() {
                         await triggerLightImpact();
                         setAdminProfileModalOpen(true);
                       }}
-                      className="h-8 px-3 text-xs font-bold text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 rounded-xl"
+                      className="h-8 px-3 text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 "
                     >
                       <span>{language === 'bm' ? 'Lihat' : 'View'}</span>
                       <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
@@ -894,28 +894,28 @@ export default function SettingsPage() {
                   icon={Fingerprint}
                   iconBg="bg-emerald-500/10"
                   iconColor="text-emerald-600 dark:text-emerald-400"
-                  title={language === 'bm' ? 'Keselamatan Biometrik Admin' : 'Admin Biometric Security'}
+                  title={language === 'bm' ? 'Keselamatan biometrik admin' : 'Admin biometric security'}
                   action={
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground font-medium">
-                        {hasAdminBiometrics ? (language === 'bm' ? 'Aktif' : 'Enabled') : (language === 'bm' ? 'Sediakan' : 'Set Up')}
+                        {hasAdminBiometrics ? (language === 'bm' ? 'Aktif' : 'Enabled') : (language === 'bm' ? 'Sediakan' : 'Set up')}
                       </span>
                       <Switch
-                        aria-label={language === 'bm' ? 'Keselamatan Biometrik Admin' : 'Admin Biometric Security'}
+                        aria-label={language === 'bm' ? 'Keselamatan biometrik admin' : 'Admin biometric security'}
                         checked={hasAdminBiometrics}
                         onCheckedChange={async (checked) => {
                           await triggerLightImpact();
                           if (!checked) {
                             await removeBiometrics();
                             toast({
-                              title: language === 'bm' ? 'Biometrik Dinyahaktifkan' : 'Biometrics Disabled',
+                              title: language === 'bm' ? 'Biometrik dinyahaktifkan' : 'Biometrics disabled',
                               description: language === 'bm' ? 'Kredensial biometrik dipadam dari peranti.' : 'Biometric credentials removed from device.',
                               variant: 'success',
                             });
                           } else {
                             if (!adminBiometricsAvailable) {
                               toast({
-                                title: language === 'bm' ? 'Biometrik Tidak Tersedia' : 'Biometrics Unavailable',
+                                title: language === 'bm' ? 'Biometrik tidak tersedia' : 'Biometrics unavailable',
                                 description: language === 'bm'
                                   ? 'Peranti ini tiada cap jari / Face ID yang didaftarkan, atau anda berada dalam pelayar web.'
                                   : 'This device has no enrolled fingerprint / Face ID, or you are in a web browser.',
@@ -934,7 +934,7 @@ export default function SettingsPage() {
                 <SettingsRow
                   icon={Smartphone}
                   iconBg="bg-rose-500/10"
-                  iconColor="text-rose-600 dark:text-rose-400"
+                  iconColor="text-[var(--ui-delete-text)]"
                   title={t('admin_logout_all')}
                   description={t('admin_logout_all_desc')}
                   action={
@@ -946,7 +946,7 @@ export default function SettingsPage() {
                         await triggerLightImpact();
                         setSignOutAllConfirmOpen(true);
                       }}
-                      className="h-8 px-3 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 rounded-xl"
+                      className="h-8 px-3"
                     >
                       {t('admin_logout_all_button')}
                     </Button>
@@ -956,8 +956,8 @@ export default function SettingsPage() {
                 <SettingsRow
                   icon={LogOut}
                   iconBg="bg-rose-500/10"
-                  iconColor="text-rose-600 dark:text-rose-400"
-                  title={language === 'bm' ? 'Log Keluar Sesi Pentadbir' : 'Sign Out Admin Session'}
+                  iconColor="text-[var(--ui-delete-text)]"
+                  title={language === 'bm' ? 'Log keluar sesi admin' : 'Sign out admin session'}
                   isLast={true}
                   action={
                     <Button
@@ -968,9 +968,9 @@ export default function SettingsPage() {
                         await triggerLightImpact();
                         setSignOutConfirmOpen(true);
                       }}
-                      className="h-8 px-3 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 rounded-xl"
+                      className="h-8 px-3"
                     >
-                      {language === 'bm' ? 'Keluar' : 'Sign Out'}
+                      {language === 'bm' ? 'Keluar' : 'Sign out'}
                     </Button>
                   }
                 />
@@ -986,7 +986,7 @@ export default function SettingsPage() {
                       <p className="text-sm font-bold text-deep-forest dark:text-foreground truncate">
                         {currentUser.displayName || (language === 'bm' ? 'Pengguna' : 'User')}
                       </p>
-                      <p className="text-xs text-muted-foreground truncate font-mono">
+                      <p className="text-xs text-muted-foreground truncate tabular-nums">
                         {currentUser.email}
                       </p>
                     </div>
@@ -1015,19 +1015,19 @@ export default function SettingsPage() {
                     icon={ShieldCheck}
                     iconBg="bg-blue-500/10"
                     iconColor="text-blue-600 dark:text-blue-400"
-                    title={language === 'bm' ? 'Akaun Google' : 'Google Account'}
+                    title={language === 'bm' ? 'Akaun Google' : 'Google account'}
                     description={googleLinked
                       ? (language === 'bm' ? 'Google boleh digunakan untuk log masuk ke akaun Wawasan yang sama.' : 'Google can sign in to the same Wawasan account.')
                       : (language === 'bm' ? 'Log masuk dengan Google. Akaun dan rekod tempahan anda kekal.' : 'Sign in with Google. Your account and order records stay the same.')}
                     action={googleLinked ? (
                       <span className="inline-flex min-h-11 max-w-full items-center gap-2 text-xs font-semibold text-deep-forest dark:text-foreground" role="status">
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34A853]" aria-hidden="true" />
-                        <span className="text-left">{language === 'bm' ? 'Akaun Google Telah Dihubungkan' : 'Google Account Connected'}</span>
+                        <span className="text-left">{language === 'bm' ? 'Akaun Google telah dihubungkan' : 'Google account connected'}</span>
                       </span>
                     ) : (
                       <GoogleAuthButton
                         compact
-                        label={language === 'bm' ? 'Hubungkan ke Akaun Google' : 'Connect to Google'}
+                        label={language === 'bm' ? 'Hubungkan ke akaun Google' : 'Connect to Google'}
                         busy={googleLinking}
                         onClick={handleLinkGoogle}
                       />
@@ -1050,7 +1050,7 @@ export default function SettingsPage() {
                           if (checked) {
                             if (!customerBiometric.available) {
                               toast({
-                                title: language === 'bm' ? 'Biometrik Tidak Tersedia' : 'Biometrics Unavailable',
+                                title: language === 'bm' ? 'Biometrik tidak tersedia' : 'Biometrics unavailable',
                                 description: language === 'bm'
                                   ? 'Peranti ini tiada cap jari / Face ID yang didaftarkan, atau anda berada dalam pelayar web.'
                                   : 'This device has no enrolled fingerprint / Face ID, or you are in a web browser.',
@@ -1064,8 +1064,8 @@ export default function SettingsPage() {
                           const removed = await customerBiometric.disable();
                           toast({
                             title: removed
-                              ? (language === 'bm' ? 'Biometrik Dinyahaktifkan' : 'Biometrics Disabled')
-                              : (language === 'bm' ? 'Gagal Menyahaktifkan' : 'Could not disable'),
+                              ? (language === 'bm' ? 'Biometrik dinyahaktifkan' : 'Biometrics disabled')
+                              : (language === 'bm' ? 'Gagal menyahaktifkan' : 'Could not disable'),
                             description: removed
                               ? (language === 'bm' ? 'Kredensial biometrik dipadam daripada peranti ini.' : 'Biometric credentials removed from this device.')
                               : (language === 'bm' ? 'Sila cuba lagi.' : 'Please try again.'),
@@ -1080,8 +1080,8 @@ export default function SettingsPage() {
                 <SettingsRow
                   icon={LogOut}
                   iconBg="bg-rose-500/10"
-                  iconColor="text-rose-600 dark:text-rose-400"
-                  title={language === 'bm' ? 'Log Keluar' : 'Sign Out'}
+                  iconColor="text-[var(--ui-delete-text)]"
+                  title={language === 'bm' ? 'Log keluar' : 'Sign out'}
                   isLast={true}
                   action={
                     <Button
@@ -1092,9 +1092,9 @@ export default function SettingsPage() {
                         await triggerLightImpact();
                         setSignOutConfirmOpen(true);
                       }}
-                      className="h-8 px-3 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 rounded-xl"
+                      className="h-8 px-3"
                     >
-                      {language === 'bm' ? 'Keluar' : 'Sign Out'}
+                      {language === 'bm' ? 'Keluar' : 'Sign out'}
                     </Button>
                   }
                 />
@@ -1114,7 +1114,7 @@ export default function SettingsPage() {
           </SettingsSection>
 
           {/* SECTION 4: PREFERENCES */}
-          <SettingsSection id="settings-appearance" title={language === 'bm' ? 'Pilihan Paparan' : 'Preferences'}>
+          <SettingsSection id="settings-appearance" title={language === 'bm' ? 'Pilihan paparan' : 'Preferences'}>
             {/* Language Selector */}
             <SettingsRow
               icon={Globe}
@@ -1142,7 +1142,7 @@ export default function SettingsPage() {
               icon={Palette}
               iconBg="bg-amber-500/10"
               iconColor="text-amber-600 dark:text-amber-400"
-              title={language === 'bm' ? 'Tema Warna' : 'Appearance'}
+              title={language === 'bm' ? 'Tema warna' : 'Appearance'}
               action={
                 <SegmentedControl
                   aria-label={language === 'bm' ? 'Tema warna' : 'Appearance'}
@@ -1175,7 +1175,7 @@ export default function SettingsPage() {
               icon={Type}
               iconBg="bg-emerald-500/10"
               iconColor="text-emerald-600 dark:text-emerald-400"
-              title={language === 'bm' ? 'Saiz Tulisan' : 'Text Size'}
+              title={language === 'bm' ? 'Saiz tulisan' : 'Text size'}
               isLast={true}
               action={
                 <div className="flex items-center gap-2.5 w-36 sm:w-44">
@@ -1190,9 +1190,9 @@ export default function SettingsPage() {
                       setCustomFontSizePx(newSize);
                     }}
                     className="w-full h-1.5 bg-secondary rounded-lg appearance-none cursor-pointer accent-emerald-600 dark:accent-emerald-400"
-                    aria-label={language === 'bm' ? 'Saiz Tulisan' : 'Text Size'}
+                    aria-label={language === 'bm' ? 'Saiz tulisan' : 'Text size'}
                   />
-                  <span className="font-mono text-xs text-muted-foreground shrink-0 w-8 text-right font-medium">
+                  <span className="tabular-nums text-xs text-muted-foreground shrink-0 w-8 text-right font-medium">
                     {customFontSizePx}px
                   </span>
                 </div>
@@ -1201,7 +1201,7 @@ export default function SettingsPage() {
           </SettingsSection>
 
           {/* SECTION 5: NOTIFICATIONS */}
-          <SettingsSection id="settings-notifications" title={language === 'bm' ? 'Pemberitahuan' : 'Notifications'}>
+          <SettingsSection id="settings-notifications" title={language === 'bm' ? 'Notifikasi' : 'Notifications'}>
             <DeviceNotificationSwitch permission={notificationPermission} />
             {hasCustomerAccount && (
               <SettingsRow
@@ -1223,17 +1223,17 @@ export default function SettingsPage() {
 
 
           {/* SECTION 2: PRIVACY & DATA */}
-          <SettingsSection title={language === 'bm' ? 'Privasi & Data' : 'Privacy & Data'}>
+          <SettingsSection title={language === 'bm' ? 'Privasi & data' : 'Privacy & data'}>
             <SettingsRow
               icon={ShieldCheck}
               iconBg="bg-blue-500/10"
               iconColor="text-blue-600 dark:text-blue-400"
-              title={language === 'bm' ? 'Analitik Penggunaan' : 'Usage Analytics'}
+              title={language === 'bm' ? 'Analitik penggunaan' : 'Usage analytics'}
               isLast={true}
               action={
                 <Switch
                   checked={usageAnalytics}
-                  aria-label={language === 'bm' ? 'Analitik Penggunaan' : 'Usage Analytics'}
+                  aria-label={language === 'bm' ? 'Analitik penggunaan' : 'Usage analytics'}
                   onCheckedChange={async (checked) => {
                     await triggerLightImpact();
                     setUsageAnalytics(checked);
@@ -1250,12 +1250,12 @@ export default function SettingsPage() {
               icon={HelpCircle}
               iconBg="bg-amber-500/10"
               iconColor="text-amber-600 dark:text-amber-400"
-              title={language === 'bm' ? 'Soalan Lazim (FAQ)' : 'FAQ'}
+              title={language === 'bm' ? 'Soalan lazim (FAQ)' : 'FAQ'}
               action={
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-8 text-xs font-bold text-foreground"
+                  className="h-8 text-foreground"
                   onClick={() => setFaqModalOpen(true)}
                 >
                   {language === 'bm' ? 'Buka' : 'Open'}
@@ -1266,13 +1266,13 @@ export default function SettingsPage() {
               icon={Smartphone}
               iconBg="bg-emerald-500/10"
               iconColor="text-emerald-600 dark:text-emerald-400"
-              title={language === 'bm' ? 'Hubungi Kami' : 'Contact Support'}
+              title={language === 'bm' ? 'Hubungi kami' : 'Contact support'}
               isLast={true}
               action={
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-8 text-xs font-bold text-foreground"
+                  className="h-8 text-foreground"
                   onClick={() => {
                      window.open(`https://wa.me/${RESTORAN_CONTACT.whatsappRaw}`, '_blank', 'noopener,noreferrer');
                   }}
@@ -1288,12 +1288,12 @@ export default function SettingsPage() {
             <p className="settings-advanced-description">{language === 'bm' ? 'Sentuhan, bunyi, paparan peranti dan storan.' : 'Touch feedback, audio, device display and storage.'}</p>
             <div className="settings-advanced-content">
           {/* SECTION 6: HAPTICS & AUDIO */}
-          <SettingsSection title={language === 'bm' ? 'Maklum Balas Sentuhan & Bunyi' : 'Haptics & Audio'}>
+          <SettingsSection title={language === 'bm' ? 'Maklum balas sentuhan & bunyi' : 'Haptics & audio'}>
             <SettingsRow
               icon={Vibrate}
               iconBg="bg-teal-500/10"
               iconColor="text-teal-600 dark:text-teal-400"
-              title={language === 'bm' ? 'Getaran Maklum Balas (Haptic)' : 'Haptic Feedback'}
+              title={language === 'bm' ? 'Getaran maklum balas (haptic)' : 'Haptic feedback'}
               action={
                 <Switch
                   checked={hapticsEnabled}
@@ -1303,7 +1303,7 @@ export default function SettingsPage() {
                       await triggerMediumImpact();
                     }
                   }}
-                  aria-label={language === 'bm' ? 'Getaran Maklum Balas (Haptic)' : 'Haptic Feedback'}
+                  aria-label={language === 'bm' ? 'Getaran maklum balas (haptic)' : 'Haptic feedback'}
                 />
               }
             />
@@ -1312,7 +1312,7 @@ export default function SettingsPage() {
               icon={Volume2}
               iconBg="bg-violet-500/10"
               iconColor="text-violet-600 dark:text-violet-400"
-              title={language === 'bm' ? 'Kesan Bunyi Sentuhan Mechanical "Thock"' : 'Mechanical "Thock" Touch Sounds'}
+              title={language === 'bm' ? 'Kesan bunyi sentuhan mechanical "Thock"' : 'Mechanical "Thock" Touch sounds'}
               isLast={true}
               action={
                 <div className="flex items-center gap-2">
@@ -1321,9 +1321,9 @@ export default function SettingsPage() {
                       variant="secondary"
                       size="sm"
                       onClick={() => playClickSound('force', 'thock')}
-                      className="px-2.5 py-1 rounded-lg bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/20 text-violet-700 dark:text-violet-300 font-bold text-xs transition-colors flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-violet-500 h-auto"
-                      title={language === 'bm' ? 'Uji Bunyi Thock' : 'Test Thock Sound'}
-                      aria-label={language === 'bm' ? 'Uji Bunyi Thock Mekanikal' : 'Test Mechanical Thock Sound'}
+                      className="px-2.5 py-1 bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/20 text-violet-700 dark:text-violet-300 transition-colors flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-violet-500 h-auto"
+                      title={language === 'bm' ? 'Uji bunyi Thock' : 'Test Thock sound'}
+                      aria-label={language === 'bm' ? 'Uji bunyi Thock mekanikal' : 'Test mechanical Thock sound'}
                     >
                       <Play className="w-3 h-3 fill-current" />
                       <span>{language === 'bm' ? 'Uji Thock' : 'Test Thock'}</span>
@@ -1338,7 +1338,7 @@ export default function SettingsPage() {
                       }
                       triggerLightImpact();
                     }}
-                    aria-label={language === 'bm' ? 'Kesan Bunyi Sentuhan Mechanical "Thock"' : 'Mechanical "Thock" Touch Sounds'}
+                    aria-label={language === 'bm' ? 'Kesan bunyi sentuhan mechanical "Thock"' : 'Mechanical "Thock" Touch sounds'}
                   />
                 </div>
               }
@@ -1346,17 +1346,17 @@ export default function SettingsPage() {
           </SettingsSection>
 
           {/* SECTION 7: DEVICE & DISPLAY */}
-          <SettingsSection title={language === 'bm' ? 'Peranti & Paparan' : 'Device & Display'}>
+          <SettingsSection title={language === 'bm' ? 'Peranti & paparan' : 'Device & display'}>
             <SettingsRow
               icon={Smartphone}
               iconBg="bg-purple-500/10"
               iconColor="text-purple-600 dark:text-purple-400"
-              title={language === 'bm' ? 'Kekalkan Skrin Aktif' : 'Keep Screen Awake'}
+              title={language === 'bm' ? 'Kekalkan skrin aktif' : 'Keep screen awake'}
               action={
                 <Switch
                   checked={keepAwakeEnabled}
                   onCheckedChange={handleToggleKeepAwake}
-                  aria-label={language === 'bm' ? 'Kekalkan Skrin Aktif' : 'Keep Screen Awake'}
+                  aria-label={language === 'bm' ? 'Kekalkan skrin aktif' : 'Keep screen awake'}
                 />
               }
             />
@@ -1365,13 +1365,13 @@ export default function SettingsPage() {
               icon={Maximize2}
               iconBg="bg-teal-500/10"
               iconColor="text-teal-600 dark:text-teal-400"
-              title={language === 'bm' ? 'Mod Skrin Penuh (Imersif)' : 'Immersive Fullscreen'}
+              title={language === 'bm' ? 'Mod skrin penuh (imersif)' : 'Immersive fullscreen'}
               isLast
               action={
                 <Switch
                   checked={statusBarHidden}
                   onCheckedChange={handleToggleStatusBarHidden}
-                  aria-label={language === 'bm' ? 'Mod Skrin Penuh (Imersif)' : 'Immersive Fullscreen'}
+                  aria-label={language === 'bm' ? 'Mod skrin penuh (imersif)' : 'Immersive fullscreen'}
                 />
               }
             />
@@ -1379,15 +1379,15 @@ export default function SettingsPage() {
           </SettingsSection>
 
           {/* SECTION 8: STORAGE & CACHE MANAGEMENT */}
-          <SettingsSection title={language === 'bm' ? 'Storan & Cache' : 'Storage & Cache'}>
+          <SettingsSection title={language === 'bm' ? 'Storan & cache' : 'Storage & cache'}>
             <SettingsRow
               icon={Database}
               iconBg="bg-cyan-500/10"
               iconColor="text-cyan-600 dark:text-cyan-400"
-              title={language === 'bm' ? 'Anggaran Storan Aplikasi' : 'Estimated App Storage'}
+              title={language === 'bm' ? 'Anggaran storan aplikasi' : 'Estimated app storage'}
               action={
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono text-muted-foreground">
+                  <span className="text-xs tabular-nums text-muted-foreground">
                     {cacheSizeStr}
                   </span>
                   <Button
@@ -1396,7 +1396,7 @@ export default function SettingsPage() {
                     size="sm"
                     onClick={handleClearCache}
                     disabled={clearingCache}
-                    className="h-8 px-2.5 text-xs font-semibold rounded-xl border-secondary dark:border-foreground/10 hover:bg-card dark:hover:bg-secondary text-foreground flex items-center gap-1"
+                    className="h-8 px-2.5 border-secondary dark:border-foreground/10 hover:bg-card dark:hover:bg-secondary text-foreground flex items-center gap-1"
                   >
                     <Trash2 className={`w-3 h-3 ${clearingCache ? 'animate-spin' : ''}`} />
                     <span>{language === 'bm' ? 'Kosongkan' : 'Clear'}</span>
@@ -1409,7 +1409,7 @@ export default function SettingsPage() {
               icon={Cloud}
               iconBg="bg-sky-500/10"
               iconColor="text-sky-600 dark:text-sky-400"
-              title={language === 'bm' ? 'Penyegerakan Luar Talian' : 'Offline Orders Sync'}
+              title={language === 'bm' ? 'Penyegerakan luar talian' : 'Offline orders sync'}
               isLast={true}
               action={
                 <div className="flex items-center gap-2">
@@ -1424,7 +1424,7 @@ export default function SettingsPage() {
                     size="sm"
                     onClick={handleManualSync}
                     disabled={syncingOffline}
-                    className="h-8 px-2.5 text-xs font-semibold rounded-xl border-secondary dark:border-foreground/10 hover:bg-card dark:hover:bg-secondary text-foreground flex items-center gap-1"
+                    className="h-8 px-2.5 border-secondary dark:border-foreground/10 hover:bg-card dark:hover:bg-secondary text-foreground flex items-center gap-1"
                   >
                     <RefreshCw className={`w-3 h-3 ${syncingOffline ? 'animate-spin' : ''}`} />
                     <span>{language === 'bm' ? 'Segerak' : 'Sync'}</span>
@@ -1438,12 +1438,12 @@ export default function SettingsPage() {
           </details>
 
           {/* SECTION 9: LEGAL & PRIVACY */}
-          <SettingsSection title={language === 'bm' ? 'Perundangan & Privasi' : 'Legal & Privacy'}>
+          <SettingsSection title={language === 'bm' ? 'Perundangan & privasi' : 'Legal & privacy'}>
             <SettingsRow
               icon={ShieldCheck}
               iconBg="bg-emerald-500/10"
               iconColor="text-emerald-600 dark:text-emerald-400"
-              title={language === 'bm' ? 'Dasar Privasi (PDPA 2010)' : 'Privacy Policy'}
+              title={language === 'bm' ? 'Dasar privasi (PDPA 2010)' : 'Privacy policy'}
               action={
                 <Button
                   type="button"
@@ -1453,7 +1453,7 @@ export default function SettingsPage() {
                     await triggerLightImpact();
                     setPrivacyModalOpen(true);
                   }}
-                  className="h-8 px-3 text-xs font-bold text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 rounded-xl"
+                  className="h-8 px-3 text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 "
                 >
                   <span>{language === 'bm' ? 'Lihat' : 'View'}</span>
                   <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
@@ -1465,7 +1465,7 @@ export default function SettingsPage() {
               icon={FileText}
               iconBg="bg-indigo-500/10"
               iconColor="text-indigo-600 dark:text-indigo-400"
-              title={language === 'bm' ? 'Terma & Syarat Perkhidmatan' : 'Terms of Service'}
+              title={language === 'bm' ? 'Terma & syarat perkhidmatan' : 'Terms of service'}
               action={
                 <Button
                   type="button"
@@ -1475,7 +1475,7 @@ export default function SettingsPage() {
                     await triggerLightImpact();
                     setTermsModalOpen(true);
                   }}
-                  className="h-8 px-3 text-xs font-bold text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 rounded-xl"
+                  className="h-8 px-3 text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 "
                 >
                   <span>{language === 'bm' ? 'Lihat' : 'View'}</span>
                   <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
@@ -1487,7 +1487,7 @@ export default function SettingsPage() {
               icon={Code2}
               iconBg="bg-muted-foreground/10"
               iconColor="text-muted-foreground"
-              title={language === 'bm' ? 'Lesen Sumber Terbuka' : 'Open-Source Licenses'}
+              title={language === 'bm' ? 'Lesen sumber terbuka' : 'Open-source licenses'}
               isLast={true}
               action={
                 <Button
@@ -1498,7 +1498,7 @@ export default function SettingsPage() {
                     await triggerLightImpact();
                     setLicensesModalOpen(true);
                   }}
-                  className="h-8 px-3 text-xs font-bold text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 rounded-xl"
+                  className="h-8 px-3 text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 "
                 >
                   <span>{language === 'bm' ? 'Lihat' : 'View'}</span>
                   <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
@@ -1509,12 +1509,12 @@ export default function SettingsPage() {
 
           {/* Irreversible actions sit last, apart from everyday account controls. */}
           {hasCustomerAccount && (
-            <SettingsSection id="settings-danger" title={language === 'bm' ? 'Zon Bahaya' : 'Danger Zone'}>
+            <SettingsSection id="settings-danger" title={language === 'bm' ? 'Zon bahaya' : 'Danger zone'}>
               <SettingsRow
                 icon={Trash2}
                 iconBg="bg-[var(--color-danger-soft)]"
-                iconColor="text-[var(--ui-danger)]"
-                title={language === 'bm' ? 'Padam Akaun & Data' : 'Delete Account & Data'}
+                iconColor="text-[var(--ui-delete-text)]"
+                title={language === 'bm' ? 'Padam akaun & data' : 'Delete account & data'}
                 description={
                   language === 'bm'
                     ? 'Padam profil, nota peribadi dan akaun log masuk secara kekal.'
@@ -1530,9 +1530,9 @@ export default function SettingsPage() {
                       await triggerLightImpact();
                       setDeleteAccountModalOpen(true);
                     }}
-                    className="rounded-xl text-xs font-bold border-[var(--ui-danger)]/60 !bg-[var(--ui-paper)] !text-[var(--ui-danger-text)] dark:!bg-[var(--ui-surface)] hover:!bg-[var(--ui-paper)] dark:hover:!bg-[var(--ui-surface)] hover:border-[var(--ui-danger)] shadow-none transition-colors"
+                    className="border-[var(--ui-delete-text)]/60 text-[var(--ui-delete-text)] dark:text-[var(--ui-delete-text)] shadow-none"
                   >
-                    {language === 'bm' ? 'Padam Akaun' : 'Delete Account'}
+                    {language === 'bm' ? 'Padam akaun' : 'Delete account'}
                   </Button>
                 }
               />
@@ -1542,17 +1542,17 @@ export default function SettingsPage() {
           {isAdmin && (
             <>
               {/* SECTION 10: SYSTEM & DIAGNOSTICS */}
-              <SettingsSection title={language === 'bm' ? 'Sistem & Diagnostik' : 'System & Tools'}>
+              <SettingsSection title={language === 'bm' ? 'Sistem & diagnostik' : 'System & tools'}>
                 <SettingsRow
                   icon={Cpu}
                   iconBg="bg-indigo-500/10"
                   iconColor="text-indigo-600 dark:text-indigo-400"
-                  title={language === 'bm' ? 'Mod Pembangun' : 'Developer Mode'}
+                  title={language === 'bm' ? 'Mod pembangun' : 'Developer mode'}
                   action={
                     <Switch
                       checked={developerMode}
                       onCheckedChange={handleToggleDeveloper}
-                      aria-label={language === 'bm' ? 'Mod Pembangun' : 'Developer Mode'}
+                      aria-label={language === 'bm' ? 'Mod pembangun' : 'Developer mode'}
                     />
                   }
                 />
@@ -1561,7 +1561,7 @@ export default function SettingsPage() {
                   icon={Terminal}
                   iconBg="bg-muted-foreground/10"
                   iconColor="text-muted-foreground"
-                  title={language === 'bm' ? 'Konsol Diagnostik' : 'Diagnostics Console'}
+                  title={language === 'bm' ? 'Konsol diagnostik' : 'Diagnostics console'}
                   isLast={true}
                   action={
                     <Button
@@ -1572,7 +1572,7 @@ export default function SettingsPage() {
                         await triggerLightImpact();
                         setDiagnosticOpen(true);
                       }}
-                      className="h-8 px-3 text-xs font-bold text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 rounded-xl"
+                      className="h-8 px-3 text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 "
                     >
                       <span>{language === 'bm' ? 'Buka' : 'Open'}</span>
                       <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
@@ -1592,8 +1592,8 @@ export default function SettingsPage() {
                     <Shield className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-bold text-deep-forest dark:text-foreground">
-                      {language === 'bm' ? 'Kawalan pentadbir' : 'Admin controls'}
+                    <h2 className="text-sm font-semibold text-deep-forest dark:text-foreground">
+                      {language === 'bm' ? 'Kawalan admin' : 'Admin controls'}
                     </h2>
                   </div>
                 </div>
@@ -1626,7 +1626,7 @@ export default function SettingsPage() {
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-xs font-semibold text-deep-forest dark:text-foreground flex items-center gap-1.5">
                       <Paintbrush className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                      {language === 'bm' ? 'Warna Aksen' : 'Accent Color'}
+                      {language === 'bm' ? 'Warna aksen' : 'Accent color'}
                     </span>
                     <div className="flex items-center -mr-2.5">
                       {[
@@ -1658,12 +1658,12 @@ export default function SettingsPage() {
                         await triggerMediumImpact();
                         await resetUiToDefault();
                         toast({
-                          title: language === 'bm' ? 'Tetapan Diset Semula' : 'Reset Complete',
+                          title: language === 'bm' ? 'Tetapan diset semula' : 'Reset complete',
                           description: language === 'bm' ? 'Warna dan saiz telah kembali ke asal.' : 'Theme parameters restored to default.',
                           variant: 'success'
                         });
                       }}
-                      className="text-xs font-bold text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1 p-0 h-auto"
+                      className=" text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1 p-0 h-auto"
                     >
                       <RotateCcw className="w-3 h-3" />
                       {language === 'bm' ? 'Kembali kepada asal' : 'Reset to default'}
@@ -1726,14 +1726,14 @@ export default function SettingsPage() {
           {/* SECTION 9: APP INFO & VERSION */}
           <div className="settings-app-info pt-2 pb-6 flex flex-col items-center justify-center text-center space-y-3">
             <div className="settings-app-info-brand w-12 h-12 rounded-2xl bg-card border border-secondary/80 dark:border-foreground/10 shadow-2xs flex items-center justify-center p-2.5">
-              <BrandLogo variant="mark" alt="Wawasan Logo" className="w-full h-full" />
+              <BrandLogo variant="mark" alt="Wawasan logo" className="w-full h-full" />
             </div>
 
             <div>
               <p className="settings-app-info-name text-sm font-bold text-deep-forest dark:text-foreground">
                 Restoran Wawasan Pak Usop
               </p>
-              <p className="text-xs text-muted-foreground mt-0.5 font-mono">
+              <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
                 v{activeVersion}
               </p>
             </div>
@@ -1744,12 +1744,12 @@ export default function SettingsPage() {
               size="sm"
               onClick={handleCheckForUpdates}
               disabled={checkingUpdates}
-              className="h-8 rounded-xl px-3.5 text-xs font-semibold text-foreground border-secondary dark:border-foreground/10 hover:bg-card dark:hover:bg-secondary flex items-center gap-1.5 shadow-2xs"
+              className="h-8 px-3.5 text-foreground border-secondary dark:border-foreground/10 hover:bg-card dark:hover:bg-secondary flex items-center gap-1.5 shadow-2xs"
             >
               <RefreshCw className={`w-3 h-3 ${checkingUpdates ? 'animate-spin' : ''}`} />
               {checkingUpdates
                 ? (language === 'bm' ? 'Menyemak...' : 'Checking...')
-                : (language === 'bm' ? 'Semak Kemaskini' : 'Check for Updates')}
+                : (language === 'bm' ? 'Semak kemas kini' : 'Check for updates')}
             </Button>
 
           </div>
@@ -1761,7 +1761,7 @@ export default function SettingsPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                {language === 'bm' ? 'Dasar Privasi' : 'Privacy Policy'}
+                {language === 'bm' ? 'Dasar privasi' : 'Privacy policy'}
               </DialogTitle>
               <DialogDescription>
                 {language === 'bm'
@@ -1772,7 +1772,7 @@ export default function SettingsPage() {
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-foreground leading-relaxed py-2">
               <div className="space-y-1.5">
-                <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
+                <h4 className="font-semibold text-deep-forest dark:text-foreground text-sm">
                   {language === 'bm' ? '1. Maklumat Yang Dikumpul' : '1. Information We Collect'}
                 </h4>
                 <p>
@@ -1783,7 +1783,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
+                <h4 className="font-semibold text-deep-forest dark:text-foreground text-sm">
                   {language === 'bm' ? '2. Tujuan Penggunaan Data' : '2. How We Use Your Data'}
                 </h4>
                 <p>
@@ -1794,7 +1794,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
+                <h4 className="font-semibold text-deep-forest dark:text-foreground text-sm">
                   {language === 'bm' ? '3. Keselamatan & Perlindungan' : '3. Security & Non-Disclosure'}
                 </h4>
                 <p>
@@ -1805,7 +1805,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
+                <h4 className="font-semibold text-deep-forest dark:text-foreground text-sm">
                   {language === 'bm' ? '4. Hak Pemadaman & Akses' : '4. Your Rights & Data Erasure'}
                 </h4>
                 <p>
@@ -1816,7 +1816,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
+                <h4 className="font-semibold text-deep-forest dark:text-foreground text-sm">
                   {language === 'bm' ? '5. Analitik Penggunaan & Laporan Ralat' : '5. Usage Analytics & Error Reports'}
                 </h4>
                 <p>
@@ -1831,9 +1831,9 @@ export default function SettingsPage() {
               <Button
                 type="button"
                 onClick={() => setPrivacyModalOpen(false)}
-                className="w-full sm:w-auto font-bold bg-[var(--color-sunshine-cta)] text-[color:var(--color-sunshine-cta-fg)] hover:brightness-105 rounded-xl text-xs h-9"
+                className="w-full sm:w-auto bg-[var(--color-sunshine-cta)] text-[color:var(--color-sunshine-cta-fg)] hover:brightness-105 h-9"
               >
-                {language === 'bm' ? 'Faham & Tutup' : 'Understood'}
+                {language === 'bm' ? 'Faham & tutup' : 'Understood'}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -1845,11 +1845,11 @@ export default function SettingsPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                {language === 'bm' ? 'Terma & Syarat Perkhidmatan' : 'Terms of Service'}
+                {language === 'bm' ? 'Terma & syarat perkhidmatan' : 'Terms of service'}
               </DialogTitle>
               <DialogDescription>
                 {language === 'bm'
-                  ? 'Garis panduan pesanan dan perkhidmatan katering Restoran Wawasan'
+                  ? 'Garis panduan tempahan dan perkhidmatan katering Restoran Wawasan'
                   : 'Catering orders, booking guidelines, and service agreements'}
               </DialogDescription>
             </DialogHeader>
@@ -1857,7 +1857,7 @@ export default function SettingsPage() {
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-foreground leading-relaxed py-2">
               {WAWASAN_TERMS.map((term, index) => (
                 <div key={term.en} className="space-y-1.5">
-                  <h4 className="font-bold text-deep-forest dark:text-foreground text-sm">
+                  <h4 className="font-semibold text-deep-forest dark:text-foreground text-sm">
                     {index + 1}. {language === 'bm' ? term.bm : term.en}
                   </h4>
                   <p>{language === 'bm' ? term.bodyBm : term.bodyEn}</p>
@@ -1869,7 +1869,7 @@ export default function SettingsPage() {
               <Button
                 type="button"
                 onClick={() => setTermsModalOpen(false)}
-                className="w-full sm:w-auto font-bold bg-[var(--color-sunshine-cta)] text-[color:var(--color-sunshine-cta-fg)] hover:brightness-105 rounded-xl text-xs h-9"
+                className="w-full sm:w-auto bg-[var(--color-sunshine-cta)] text-[color:var(--color-sunshine-cta-fg)] hover:brightness-105 h-9"
               >
                 {language === 'bm' ? 'Tutup' : 'Close'}
               </Button>
@@ -1883,7 +1883,7 @@ export default function SettingsPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Code2 className="w-5 h-5 text-muted-foreground" />
-                {language === 'bm' ? 'Lesen Sumber Terbuka' : 'Open-Source Licenses'}
+                {language === 'bm' ? 'Lesen sumber terbuka' : 'Open-source licenses'}
               </DialogTitle>
               <DialogDescription>
                 {language === 'bm'
@@ -1906,7 +1906,7 @@ export default function SettingsPage() {
                 <div key={idx} className="p-3 rounded-xl bg-card dark:bg-secondary/80 border border-secondary/60 dark:border-foreground/5 space-y-0.5">
                   <div className="flex items-center justify-between">
                     <p className="font-bold text-deep-forest dark:text-foreground text-xs">{item.name}</p>
-                    <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-secondary text-foreground">
+                    <span className="text-xs tabular-nums font-semibold px-2 py-0.5 rounded-md bg-secondary text-foreground">
                       {item.license}
                     </span>
                   </div>
@@ -1919,7 +1919,7 @@ export default function SettingsPage() {
               <Button
                 type="button"
                 onClick={() => setLicensesModalOpen(false)}
-                className="w-full sm:w-auto font-bold bg-[var(--color-sunshine-cta)] text-[color:var(--color-sunshine-cta-fg)] hover:brightness-105 rounded-xl text-xs h-9"
+                className="w-full sm:w-auto bg-[var(--color-sunshine-cta)] text-[color:var(--color-sunshine-cta-fg)] hover:brightness-105 h-9"
               >
                 {language === 'bm' ? 'Tutup' : 'Close'}
               </Button>
@@ -1932,7 +1932,7 @@ export default function SettingsPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                {language === 'bm' ? 'Soalan Lazim (FAQ)' : 'Frequently Asked Questions'}
+                {language === 'bm' ? 'Soalan lazim (FAQ)' : 'Frequently asked questions'}
               </DialogTitle>
               <DialogDescription>
                 {language === 'bm'
@@ -1944,7 +1944,7 @@ export default function SettingsPage() {
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 space-y-4 text-xs sm:text-sm text-foreground leading-relaxed py-2">
               {WAWASAN_FAQ.map((faq, i) => (
                 <div key={i} className="space-y-1.5 p-3 rounded-xl bg-card dark:bg-secondary/50 border border-secondary/50 dark:border-foreground/5">
-                  <h4 className="font-bold text-deep-forest dark:text-foreground">{language === 'bm' ? faq.bm : faq.en}</h4>
+                  <h4 className="font-semibold text-deep-forest dark:text-foreground">{language === 'bm' ? faq.bm : faq.en}</h4>
                   <p className="text-muted-foreground">{language === 'bm' ? faq.bodyBm : faq.bodyEn}</p>
                 </div>
               ))}
@@ -1954,7 +1954,7 @@ export default function SettingsPage() {
               <Button
                 type="button"
                 onClick={() => setFaqModalOpen(false)}
-                className="w-full sm:w-auto font-bold bg-[var(--color-sunshine-cta)] text-[color:var(--color-sunshine-cta-fg)] hover:brightness-105 rounded-xl text-xs h-9"
+                className="w-full sm:w-auto bg-[var(--color-sunshine-cta)] text-[color:var(--color-sunshine-cta-fg)] hover:brightness-105 h-9"
               >
                 {language === 'bm' ? 'Tutup' : 'Close'}
               </Button>
@@ -1970,7 +1970,7 @@ export default function SettingsPage() {
           onEnabled={() => {
             void checkBiometrics();
             toast({
-              title: language === 'bm' ? 'Biometrik Diaktifkan' : 'Biometrics Enabled',
+              title: language === 'bm' ? 'Biometrik diaktifkan' : 'Biometrics enabled',
               description: language === 'bm' ? 'Panel admin kini dibuka dengan cap jari / Face ID.' : 'The admin panel now unlocks with fingerprint / Face ID.',
               variant: 'success',
             });
@@ -1983,7 +1983,7 @@ export default function SettingsPage() {
           onEnabled={() => {
             void customerBiometric.refresh();
             toast({
-              title: language === 'bm' ? 'Biometrik Diaktifkan' : 'Biometrics Enabled',
+              title: language === 'bm' ? 'Biometrik diaktifkan' : 'Biometrics enabled',
               description: language === 'bm' ? 'Lain kali, log masuk dengan cap jari / Face ID.' : 'Next time, sign in with your fingerprint / Face ID.',
               variant: 'success',
             });
@@ -1995,7 +1995,7 @@ export default function SettingsPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
                 <LogOut className="w-5 h-5" />
-                {language === 'bm' ? 'Sahkan Log Keluar' : 'Confirm Sign Out'}
+                {language === 'bm' ? 'Sahkan log keluar' : 'Confirm sign out'}
               </DialogTitle>
               <DialogDescription>
                 {language === 'bm'
@@ -2009,16 +2009,16 @@ export default function SettingsPage() {
                 type="button"
                 variant="outline"
                 onClick={() => setSignOutConfirmOpen(false)}
-                className="rounded-xl text-xs font-semibold"
+                className=" "
               >
                 {language === 'bm' ? 'Batal' : 'Cancel'}
               </Button>
               <Button
                 type="button"
                 onClick={handleSignOut}
-                className="rounded-xl text-xs font-bold bg-amber-600 text-white hover:bg-amber-700"
+                className=" bg-amber-600 text-white hover:bg-amber-700"
               >
-                {language === 'bm' ? 'Ya, Log Keluar' : 'Yes, Sign Out'}
+                {language === 'bm' ? 'Ya, log keluar' : 'Yes, sign out'}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -2027,7 +2027,7 @@ export default function SettingsPage() {
         <Dialog open={signOutAllConfirmOpen} onOpenChange={(open) => { if (!signingOutAll) setSignOutAllConfirmOpen(open); }}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
+              <DialogTitle className="flex items-center gap-2 text-[var(--ui-delete-text)]">
                 <Smartphone className="w-5 h-5" />
                 {t('admin_logout_all_confirm_title')}
               </DialogTitle>
@@ -2040,7 +2040,7 @@ export default function SettingsPage() {
                 variant="outline"
                 disabled={signingOutAll}
                 onClick={() => setSignOutAllConfirmOpen(false)}
-                className="rounded-xl text-xs font-semibold"
+                className=" "
               >
                 {language === 'bm' ? 'Batal' : 'Cancel'}
               </Button>
@@ -2049,7 +2049,7 @@ export default function SettingsPage() {
                 variant="destructive"
                 disabled={signingOutAll}
                 onClick={handleSignOutAll}
-                className="rounded-xl text-xs font-bold"
+                className=" "
               >
                 {t('admin_logout_all_confirm')}
               </Button>
@@ -2077,11 +2077,11 @@ export default function SettingsPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-deep-forest dark:text-foreground">
                 <UserCircle className="w-5 h-5 text-amber-500" />
-                {language === 'bm' ? 'Maklumat Profil Pentadbir' : 'Admin Profile Info'}
+                {language === 'bm' ? 'Maklumat profil admin' : 'Admin profile info'}
               </DialogTitle>
               <DialogDescription>
                 {language === 'bm'
-                  ? 'Butiran akaun dan kebenaran pentadbir sistem Restoran Wawasan.'
+                  ? 'Butiran akaun dan kebenaran admin sistem Restoran Wawasan.'
                   : 'System administrator account details and permissions.'}
               </DialogDescription>
             </DialogHeader>
@@ -2093,9 +2093,9 @@ export default function SettingsPage() {
                 </div>
                 <div className="min-w-0">
                   <p className="font-bold text-deep-forest dark:text-foreground text-sm">
-                    {language === 'bm' ? 'Pentadbir Wawasan' : 'Wawasan Administrator'}
+                    {language === 'bm' ? 'Admin Wawasan' : 'Wawasan administrator'}
                   </p>
-                  <p className="text-xs text-muted-foreground font-mono truncate">
+                  <p className="text-xs text-muted-foreground tabular-nums truncate">
                     {currentUser?.email || RESTORAN_CONTACT.email}
                   </p>
                 </div>
@@ -2103,20 +2103,20 @@ export default function SettingsPage() {
 
               <div className="space-y-2 rounded-xl bg-muted/40 p-3 border border-stone/10">
                 <div className="flex justify-between py-1 border-b border-stone/10">
-                  <span className="text-muted-foreground">{language === 'bm' ? 'Peranan Sistem' : 'System Role'}:</span>
-                  <span className="font-bold text-deep-forest dark:text-foreground">{language === 'bm' ? 'Pentadbir Utama' : 'Super Administrator'}</span>
+                  <span className="text-muted-foreground">{language === 'bm' ? 'Peranan sistem' : 'System role'}:</span>
+                  <span className="font-bold text-deep-forest dark:text-foreground">{language === 'bm' ? 'Admin utama' : 'Super administrator'}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-stone/10">
-                  <span className="text-muted-foreground">{language === 'bm' ? 'Status Akaun' : 'Account Status'}:</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">{language === 'bm' ? 'Aktif (Disahkan)' : 'Active (Verified)'}</span>
+                  <span className="text-muted-foreground">{language === 'bm' ? 'Status akaun' : 'Account status'}:</span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">{language === 'bm' ? 'Aktif (disahkan)' : 'Active (verified)'}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-stone/10">
-                  <span className="text-muted-foreground">{language === 'bm' ? 'Log Masuk Pantas' : 'Biometric Auth'}:</span>
-                  <span className="font-bold text-deep-forest dark:text-foreground">{hasAdminBiometrics ? (language === 'bm' ? 'Didayakan' : 'Enabled') : (language === 'bm' ? 'Tidak Didayakan' : 'Disabled')}</span>
+                  <span className="text-muted-foreground">{language === 'bm' ? 'Log masuk pantas' : 'Biometric auth'}:</span>
+                  <span className="font-bold text-deep-forest dark:text-foreground">{hasAdminBiometrics ? (language === 'bm' ? 'Didayakan' : 'Enabled') : (language === 'bm' ? 'Tidak didayakan' : 'Disabled')}</span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="text-muted-foreground">{language === 'bm' ? 'Kebenaran' : 'Permissions'}:</span>
-                  <span className="font-bold text-deep-forest dark:text-foreground">{language === 'bm' ? 'Penuh (Catering, Menu, Invois)' : 'Full (Orders, Menu, Invoices)'}</span>
+                  <span className="font-bold text-deep-forest dark:text-foreground">{language === 'bm' ? 'Penuh (catering, menu, invois)' : 'Full (orders, menu, invoices)'}</span>
                 </div>
               </div>
             </div>
@@ -2126,7 +2126,7 @@ export default function SettingsPage() {
                 type="button"
                 variant="outline"
                 onClick={() => setAdminProfileModalOpen(false)}
-                className="rounded-xl text-xs font-semibold"
+                className=" "
               >
                 {language === 'bm' ? 'Tutup' : 'Close'}
               </Button>
@@ -2136,9 +2136,9 @@ export default function SettingsPage() {
                   setAdminProfileModalOpen(false);
                   navigate('/admin');
                 }}
-                className="rounded-xl text-xs font-bold bg-[var(--color-sunshine-cta)] text-[color:var(--color-sunshine-cta-fg)] hover:bg-[var(--color-sunshine-cta)]/90"
+                className=" bg-[var(--color-sunshine-cta)] text-[color:var(--color-sunshine-cta-fg)] hover:bg-[var(--color-sunshine-cta)]/90"
               >
-                {language === 'bm' ? 'Buka Konsol Pentadbir' : 'Open Admin Console'}
+                {language === 'bm' ? 'Buka konsol admin' : 'Open admin console'}
               </Button>
             </DialogFooter>
           </DialogContent>

@@ -76,14 +76,14 @@ export function useDeviceNotificationPermission() {
       if (res.receive === 'granted') {
         setPermState('granted');
         toast({
-          title: isBm ? 'Kebenaran Diberikan' : 'Permission Granted',
-          description: isBm ? 'Pemberitahuan push kini aktif pada peranti anda.' : 'Push notifications are now enabled on your device.',
+          title: isBm ? 'Kebenaran diberikan' : 'Permission granted',
+          description: isBm ? 'Notifikasi push kini aktif pada peranti anda.' : 'Push notifications are now enabled on your device.',
           variant: 'success'
         });
       } else {
         setPermState('denied');
         toast({
-          title: isBm ? 'Kebenaran Ditolak' : 'Permission Denied',
+          title: isBm ? 'Kebenaran ditolak' : 'Permission denied',
           description: isBm ? 'Sila buka Tetapan OS Peranti untuk mendayakan.' : 'Please open Device OS Settings to enable notifications.',
           variant: 'error'
         });
@@ -102,22 +102,22 @@ export function useDeviceNotificationPermission() {
           await appWithSettings.openAppSettings();
         } else {
           toast({
-            title: isBm ? 'Tetapan OS Peranti' : 'Device OS Settings',
+            title: isBm ? 'Tetapan OS peranti' : 'Device OS settings',
             description: isBm ? 'Buka Tetapan > Aplikasi > Wawasan Pak Usop > Kebenaran / Notifikasi' : 'Go to Settings > Apps > Wawasan Pak Usop > Permissions / Notifications',
             variant: 'success'
           });
         }
       } else {
         toast({
-          title: isBm ? 'Laman Web Browser' : 'Web Environment',
+          title: isBm ? 'Laman web browser' : 'Web environment',
           description: isBm ? 'Sila benarkan kebenaran dalam tetapan penyemak imbas anda.' : 'Please adjust site permissions in your browser settings.',
           variant: 'success'
         });
       }
     } catch (err) {
-      console.warn('Could not open App Settings directly:', err);
+      console.warn('Could not open app settings directly:', err);
       toast({
-        title: isBm ? 'Tetapan OS Peranti' : 'Device OS Settings',
+        title: isBm ? 'Tetapan OS peranti' : 'Device OS settings',
         description: isBm ? 'Buka Tetapan > Aplikasi > Wawasan Pak Usop > Kebenaran / Notifikasi' : 'Go to Settings > Apps > Wawasan Pak Usop > Permissions / Notifications',
         variant: 'success'
       });

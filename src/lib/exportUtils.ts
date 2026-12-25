@@ -75,7 +75,7 @@ export async function exportOrdersAsCsv(
   try {
     if (orders.length === 0) {
       toast({
-        title: isBm ? 'Tiada Rekod' : 'No Records',
+        title: isBm ? 'Tiada rekod' : 'No Records',
         description: isBm ? 'Tiada rekod untuk dieksport' : 'There are no records to export',
         variant: 'warning',
       });
@@ -90,7 +90,7 @@ export async function exportOrdersAsCsv(
 
     toast({
       title: isBm ? 'Kejayaan' : 'Success',
-      description: isBm ? `${orders.length} pesanan berjaya dieksport` : `${orders.length} order(s) exported successfully`,
+      description: isBm ? `${orders.length} tempahan berjaya dieksport` : `${orders.length} order(s) exported successfully`,
       variant: 'success',
     });
   } catch (err) {

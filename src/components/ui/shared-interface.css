@@ -12,6 +12,21 @@
   --rw-choice-shadow: 0 2px 4px color-mix(in srgb, var(--ui-shadow-ink) 10%, transparent), 0 6px 14px color-mix(in srgb, var(--ui-shadow-warm) 32%, transparent);
   --rw-action-shadow: 0 5px 8px color-mix(in srgb, var(--ui-action) 20%, transparent), 0 9px 20px color-mix(in srgb, var(--ui-action) 24%, transparent);
 }
+/* One label above every field, in every form of the app (owner, 2026-12-25): 14px, semibold,
+   sentence case, full ink, no icon. The Label component draws the same thing. */
+.field-label { display: block; font-family: var(--font-body); font-size: 0.875rem; font-weight: 600; line-height: 1.4; letter-spacing: 0; text-transform: none; color: var(--ui-ink); }
+/* "14 Jan 27 Khamis": the date leads and the day follows, smaller, wherever a heading holds both. */
+.event-weekday { color: var(--ui-muted); font-size: 0.875rem; font-weight: 500; }
+/* The rows of every "..." sheet, admin and customer (owner, 2026-12-25): the same box, text and icon
+   on each row. Only what deletes or cancels differs, in red, and it comes last. */
+.action-list { display: grid; gap: 8px; }
+.action-list > :is(button, a) {
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 48px; height: auto;
+  padding: 8px 16px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-button);
+  background: transparent; color: var(--ui-ink); font-size: 0.875rem; font-weight: 600; line-height: 1.4; text-align: start; white-space: normal;
+}
+.action-list svg { width: 18px; height: 18px; flex: none; color: var(--ui-action-text); }
+.action-list > [data-danger], .action-list > [data-danger] svg { color: var(--ui-delete-text); }
 [data-slot='dialog-overlay'] { z-index: var(--rw-z-dialog-backdrop); }
 [data-slot='dialog-content'] { z-index: var(--rw-z-dialog); }
 [data-slot='select-content'] { z-index: var(--rw-z-popover); }

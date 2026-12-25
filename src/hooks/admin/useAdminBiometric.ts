@@ -298,7 +298,7 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
         }
 
         if (!idToken) {
-          return fail('Akaun biometrik tidak mempunyai kebenaran pentadbir.');
+          return fail('Akaun biometrik tidak mempunyai kebenaran admin.');
         }
 
         setAdminBiometricUnlocked(true);
@@ -328,7 +328,7 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
         const idToken = await verifyAdminUser(userCredential.user);
 
         if (!idToken) {
-          const errText = 'Akaun ini tidak mempunyai akses pentadbir.';
+          const errText = 'Akaun ini tidak mempunyai akses admin.';
           setError(errText);
           await signOut(auth);
           return { success: false, method: 'password', error: errText };
@@ -349,7 +349,7 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
         console.error('[useAdminBiometric] Password login error:', err);
         let errMsg = err?.message || 'Gagal log masuk dengan kata laluan.';
         if (isStaleCredentialError(err)) {
-          errMsg = 'E-mel atau kata laluan pentadbir tidak sah.';
+          errMsg = 'E-mel atau kata laluan admin tidak sah.';
         }
         setError(errMsg);
         return { success: false, method: 'password', error: errMsg };
@@ -421,7 +421,7 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
             setAdminToken('');
             setIsAuthenticated(false);
             await clearAdminSession();
-            setError('Akses pentadbir tidak sah atau dinyahaktifkan.');
+            setError('Akses admin tidak sah atau dinyahaktifkan.');
           }
         } catch {
           setAdminToken('');

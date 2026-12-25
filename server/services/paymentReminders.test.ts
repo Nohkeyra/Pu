@@ -55,12 +55,12 @@ beforeEach(() => { mail.send.mockClear(); });
 describe('Payment reminder', () => {
   it('tells a client who has paid to ignore it, once, in both languages', () => {
     for (const [lang, line] of [
-      ['bm', 'Abaikan emel ini jika bayaran telah dibuat.'], ['en', 'Please ignore this email if payment has been made.'],
+      ['bm', 'Abaikan e-mel ini jika bayaran telah dibuat.'], ['en', 'Please ignore this email if payment has been made.'],
     ] as const) {
       const mail = invoiceEmailTemplate({ company: 'Agensi Ujian', invoiceNumbers: ['RW269001'], total: 252.5, lang, submissionMode: 'payment_reminder', issuedOn: '24/11/2026' });
       for (const body of [mail.text, mail.html]) {
         expect(body).toContain(line);
-        expect(body.match(/abaikan emel ini|ignore this email/gi)).toHaveLength(1);
+        expect(body.match(/abaikan e-mel ini|ignore this email/gi)).toHaveLength(1);
         expect(body).toContain('WhatsApp ke 017 315 7721');
       }
     }

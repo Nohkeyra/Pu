@@ -240,7 +240,7 @@ export default function UserProfileDashboard({
     } catch (error) {
       console.error('Error saving profile:', error);
       if (auth.currentUser?.uid === userId) {
-        toast({ title: t('Update Failed', 'Gagal Dikemas Kini'), description: failureDescription, variant: 'error' });
+        toast({ title: t('Update failed', 'Gagal dikemas kini'), description: failureDescription, variant: 'error' });
       }
       return false;
     } finally {
@@ -270,7 +270,7 @@ export default function UserProfileDashboard({
       division: editDepartment,
       initials: editInitials,
       initialIdentifier: editInitials,
-    }, t('Profile Updated', 'Profil Dikemas Kini'), t('Could not update profile details.', 'Gagal mengemas kini profil.'));
+    }, t('Profile updated', 'Profil dikemas kini'), t('Could not update profile details.', 'Gagal mengemas kini profil.'));
     if (!saved) return;
     setEditCompanyCode(verifiedCode);
     // A new address, or the same one for another company, is asked for its yes by the server.
@@ -347,8 +347,8 @@ export default function UserProfileDashboard({
       setNewLocationDetails('');
       toast({
         title: editingLocationId
-          ? t('Location Updated', 'Lokasi Dikemas Kini')
-          : t('Location Added', 'Lokasi Ditambah'),
+          ? t('Location updated', 'Lokasi dikemas kini')
+          : t('Location added', 'Lokasi ditambah'),
         description: t(
           'Your saved delivery locations have been updated.',
           'Senarai lokasi penghantaran anda telah dikemas kini.'
@@ -358,7 +358,7 @@ export default function UserProfileDashboard({
     } catch (err) {
       console.error('Error saving location:', err);
       toast({
-        title: t('Save Failed', 'Gagal Disimpan'),
+        title: t('Save failed', 'Gagal disimpan'),
         description: t('Could not save location.', 'Gagal menyimpan lokasi.'),
         variant: 'error',
       });
@@ -373,7 +373,7 @@ export default function UserProfileDashboard({
       await updateDoc(docRef, { savedLocations: updatedList });
       setSavedLocations(updatedList);
       toast({
-        title: t('Location Removed', 'Lokasi Dipadam'),
+        title: t('Location removed', 'Lokasi dipadam'),
         description: t('The location has been deleted.', 'Lokasi telah dipadamkan.'),
         variant: 'success',
       });
@@ -415,7 +415,7 @@ export default function UserProfileDashboard({
       }
       onClose();
       toast({
-        title: t('Signed Out', 'Telah Log Keluar'),
+        title: t('Signed out', 'Telah log keluar'),
         description: t('You have been signed out successfully.', 'Anda telah berjaya log keluar.'),
         variant: 'info',
       });
@@ -470,7 +470,7 @@ export default function UserProfileDashboard({
     } catch (err) {
       console.error('Poke error:', err);
       toast({
-        title: t('Request Failed', 'Permintaan Gagal'),
+        title: t('Request failed', 'Permintaan gagal'),
         description: t('Could not remind the restaurant right now. Try again.', 'Restoran belum dapat diingatkan. Cuba lagi.'),
         variant: 'error',
       });
@@ -515,7 +515,7 @@ export default function UserProfileDashboard({
       }
 
       toast({
-        title: t('Cancellation Requested', 'Pembatalan Diminta'),
+        title: t('Cancellation requested', 'Pembatalan diminta'),
         description: t(
           'Your cancellation request has been submitted to the admin for review.',
           'Permintaan pembatalan anda telah dihantar kepada admin untuk disemak.'
@@ -525,7 +525,7 @@ export default function UserProfileDashboard({
     } catch (err) {
       console.error('Error cancelling order:', err);
       toast({
-        title: t('Cancellation Failed', 'Permintaan Batal Gagal'),
+        title: t('Cancellation failed', 'Permintaan batal gagal'),
         description:
           err instanceof Error
             ? err.message
@@ -686,10 +686,10 @@ export default function UserProfileDashboard({
               <UserIcon className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-display text-lg font-bold text-deep-forest tracking-wide">
-                {t('Member Portal', 'Portal Ahli')}
+              <h2 className="font-display text-lg font-semibold text-deep-forest">
+                {t('Member portal', 'Portal ahli')}
               </h2>
-              <p className="microcopy-12-upper text-stone uppercase tracking-widest font-bold">
+              <p className="microcopy-12 text-stone font-bold">
                 Restoran Wawasan
               </p>
             </div>
@@ -704,7 +704,7 @@ export default function UserProfileDashboard({
                   disabled={isSharing}
                   onClick={() => { void shareOrder(); }}
                   aria-label={tGlobal('share_order_btn')}
-                  className="text-stone hover:text-deep-forest dark:hover:text-foreground hover:bg-foreground/5 dark:hover:bg-foreground/10 rounded-lg"
+                  className="text-stone hover:text-deep-forest dark:hover:text-foreground hover:bg-foreground/5 dark:hover:bg-foreground/10 "
                 >
                   <Share2 className="w-5 h-5" />
                 </Button>
@@ -719,14 +719,14 @@ export default function UserProfileDashboard({
                   variant="ghost"
                   size="icon"
                   onClick={handleSignOut}
-                  aria-label={t('Log Out', 'Log Keluar')}
-                  className="text-stone hover:text-tomato-burst hover:bg-tomato-burst/10 rounded-lg"
+                  aria-label={t('Log out', 'Log keluar')}
+                  className="text-stone hover:text-tomato-burst hover:bg-tomato-burst/10 "
                 >
                   <LogOut className="w-5 h-5" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{t('Log Out', 'Log Keluar')}</p>
+                <p>{t('Log out', 'Log keluar')}</p>
               </TooltipContent>
             </Tooltip>
             {!isEmbedded && (
@@ -736,8 +736,8 @@ export default function UserProfileDashboard({
                     variant="ghost"
                     size="icon"
                     onClick={onClose}
-                    aria-label={t('Close Profile', 'Tutup Profil')}
-                    className="text-stone hover:text-deep-forest hover:bg-black/5 rounded-lg"
+                    aria-label={t('Close profile', 'Tutup profil')}
+                    className="text-stone hover:text-deep-forest hover:bg-black/5 "
                   >
                     <X className="w-5 h-5" />
                   </Button>
@@ -919,8 +919,8 @@ export default function UserProfileDashboard({
             className="relative w-full max-w-sm bg-card border border-stone/15 dark:border-foreground/10 rounded-2xl p-6 shadow-2xl space-y-6"
           >
             <div className="space-y-2">
-              <h3 id="profile-combine-modal-title" className="font-display font-bold text-lg text-deep-forest dark:text-foreground">
-                {t('Invoice Layout', 'Susun Atur Invois')}
+              <h3 id="profile-combine-modal-title" className="font-display font-semibold text-lg text-deep-forest dark:text-foreground">
+                {t('Invoice layout', 'Susun atur invois')}
               </h3>
               <p className="text-xs text-stone dark:text-stone/75 leading-relaxed">
                 {t(
@@ -936,18 +936,18 @@ export default function UserProfileDashboard({
                   setIncludeNotes(true);
                   handleGenerateCombinedInvoice(true);
                 }}
-                className="w-full h-12 bg-[var(--color-sunshine-cta)] text-[var(--ui-on-action)] rounded-xl text-sm font-bold hover:brightness-95 transition-colors"
+                className="w-full h-12 bg-[var(--color-sunshine-cta)] text-[var(--ui-on-action)] rounded-xl text-sm font-semibold hover:brightness-95 transition-colors"
               >
-                {t('Yes, include Notes', 'Ya, masukkan Nota')}
+                {t('Yes, include notes', 'Ya, masukkan nota')}
               </button>
               <button
                 onClick={() => {
                   setIncludeNotes(false);
                   handleGenerateCombinedInvoice(false);
                 }}
-                className="w-full h-12 bg-cream border border-border text-deep-forest rounded-xl text-sm font-bold hover:bg-black/5 transition-colors"
+                className="w-full h-12 bg-cream border border-border text-deep-forest rounded-xl text-sm font-semibold hover:bg-black/5 transition-colors"
               >
-                {t('No, hide Notes', 'Tidak, sembunyikan Nota')}
+                {t('No, hide notes', 'Tidak, sembunyikan nota')}
               </button>
             </div>
 

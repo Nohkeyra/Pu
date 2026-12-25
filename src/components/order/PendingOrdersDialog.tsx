@@ -7,6 +7,7 @@ import { Loader2, Send, Trash2, AlertTriangle, WifiOff } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
+import { formatEvent } from '@/lib/dateUtils';
 import { submitOrderRequest } from '@/lib/orderSubmissionRequest';
 import { triggerNotification, NotificationType } from '@/lib/haptics';
 import {
@@ -80,7 +81,7 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
       setStatusByKey((prev) => ({ ...prev, [item.idempotencyKey]: 'sent' }));
       triggerNotification(NotificationType.Success);
       toast({
-        title: tText('Order Sent', 'Tempahan Dihantar'),
+        title: tText('Order sent', 'Tempahan dihantar'),
         description: tText(
           `Booking for ${String(item.orderPayload.to || '')} has been sent.`,
           `Tempahan untuk ${String(item.orderPayload.to || '')} telah dihantar.`
@@ -93,7 +94,7 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
       setStatusByKey((prev) => ({ ...prev, [item.idempotencyKey]: 'failed' }));
       triggerNotification(NotificationType.Error);
       toast({
-        title: tText('Still Couldn\'t Send', 'Masih Gagal Dihantar'),
+        title: tText('Still Couldn\'t send', 'Masih gagal dihantar'),
         description: err instanceof Error && err.message.includes('Verify your email')
           ? tText('Verify your email address before sending. The order stays saved.', 'Sahkan e-mel sebelum menghantar. Tempahan kekal disimpan.')
           : err instanceof Error && /Sign in|original account/.test(err.message)
@@ -125,7 +126,7 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <WifiOff className="w-5 h-5 text-crisp-carrot" />
-            {tText('Orders Waiting to Send', 'Tempahan Menunggu Dihantar')}
+            {tText('Orders waiting to send', 'Tempahan menunggu dihantar')}
           </DialogTitle>
           <DialogDescription>
             {tText(
@@ -161,9 +162,9 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
               >
                 <div className="flex justify-between items-start gap-2">
                   <div className="min-w-0">
-                    <p className="font-bold text-sm text-deep-forest dark:text-foreground truncate">{company || tText('Private Event', 'Majlis Persendirian')}</p>
+                    <p className="font-bold text-sm text-deep-forest dark:text-foreground truncate">{company || tText('Catering event', 'Majlis katering')}</p>
                     <p className="text-xs text-stone">
-                      {eventDate} @ {eventTime} · {String(guests ?? '')} {tText('pax', 'orang')}
+                      {formatEvent(eventDate, String(eventTime ?? ''), language)} · {String(guests ?? '')} pax
                     </p>
                   </div>
                   {stale && (
@@ -180,7 +181,7 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
                     onClick={() => handleSend(item)}
                     disabled={status === 'sending' || status === 'sent'}
                     className={cn(
-                      'flex-1 min-h-[44px] h-11 rounded-xl text-xs font-bold',
+                      'flex-1 min-h-[44px] h-11  ',
                       stale ? 'bg-stone/40 hover:bg-stone/50 text-white' : 'bg-[var(--ui-action)] hover:brightness-105 text-[var(--ui-on-action)]'
                     )}
                   >
@@ -189,7 +190,7 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
                     ) : (
                       <>
                         <Send className="w-3.5 h-3.5 mr-1.5" />
-                        <span>{tText('Send Now', 'Hantar Sekarang')}</span>
+                        <span>{tText('Send now', 'Hantar sekarang')}</span>
                       </>
                     )}
                   </Button>
@@ -198,7 +199,7 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
                     onClick={() => handleDiscard(item)}
                     disabled={status === 'sending'}
                     variant="outline"
-                    className="min-h-[44px] min-w-[44px] h-11 rounded-xl text-xs font-bold border-stone/20 text-stone flex items-center justify-center"
+                    className="min-h-[44px] min-w-[44px] h-11 border-stone/20 text-stone flex items-center justify-center"
                     aria-label={tText('Discard', 'Buang')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -210,7 +211,7 @@ export function PendingOrdersDialog({ open, onOpenChange }: PendingOrdersDialogP
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="rounded-xl min-h-[44px]">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="min-h-[44px]">
             {tText('Close', 'Tutup')}
           </Button>
         </DialogFooter>
