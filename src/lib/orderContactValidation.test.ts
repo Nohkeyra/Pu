@@ -19,6 +19,12 @@ describe('Order contact validation used by both Next buttons', () => {
   it('rejects malformed and empty email', () => {
     expect(validateOrderContactDetails({ ...valid, email: 'not-an-email' }, english).email).toBeTruthy();
     expect(validateOrderContactDetails({ ...valid, email: '' }, english).email).toBeTruthy();
+    // The finance email is optional, checked for company orders only.
+    const office = { ...valid, eventType: 'pejabat' as const, companyName: 'Agensi A' };
+    expect(validateOrderContactDetails({ ...office, financeEmail: '' }, english)).toEqual({});
+    expect(validateOrderContactDetails({ ...office, financeEmail: 'finance@example.com' }, english)).toEqual({});
+    expect(validateOrderContactDetails({ ...office, financeEmail: 'a@b.com, c@d.com' }, english).financeEmail).toBeTruthy();
+    expect(validateOrderContactDetails({ ...valid, financeEmail: 'leftover' }, english)).toEqual({});
   });
   it('does not ask customers to type their email twice', () => {
     expect(Object.keys(validateOrderContactDetails(valid, english))).toEqual([]);

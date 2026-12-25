@@ -23,6 +23,8 @@ import { getBookingNoticeHours, getEarliestBookingSlot } from '@/lib/dateUtils';
 import { handleRadioGroupKeyDown } from '@/lib/radioGroup';
 import { LocationAutocompletePicker } from '@/components/order/LocationAutocompletePicker';
 import { billingAddressForCompany } from '@/lib/orderBillingAddress';
+import type { FinanceEmailState } from '@/lib/financeEmailApproval';
+import { FinanceEmailField } from '@/components/ui/FinanceEmailField';
 import { LOCATION_DETAILS_MAX_LENGTH } from '@/lib/locationDetails';
 import { PetronasCompanyFieldNotice } from '@/components/order/PetronasCompanyFieldNotice';
 import { OrganizationCombobox, OTHER_ORGANIZATION } from '@/components/order/OrganizationCombobox';
@@ -44,6 +46,8 @@ interface SavedLocation {
 
 interface Step3ContactDetailsProps {
   orderState: OrderState;
+  /** Null: not a company order, or an order for another company than the profile's. */
+  financeField: { saved: string; state: FinanceEmailState } | null;
   setOrderState: Dispatch<SetStateAction<OrderState>>;
   isProfileLoading: boolean;
   savedLocations: SavedLocation[];
@@ -73,6 +77,7 @@ const deliveryIconClass = 'size-4 text-[color:var(--ui-muted)] group-aria-checke
 
 export function Step3ContactDetails({
   orderState,
+  financeField,
   setOrderState,
   isProfileLoading,
   savedLocations,
@@ -394,6 +399,25 @@ export function Step3ContactDetails({
             />
             {fieldErrors.email && <FormError id="email-error" message={fieldErrors.email} />}
           </div>
+
+          {/* Asked once. Afterwards the profile holds it and this only shows the answer of that office. */}
+          {financeField && (
+            <div className="space-y-1.5">
+              <Label htmlFor="contact-finance-email" className="order-field-label">
+                {t(financeField.saved ? 'order_review_finance_email' : 'order_finance_email')}
+              </Label>
+              <FinanceEmailField
+                id="contact-finance-email"
+                email={financeField.saved || orderState.financeEmail}
+                state={financeField.state}
+                onChange={financeField.saved ? undefined : (financeEmail) => {
+                  clearFieldError('financeEmail');
+                  setOrderState((prev) => ({ ...prev, financeEmail }));
+                }}
+                error={financeField.saved ? undefined : fieldErrors.financeEmail}
+              />
+            </div>
+          )}
         </div>
 
         {/* Date & Time Inputs */}

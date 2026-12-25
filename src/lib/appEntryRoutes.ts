@@ -30,7 +30,7 @@ export function getCustomerBookingPath(bookingId?: string) {
   return bookingId ? `/profile?${new URLSearchParams({ booking: bookingId })}` : '/profile';
 }
 
-const DEEP_LINK_ROUTES = new Set(['/order', '/admin', '/login', '/profile', '/settings', '/calendar', '/home', '/app', '/']);
+const DEEP_LINK_ROUTES = new Set(['/order', '/admin', '/login', '/profile', '/settings', '/calendar', '/home', '/app', '/kewangan', '/']);
 const APP_LINK_HOSTS = new Set(['restoran-wawasan-bio.onrender.com', 'wawasanhub.vercel.app']);
 
 /** Parse the schemes/hosts used by AndroidManifest without adding the scheme host to the route. */

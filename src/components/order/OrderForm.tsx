@@ -12,6 +12,9 @@ import { onAuthStateChanged, sendEmailVerification, type User } from 'firebase/a
 import { auth, db } from '@/firebaseConfig';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { profileBillingAddressUpdate } from '@/lib/profileBillingAddress';
+import { normalizeFinanceEmail, sameCompany } from '@/lib/invoiceRecipients';
+import { financeEmailState } from '@/lib/financeEmailApproval';
+import { saveFinanceEmail } from '@/services/financeEmailService';
 import AuthModal from '../auth/AuthModal';
 import { OrderFormTip } from '@/components/order/OrderFormTip';
 import { Step1EventMeal } from './Step1EventMeal';
@@ -36,7 +39,7 @@ import { recordException } from '@/services/crashlyticsService';
 import { emptyMenuTitle, isEmptyMenuTitle } from '@/services/orderCalculation';
 import { useMobileKeyboard } from '@/hooks/native/useMobileKeyboard';
 import { useMascotStepTransition } from '@/hooks/ui/useMascotStepTransition';
-import type { SavedLocation, Order } from '@/types';
+import type { SavedLocation, Order, UserProfile } from '@/types';
 import {
   validateOrderContactDetails,
   getValidOrderStep,
@@ -93,6 +96,8 @@ export interface OrderState {
   name: string;
   contact: string;
   email: string;
+  /** Typed here once; afterwards it lives in the profile. Company orders only. */
+  financeEmail: string;
   date: string;
   time: string;
   location: string;
@@ -174,6 +179,7 @@ function parseStoredOrderDraft(value: string): Partial<OrderState> | null {
     'name',
     'contact',
     'email',
+    'financeEmail',
     'date',
     'time',
     'location',
@@ -203,12 +209,12 @@ function parseStoredOrderDraft(value: string): Partial<OrderState> | null {
 }
 
 /**
- * Omit cleartext sensitive personal fields (contact, email, billingAddress, name, attn)
+ * Omit cleartext sensitive personal fields (contact, email, financeEmail, billingAddress, name, attn)
  * before persisting draft state to localStorage, preventing CodeQL Alert #56 plain-text storage warnings.
  */
 function getStorageSafeDraftState(state: OrderState): Partial<OrderState> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- sensitive fields omitted intentionally for storage security
-  const { name, contact, email, billingAddress, attn, ...safeDraft } = state;
+  const { name, contact, email, financeEmail, billingAddress, attn, ...safeDraft } = state;
   return safeDraft;
 }
 
@@ -276,6 +282,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       name: '',
       contact: '',
       email: '',
+      financeEmail: '',
       date: '',
       time: '12:00',
       location: '',
@@ -332,6 +339,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   const pendingContactFocus = useRef<OrderContactField | null>(null);
   // Last profile read, used to decide whether this order's billing address is saved back.
   const profileSnapshot = useRef<{ to?: unknown; billingAddress?: unknown } | null>(null);
+  // The finance email saved in the profile, with the answer of that office.
+  const [financeProfile, setFinanceProfile] = useState<UserProfile | null>(null);
   useEffect(() => {
     if (currentStep !== 3 || !pendingContactFocus.current) return;
     const targetId = ORDER_CONTACT_FOCUS_IDS[pendingContactFocus.current];
@@ -406,6 +415,15 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
 
   // Derived Values
   const effectiveState = demoActive ? { ...orderState, ...demoState } : orderState;
+  // The finance email belongs to the customer's own company. Saved: shown with its answer.
+  // Not saved yet: typed here once. Another company than the profile's: not asked at all.
+  const financeCompany = effectiveState.companyName === 'other' ? effectiveState.customCompany : effectiveState.companyName;
+  const isFinanceCompany = !financeProfile?.to || !financeCompany || sameCompany(financeProfile.to, financeCompany);
+  const financeState = financeEmailState(financeProfile);
+  const financeField = effectiveState.eventType !== 'pejabat' || !isFinanceCompany
+    ? null
+    : { saved: financeState === 'none' ? '' : normalizeFinanceEmail(financeProfile?.financeEmail), state: financeState };
+  const financeInput = financeField && !financeField.saved ? normalizeFinanceEmail(orderState.financeEmail) : '';
   const effectiveStep = demoActive ? demoStep : currentStep;
 
   // useCallback Hooks
@@ -551,6 +569,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   // Sync Logged-In User Profile details
   const syncProfileDataToState = (profile: any) => {
     profileSnapshot.current = { to: profile.to, billingAddress: profile.billingAddress };
+    setFinanceProfile(profile);
     const userTo = profile.to || '';
     const isKnownCompany =
       Boolean(userTo) && (SAVED_COMPANIES.includes(userTo) || Boolean(resolvePetronasCompany(userTo)));
@@ -751,6 +770,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       name: currentUser?.displayName || '',
       contact: currentUser?.phoneNumber || '',
       email: currentUser?.email || '',
+      financeEmail: '',
       date: '',
       time: '12:00',
       location: '',
@@ -770,7 +790,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   };
 
   const validateContactStep = () => {
-    const errors = validateOrderContactDetails(effectiveState, tText);
+    const errors = validateOrderContactDetails(
+      { ...effectiveState, financeEmail: financeField && !financeField.saved ? effectiveState.financeEmail : '' }, tText);
     const firstInvalidField = (Object.keys(errors) as OrderContactField[])[0];
     pendingContactFocus.current = firstInvalidField ?? null;
     setContactFieldErrors(errors);
@@ -1147,6 +1168,11 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           })
           .catch((err) => console.warn('Could not save billing address to profile:', err));
       }
+      // Typed once here: the server keeps it in the profile and asks that office for its yes.
+      if (financeInput) {
+        void saveFinanceEmail(signedInUser, { email: financeInput, company: orderData.to, lang: language })
+          .then((problem) => { if (problem) console.warn('Could not save the finance email:', problem); });
+      }
 
       setEmailStatus('sending');
       clearOrderDraft();
@@ -1222,6 +1248,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       name: '',
       contact: '',
       email: '',
+      financeEmail: '',
       date: '',
       time: '12:00',
       location: '',
@@ -1647,6 +1674,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                   <Step3ContactDetails
                     key="step3"
                     orderState={effectiveState}
+                    financeField={financeField}
                     setOrderState={setOrderState}
                     isProfileLoading={isProfileLoading}
                     savedLocations={savedLocations}
@@ -1669,6 +1697,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                   <Step4ReviewSubmit
                     key="step4"
                     orderState={effectiveState}
+                    financeEmail={financeField?.saved || financeInput}
+                    isFinanceAccepted={financeField?.state === 'accepted'}
                     getMealTypesLabel={getMealTypesLabel}
                     isSubmitting={isSubmitting}
                     handleOrderSubmission={handleOrderSubmission}

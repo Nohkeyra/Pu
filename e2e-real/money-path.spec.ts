@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { CUSTOMER_EMAIL, OTHER_CUSTOMER_EMAIL, ADMIN_EMAIL } from './support/stackEnv';
-import { bearer, orderPayload, paymentAdvice, readOrder, verifiedUser } from './support/realStack';
+import { CUSTOMER_EMAIL, OTHER_CUSTOMER_EMAIL, ADMIN_EMAIL, MAIL_SINK_URL } from './support/stackEnv';
+import { bearer, orderPayload, paymentAdvice, readOrder, verifiedUser, watchPage } from './support/realStack';
 
 /**
  * The money path on the real server and a real Firestore (emulator): a customer
@@ -123,4 +123,51 @@ test('books, bills, serves the invoice PDF and records the payment', async ({ re
   // A webhook call without the shared secret is refused before the body is read.
   const forged = await request.post('/api/payments/inbound-advice', { data: advice.data });
   expect(forged.status()).toBe(401);
+});
+
+test('asks the finance office once, and mails it invoices only after it accepts', async ({ page, request }) => {
+  const problems = watchPage(page);
+  const customer = await verifiedUser(request, CUSTOMER_EMAIL);
+  const admin = await verifiedUser(request, ADMIN_EMAIL);
+  const finance = `kewangan-${runId}@wawasan-e2e.test`;
+  const company = 'Syarikat Ujian Sdn Bhd';
+  const mailsToFinance = async () => (await (await request.get(MAIL_SINK_URL)).json() as { to: string[]; raw: string }[])
+    .filter((mail) => mail.to.includes(finance));
+
+  const asked = await request.post('/api/finance-email', { headers: bearer(customer), data: { email: finance, company, lang: 'bm' } });
+  expect(asked.status(), await asked.text()).toBe(200);
+  expect(await asked.json()).toMatchObject({ financeEmail: finance, state: 'waiting' });
+  const created = await request.post('/api/orders', {
+    headers: bearer(customer),
+    data: { ...orderPayload(customer, 'Pelanggan Kewangan', `${runId}-fin`), to: company, financeEmail: finance },
+  });
+  expect(created.status(), await created.text()).toBe(200);
+  const { id } = await created.json() as { id: string };
+  expect((await readOrder(request, id)).financeEmail, 'not before the office accepts').toBeUndefined();
+
+  const [asking, ...others] = await mailsToFinance();
+  expect(others).toEqual([]);
+  const body = asking.raw.replace(/=\r?\n/g, '').replace(/=3D/g, '=');
+  const token = body.match(/#\/kewangan\?t=([\w-]{43})/)?.[1];
+  expect(token, 'the request mail carries the link').toBeTruthy();
+
+  await page.goto(`/#/kewangan?t=${token}&l=bm`);
+  await expect(page.getByText(finance)).toBeVisible();
+  await expect(page.getByText(company)).toBeVisible();
+  expect((await readOrder(request, id)).financeEmail, 'opening the page accepts nothing').toBeUndefined();
+  await page.getByRole('button', { name: 'Terima', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Terima kasih' })).toBeVisible();
+  expect((await readOrder(request, id)).financeEmail).toBe(finance);
+
+  const update = (data: Record<string, unknown>) => request.post('/api/admin/orders', { headers: bearer(admin), data: { action: 'update', orderId: id, data } });
+  expect((await update({ status: 'approved' })).status()).toBe(200);
+  expect(await mailsToFinance(), 'no booking news for finance').toHaveLength(1);
+  expect((await update({ status: 'billed', prices: { lunch: 10 }, totalAmount: 600 })).status()).toBe(200);
+  await expect.poll(async () => (await mailsToFinance()).length, { timeout: 60_000 }).toBe(2);
+  const invoice = (await mailsToFinance())[1];
+  expect(invoice.to.sort()).toEqual([finance, CUSTOMER_EMAIL].sort());
+  expect(invoice.raw).toMatch(new RegExp(`^To: ${finance}`, 'm'));
+  expect(invoice.raw).toMatch(new RegExp(`^Cc: ${CUSTOMER_EMAIL}`, 'm'));
+  expect(invoice.raw).toContain('.pdf');
+  expect(problems).toEqual([]);
 });

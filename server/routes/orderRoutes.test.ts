@@ -389,6 +389,26 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       name: 'Customer', contact: '+60123456789', email: 'customer@example.com',
       eventDate: '2027-11-19', time: '12:00', quantity: 10, meals: ['lunch'],
     };
+    it('takes the finance email from the accepted profile only, never from the request', async () => {
+      const send = async (extra: Record<string, unknown>) => {
+        const res = await fetch(`${baseUrl}/api/orders`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-verified' },
+          body: JSON.stringify({ ...orderPayload, idempotencyKey: `finance_${Date.now()}_${Math.random().toString(36).slice(2)}`, ...extra }),
+        });
+        const body = await res.json();
+        expect(res.status).toBe(200);
+        const saved = (await getFirestore().collection('orders').doc(body.id).get()).data()!;
+        return { uid: String(saved.userId), financeEmail: saved.financeEmail };
+      };
+      const { uid, financeEmail } = await send({ to: 'Agensi Ujian', financeEmail: 'orang-lain@agensi.example' });
+      expect(financeEmail).toBeUndefined();
+      const email = 'kewangan@agensi.example';
+      await getFirestore().collection('users').doc(uid).set({
+        to: 'Agensi Ujian', financeEmail: email, financeEmailApproval: { email, company: 'Agensi Ujian', status: 'accepted', requestedAtMs: 1 },
+      }, { merge: true });
+      expect((await send({ to: 'AGENSI ujian' })).financeEmail).toBe(email);
+      expect((await send({ to: 'Agensi Lain' })).financeEmail).toBeUndefined();
+    });
 
     it('creates only one order when the same request arrives concurrently', async () => {
       const key = `concurrent_${Date.now()}`;
@@ -935,6 +955,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       await db.collection('orders').doc('cal_order_1').set({
         name: 'Sensitive Customer Name',
         email: 'sensitive@example.com',
+        financeEmail: 'sensitive-finance@example.com',
         contact: '+60199999999',
         location: 'Private Residence, Putrajaya',
         status: 'approved',
@@ -952,7 +973,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
 
       expect(json.orders).toEqual([]);
       expect(JSON.stringify(json)).not.toContain('cal_order_1');
-      expect(JSON.stringify(json)).not.toContain('sensitive@example.com');
+      expect(JSON.stringify(json)).not.toContain('sensitive');
       const summary = await fetch(baseUrl + '/api/calendar-data?from=2026-11-01&to=2026-11-30');
       const data = await summary.json();
       expect(data.orders).toEqual([]);

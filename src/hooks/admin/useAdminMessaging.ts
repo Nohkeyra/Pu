@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Order } from '@/types';
 
 import { getApiUrl } from '@/lib/api';
+import { invoiceRecipients } from '@/lib/invoiceRecipients';
 import { Capacitor } from '@capacitor/core';
 import type { ToastVariant } from '@/components/ui/Toast';
 
@@ -15,6 +16,8 @@ export interface SupportingPdfFile {
 export interface InvoiceEmailPreview {
   id: string;
   email: string;
+  /** The customer's copy, when the invoice goes to their finance office. */
+  cc?: string;
   subject: string;
   text: string;
   html: string;
@@ -51,6 +54,7 @@ export function useAdminMessaging({
   const [isSendDialogOpen, setIsSendDialogOpen] = useState(false);
   const [sendOrder, setSendOrder] = useState<Order | null>(null);
   const [recipientEmail, setRecipientEmail] = useState('');
+  const [recipientCc, setRecipientCc] = useState('');
   const [recipientPhone, setRecipientPhone] = useState('');
   const [submissionMode, setSubmissionMode] = useState<'standard' | 'petronas_collector'>(
     'standard'
@@ -70,6 +74,7 @@ export function useAdminMessaging({
     setPreparingEmail(false);
   }, [
     recipientEmail,
+    recipientCc,
     sendOrder,
     isSendDialogOpen,
     language,
@@ -186,6 +191,7 @@ export function useAdminMessaging({
             orderId: sendOrder.id,
             batchNo: sendOrder.invoiceBatchNo,
             email: recipientEmail,
+            cc: submissionMode === 'standard' ? recipientCc : undefined,
             lang: language,
             submissionMode,
             collectorEligible:
@@ -221,7 +227,9 @@ export function useAdminMessaging({
 
   const openSendDialog = (order: Order) => {
     setSendOrder(order);
-    setRecipientEmail(order.email || '');
+    const { to, cc } = invoiceRecipients(order);
+    setRecipientEmail(to);
+    setRecipientCc(cc);
     setRecipientPhone(order.contact || '');
     setSubmissionMode('standard');
     setCollectorEligible(false);
@@ -339,6 +347,8 @@ export function useAdminMessaging({
     sendOrder,
     recipientEmail,
     setRecipientEmail,
+    recipientCc,
+    setRecipientCc,
     recipientPhone,
     setRecipientPhone,
     submissionMode,

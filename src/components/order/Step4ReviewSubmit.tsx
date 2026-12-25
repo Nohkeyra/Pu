@@ -1,7 +1,7 @@
 import { RESTORAN_CONTACT } from '@/constants/contact';
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Coffee, UtensilsCrossed } from 'lucide-react';
+import { BadgeCheck, Coffee, UtensilsCrossed } from 'lucide-react';
 import { WizardBackButton } from './WizardBackButton';
 import { OrderSignInPanel } from './OrderSignInPanel';
 import { Button } from '@/components/ui/button';
@@ -35,6 +35,9 @@ function ReviewMenuImage({ item }: { item: any }) {
 
 export interface Step4ReviewSubmitProps {
   orderState: any;
+  /** Finance office of the company; blank when none was named. */
+  financeEmail: string;
+  isFinanceAccepted: boolean;
   getMealTypesLabel: () => string;
   isSubmitting: boolean;
   handleOrderSubmission: () => void;
@@ -55,6 +58,8 @@ export interface Step4ReviewSubmitProps {
 
 export function Step4ReviewSubmit({
   orderState,
+  financeEmail,
+  isFinanceAccepted,
   getMealTypesLabel,
   isSubmitting,
   handleOrderSubmission,
@@ -233,6 +238,17 @@ export function Step4ReviewSubmit({
             <span className="text-foreground dark:text-muted-foreground font-medium">{tText('PIC Email', 'E-mel')}</span>
             <span className="font-bold text-deep-forest dark:text-foreground break-all text-right">{orderState.email}</span>
           </div>
+          {financeEmail && (
+            <div className="flex justify-between items-start text-xs gap-4">
+              <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{t('order_review_finance_email')}</span>
+              <span className="min-w-0 font-bold text-deep-forest dark:text-foreground break-all text-right">
+                {financeEmail}
+                {isFinanceAccepted && (
+                  <BadgeCheck role="img" aria-label={t('finance_email_accepted')} className="ml-1 inline h-4 w-4 align-text-bottom !text-[var(--ui-confirmed)]" />
+                )}
+              </span>
+            </div>
+          )}
           {orderState.delivery === 'pickup' ? (
             <div className="flex justify-between items-start text-xs gap-4">
               <span className="text-foreground dark:text-muted-foreground font-medium shrink-0">{tText('Collect at', 'Tempat ambil')}</span>

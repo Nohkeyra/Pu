@@ -2,6 +2,7 @@ import { hasIndividualInvoice, type BillingMode } from './billingMode';
 import { malaysiaDate } from './otwSession';
 import { getOrderEventDate } from './orderTimestamp';
 import { formatDateDisplay } from './utils';
+import { invoiceRecipients } from './invoiceRecipients';
 import type { Order } from '@/types';
 
 /** One question before a step that the customer sees or that uses up an invoice number. */
@@ -38,14 +39,15 @@ export function billingConfirmation(order: Order, total: number, mode: BillingMo
   if (mode === 'consolidated') {
     return question(language, title, bm ? 'Harga disimpan. Invois belum dikeluarkan.' : 'The prices are saved. No invoice is issued yet.');
   }
-  if (!validEmail(order.email)) {
+  const { to, cc } = invoiceRecipients(order);
+  if (!validEmail(to)) {
     return question(language, title, bm
       ? 'Invois RW dikeluarkan. Tempahan ini tiada e-mel yang sah, jadi tiada apa dihantar.'
       : 'The RW invoice is issued. This order has no valid email, so nothing is sent.');
   }
   return question(language, title, bm
-    ? `Invois RW dikeluarkan dan dihantar ke ${order.email}.`
-    : `The RW invoice is issued and emailed to ${order.email}.`);
+    ? `Invois RW dikeluarkan dan dihantar ke ${to}${cc ? `, salinan ke ${cc}` : ''}.`
+    : `The RW invoice is issued and emailed to ${to}${cc ? `, with a copy to ${cc}` : ''}.`);
 }
 
 export function paymentConfirmation(order: Order, invoiceNo: string, paid: boolean, language: Language): AdminConfirmation {

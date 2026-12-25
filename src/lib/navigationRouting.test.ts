@@ -59,6 +59,7 @@ describe('manifest-backed deep links', () => {
     ['https://restoran-wawasan-bio.onrender.com/#/order?from=link', '/order?from=link'],
     ['https://wawasanhub.vercel.app/calendar?month=2026-12', '/calendar?month=2026-12'],
     ['https://wawasanhub.vercel.app/settings', '/settings'],
+    ['https://wawasanhub.vercel.app/#/kewangan?t=abc&l=bm', '/kewangan?t=abc&l=bm'],
   ])('routes %s to %s', (url, expected) => expect(getDeepLinkRoute(url)).toBe(expected));
   it.each([
     'not a URL', 'javascript:alert(1)', 'wawasan://unrecognized/order',

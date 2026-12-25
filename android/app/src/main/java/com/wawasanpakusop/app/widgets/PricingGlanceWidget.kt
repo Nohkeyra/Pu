@@ -67,7 +67,10 @@ data class GlanceOrderItem(
     val isPendingSync: Boolean,
     val isBilled: Boolean,
     /** Priced now, invoiced later on a consolidated invoice: no email on save. */
-    val isConsolidated: Boolean = false
+    val isConsolidated: Boolean = false,
+    /** Who gets the invoice on save, and who gets a copy; empty when the server is older. */
+    val invoiceEmailTo: String = "",
+    val invoiceEmailCc: String = ""
 )
 
 class PricingGlanceWidget : GlanceAppWidget() {
@@ -133,7 +136,9 @@ class PricingGlanceWidget : GlanceAppWidget() {
                     isPast = o.optBoolean("isPast", WidgetFormat.isPast(date)),
                     isPendingSync = OfflinePricingQueue.hasPendingOrder(context, orderId),
                     isBilled = "billed".equals(status, ignoreCase = true),
-                    isConsolidated = str("billingMode") == "consolidated"
+                    isConsolidated = str("billingMode") == "consolidated",
+                    invoiceEmailTo = str("invoiceEmailTo"),
+                    invoiceEmailCc = str("invoiceEmailCc")
                 )
             )
         }
@@ -168,6 +173,8 @@ private fun pricingIntent(context: Context, order: GlanceOrderItem): Intent =
         putExtra("meals_label", order.mealsLabel)
         putExtra("is_billed", order.isBilled)
         putExtra("is_consolidated", order.isConsolidated)
+        putExtra("invoice_email_to", order.invoiceEmailTo)
+        putExtra("invoice_email_cc", order.invoiceEmailCc)
         // "16 Dis · Rab" for the popup's date chip.
         val day = WidgetFormat.dayShort(order.date).lowercase().replaceFirstChar { it.uppercase() }
         putExtra("date_label", listOf(WidgetFormat.dayMonth(order.date), day).filter { it.isNotEmpty() }.joinToString(" · "))
