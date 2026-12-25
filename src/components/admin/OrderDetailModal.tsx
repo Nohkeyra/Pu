@@ -403,7 +403,7 @@ export function OrderDetailModal({
     const paid = order.paymentStatus === 'paid';
     const togglePayment = async () => {
       if (!order.id || !onUpdatePaymentStatus || isUpdatingPayment) return;
-      if (!(await showConfirm(paymentConfirmation(order, invoiceNo, !paid, lang)))) return;
+      if (!(await showConfirm(paymentConfirmation(order, invoiceNo || '', !paid, lang)))) return;
       setIsUpdatingPayment(true);
       try {
         await onUpdatePaymentStatus(order.id, paid ? 'unpaid' : 'paid');
@@ -436,7 +436,7 @@ export function OrderDetailModal({
 
           <div className="admin-details-columns">
             <div>
-              <OrderDetailsMenu order={order} />
+              <OrderDetailsMenu order={order} t={t} />
               <OrderDetailsSection title={t(pickup ? 'admin_pickup' : 'admin_delivery')}>
                 <p>{orderPlace(order, bm) || t('admin_location_missing')}</p>
                 {clean(order.locationDetails) && <p className="order-details-muted">{clean(order.locationDetails)}</p>}

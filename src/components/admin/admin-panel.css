@@ -424,9 +424,6 @@
 }
 .admin-filter-chip { min-height: 2.75rem; overflow-wrap: anywhere; }
 .admin-order-tools { padding: .5rem .6rem; margin-bottom: .65rem; }
-.admin-detail-invoice { padding: .8rem; }
-.admin-detail-invoice dl { margin-block: .55rem; }
-.admin-detail-invoice dd { font-weight: 700; overflow-wrap: anywhere; }
 
 @media (max-width: 910px) and (min-width: 768px) {
   .wawasan-admin-shell { --admin-rail-width: 10.5rem; }
@@ -500,14 +497,6 @@
   .admin-range button { min-height: 2.75rem; padding-inline: .4rem; }
   .admin-more-card { grid-template-columns: auto minmax(0, 1fr); }
   .admin-more-card button { grid-column: 2; justify-self: start; }
-  .admin-order-detail-overlay { align-items: center; padding: .75rem; }
-  .admin-order-detail-overlay #order-detail-dialog-container {
-    max-height: 85dvh;
-    border-radius: 1rem;
-    padding-bottom: var(--sab, env(safe-area-inset-bottom, 0px));
-  }
-  .admin-order-detail-overlay :is(#order-detail-header, #order-detail-body, #order-detail-footer) { padding: .75rem; }
-  .admin-order-detail-overlay #order-detail-footer { max-height: 35dvh; overflow: auto; }
 }
 
 @media (max-width: 767px) and (max-height: 680px) {
@@ -544,3 +533,57 @@
 .admin-billing-mode-default { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-3); min-height: 44px; padding: var(--space-2) var(--space-1); font-size: .8125rem; color: var(--ui-ink); cursor: pointer; overflow-wrap: anywhere; }
 .admin-billing-mode-note { padding: var(--space-3); border: 1px dashed var(--ui-border); border-radius: var(--radius-xl); font-size: .8125rem; color: var(--ui-muted); }
 .admin-billing-mode-note strong { color: var(--ui-ink); }
+
+/* "Butiran pesanan" (owner, 2026-12-25): the shared order details (order-details.css), with the admin's price,
+   invoice and actions. A sheet from the bottom of a phone, two columns from 768px. */
+.admin-order-detail-overlay { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.admin-details {
+  position: relative; display: flex; flex-direction: column; width: 100%; max-width: 52rem; max-height: calc(100dvh - 48px);
+  overflow: hidden; color: var(--ui-ink); background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 24px;
+}
+.admin-details .order-details-top { position: relative; border-bottom: 1px solid var(--ui-border); }
+.admin-details-client { margin: 6px 0 0; font-size: 1rem; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+.admin-details-close { position: absolute; inset: 12px 12px auto auto; width: 44px; height: 44px; border-radius: 12px; color: var(--ui-muted); }
+.admin-details-loading { display: grid; place-items: center; gap: 16px; min-height: 40dvh; padding: 24px; color: var(--ui-muted); }
+.admin-details .order-progress { margin: 16px 0 0; }
+.admin-details-alert { color: var(--ui-ink); border: 1px solid var(--ui-danger, var(--ui-border)); }
+.admin-details-inline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.admin-details-inline > button { flex: 1 1 8rem; min-height: 44px; height: auto; padding: 8px 12px; gap: 8px; border-radius: 12px; font-size: .875rem; white-space: normal; }
+.admin-details-columns > div + div { border-top: 1px solid var(--ui-border); }
+.admin-details-reference { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.admin-details-reference button { flex-shrink: 0; width: 44px; height: 44px; margin-block: -10px; }
+.admin-details-prices { display: grid; gap: 10px; }
+.admin-details-price-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.admin-details-price-row label { flex: 1 1 8rem; min-width: 0; }
+.admin-details-price-row label span { display: block; font-size: .8125rem; color: var(--ui-muted); }
+.admin-details-price-row input { flex: 0 1 8.5rem; width: 8.5rem; min-height: 44px; text-align: end; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.admin-details-prices .order-details-price { padding-top: 6px; }
+.admin-details-payment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.admin-details-paid { display: inline-flex; align-items: center; gap: 8px; }
+.admin-details-payment small { display: block; font-size: .8125rem; color: var(--ui-muted); }
+.admin-details-links { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 4px 0 -8px -12px; }
+.admin-details-links > p { flex-basis: 100%; padding-inline: 12px; }
+.admin-details-links button, .admin-details-payment button { min-height: 44px; font-size: .875rem; gap: 8px; }
+.admin-details-links button { color: var(--ui-action-text); }
+.admin-details-revision { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding-inline: 12px; font-size: .875rem; }
+.admin-details .order-details-actions { flex-wrap: nowrap; }
+.admin-details .order-details-actions > button { flex: 1 1 auto; border-radius: 12px; }
+.admin-details .order-details-actions > .admin-details-quiet { flex: 0 1 auto; }
+.admin-details .order-details-actions > .admin-details-icon { flex: 0 0 48px; width: 48px; padding: 0; }
+.admin-details-panel { display: grid; max-height: 40dvh; overflow-y: auto; }
+.admin-details-panel > button { justify-content: flex-start; min-height: 48px; height: auto; padding: 8px 12px; gap: 12px; border: 0; border-radius: 12px; background: transparent; font-size: .9375rem; font-weight: 500; text-align: start; white-space: normal; }
+.admin-details-panel > button:focus-visible { background: var(--ui-raised); }
+@media (hover: hover) and (pointer: fine) { .admin-details-panel > button:hover { background: var(--ui-raised); } }
+.admin-details-panel > .admin-details-delete { margin-top: 4px; border-top: 1px solid var(--ui-border); border-radius: 0; color: var(--ui-danger-text, var(--ui-ink)); }
+@media (min-width: 768px) {
+  .admin-details-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+  .admin-details-columns > div + div { border-top: 0; }
+  .admin-details .order-details-actions { justify-content: flex-end; }
+  .admin-details .order-details-actions > button { flex: 0 0 auto; padding-inline: 24px; }
+}
+@media (max-width: 639px) {
+  .admin-order-detail-overlay { align-items: flex-end; padding: 0; }
+  .admin-details { max-height: calc(100dvh - 32px - var(--sat, 0px)); border-width: 1px 0 0; border-radius: 20px 20px 0 0; }
+}
+/* The fold's own heading already says it. */
+.admin-details .admin-billing-mode legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
