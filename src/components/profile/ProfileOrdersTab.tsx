@@ -1,6 +1,6 @@
 import { canViewRiderTracking, getDeliveryStage } from '@/lib/riderTracking';
 import { isActiveCustomerBooking, rankCustomerBookings } from '@/lib/customerBookingFocus';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { TrackingMapOrigin } from '@/components/delivery/RiderMapReveal';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -48,6 +48,8 @@ import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
 import { useLanguage } from '@/context/LanguageContext';
 
 interface ProfileOrdersTabProps {
+  /** The bell with the customer's messages, beside the heading. */
+  inbox?: ReactNode;
   orders: Order[];
   isLoadingOrders: boolean;
   language: 'en' | 'bm';
@@ -370,6 +372,7 @@ function OrderItem({
 }
 
 export function ProfileOrdersTab({
+  inbox,
   orders,
   isLoadingOrders,
   language,
@@ -483,6 +486,7 @@ export function ProfileOrdersTab({
             <span>{t('Your orders', 'Tempahan anda')}</span>
           </CardTitle>
         </div>
+        {inbox}
 
         {orders.length > 1 && (
           <div className="profile-order-tools">

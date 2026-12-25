@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
 import { CustomerInbox } from './CustomerInbox';
 
-const inbox = vi.hoisted(() => ({ messages: [] as object[], unread: 0 }));
+const inbox = vi.hoisted(() => ({ unread: 0 }));
 
 vi.mock('@/hooks/ui/useCustomerInbox', () => ({
-  useCustomerInbox: () => ({ ...inbox, state: 'ready', reload: vi.fn(), markRead: vi.fn() }),
+  useCustomerInbox: () => ({ messages: [], unread: inbox.unread, state: 'ready', reload: vi.fn(), markRead: vi.fn() }),
 }));
 vi.mock('@/context/LanguageContext', async (original) => {
   const actual = await original<typeof import('@/context/LanguageContext')>();
@@ -20,35 +19,19 @@ vi.mock('@/components/ui/dialog', () => {
   return { Dialog: Box, DialogTrigger: Box, DialogContent: Nothing, DialogHeader: Nothing, DialogTitle: Nothing, DialogDescription: Nothing };
 });
 
-const message = (unread: boolean) => ({
-  id: 'm1', orderId: 'o1', status: 'approved', title: 'Tempahan diluluskan', body: 'Jumpa nanti.', at: '2026-12-25T01:00:00.000Z', unread,
-});
-const render = (quiet = false) => renderToStaticMarkup(
-  <MemoryRouter><CustomerInbox quiet={quiet}>{quiet ? undefined : <p>SENARAI TEMPAHAN</p>}</CustomerInbox></MemoryRouter>,
-);
-const inboxIsFirst = (html: string) => html.indexOf('<button') < html.indexOf('SENARAI TEMPAHAN');
+const render = (unread: number) => {
+  inbox.unread = unread;
+  return renderToStaticMarkup(<CustomerInbox />);
+};
 
 describe('CustomerInbox', () => {
-  beforeEach(() => { inbox.messages = []; inbox.unread = 0; });
-
-  it('leaves the bookings on top while there is nothing new', () => {
-    expect(inboxIsFirst(render())).toBe(false);
-    inbox.messages = [message(false)];
-    expect(inboxIsFirst(render())).toBe(false);
+  it('is always there, and says how many messages are new', () => {
+    expect(render(0)).toContain('aria-label="Mesej"');
+    expect(render(2)).toContain('aria-label="Mesej (2 baharu)"');
+    expect(render(12)).toContain('9+');
   });
 
-  it('stands above the bookings with news, also after the count was read', () => {
-    inbox.messages = [message(true)];
-    inbox.unread = 1;
-    expect(inboxIsFirst(render())).toBe(true);
-    inbox.unread = 0;
-    expect(inboxIsFirst(render())).toBe(true);
-  });
-
-  it('is quiet on the home page without news', () => {
-    inbox.messages = [message(false)];
-    expect(render(true)).toBe('');
-    inbox.unread = 1;
-    expect(render(true)).toContain('Tempahan diluluskan');
+  it('takes no height of its own in the heading', () => {
+    expect(render(2)).toMatch(/class="[^"]*-my-3[^"]*size-11/);
   });
 });

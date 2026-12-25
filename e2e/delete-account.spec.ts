@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { jsPDF } from 'jspdf';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import type { Order } from '../src/types';
 
 async function setupCommonRoutes(
@@ -1590,6 +1590,50 @@ for (const [language, theme, width, height, native] of [
         return Boolean(action && dock && action.y + action.height <= dock.y);
       }).toBe(true);
     }
+  });
+}
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`${theme}: new messages push nothing under the bottom bar at 320px`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.clock.setFixedTime(new Date('2026-11-28T08:00:00Z'));
+    await setupCommonRoutes(page, {
+      simulateCustomer: true,
+      verifiedCustomer: true,
+      customerOrders: [{ id: 'compact-booking-reference', userId: 'cust_e2e_1', status: 'approved', date: '2026-12-15', guests: 30 }],
+    });
+    await page.route('**/api/inbox**', (route) => route.fulfill({ json: route.request().method() === 'POST' ? { success: true } : {
+      success: true,
+      unread: 2,
+      messages: ['m2', 'm1'].map((id) => ({
+        id, orderId: 'compact-booking-reference', status: 'approved', title: 'Tempahan anda diluluskan',
+        body: 'Restoran telah meluluskan tempahan anda.', at: '2026-11-28T07:00:00.000Z', unread: true,
+      })),
+    } }));
+    await seedAppStorage(page, { language: 'bm', theme });
+    await seedNativeLaunch(page, { completed: true });
+    const dock = page.locator('#bottom-navigation');
+    const isAboveDock = (target: Locator) => expect.poll(async () => {
+      const [box, bar] = await Promise.all([target.boundingBox(), dock.boundingBox()]);
+      return Boolean(box && bar && box.y + box.height <= bar.y);
+    }).toBe(true);
+
+    await page.goto('/#/app');
+    await expect(page.getByText('2 mesej baharu')).toBeVisible();
+    await isAboveDock(page.getByRole('link', { name: 'Lihat tempahan' }));
+    await isAboveDock(page.getByRole('region', { name: 'Urus katering' }));
+
+    await page.goto('/#/profile');
+    const bell = page.getByRole('button', { name: 'Mesej (2 baharu)' });
+    await expect(bell).toBeVisible();
+    const bellBox = await bell.boundingBox();
+    expect(bellBox?.width).toBeGreaterThanOrEqual(43.9);
+    expect(bellBox?.height).toBeGreaterThanOrEqual(43.9);
+    await isAboveDock(page.getByRole('button', { name: 'Lihat butiran', exact: true }));
+    await page.screenshot({ path: info.outputPath('inbox-news-320.png'), animations: 'disabled' });
+
+    await bell.click();
+    await expect(page.getByRole('dialog', { name: 'Mesej' }).getByRole('heading', { name: /Tempahan anda diluluskan/ })).toHaveCount(2);
   });
 }
 

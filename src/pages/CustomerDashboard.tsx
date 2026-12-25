@@ -18,7 +18,7 @@ import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { getOrderStatus } from '@/lib/orderStatus';
 import { isActiveCustomerBooking, rankCustomerBookings } from '@/lib/customerBookingFocus';
 import { formatDateDisplay } from '@/lib/utils';
-import { CustomerInbox } from '@/components/profile/CustomerInbox';
+import { useCustomerInbox } from '@/hooks/ui/useCustomerInbox';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { isAwaitingConsolidation } from '@/lib/billingMode';
 import './customer-dashboard.css';
@@ -39,6 +39,7 @@ export default function CustomerDashboard() {
   const { orders, isLoadingOrders, ordersError, retryOrders } = useCustomerOrders(
     ready && !adminActive ? user?.uid : undefined
   );
+  const { unread } = useCustomerInbox();
   useRegisterPullToRefresh(retryOrders, ready && !adminActive && Boolean(user));
 
   if (!ready) return <div className="min-h-[60vh] flex items-center justify-center"><WawasanLoader size={80} /></div>;
@@ -67,7 +68,8 @@ export default function CustomerDashboard() {
   const shortcuts = [
     {
       route: '/profile', icon: Utensils, title: t('customer_all_bookings'),
-      description: isLoadingOrders || ordersError
+      // News takes the place of the counts, so the card keeps its height; the messages open on that page.
+      description: unread > 0 ? `${unread} ${t(unread === 1 ? 'inbox_new_message' : 'inbox_new_messages')}` : isLoadingOrders || ordersError
         ? t('customer_booking_status_invoices')
         : `${activeCount} ${t('customer_bookings_active')} · ${orders.length} ${t('customer_bookings_total')}`,
     },
@@ -105,8 +107,6 @@ export default function CustomerDashboard() {
             <span>{t('customer_verify_email')}</span>
           </div>
         )}
-        {/* Only when there is something new; the whole list lives on the Profile. */}
-        <div className="mb-4 empty:hidden"><CustomerInbox quiet /></div>
         <div className="customer-dashboard-grid">
           <Card asChild variant="outlined" padding="none" className="customer-dashboard-latest">
             <section aria-labelledby="latest-booking-title">

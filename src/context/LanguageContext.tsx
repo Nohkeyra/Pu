@@ -720,6 +720,8 @@ const translations: Translation = {
   inbox_loading: { en: 'Loading your messages…', bm: 'Memuatkan mesej anda…' },
   inbox_failed: { en: 'Your messages could not be loaded.', bm: 'Mesej anda tidak dapat dimuatkan.' },
   inbox_unread: { en: 'new', bm: 'baharu' },
+  inbox_new_message: { en: 'new message', bm: 'mesej baharu' },
+  inbox_new_messages: { en: 'new messages', bm: 'mesej baharu' },
   inbox_open_order: { en: 'View order', bm: 'Lihat tempahan' },
   customer_cancel_title: { en: 'Ask to cancel?', bm: 'Minta batal?' },
   customer_cancel_cost_warning: { en: 'The restaurant decides on your request. If the ingredients are already bought or the food is made, you pay for that cost.', bm: 'Restoran akan memutuskan permintaan anda. Jika bahan sudah dibeli atau makanan sudah dibuat, anda perlu membayar kos itu.' },

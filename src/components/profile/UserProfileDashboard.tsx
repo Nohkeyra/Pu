@@ -607,32 +607,6 @@ export default function UserProfileDashboard({
 
   if (!isEmbedded && !isOpen) return null;
 
-  const bookings = (
-    <ProfileOrdersTab
-      orders={orders}
-      isLoadingOrders={isLoadingOrders}
-      ordersError={ordersError}
-      onRetryOrders={retryOrders}
-      focusedBookingId={focusedBookingId}
-      language={language}
-      selectedOrders={selectedOrders}
-      isSelectMode={isSelectMode}
-      setIsSelectMode={setIsSelectMode}
-      setShowCombineModal={setShowCombineModal}
-      handleToggleOrderSelect={handleToggleOrderSelect}
-      handleSelectAllForCombine={handleSelectAllForCombine}
-      onReorder={onReorder}
-      handleRemindRestaurant={handleRemindRestaurant}
-      pokingOrderId={pokingOrderId}
-      setPreviewOrder={setPreviewOrder}
-      setConfirmDialog={setConfirmDialog}
-      cancellingOrderId={cancellingOrderId}
-      deletingOrderId={deletingOrderId}
-      setTrackingOrder={openTrackingOrder}
-      t={t}
-    />
-  );
-
   const content = (
     <div
       className={cn(
@@ -752,7 +726,32 @@ export default function UserProfileDashboard({
           animate={{ opacity: 1, y: 0 }}
           transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
         >
-          {activeTab === 'orders' && (currentUser ? <CustomerInbox>{bookings}</CustomerInbox> : bookings)}
+          {activeTab === 'orders' && (
+            <ProfileOrdersTab
+              inbox={currentUser ? <CustomerInbox /> : null}
+              orders={orders}
+              isLoadingOrders={isLoadingOrders}
+              ordersError={ordersError}
+              onRetryOrders={retryOrders}
+              focusedBookingId={focusedBookingId}
+              language={language}
+              selectedOrders={selectedOrders}
+              isSelectMode={isSelectMode}
+              setIsSelectMode={setIsSelectMode}
+              setShowCombineModal={setShowCombineModal}
+              handleToggleOrderSelect={handleToggleOrderSelect}
+              handleSelectAllForCombine={handleSelectAllForCombine}
+              onReorder={onReorder}
+              handleRemindRestaurant={handleRemindRestaurant}
+              pokingOrderId={pokingOrderId}
+              setPreviewOrder={setPreviewOrder}
+              setConfirmDialog={setConfirmDialog}
+              cancellingOrderId={cancellingOrderId}
+              deletingOrderId={deletingOrderId}
+              setTrackingOrder={openTrackingOrder}
+              t={t}
+            />
+          )}
 
           {activeTab === 'profile' && (
             <ProfileInfoTab
