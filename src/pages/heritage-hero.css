@@ -39,15 +39,17 @@
 .heritage-hero-underline path {
   fill: none; stroke: var(--ui-action); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 2;
 }
-/* The name comes into focus, then its line draws. The rules above are the end state. */
+/* The name comes into focus, its line draws, then the words and the buttons follow. The rules
+   above are the end state. */
 @media (prefers-reduced-motion: no-preference) {
   .landing-page .heritage-hero-title { animation: hero-title-focus 600ms ease-out backwards; }
   .heritage-hero-underline path { animation: hero-underline-draw 450ms ease-out 500ms backwards; }
-  .landing-page .heritage-hero-description { animation: hero-copy-fade 220ms ease-out backwards; }
+  .landing-page .heritage-hero-description { animation: hero-copy-rise 300ms ease-out 300ms backwards; }
+  .landing-page .heritage-hero-actions { animation: hero-copy-rise 300ms ease-out 400ms backwards; }
 }
 @keyframes hero-title-focus { from { opacity: 0; filter: blur(14px); } }
 @keyframes hero-underline-draw { from { opacity: 0; stroke-dashoffset: 1; } 1% { opacity: 1; } }
-@keyframes hero-copy-fade { from { opacity: 0; } }
+@keyframes hero-copy-rise { from { opacity: 0; translate: 0 12px; } }
 .landing-page .heritage-hero-description {
   max-width: 42rem; margin: 0 0 48px; padding: 0; border: 0; background: transparent; color: var(--landing-muted);
   font-size: clamp(1.125rem, 1.6vw, 1.25rem); font-weight: 300; line-height: 1.65; box-shadow: none; text-wrap: pretty;
@@ -78,8 +80,9 @@
   display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: 160px; padding: 24px;
   border: 1px solid var(--landing-line); border-radius: var(--ui-radius-card);
   background: color-mix(in srgb, var(--landing-surface) 72%, transparent); backdrop-filter: blur(12px);
-  color: var(--landing-ink); text-align: left; text-decoration: none; transition: border-color .2s ease;
+  color: var(--landing-ink); text-align: left; text-decoration: none; transition: border-color .2s ease, scale .15s ease-out;
 }
+.landing-quick-link:active { scale: .99; }
 .landing-quick-link-top { display: flex; align-items: flex-start; justify-content: space-between; }
 .landing-quick-link-number { color: var(--landing-accent-text); font: 500 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .landing-quick-link-arrow { color: var(--landing-muted); transition: color .2s ease; }

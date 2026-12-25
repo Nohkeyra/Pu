@@ -1,4 +1,4 @@
-import { useEffect, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useState, type PointerEvent, type RefObject } from 'react';
 
 const REVEAL_TARGETS = 'main > section:not(.landing-hero) > .content-container > *';
 const canMove = () => window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
@@ -47,6 +47,33 @@ export function useScrolledMark(page: RefObject<HTMLElement | null>) {
     window.addEventListener('scroll', mark, { passive: true });
     return () => window.removeEventListener('scroll', mark);
   }, [page]);
+}
+
+/** The section crossing the upper part of the screen, or null above the first one. */
+export function useCurrentSection(ids: readonly string[]) {
+  const [current, setCurrent] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const crossing = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          if (isIntersecting) crossing.add(target.id);
+          else crossing.delete(target.id);
+        }
+        // Two sections meet on the line for a moment: the later one is the one being read.
+        setCurrent(ids.filter((id) => crossing.has(id)).pop() ?? null);
+      },
+      // A thin line one third down the screen, under the header and the section links.
+      { rootMargin: '-33% 0px -66% 0px' }
+    );
+    for (const id of ids) {
+      const section = document.getElementById(id);
+      if (section) observer.observe(section);
+    }
+    return () => observer.disconnect();
+  }, [ids]);
+  return current;
 }
 
 const MOST_DEGREES = 5;

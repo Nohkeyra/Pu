@@ -43,6 +43,8 @@
   background-color: var(--ui-action);
   color: var(--ui-on-action);
 }
+/* Days gone by are quieter, so the bookable ones stand out. Still 4.5:1 to read. */
+.customer-calendar-page .customer-calendar-day[data-past]:not([aria-pressed="true"]) .customer-calendar-day-number {color:var(--customer-muted);font-weight:500}
 .customer-calendar-outside {background:var(--customer-soft);background-image:none;color:var(--customer-muted)}
 .customer-calendar-outside>span {color:var(--customer-muted);opacity:.7}
 .customer-calendar-agenda-heading {background:var(--customer-soft);border-color:var(--customer-line)}

@@ -137,7 +137,7 @@ test('Malay language, settings switch and general catering actions have accurate
   await expect(page.getByRole('switch', { name: 'Analitik Penggunaan', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Navigasi utama', exact: true })).toBeVisible();
   await open(page, '/');
-  await expect(page.locator('.landing-menu-footer button').first()).toHaveAccessibleName('Mulakan tempahan katering');
+  await expect(page.locator('.landing-menu-footer button').first()).toHaveAccessibleName('Tempah katering: Asam Pedas Ikan Pari');
 });
 
 for (const theme of ['light', 'dark'] as const) {

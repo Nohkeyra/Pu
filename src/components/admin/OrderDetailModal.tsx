@@ -297,7 +297,8 @@ export function OrderDetailModal({
                       }
                     }}
                     className="relative before:absolute before:-inset-3 before:content-[''] p-1 rounded-md hover:bg-secondary/60 dark:hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
-                    title="Copy ID"
+                    title={language === 'bm' ? 'Salin ID pesanan' : 'Copy order ID'}
+                    aria-label={language === 'bm' ? 'Salin ID pesanan' : 'Copy order ID'}
                   >
                     <Copy className="w-3.5 h-3.5" />
                   </button>
@@ -310,7 +311,7 @@ export function OrderDetailModal({
             size="icon"
             onClick={onClose}
             className="rounded-full hover:bg-secondary/60 dark:hover:bg-secondary transition-colors shrink-0"
-            aria-label="Close"
+            aria-label={t('close')}
             id="order-detail-close-btn"
           >
             <X className="w-5 h-5 text-muted-foreground hover:text-foreground" />
@@ -361,7 +362,7 @@ export function OrderDetailModal({
                     },
                     {
                       label: t('admin_location'),
-                      value: selectedOrder.location?.trim() || t('admin_location_missing'),
+                      value: selectedOrder.location?.trim() || t(pickup ? 'admin_pickup' : 'admin_location_missing'),
                     },
                     ...(selectedOrder.locationDetails?.trim()
                       ? [{ label: t('admin_location_details'), value: selectedOrder.locationDetails.trim() }]
@@ -639,7 +640,7 @@ export function OrderDetailModal({
             <div className="h-full flex flex-col items-center justify-center space-y-4 text-muted-foreground">
               <WawasanLoader size={64} />
               <p className="font-semibold text-xs tracking-widest text-amber-800 dark:text-amber-400 uppercase animate-pulse">
-                Loading order details...
+                {t('admin_loading')}
               </p>
             </div>
           )}

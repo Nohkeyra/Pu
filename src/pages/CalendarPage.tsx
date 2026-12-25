@@ -63,6 +63,7 @@ import {
 import { ms, enUS } from 'date-fns/locale';
 import { getMalaysiaHolidayInfo } from '@/constants/malaysiaHolidays';
 import { getEarliestBookingSlot } from '@/lib/dateUtils';
+import { isRestrictedBookingDay, MIN_RESTRICTED_DAY_PAX } from '@/lib/bookingPolicy';
 import { cn, toJSDate } from '@/lib/utils';
 import { ErrorBoundary } from '@/components/system/ErrorBoundary';
 import { Button } from '@/components/ui/button';
@@ -832,7 +833,15 @@ export default function CalendarPage() {
                   {selectedDay ? (
                     <>
                       <h3>{format(selectedDay, 'EEE, d MMM yyyy', { locale: dateLocale })}</h3>
+                      {selectedHoliday && (
+                        <p className="customer-calendar-agenda-holiday font-bold text-amber-600 dark:text-amber-400">
+                          {language === 'bm' ? selectedHoliday.nameBm : selectedHoliday.nameEn}
+                        </p>
+                      )}
                       <p>{selectedDaySummary}</p>
+                      {canStartBooking && isRestrictedBookingDay(selectedDayDate) && (
+                        <p>{tl(`Weekends and public holidays: at least ${MIN_RESTRICTED_DAY_PAX} pax.`, `Hujung minggu dan cuti umum: sekurang-kurangnya ${MIN_RESTRICTED_DAY_PAX} orang.`)}</p>
+                      )}
                       {!canStartBooking && selectedDayOrders.length === 0 && (
                         <p>{tl('New bookings cannot be made for past dates.', 'Tempahan baharu tidak boleh dibuat untuk tarikh yang telah berlalu.')}</p>
                       )}
@@ -957,12 +966,13 @@ export default function CalendarPage() {
                         key={day.toISOString()}
                         onClick={() => handleDayClick(day)}
                         aria-pressed={isDaySelected}
+                        data-past={dateIso < getEarliestBookingSlot(1).date || undefined}
                         data-weekend={isWeekendDay || undefined}
                         data-holiday={Boolean(holiday) || undefined}
                         aria-label={[
                           format(day, 'EEEE, d MMMM yyyy', { locale: dateLocale }),
                           ...(isCurrentDay ? [tl('Today', 'Hari ini')] : []),
-                          ...(holiday ? [holiday.nameBm] : []),
+                          ...(holiday ? [language === 'bm' ? holiday.nameBm : holiday.nameEn] : []),
                           ...(hasOrders ? [totalPax > 0 ? `${totalPax} ${isAdmin ? tl('pax booked', 'pax ditempah') : t('customer_session_servings')}` : `${dayOrders.length} ${tl('bookings', 'tempahan')}`] : []),
                           ...(dayNotes.length ? [tl('Has note', 'Ada nota')] : []),
                         ].join(', ')}
@@ -1092,8 +1102,12 @@ export default function CalendarPage() {
                     {tl('Today', 'Hari ini')}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-3 w-3 rounded-sm border-2 border-crisp-carrot" aria-hidden="true" />
+                    <span className="h-3 w-3 rounded-sm border-2 border-[var(--customer-accent)]" aria-hidden="true" />
                     {tl('Selected', 'Dipilih')}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" aria-hidden="true" />
+                    {tl('Public holiday', 'Cuti umum')}
                   </span>
                   {isAdmin && (
                   <span className="inline-flex items-center gap-1.5">

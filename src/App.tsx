@@ -16,6 +16,7 @@ import WawasanLoader from './components/brand/WawasanLoader';
 import { useLanguage } from './context/LanguageContext';
 import AppContent from './components/app/AppContent';
 import { getApiUrl } from './lib/api';
+import { preloadEntryPage } from './lib/entryPage';
 import { BatikMotionProvider } from './components/brand/BatikMotionProvider';
 import { useBackgroundSync } from './hooks/native/useBackgroundSync';
 import { useNativeWelcome } from './hooks/native/useNativeWelcome';
@@ -41,6 +42,9 @@ function App() {
   const [isAppLoading, setIsAppLoading] = useState(true);
   const [isWebSplashFinished, setIsWebSplashFinished] = useState(false);
   const isNative = Capacitor.isNativePlatform();
+  const [isEntryPageReady, setIsEntryPageReady] = useState(isNative);
+  // The first page is drawn under the splash while it fades, so no empty screen shows between them.
+  const [isWebSplashLeaving, setIsWebSplashLeaving] = useState(false);
   const { language } = useLanguage();
   const { stage: welcomeStage, completeWelcome } = useNativeWelcome(isNative);
   const isSplashFinished = isNative
@@ -64,6 +68,13 @@ function App() {
       return false;
     }
   });
+
+  useEffect(() => {
+    if (isNative) return;
+    let active = true;
+    void preloadEntryPage(window.location.hash).then(() => { if (active) setIsEntryPageReady(true); });
+    return () => { active = false; };
+  }, [isNative]);
 
   useEffect(() => {
     // The native welcome is controlled by the current WebView session.
@@ -247,7 +258,8 @@ function App() {
         )
       ) : (
         <CateringSplashScreen
-          isLoading={isAppLoading}
+          isLoading={isAppLoading || !isEntryPageReady}
+          onLeave={() => setIsWebSplashLeaving(true)}
           onComplete={() => setIsWebSplashFinished(true)}
         />
       ))}
@@ -268,7 +280,7 @@ function App() {
               <PushNotificationHandler />
               <NativeBackButtonHandler isWelcomeActive={isNative && !isSplashFinished} />
               <NativeAppListeners />
-              {isSplashFinished && (
+              {(isSplashFinished || isWebSplashLeaving) && (
                 <>
                   <Suspense fallback={null}>
                     <GlobalInAppUpdateHandler />

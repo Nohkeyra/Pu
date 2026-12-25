@@ -97,6 +97,16 @@
 .customer-page .settings-row-title {color:var(--customer-ink);font-size:0.875rem;line-height:1.4}
 .customer-page .settings-row-description {color:var(--customer-muted);font-size:0.75rem;line-height:1.5}
 .customer-page .settings-row-action button {min-height:44px}
+/* A row with one plain button is one target: the button's hit area covers the whole row. The
+   press shows on the row, because a scaled button would pull its own hit area from under the finger. */
+.customer-page .settings-row:has(> .settings-row-action > button:only-child:not([role=switch])),
+.customer-page .settings-row:has(> button:last-child) {position:relative;cursor:pointer}
+.customer-page .settings-row > .settings-row-action > button:only-child:not([role=switch], :disabled),
+.customer-page .settings-row > button:last-child {position:static;scale:none;transform:none}
+.customer-page .settings-row > .settings-row-action > button:only-child:not([role=switch], :disabled)::after,
+.customer-page .settings-row > button:last-child::after {content:'';position:absolute;inset:0}
+.customer-page .settings-row:has(> .settings-row-action > button:only-child:not([role=switch], :disabled):active),
+.customer-page .settings-row:has(> button:last-child:active) {background:var(--customer-soft)}
 .customer-page .settings-row-action [role=tablist] {border:1px solid var(--customer-line);background:var(--customer-soft);max-width:100%;flex-wrap:wrap}
 .customer-page .settings-row-action [role=tab] {min-width:44px;font-weight:500;color:var(--customer-muted)}
 .customer-page .settings-row-action [role=tab][aria-selected=true] {color:var(--customer-accent-text);background:var(--customer-surface);font-weight:700}

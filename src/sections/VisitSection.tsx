@@ -26,13 +26,15 @@ const VisitSection = React.memo(() => {
             <dl>
               <div>
                 <dt className="landing-eyebrow landing-eyebrow-icon"><MapPin size={14} aria-hidden="true" />{t('visit_location')}</dt>
-                <dd>{RESTORAN_CONTACT.address}</dd>
+                <dd>
+                  <a className="landing-visit-link" href={MAPS_DIRECTIONS_URL} target="_blank" rel="noreferrer">{RESTORAN_CONTACT.address}</a>
+                </dd>
               </div>
               <div>
                 <dt className="landing-eyebrow landing-eyebrow-icon"><Phone size={14} aria-hidden="true" />{t('visit_contact')}</dt>
                 <dd>
-                  {t('visit_call_only')}: {RESTORAN_CONTACT.phone}<br />
-                  WhatsApp: {RESTORAN_CONTACT.whatsapp}
+                  <a className="landing-visit-link" href={`tel:+${RESTORAN_CONTACT.phoneRaw}`}>{t('visit_call_only')}: {RESTORAN_CONTACT.phone}</a><br />
+                  <a className="landing-visit-link" href={`https://wa.me/${RESTORAN_CONTACT.whatsappRaw}`} target="_blank" rel="noreferrer">WhatsApp: {RESTORAN_CONTACT.whatsapp}</a>
                 </dd>
               </div>
               <div>
@@ -44,7 +46,9 @@ const VisitSection = React.memo(() => {
               </div>
               <div>
                 <dt className="landing-eyebrow landing-eyebrow-icon"><Mail size={14} aria-hidden="true" />{t('visit_email')}</dt>
-                <dd>{RESTORAN_CONTACT.email}</dd>
+                <dd>
+                  <a className="landing-visit-link" href={`mailto:${RESTORAN_CONTACT.email}`}>{RESTORAN_CONTACT.email}</a>
+                </dd>
               </div>
             </dl>
             <a href={MAPS_DIRECTIONS_URL} target="_blank" rel="noreferrer" className="landing-button-gold">

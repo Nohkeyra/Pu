@@ -356,7 +356,7 @@ export function LocationAutocompletePicker({
           htmlFor="contact-location"
           className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
         >
-          {tText('Event Venue Address & Map Pin', 'Lokasi / Alamat Majlis & Pin Peta *')}
+          {tText('Event Venue Address & Map Pin *', 'Lokasi / Alamat Majlis & Pin Peta *')}
         </Label>
         <button
           type="button"

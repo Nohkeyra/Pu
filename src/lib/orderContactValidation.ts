@@ -68,7 +68,8 @@ export function validateOrderContactDetails(
     if (issue === 'past') errors.time = tText('Event time cannot be in the past.', 'Masa majlis tidak boleh telah berlalu.');
     if (issue === 'notice') errors.time = tText('Orders of 30 or more require at least 12 hours’ advance notice.', 'Tempahan 30 pack dan ke atas memerlukan sekurang-kurangnya 12 jam notis awal.');
   }
-  if (!state.location?.trim()) errors.location = tText('Please enter the delivery/pickup location.', 'Sila masukkan lokasi.');
+  // Self-pickup happens at the restaurant, so only a delivery needs an address.
+  if (state.delivery !== 'pickup' && !state.location?.trim()) errors.location = tText('Please enter the delivery location.', 'Sila masukkan lokasi penghantaran.');
   if (!state.delivery) errors.delivery = tText('Please choose delivery or pickup.', 'Sila pilih hantar atau ambil sendiri.');
   return errors;
 }

@@ -33,6 +33,11 @@ describe('Order contact validation used by both Next buttons', () => {
     const errors = validateOrderContactDetails({ ...valid, name: '', date: '', time: '', location: '' }, english);
     expect(errors.name && errors.date && errors.time && errors.location).toBeTruthy();
   });
+  it('asks for an address only when the food is delivered', () => {
+    expect(validateOrderContactDetails({ ...valid, location: '', delivery: 'pickup' }, english)).toEqual({});
+    expect(validateOrderContactDetails({ ...valid, location: '', delivery: 'delivery' }, english).location).toBeTruthy();
+    expect(validateOrderContactDetails({ ...valid, location: '', delivery: '' }, english).location).toBeTruthy();
+  });
   it('accepts a valid corporate booking with an entered name', () => {
     expect(validateOrderContactDetails({ ...valid, eventType: 'pejabat', companyName: 'other', customCompany: 'Jabatan A' }, english)).toEqual({});
   });

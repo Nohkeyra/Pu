@@ -112,9 +112,15 @@ function SessionGuard({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+// Set once the first page is on screen. That page opens under the fading splash, so a second fade
+// of its own would show an empty screen and hide the landing title coming into focus.
+let hasShownPage = false;
+
 function PageTransition({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion();
   const isNative = Capacitor.isNativePlatform();
+  const [isFirstPage] = useState(() => !isNative && !hasShownPage);
+  useEffect(() => { hasShownPage = true; }, []);
   // The page being left stays mounted for its exit. It must not take input then: a menu
   // opened on it would vanish with the page a moment later.
   const isPresent = useIsPresent();
@@ -124,7 +130,7 @@ function PageTransition({ children }: { children: ReactNode }) {
       // Native route changes must not translate or zoom the document: a small
       // transform here feels like scroll bounce beside the fixed bottom dock.
       // Web keeps its established spatial transition.
-      initial={reduceMotion ? false : { opacity: 0, y: isNative ? 0 : 8, scale: isNative ? 1 : 0.995 }}
+      initial={reduceMotion || isFirstPage ? false : { opacity: 0, y: isNative ? 0 : 8, scale: isNative ? 1 : 0.995 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={reduceMotion ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: isNative ? 0 : -6, scale: isNative ? 1 : 0.995 }}
       transition={reduceMotion ? { duration: 0 } : { duration: isNative ? 0.16 : 0.2, ease: [0.22, 1, 0.36, 1] }}

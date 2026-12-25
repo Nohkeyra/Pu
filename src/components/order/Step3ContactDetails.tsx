@@ -342,11 +342,12 @@ export function Step3ContactDetails({
             htmlFor="contact-name"
             className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
           >
-            {tText('Full Name', 'Nama Penuh *')}
+            {tText('Full Name *', 'Nama Penuh *')}
           </Label>
           <Input
             id="contact-name"
             data-tour="step3-name"
+            autoComplete="name"
             value={orderState.name}
             onChange={(e) => {
               clearFieldError('name');
@@ -366,7 +367,7 @@ export function Step3ContactDetails({
             htmlFor="contact-phone"
             className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
           >
-            {tText('Contact Phone', 'Nombor Telefon *')}
+            {tText('Contact Phone *', 'Nombor Telefon *')}
           </Label>
           <Input
             id="contact-phone"
@@ -394,12 +395,13 @@ export function Step3ContactDetails({
               htmlFor="contact-email"
               className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
             >
-              {tText('Email Address', 'Alamat E-mel *')}
+              {tText('Email Address *', 'Alamat E-mel *')}
             </Label>
             <Input
               id="contact-email"
               data-tour="step3-email"
               type="email"
+              autoComplete="email"
               value={orderState.email}
               onChange={(e) => {
                 clearFieldError('email');
@@ -428,7 +430,7 @@ export function Step3ContactDetails({
                       htmlFor="event-date"
                       className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
                     >
-                      {tText('Event Date', 'Tarikh Majlis *')}
+                      {tText('Event Date *', 'Tarikh Majlis *')}
                     </Label>
                     <span className="text-xs font-semibold text-[var(--ui-action-text)]">
                       {requiresNotice ? tText('Min. 12 hours notice', 'Min. 12 jam awal') : tText('Same-day booking', 'Tempahan hari sama')}
@@ -456,7 +458,7 @@ export function Step3ContactDetails({
                     htmlFor="event-time"
                     className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider"
                   >
-                    {tText('Serving Time', 'Masa Majlis *')}
+                    {tText('Serving Time *', 'Masa Majlis *')}
                   </Label>
                   <input
                     id="event-time"
@@ -503,60 +505,10 @@ export function Step3ContactDetails({
           );
         })()}
 
-        {/* Geolocation Autocomplete Venue Location & Pin Map */}
-        <div className="space-y-1.5">
-          <LocationAutocompletePicker
-            value={orderState.location}
-            coordinates={orderState.locationCoordinates}
-            onChange={(address, coordinates, savedDetails) => {
-              clearFieldError('location');
-              setOrderState((prev) => ({
-                ...prev,
-                location: address,
-                locationCoordinates: coordinates,
-                // A saved location brings its own block/floor/room note.
-                ...(savedDetails !== undefined ? { locationDetails: savedDetails } : {}),
-              }));
-            }}
-            onDetectLocation={handleDetectLocation}
-            isDetectingLocation={isDetectingLocation}
-            savedLocations={savedLocations}
-            fieldError={fieldErrors.location}
-            tText={tText}
-          />
-          {fieldErrors.location && <FormError id="location-error" message={fieldErrors.location} />}
-        </div>
-
-        {/* Block / floor / room for the rider. Kept apart from the address so the pin stays. */}
-        <div className="space-y-1.5">
-          <Label
-            htmlFor="location-details"
-            className="text-xs font-bold text-stone uppercase tracking-wider"
-          >
-            {t('order_location_details_label')}
-          </Label>
-          <Input
-            id="location-details"
-            value={orderState.locationDetails}
-            maxLength={LOCATION_DETAILS_MAX_LENGTH}
-            autoComplete="off"
-            aria-describedby="location-details-hint"
-            onChange={(e) => {
-              const locationDetails = e.target.value;
-              setOrderState((prev) => ({ ...prev, locationDetails }));
-            }}
-            placeholder={t('order_location_details_placeholder')}
-            className="rounded-xl font-sans"
-          />
-          <p id="location-details-hint" className="text-xs text-stone">
-            {t('order_location_details_hint')}
-          </p>
-        </div>
-
         {/* Delivery vs Pickup Method Cards */}
         <div className="space-y-1.5 pt-1">
           <Label className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider block">
-            {tText('Delivery Method', 'Kaedah Penghantaran *')}
+            {tText('Delivery Method *', 'Kaedah Penghantaran *')}
           </Label>
 
           <div
@@ -600,6 +552,7 @@ export function Step3ContactDetails({
               tabIndex={orderState.delivery === 'pickup' ? 0 : -1}
               onClick={() => {
                 clearFieldError('delivery');
+                clearFieldError('location');
                 setOrderState((prev) => ({ ...prev, delivery: 'pickup' }));
               }}
               className={deliveryOptionClass}
@@ -620,6 +573,61 @@ export function Step3ContactDetails({
           </div>
           {fieldErrors.delivery && <FormError id="delivery-method-error" message={fieldErrors.delivery} />}
         </div>
+
+        {/* Pickup happens at the restaurant: no venue address to ask for. */}
+        {orderState.delivery !== 'pickup' && (
+          <>
+            {/* Geolocation Autocomplete Venue Location & Pin Map */}
+            <div className="space-y-1.5">
+              <LocationAutocompletePicker
+                value={orderState.location}
+                coordinates={orderState.locationCoordinates}
+                onChange={(address, coordinates, savedDetails) => {
+                  clearFieldError('location');
+                  setOrderState((prev) => ({
+                    ...prev,
+                    location: address,
+                    locationCoordinates: coordinates,
+                    // A saved location brings its own block/floor/room note.
+                    ...(savedDetails !== undefined ? { locationDetails: savedDetails } : {}),
+                  }));
+                }}
+                onDetectLocation={handleDetectLocation}
+                isDetectingLocation={isDetectingLocation}
+                savedLocations={savedLocations}
+                fieldError={fieldErrors.location}
+                tText={tText}
+              />
+              {fieldErrors.location && <FormError id="location-error" message={fieldErrors.location} />}
+            </div>
+
+            {/* Block / floor / room for the rider. Kept apart from the address so the pin stays. */}
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="location-details"
+                className="text-xs font-bold text-stone uppercase tracking-wider"
+              >
+                {t('order_location_details_label')}
+              </Label>
+              <Input
+                id="location-details"
+                value={orderState.locationDetails}
+                maxLength={LOCATION_DETAILS_MAX_LENGTH}
+                autoComplete="off"
+                aria-describedby="location-details-hint"
+                onChange={(e) => {
+                  const locationDetails = e.target.value;
+                  setOrderState((prev) => ({ ...prev, locationDetails }));
+                }}
+                placeholder={t('order_location_details_placeholder')}
+                className="rounded-xl font-sans"
+              />
+              <p id="location-details-hint" className="text-xs text-stone">
+                {t('order_location_details_hint')}
+              </p>
+            </div>
+          </>
+        )}
 
         {/* Notes input */}
         <div className="space-y-1.5 pt-1">

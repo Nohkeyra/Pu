@@ -640,7 +640,7 @@ export function ProfileOrdersTab({
             <Button
               onClick={handleSavePendingEdit}
               disabled={isSavingEdit}
-              className="rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs gap-1.5"
+              className="rounded-xl font-bold text-xs gap-1.5"
             >
               {isSavingEdit ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               <span>{t('Save changes', 'Simpan perubahan')}</span>

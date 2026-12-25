@@ -78,7 +78,7 @@ const translations: Translation = {
   dish_part_squid: { en: 'Sambal squid', bm: 'Sambal sotong' },
   our_story: { en: 'Our Story', bm: 'Kisah Kami' },
   our_menu: { en: 'Our Menu', bm: 'Menu Kami' },
-  visit_us: { en: 'Visit Us', bm: 'Layari Kami' },
+  visit_us: { en: 'Visit Us', bm: 'Lawati Kami' },
   
   // Order Form
   place_your_order: { en: 'Place Your Order', bm: 'Buat Tempahan Anda' },
@@ -445,6 +445,14 @@ const translations: Translation = {
   admin_view_all: { en: 'View all', bm: 'Lihat semua' },
   admin_pickup: { en: 'Self-pickup', bm: 'Ambil sendiri' },
   admin_delivery: { en: 'Delivery', bm: 'Penghantaran' },
+  admin_cancel_order_title: { en: 'Cancel this order?', bm: 'Batalkan tempahan ini?' },
+  admin_cancel_order_confirm: { en: 'The order will be marked as cancelled and the customer will see it.', bm: 'Tempahan akan ditanda dibatalkan dan pelanggan akan nampak status itu.' },
+  admin_order_cancelled: { en: 'Order cancelled', bm: 'Tempahan dibatalkan' },
+  admin_order_rejected: { en: 'Order rejected', bm: 'Tempahan ditolak' },
+  admin_cancellation_rejected: { en: 'Cancellation declined. The order stays approved.', bm: 'Permintaan batal ditolak. Tempahan kekal diluluskan.' },
+  admin_status_updated: { en: 'Order status updated', bm: 'Status tempahan dikemas kini' },
+  close_notification: { en: 'Close notification', bm: 'Tutup notis' },
+  scroll_to_top: { en: 'Back to top', bm: 'Kembali ke atas' },
   admin_location_missing: { en: 'Location unavailable', bm: 'Lokasi belum diisi' },
   admin_menu_details: { en: 'Menu details', bm: 'Butiran menu' },
   admin_serving_style: { en: 'Serving style', bm: 'Gaya hidangan' },

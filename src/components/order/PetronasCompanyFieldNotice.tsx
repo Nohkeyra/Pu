@@ -43,7 +43,12 @@ export function PetronasCompanyFieldNotice({
     );
   }
 
-  const candidates = findPetronasCandidateMatches(trimmed, 4);
+  // "Putrajaya Homes" shares only a common word with "Rantau Homes": a name that says Putrajaya is
+  // not asked about an entity that does not. The address after the comma is not part of the name.
+  const isPutrajayaCompany = /putrajaya/i.test(trimmed.split(',')[0]);
+  const candidates = findPetronasCandidateMatches(trimmed, 4).filter(
+    (candidate) => !isPutrajayaCompany || /putrajaya/i.test(candidate.name)
+  );
   if (candidates.length > 0) {
     return (
       <div
@@ -84,11 +89,5 @@ export function PetronasCompanyFieldNotice({
     );
   }
 
-  return (
-    <p className="mt-1.5 text-xs text-muted-foreground">
-      {isBm
-        ? 'Pelanggan bukan PETRONAS / tersuai (Kod Syarikat: -).'
-        : 'Non-PETRONAS / custom client (Company Code: -).'}
-    </p>
-  );
+  return null;
 }
