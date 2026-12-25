@@ -197,13 +197,13 @@ export function OrganizationCombobox({
 
           <ul ref={list} id={listId} role="listbox" aria-label={tText('Organizations', 'Organisasi')} className="relative max-h-72 overflow-y-auto overscroll-contain mt-1.5">
             {panels.length > 0 ? (
-              <li role="presentation" className="px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <li role="presentation" className="px-2.5 py-1.5 text-xs font-semibold text-muted-foreground">
                 {tText('Select Registered Panel / Agency', 'Pilih Panel / Agensi Berdaftar')}
               </li>
             ) : null}
             {panels.map((option) => renderOption(option, results.indexOf(option)))}
             {petronas.length > 0 ? (
-              <li role="presentation" className="px-2.5 py-1.5 mt-1 border-t border-card dark:border-secondary/70 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <li role="presentation" className="px-2.5 py-1.5 mt-1 border-t border-card dark:border-secondary/70 text-xs font-semibold text-muted-foreground">
                 {tText('PETRONAS Group Entities', 'Entiti Kumpulan PETRONAS')}
               </li>
             ) : null}

@@ -196,6 +196,16 @@ html.light .customer-page .customer-progress-extras button {color:color-mix(in s
 .customer-step-heading {padding:12px 14px 12px 0;border-radius:12px}
 .customer-step-heading h2 {margin:0;font-family:var(--font-display);font-size:clamp(1.25rem, 2.5vw, 1.625rem);font-weight:700;line-height:1.2;letter-spacing:-.025em;color:var(--customer-ink)}
 .customer-step-heading p {margin:4px 0 0;font-size:0.8125rem;line-height:1.45;color:var(--customer-muted)}
+/* One label style in every order step (owner, 2026-12-25): sentence case, never shouting capitals.
+   The field label is 14px; the section label above a group of fields or dishes is 16px. */
+.order-field-label, .order-section-label { display: block; font-family: var(--font-body); font-weight: 600; line-height: 1.4; letter-spacing: 0; color: var(--ui-ink); }
+.order-field-label { font-size: 0.875rem; }
+.order-section-label { font-size: 1rem; }
+.order-section-label.on-dark { color: inherit; }
+.order-more-details { border-block: 1px solid var(--ui-border); }
+.order-more-details summary { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.order-more-details summary::-webkit-details-marker { display: none; }
+.order-more-details-side { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8125rem; color: var(--ui-muted); }
 .customer-step-one .customer-choice {
   display: flex;
   flex-direction: column;
