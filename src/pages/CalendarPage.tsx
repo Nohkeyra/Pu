@@ -626,7 +626,12 @@ export default function CalendarPage() {
 
       if (res.status === 409) {
         await loadNotesFromApi();
-        toast({ title: tl('Note changed elsewhere', 'Nota telah berubah pada peranti lain. Muat semula sebelum mencuba lagi.'), variant: 'error' });
+        toast({
+          title: tl('Note changed on another device', 'Nota dah berubah pada peranti lain'),
+          description: tl('Your text is still here. Check the new note, then press Save Note again to replace it.', 'Teks awak masih di sini. Semak nota baharu, kemudian tekan Simpan lagi untuk menggantikannya.'),
+          variant: 'error',
+          duration: 6000,
+        });
         return;
       }
       if (!res.ok) throw new Error(deletingNote ? 'Failed to delete note' : 'Failed to save note');
@@ -664,7 +669,12 @@ export default function CalendarPage() {
       });
       if (res.status === 409) {
         await loadNotesFromApi();
-        toast({ title: tl('Note changed elsewhere', 'Nota telah berubah pada peranti lain. Muat semula sebelum mencuba lagi.'), variant: 'error' });
+        toast({
+          title: tl('Note changed on another device', 'Nota dah berubah pada peranti lain'),
+          description: tl('Check the new note, then delete it if you still want to.', 'Semak nota baharu, kemudian padam kalau masih mahu.'),
+          variant: 'error',
+          duration: 6000,
+        });
         return;
       }
       if (!res.ok) throw new Error('Failed to delete note');

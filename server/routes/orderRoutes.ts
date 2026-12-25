@@ -980,10 +980,9 @@ router.post('/calendar-notes', calendarNoteLimiter, async (req, res) => {
       const current = await transaction.get(ref);
       const currentData = current.data();
       const currentUpdatedAt = typeof currentData?.updatedAt === 'string' ? currentData.updatedAt : '';
-      if (current.exists && (typeof expectedUpdatedAt !== 'string' || expectedUpdatedAt !== currentUpdatedAt)) {
-        return { conflict: true as const };
-      }
-      if (!current.exists && typeof expectedUpdatedAt === 'string') {
+      // PakHub and Pu apps from before 1.3.478 send no version at all: their last save wins, as it
+      // always did. null means "I expect no note yet", a string "I saw this version".
+      if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== (current.exists ? currentUpdatedAt : null)) {
         return { conflict: true as const };
       }
 
@@ -1028,7 +1027,8 @@ router.delete('/calendar-notes/:docId', calendarNoteLimiter, async (req, res) =>
       const data = current.data();
       if (!actor.isAdmin && data?.userId !== actor.userId) return { forbidden: true as const };
       const currentUpdatedAt = typeof data?.updatedAt === 'string' ? data.updatedAt : '';
-      if (expectedUpdatedAt === undefined || expectedUpdatedAt !== currentUpdatedAt) {
+      // No header: an app from before note versions, see the save above.
+      if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== currentUpdatedAt) {
         return { conflict: true as const };
       }
       transaction.delete(ref);

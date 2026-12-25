@@ -904,6 +904,31 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       app.set('trust proxy', false);
     });
 
+    it('lets an app from before note versions still change and delete a note', async () => {
+      const date = '2027-08-16';
+      const docId = `admin_${date}`;
+      app.set('trust proxy', 1);
+      const ref = getFirestore().collection('calendar_notes').doc(docId);
+      await ref.delete().catch(() => undefined);
+      const path = `${baseUrl}/api/calendar-notes`;
+      const headers = { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.13' };
+      const save = (body: Record<string, unknown>) => fetch(path, { method: 'POST', headers, body: JSON.stringify({ date, ...body }) });
+
+      // PakHub and Pu before 1.3.478 send no version at all.
+      expect((await save({ note: 'First' })).status).toBe(200);
+      expect((await save({ note: 'Changed by an old app' })).status).toBe(200);
+      expect((await ref.get()).data()?.note).toBe('Changed by an old app');
+
+      // An app that knows versions and expects no note must still not overwrite one.
+      expect((await save({ note: 'New note', expectedUpdatedAt: null })).status).toBe(409);
+      expect((await ref.get()).data()?.note).toBe('Changed by an old app');
+
+      const removed = await fetch(`${path}/${encodeURIComponent(docId)}`, { method: 'DELETE', headers });
+      expect(removed.status).toBe(200);
+      expect((await ref.get()).exists).toBe(false);
+      app.set('trust proxy', false);
+    });
+
     it('rejects invalid note months before querying Firestore', async () => {
       const invalid = await fetch(`${baseUrl}/api/calendar-notes?month=2027-13`, {
         headers: { Authorization: `Bearer ${adminToken}` },
