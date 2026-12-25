@@ -3,6 +3,7 @@ import { getFirestore } from '../firebaseAdmin.js';
 import { verifyAdminToken } from '../adminAuth.js';
 import { DEFAULT_MENU_ITEMS } from '../../src/constants/menu.ts';
 import { correctDefaultMenuImage } from '../../src/constants/menuImages.ts';
+import { correctRetiredMenuText } from '../../src/constants/menuText.ts';
 import { invalidateMenuHealthCache } from './imageRoutes.js';
 
 const router = Router();
@@ -111,11 +112,11 @@ router.get('/menu', async (_req, res) => {
     }
     const items = snap.docs.map(doc => {
       const data = doc.data();
-      return correctDefaultMenuImage({
+      return correctRetiredMenuText(correctDefaultMenuImage({
         id: doc.id,
         available: data.available !== undefined ? Boolean(data.available) : true,
         ...data
-      });
+      }));
     });
     return res.json({ success: true, items, menuItems: items, isDefault: false });
   } catch {
