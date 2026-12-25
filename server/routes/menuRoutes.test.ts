@@ -116,3 +116,50 @@ describe('correctDefaultMenuImage', () => {
     expect(saved.image).toBe(image);
   });
 });
+
+describe('GET /menu dish text', () => {
+  const readMenu = async (id: string) => {
+    const app = express();
+    app.use('/api', menuRoutes);
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => server.once('listening', resolve));
+    try {
+      const response = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/api/menu`);
+      const body = await response.json() as { menuItems: Array<{ id: string; descBm: string; descEn: string }> };
+      return body.menuItems.find((item) => item.id === id);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  };
+
+  // Owner, 2026-12-25: no cockles in his Mee Kari. The live menu still held the words the app once shipped.
+  it.each([
+    ['mee_kari_sarapan', 'Mi kuning dalam kuah kari santan pekat bersama tauhu pok, kerang & telur', 'Yellow noodles in rich curry gravy with tofu puffs, cockles & egg'],
+    ['mee_kari_petang', 'Mi kari berkuah pekat santan bersama tauhu pok dan telur', 'Rich coconut curry noodles with bean curd puffs, fishcake & egg'],
+  ])('serves the corrected text for the old words of %s', async (id, descBm, descEn) => {
+    await getFirestore().collection('menu').doc(id).set({ nameBm: 'Mee Kari', nameEn: 'Mee Kari', price: 10, descBm, descEn });
+    const item = await readMenu(id);
+    expect(item?.descBm).toContain('fishball');
+    expect(item?.descBm).not.toMatch(/kerang/i);
+    expect(item?.descEn).toContain('fishballs');
+    expect(item?.descEn).not.toMatch(/cockle|fishcake/i);
+    expect(item).toMatchObject({ price: 10 });
+  });
+
+  it('fixes only the language that had a mistake', async () => {
+    await getFirestore().collection('menu').doc('pisang_goreng_crisp').set({
+      nameBm: 'Pisang Goreng Crisp', nameEn: 'Pisang Goreng Crisp', price: 4.5, descBm: 'Pisang goreng bertepung rangup rangup manis keemasan',
+    });
+    const item = await readMenu('pisang_goreng_crisp');
+    expect(item?.descBm).toBe('Pisang goreng bertepung rangup manis keemasan');
+    expect(item).not.toHaveProperty('descEn');
+  });
+
+  it('keeps every word an admin wrote', async () => {
+    const own = { nameBm: 'Mee Kari', nameEn: 'Mee Kari', price: 10, descBm: 'Mee kari dengan kerang hari ini', descEn: 'Yellow noodles in rich curry gravy with tofu puffs, cockles & egg' };
+    await getFirestore().collection('menu').doc('mee_kari_sarapan').set(own);
+    const item = await readMenu('mee_kari_sarapan');
+    expect(item?.descBm).toBe(own.descBm);
+    expect(item?.descEn).toContain('fishballs');
+  });
+});
