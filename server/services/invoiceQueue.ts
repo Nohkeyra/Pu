@@ -1,5 +1,5 @@
 import { firestoreQuota, isFirestoreQuotaError } from './firestoreQuota.js';
-import { getFirestore } from '../firebaseAdmin.js';
+import { getFirestore, sendNotificationToTopic } from '../firebaseAdmin.js';
 import { createBrevoTransporter } from '../emailService.js';
 import { generateServerInvoicePdf } from './serverPdfService.js';
 import { invoiceEmailTemplate } from './invoiceEmailTemplate.js';
@@ -514,9 +514,11 @@ export class DurableInvoiceOutboxService {
   private async claim(ref: FirebaseFirestore.DocumentReference): Promise<ClaimedJob | null> {
     const db = getFirestore();
     const leaseToken = randomUUID();
+    let gaveUp = false;
 
     try {
-      return await db.runTransaction(async (tx) => {
+      const claimed = await db.runTransaction(async (tx) => {
+        gaveUp = false;
         const snap = await tx.get(ref);
         if (!snap.exists) return null;
         const d = snap.data()!;
@@ -533,6 +535,7 @@ export class DurableInvoiceOutboxService {
             // Includes legacy processing records with no phase: acceptance is unknown.
             const mirrors = await this.jobPreviewOrders(tx, d);
             this.writeUncertain(tx, ref, orderRef, 'SMTP outcome unknown after worker lease expired', mirrors);
+            gaveUp = true;
             return null;
           }
           if (d.isPermanent || attempts >= maxRetries) {
@@ -562,6 +565,7 @@ export class DurableInvoiceOutboxService {
               { merge: true }
             );
             markOrdersEmailOutcome(tx, mirrors, { invoiceDeliveryStatus: 'failed', invoiceDeliveryError: lastError });
+            gaveUp = true;
             return null;
           }
         } else if (d.status === 'pending' || d.status === 'failed') {
@@ -593,10 +597,37 @@ export class DurableInvoiceOutboxService {
 
         return { data: d, attempts: attempts + 1, maxRetries, leaseToken };
       });
+      if (gaveUp) await this.tellAdmins(ref.id);
+      return claimed;
     } catch (err) {
       if (isFirestoreQuotaError(err)) throw err;
       console.error('[InvoiceOutbox] Claim transaction failed:', err);
       return null;
+    }
+  }
+
+  /**
+   * Tells the admins' phones that an invoice email did not get through (owner, 2026-12-25: "Patut Notification").
+   * Only the RW number goes out: anyone with the public Firebase config can listen to a topic (audit M13).
+   * A failed push is not an error of the job; the 15-minute owner check still finds the job.
+   */
+  private async tellAdmins(jobId: string): Promise<void> {
+    try {
+      const ref = getFirestore().collection('invoice_outbox').doc(jobId);
+      const job = (await ref.get()).data();
+      const uncertain = job?.status === 'uncertain';
+      if (!job || job.adminAlertedAt || (!uncertain && !(job.status === 'failed' && job.isPermanent))) return;
+      const sent = await sendNotificationToTopic(
+        'new_orders',
+        uncertain ? 'Semak e-mel invois' : 'E-mel invois tidak terhantar',
+        uncertain
+          ? `Tidak pasti sama ada invois ${job.invoiceNo} sampai kepada pelanggan. Tanya dahulu sebelum hantar semula.`
+          : `Invois ${job.invoiceNo} tidak sampai kepada pelanggan. Buka tempahan untuk hantar semula.`,
+        { type: 'invoice_email_failed', orderId: String(job.orderId || ''), invoiceNo: String(job.invoiceNo || '') },
+      );
+      if (sent) await ref.update({ adminAlertedAt: FieldValue.serverTimestamp() });
+    } catch (err) {
+      console.error('[InvoiceOutbox] Admin alert failed for job %s:', jobId, err);
     }
   }
 
@@ -698,7 +729,10 @@ export class DurableInvoiceOutboxService {
         });
       const transporter = createBrevoTransporter(),
         senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER;
-      if (!(await this.beginSend(jobId, claimed))) return;
+      if (!(await this.beginSend(jobId, claimed))) {
+        await this.tellAdmins(jobId);
+        return;
+      }
       smtpStarted = true;
       const info = await transporter.sendMail({
         messageId: this.messageId(jobId),
@@ -877,6 +911,8 @@ export class DurableInvoiceOutboxService {
         console.warn(
           `[InvoiceOutbox] Stale worker failure write ignored for job ${jobId}: lease was reclaimed.`
         );
+      } else if (uncertain || isPermanent) {
+        await this.tellAdmins(jobId);
       }
     } catch (err) {
       if (!isFirestoreQuotaError(err))

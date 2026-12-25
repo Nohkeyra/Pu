@@ -1729,7 +1729,7 @@ test('customer booking cards: gold only for live tracking, details outlined, one
     const rows = await actions.evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().top)));
     expect(new Set(rows).size).toBe(1);
   }
-  const pending = cards.filter({ hasText: 'Dalam semakan' });
+  const pending = cards.filter({ hasText: 'Menunggu' });
   await expect(pending.getByRole('button', { name: 'Jejak Penghantaran', exact: true })).toHaveCount(0);
   await expect(pending.getByRole('button', { name: 'Lihat butiran', exact: true })).not.toHaveCSS('border-top-width', '0px');
   const trackFill = await cards.filter({ hasText: 'Dalam perjalanan' }).getByRole('button', { name: 'Jejak Penghantaran', exact: true })

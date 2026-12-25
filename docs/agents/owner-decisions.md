@@ -35,6 +35,10 @@ Record a new decision here with the date and his words.
 | Landing sections share one background ("warna background berbelang") | 2026-12-25 |
 | The admin always decides a cancellation, never automatic ("No 4 tu , mesti la admin yang perlu sahkan") | 2026-12-25 |
 | A customer can ask to cancel until 10 hours before the event ("10 jam sebelum waktu event"); after that they phone | 2026-12-25 |
+| Short, simple status names, the same in Pu, PakHub, emails and notifications: Menunggu, Diluluskan, Dibilkan, Minta batal, Dalam perjalanan, Dihantar, Ditolak, Dibatalkan, Ambil sendiri ("Nama status letak yang ringkas dan simple dan mudah faham") | 2026-12-25 |
+| Approving an order without a price is his way of working; the message then must not claim a price ("Ya memang itu cara saya") | 2026-12-25 |
+| The admin is asked to confirm before an invoice is issued, and gets a notification when an invoice email fails ("ikut mana yang betul", "Patut Notification") | 2026-12-25 |
+| An order can be rejected with or without a reason ("Dua2 boleh") | 2026-12-25 |
 | Honest sign-in at the end of an order: menu first, sign in when sending, Google on top ("Ok awK boleh sambung kerja no 1 dan 2 tu"); the same flow in Pu and PakHub ("biar selaras") | 2026-12-25 |
 | Six-digit code by e-mail as the customer's second way in, so an order needs no password (same words, "no 1 dan 2"); administrators excluded | 2026-12-25 |
 

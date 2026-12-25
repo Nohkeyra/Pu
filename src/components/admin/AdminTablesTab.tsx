@@ -32,6 +32,8 @@ import type { ToastMessage } from '../ui/Toast';
 import { Button } from '@/components/ui/button';
 import { translate } from '@/context/LanguageContext';
 import { exportOrdersAsCsv } from '@/lib/exportUtils';
+import { billingConfirmation, deliveryDayConfirmation } from '@/lib/adminConfirmations';
+import { orderBillingMode } from '@/lib/billingMode';
 import {
   compareTimestampValues,
   getDisplayInvoiceNo,
@@ -353,6 +355,13 @@ export function AdminTablesTab({
     if (newStatus === 'cancelled') {
       onCancelOrder(orderId);
       return;
+    }
+
+    if (newStatus === 'billed'
+      && !(await showConfirm(billingConfirmation(order, order.totalAmount ?? 0, orderBillingMode(order), language)))) return;
+    if (newStatus === 'in_transit' || newStatus === 'delivered') {
+      const otherDay = deliveryDayConfirmation(order, language);
+      if (otherDay && !(await showConfirm(otherDay))) return;
     }
 
     // One wrong pick in the list must not end an order.

@@ -20,9 +20,9 @@ import {
   History, 
   RotateCcw, 
   FileDown, 
-  Ban, 
-  Trash2, 
-  Mail, 
+  Ban,
+  BellRing,
+  EyeOff,
   Loader2,
   Utensils, 
   Check,
@@ -41,6 +41,7 @@ import { getDisplayInvoiceNo, getOrderDocumentNo, formatDateDisplay } from '@/li
 import { RESTORAN_CONTACT } from '@/constants/contact';
 import { launchWhatsApp } from '@/lib/nativeService';
 import { orderGuestCount } from '@/lib/orderCharges';
+import { canRemindRestaurant } from '@/lib/orderStatus';
 import { cancelRequestBlock } from '@/lib/orderCancellation';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
@@ -60,7 +61,7 @@ interface ProfileOrdersTabProps {
   handleToggleOrderSelect: (id: string) => void;
   handleSelectAllForCombine: () => void;
   onReorder: (order: Order) => void;
-  handleRequestInvoiceEmail: (order: Order) => Promise<void>;
+  handleRemindRestaurant: (order: Order) => Promise<void>;
   pokingOrderId: string | null;
   setPreviewOrder: (order: Order | null) => void;
   setConfirmDialog: (val: { type: 'cancel' | 'delete'; orderId: string } | null) => void;
@@ -80,7 +81,7 @@ interface OrderItemProps {
   getStatusBadge: (status?: string) => React.ReactNode;
   onReorder: (order: Order) => void;
   setPreviewOrder: (order: Order | null) => void;
-  handleRequestInvoiceEmail: (order: Order) => Promise<void>;
+  handleRemindRestaurant: (order: Order) => Promise<void>;
   pokingOrderId: string | null;
   setTrackingOrder?: (order: Order | null, origin?: TrackingMapOrigin) => void;
   setConfirmDialog: (val: { type: 'cancel' | 'delete'; orderId: string } | null) => void;
@@ -100,7 +101,7 @@ function OrderItem({
   getStatusBadge,
   onReorder,
   setPreviewOrder,
-  handleRequestInvoiceEmail,
+  handleRemindRestaurant,
   pokingOrderId,
   setTrackingOrder,
   setConfirmDialog,
@@ -154,8 +155,8 @@ function OrderItem({
             className="flex flex-col items-center justify-center text-white"
             style={{ opacity: swipeOpacity, scale: swipeScale }}
           >
-            <Trash2 className="w-6 h-6 mb-1" />
-            <span className="text-xs font-bold uppercase tracking-wider">{t('Delete', 'Padam')}</span>
+            <EyeOff className="w-6 h-6 mb-1" />
+            <span className="text-xs font-bold">{t('Hide', 'Sorok')}</span>
           </motion.div>
         </div>
       )}
@@ -249,9 +250,9 @@ function OrderItem({
               {deletingOrderId === order.id ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Trash2 className="w-3.5 h-3.5" />
+                <EyeOff className="w-3.5 h-3.5" />
               )}
-              <span>{t('Delete Record', 'Padam Rekod')}</span>
+              <span>{t('Hide from my list', 'Sorok dari senarai saya')}</span>
             </Button>
           )}
 
@@ -300,13 +301,13 @@ function OrderItem({
             <span>{t('WhatsApp', 'Bantuan WA')}</span>
           </Button>
 
-          {order.id && (order.status === 'approved' || order.status === 'billed') && (
+          {order.id && canRemindRestaurant(order.status) && (
             <Button
               onClick={(e) => {
                 e.stopPropagation();
-                handleRequestInvoiceEmail(order);
+                handleRemindRestaurant(order);
               }}
-              disabled={pokingOrderId === order.id || order.invoiceEmailRequested}
+              disabled={pokingOrderId === order.id}
               variant="outline"
               size="sm"
               className="rounded-lg border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 font-bold text-xs gap-1.5 h-8 px-3"
@@ -314,16 +315,11 @@ function OrderItem({
               {pokingOrderId === order.id ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Mail className="w-3.5 h-3.5" />
+                <BellRing className="w-3.5 h-3.5" />
               )}
-              <span>
-                {order.invoiceEmailRequested
-                  ? t('Invoice Requested', 'Permintaan Invois Dihantar')
-                  : t('Request Email', 'Mohon Emel Invois')}
-              </span>
+              <span>{t('Remind the restaurant', 'Ingatkan restoran')}</span>
             </Button>
           )}
-
 
           {order.id && order.status === 'pending' && setEditingOrder && (
             <Button
@@ -387,7 +383,7 @@ export function ProfileOrdersTab({
   handleToggleOrderSelect,
   handleSelectAllForCombine,
   onReorder,
-  handleRequestInvoiceEmail,
+  handleRemindRestaurant,
   pokingOrderId,
   setPreviewOrder,
   setConfirmDialog,
@@ -596,7 +592,7 @@ export function ProfileOrdersTab({
                 getStatusBadge={getStatusBadge}
                 onReorder={onReorder}
                 setPreviewOrder={setPreviewOrder}
-                handleRequestInvoiceEmail={handleRequestInvoiceEmail}
+                handleRemindRestaurant={handleRemindRestaurant}
                 pokingOrderId={pokingOrderId}
                 setTrackingOrder={setTrackingOrder}
                 setConfirmDialog={setConfirmDialog}

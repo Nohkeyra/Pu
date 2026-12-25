@@ -22,7 +22,8 @@ import {
 } from '../emailService.js';
 import { enqueueBookingEffects, enqueueCalendarRevision } from '../services/bookingOutbox.js';
 import { getSubmittedMeals, validateOrderPayload } from '../services/orderValidator.js';
-import { getBookingNoticeError, toISODateString, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
+import { getBookingNoticeError, toISODateString, toJSDate, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
+import { getOrderStatus } from '../../src/lib/orderStatus.js';
 import {
   getOrderEventDate,
   adminOrderSortKey,
@@ -715,6 +716,9 @@ router.post('/orders/delete', customerOrderActionLimiter, async (req, res) => {
   }
 });
 
+/** One reminder per order in this many hours, so the button cannot flood the admins' phones. */
+const REMINDER_WAIT_HOURS = 3;
+
 // Only an authenticated owner can nudge admin for an order. A guest order
 // without an authenticated owner must not be mutable by anyone knowing its ID.
 router.post('/orders/poke', customerOrderActionLimiter, async (req, res) => {
@@ -735,14 +739,32 @@ router.post('/orders/poke', customerOrderActionLimiter, async (req, res) => {
       if (!ownerUid || ownerUid !== callerUid || data.deletedByUser || data.deletedByAdmin) {
         return { error: 'Not authorized to poke this order', httpStatus: 403 } as const;
       }
+      const lastPoked = toJSDate(data.lastPokedAt)?.getTime() ?? 0;
+      if (Date.now() - lastPoked < REMINDER_WAIT_HOURS * 3_600_000) {
+        return {
+          error: data.lang === 'bm'
+            ? `Restoran sudah diingatkan. Anda boleh ingatkan sekali lagi selepas ${REMINDER_WAIT_HOURS} jam.`
+            : `The restaurant has been reminded. You can remind it again after ${REMINDER_WAIT_HOURS} hours.`,
+          code: 'REMINDED_ALREADY',
+          httpStatus: 429,
+        } as const;
+      }
       tx.update(orderRef, {
         lastPokedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
-      return { success: true } as const;
+      return { data } as const;
     });
     if ('error' in result)
-      return res.status(result.httpStatus || 400).json({ error: result.error });
+      return res.status(result.httpStatus || 400).json({ error: result.error, ...('code' in result ? { code: result.code } : {}) });
+    const number = String(result.data.invoiceNo || result.data.quoteNo || orderId);
+    void sendNotificationToTopic(
+      'new_orders',
+      'Pelanggan mengingatkan',
+      // No customer name in a topic push (audit M13).
+      `Tempahan ${number} masih menunggu jawapan. Status: ${getOrderStatus(result.data.status, 'bm').label}.`,
+      { type: 'customer_reminder', orderId, invoiceNo: number },
+    ).catch((err) => console.error('[FCM] Failed to send reminder push to admin topic:', err));
     return res.json({ success: true, message: 'Admin has been nudged!' });
   } catch (err) {
     console.error('[orderRoutes] /orders/poke:', err);

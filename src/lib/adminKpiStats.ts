@@ -17,7 +17,7 @@ function toMalaysiaISODate(value: unknown): string | null {
 }
 
 export function hasPositiveOrderPricing(
-  order: Pick<Order, 'prices' | 'totalAmount'> | null | undefined
+  order: { prices?: Order['prices'] | null; totalAmount?: number | null } | null | undefined
 ): boolean {
   if (
     !order ||

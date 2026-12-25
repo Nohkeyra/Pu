@@ -621,6 +621,8 @@ export interface OrderData {
   id?: string;
   invoiceNo?: string;
   quoteNo?: string;
+  /** When the customer last pressed "Ingatkan restoran". */
+  lastPokedAt?: unknown;
   officialInvoiceNo?: string;
   invoiceLayoutVersion?: 4;
   invoiceDocumentId?: string;

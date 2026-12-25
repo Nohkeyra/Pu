@@ -39,7 +39,8 @@ export async function checkOwnerExceptions(
       // A retryable invoice failure is not a terminal exception; inspect a bounded sample.
       const snap = await db.collection(collection).where('status', '==', status).limit(100).get();
       return snap.docs
-        .filter(doc => collection !== 'invoice_outbox' || status !== 'failed' || doc.data().isPermanent === true)
+        // Failures that already reached the admins by name are not repeated in general words.
+        .filter(doc => collection !== 'invoice_outbox' || (!doc.data().adminAlertedAt && (status !== 'failed' || doc.data().isPermanent === true)))
         .map(doc => `${label}:${doc.id}`);
     }));
     const ids = result.flat().sort();

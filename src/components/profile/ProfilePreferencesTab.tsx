@@ -52,7 +52,7 @@ export function ProfilePreferencesTab({
               <span>{t('Order Status Alerts', 'Notifikasi Status Tempahan')}</span>
             </Label>
             <p className="microcopy-12 text-muted-foreground font-normal mt-0.5 leading-relaxed">
-              {t('Get a push alert and email when your order is approved, on the way or delivered. Rejections always reach you.', 'Terima push dan emel apabila tempahan diluluskan, dalam perjalanan atau dihantar. Penolakan tetap dihantar.')}
+              {t('A phone notification and an email when your order is approved. On the way and delivered are phone notifications only. Rejections always reach you.', 'Notifikasi telefon dan emel apabila tempahan diluluskan. Dalam perjalanan dan dihantar melalui notifikasi telefon sahaja. Penolakan tetap dihantar.')}
             </p>
           </div>
           <Switch

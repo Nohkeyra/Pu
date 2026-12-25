@@ -74,6 +74,10 @@ import CustomerPageLayout from '@/components/layout/CustomerPageLayout';
 import './customer-calendar-profile.css';
 import AuthModal from '@/components/auth/AuthModal';
 import { hasPositiveOrderPricing } from '@/lib/adminKpiStats';
+import { billingConfirmation } from '@/lib/adminConfirmations';
+import { orderBillingMode } from '@/lib/billingMode';
+import { getOrderStatus } from '@/lib/orderStatus';
+import { showConfirm } from '@/lib/nativeService';
 import type { Order } from '@/types';
 
 const cateringBanner = '/assets/ui/catering_banner.jpg';
@@ -361,6 +365,9 @@ export default function CalendarPage() {
   };
 
   const handleQuickUpdateStatus = async (orderId: string, newStatus: string) => {
+    const order = orders.find((candidate) => candidate.id === orderId);
+    if (newStatus === 'billed' && order
+      && !(await showConfirm(billingConfirmation(order, order.totalAmount ?? 0, orderBillingMode(order), language)))) return;
     try {
       const adminToken = localStorage.getItem('wawasan_admin_token');
       const headers: Record<string, string> = {
@@ -378,7 +385,7 @@ export default function CalendarPage() {
         setCalendarRefresh(prev => prev + 1);
         toast({
           title: language === 'bm' ? 'Status Dikemas kini' : 'Status Updated',
-          description: language === 'bm' ? `Status acara ditukar kepada ${newStatus}.` : `Event status changed to ${newStatus}.`,
+          description: language === 'bm' ? `Status acara ditukar kepada ${getOrderStatus(newStatus, 'bm').label}.` : `Event status changed to ${getOrderStatus(newStatus, 'en').label}.`,
           variant: 'success'
         });
       } else {
@@ -763,8 +770,7 @@ export default function CalendarPage() {
   // Quantity is not known until the order form. Allow any day with a future
   // selectable minute; Step 3 and the server enforce the quantity-specific cutoff.
   const canStartBooking = Boolean(selectedDayDate && selectedDayDate >= getEarliestBookingSlot(1).date);
-  const canBookSelectedDay = selectedDayDate && canStartBooking && !calendarDataLoading &&
-    (!isAdmin || !selectedDayHasBookings);
+  const canBookSelectedDay = selectedDayDate && canStartBooking && !calendarDataLoading;
   const selectedDaySummary = calendarDataLoading
     ? tl('Loading bookings…', 'Memuatkan tempahan…')
     : calendarDataError

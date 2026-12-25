@@ -125,7 +125,6 @@ export interface Order {
   paxByMeal?: Record<string, number>;
   meals: ('breakfast' | 'lunch' | 'hi_tea' | string)[];
   preparationType?: 'meal_box' | 'buffet';
-  invoiceEmailRequested?: boolean;
   invoiceEmailHandled?: boolean;
   invoiceEmailSentAt?: string;
   menu?: string;
