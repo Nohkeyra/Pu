@@ -59,6 +59,13 @@ it through the tokens and shared patterns below.
 - **Cards:** surface background, 1px border, 14px radius; image on top, copy below,
   never copy over photos. Buttons 12px radius or pill; touch targets ≥44px everywhere, customer
   and admin (K3, owner, 2026-12-15).
+- **Simple first (owner, 2026-12-25):** a list card holds one title, one line of key facts, one
+  status and at most one filled button; no photo, no long sentence, no fact twice, no box inside a
+  box. The rest is one tap away behind "Lihat butiran", grouped under short headings, with long
+  lists folded and empty fields left out. In a booking list every second card uses `--ui-raised`.
+  Never hide the main action, a price, date or status needed to decide, an error or "cannot be undone".
+- **Labels (owner, 2026-12-25):** form labels and headings inside the app are in sentence case
+  (`.order-field-label`, `.order-section-label`), never small capitals.
 - **Navigation (owner decision 2026-12-15):** the APK keeps the bottom tab bar as its only
   primary navigation. The web uses top navigation on every customer page (landing, /app,
   /order, /profile, /calendar, /settings) and never renders the bottom tab bar. Below 1024px
