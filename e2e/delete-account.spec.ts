@@ -689,6 +689,44 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
+// On a low, wide frame the artwork is narrower than the frame. The fade must
+// end with the artwork, or its left edge shows as a hard line (owner, 2026-12-26).
+for (const theme of ['light', 'dark'] as const) {
+  for (const width of [390, 1280]) {
+    test(`${theme} ${width}px: Jawi calligraphy fades out before the artwork ends`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height: 844 });
+      await setupCommonRoutes(page, { simulateCustomer: true });
+      await seedAppStorage(page, { language: 'en', theme });
+
+      for (const [route, frame, text] of [
+        ['app', '.customer-dashboard-welcome', '.customer-dashboard-welcome-copy h2'],
+        ['profile', '.profile-welcome', 'h2'],
+        ['order', '.lc-paper-scene', '.lc-paper-copy h2'],
+        ['calendar', '.customer-calendar-range--customer .customer-calendar-month', '.customer-calendar-month-title'],
+      ]) {
+        await page.goto(`/#/${route}`);
+        const host = page.locator(frame).first();
+        await expect(host.locator(text)).toBeVisible({ timeout: 20_000 });
+        const fade = await host.locator(':scope > .jawi-calligraphy').evaluate((el) => {
+          const style = getComputedStyle(el);
+          const box = { width: (el as HTMLElement).offsetWidth, height: (el as HTMLElement).offsetHeight };
+          // The artwork is 1000 x 545, sized by `cover` or by a share of the frame's height.
+          const size = style.maskSize.split(',')[0].trim();
+          const drawn = size === 'cover'
+            ? Math.max(box.width, box.height * 1000 / 545)
+            : box.height * parseFloat(size.split(' ')[1]) / 100 * 1000 / 545;
+          const clear = Number(style.maskImage.match(/rgba\(0, 0, 0, 0\) ([\d.]+)%/)![1]) / 100;
+          return { drawn, clearAt: box.width * clear, right: getComputedStyle(el).right };
+        });
+        expect(fade.right, route).toBe('0px');
+        expect(fade.clearAt, route).toBeGreaterThan(0);
+        expect(fade.clearAt, route).toBeLessThanOrEqual(fade.drawn + 1);
+        await host.screenshot({ path: testInfo.outputPath(`jawi-${route}-${theme}-${width}.png`) });
+      }
+    });
+  }
+}
+
 test('delete account flow handles offline guard, wrong password error, and ordered permanent deletion', async ({
   page,
   context,

@@ -19,7 +19,10 @@
 }
 /* The owner's Jawi calligraphy ("Restoran Wawasan") as a tinted texture
    inside brand frames. Hosts set --jawi-ink and --jawi-opacity. Strokes sit
-   under the content and fade out over the left text column. Mask source:
+   under the content and fade out over the left text column. The artwork is
+   1000 x 545 at 170% of the frame's height, so the layer is only as wide as
+   the drawn artwork (three quarters of the frame at most): on a low, wide
+   frame the fade ends with the artwork, never at a hard edge. Mask source:
    scripts/build-jawi-mask.cjs. Shown only where masks can be combined;
    otherwise the layer would paint a solid block. */
 .jawi-calligraphy { display: none; }
@@ -27,7 +30,10 @@
   .jawi-calligraphy {
     display: block;
     position: absolute;
-    inset: 0;
+    inset: 0 0 0 auto;
+    height: 100%;
+    max-width: 75%;
+    aspect-ratio: 1700 / 545;
     z-index: -1;
     border-radius: inherit;
     pointer-events: none;
@@ -35,7 +41,7 @@
     opacity: var(--jawi-opacity, .15);
     mask:
       url('/assets/heritage/jawi-calligraphy-mask.jpg') right center / auto 170% no-repeat luminance,
-      linear-gradient(to left, #000 30%, transparent 75%);
+      linear-gradient(to left, #000 var(--jawi-solid, 40%), transparent var(--jawi-clear, 100%));
     mask-composite: intersect;
   }
 }

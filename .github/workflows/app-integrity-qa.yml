@@ -70,6 +70,12 @@ jobs:
           echo 'Full browser regression (not draft mode).' >> "$GITHUB_STEP_SUMMARY"
           npx playwright test --project=chromium --workers=2 --retries=0 --reporter=line
       - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: jawi-fade-proof
+          path: test-results/**/jawi-*.png
+          retention-days: 7
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: app-integrity-browser-failure
