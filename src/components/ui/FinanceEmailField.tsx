@@ -49,7 +49,7 @@ export function FinanceEmailField({ id, email, state, onChange, onBlur, error, c
       <div
         data-finance-state={state}
         className={cn(
-          'flex min-h-11 items-center justify-between gap-3 rounded-xl border bg-[var(--ui-surface)] px-4',
+          'touch-target-row flex items-center justify-between gap-3 rounded-xl border bg-[var(--ui-surface)] px-4',
           'border-[var(--ui-border)] transition-shadow duration-200 dark:border-white/12',
           'focus-within:border-[var(--color-sunshine-cta)]/50 focus-within:shadow-[0_0_0_4px_var(--color-input-focus-shadow)]',
           error && 'border-tomato-burst shadow-[0_0_0_3px_var(--color-danger-soft)] dark:border-tomato-burst',
@@ -68,7 +68,7 @@ export function FinanceEmailField({ id, email, state, onChange, onBlur, error, c
             placeholder={t('order_finance_email_placeholder')}
             aria-invalid={Boolean(error)}
             aria-describedby={describedBy}
-            className="min-h-11 min-w-0 flex-1 truncate !bg-transparent text-sm font-medium text-deep-forest outline-none placeholder:text-stone/80 dark:text-[var(--ui-legacy-white)] dark:placeholder:text-stone-300/70"
+            className="!min-h-0 min-w-0 flex-1 self-stretch truncate !bg-transparent text-sm font-medium text-deep-forest outline-none placeholder:text-stone/80 dark:text-[var(--ui-legacy-white)] dark:placeholder:text-stone-300/70"
           />
         ) : (
           <p id={id} aria-describedby={describedBy} className="min-w-0 flex-1 break-all py-2.5 text-sm font-semibold text-deep-forest dark:text-foreground">
