@@ -135,9 +135,7 @@ export default function ProfilePage() {
                   className="w-full py-3 px-2 min-h-[44px] text-xs font-semibold text-stone hover:text-deep-forest dark:hover:text-foreground flex items-center justify-center gap-2 transition-colors group text-center leading-relaxed whitespace-normal h-auto"
                 >
                   <span>
-                    {language === 'bm'
-                      ? 'Mulakan tempahan tanpa akaun'
-                      : 'Start an order without an account'}
+                    {t('customer_guest_identity')}
                   </span>
                   <ArrowRight className="w-4 h-4 text-[var(--ui-action-text)] shrink-0 transition-transform group-hover:translate-x-1" />
                 </Button>

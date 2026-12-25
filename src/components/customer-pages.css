@@ -801,6 +801,12 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 .customer-page .customer-guest-card {display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 4px 4px 14px;border:1px solid var(--customer-line);border-radius:12px;background:var(--customer-soft);color:var(--customer-ink)}
 .customer-guest-card-icon {flex:none;width:18px;height:18px;color:var(--customer-accent-text)}
 .customer-guest-card-copy {flex:1;min-width:0;margin:0;font-size:0.8125rem;line-height:1.35;color:var(--customer-ink)}
+.customer-order-signin {display:grid;gap:10px;padding:16px;border:1px solid var(--customer-line);border-radius:16px;background:var(--customer-soft);color:var(--customer-ink)}
+.customer-order-signin h3 {margin:0;font-size:1.0625rem;font-weight:700;line-height:1.3}
+.customer-order-signin p {margin:0 0 4px;font-size:0.875rem;line-height:1.5}
+.customer-page .customer-order-signin .customer-order-signin-email {min-height:44px;font-size:0.875rem;font-weight:700;color:var(--customer-accent-text)}
+.customer-order-signed-in {padding:12px 14px;border:1px solid var(--customer-line);border-radius:12px;background:var(--customer-soft);color:var(--customer-ink);font-size:0.875rem;line-height:1.5;overflow-wrap:anywhere}
+.customer-order-signed-in p {margin:0}
 .customer-page .customer-guest-card .customer-guest-card-action {flex:none;min-height:44px;padding:8px 14px;border-radius:10px;font-size:0.8125rem;font-weight:700;color:var(--customer-accent-text);background:transparent;border:0;box-shadow:none}
 
 
@@ -996,7 +1002,8 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
   border-color: var(--order-accent);
   color: var(--order-on-accent);
 }
-.dark .customer-order-page .customer-order-form[data-step="3"] .customer-guest-card {
+.dark .customer-order-page .customer-order-form[data-step="3"] .customer-guest-card,
+.dark .customer-order-page .customer-order-form :is(.customer-order-signin, .customer-order-signed-in) {
   background: var(--order-surface);
   border-color: var(--order-border);
   color: var(--order-text);

@@ -19,7 +19,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
   const [authOpen, setAuthOpen] = useState(false);
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
 
   const tLocal = (en: string, bm: string) => (language === 'bm' ? bm : en);
@@ -171,23 +171,29 @@ export default function LoginPage() {
                     sessionStorage.setItem('wawasan_session_started', 'true');
                     navigate('/order');
                   }}
-                  className="w-full rounded-2xl min-h-[52px] gap-3 text-base font-semibold"
+                  className="w-full rounded-2xl h-auto min-h-[60px] gap-3 py-2.5 text-base font-semibold"
                 >
-                  <ShoppingBag className="h-5 w-5 text-[var(--ui-action-text)]" />
-                  {tLocal('Continue as Guest', 'Teruskan sebagai Tetamu')}
+                  <ShoppingBag className="h-5 w-5 shrink-0 text-[var(--ui-action-text)]" />
+                  <span className="flex flex-col items-start leading-tight">
+                    <span>{t('auth_menu_first')}</span>
+                    <span className="text-xs font-medium opacity-80">{t('auth_menu_first_note')}</span>
+                  </span>
                 </Button>
 
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    sessionStorage.setItem('wawasan_session_started', 'true');
-                    navigate(Capacitor.isNativePlatform() ? '/order' : '/', { replace: true });
-                  }}
-                  className="w-full rounded-2xl min-h-[44px] gap-2 text-sm"
-                >
-                  <Compass className="h-4.5 w-4.5 text-[var(--ui-action-text)]" />
-                  {tLocal('Explore dishes & start an order without an account', 'Teroka hidangan & mulakan tempahan tanpa akaun')}
-                </Button>
+                {/* The APK has no landing page, so there this would only repeat the button above. */}
+                {!Capacitor.isNativePlatform() && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      sessionStorage.setItem('wawasan_session_started', 'true');
+                      navigate('/', { replace: true });
+                    }}
+                    className="w-full rounded-2xl min-h-[44px] gap-2 text-sm"
+                  >
+                    <Compass className="h-4.5 w-4.5 text-[var(--ui-action-text)]" />
+                    {t('auth_browse_dishes')}
+                  </Button>
+                )}
               </div>
             </div>
           </div>

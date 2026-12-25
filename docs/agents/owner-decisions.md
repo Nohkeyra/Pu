@@ -35,6 +35,7 @@ Record a new decision here with the date and his words.
 | Landing sections share one background ("warna background berbelang") | 2026-12-25 |
 | The admin always decides a cancellation, never automatic ("No 4 tu , mesti la admin yang perlu sahkan") | 2026-12-25 |
 | A customer can ask to cancel until 10 hours before the event ("10 jam sebelum waktu event"); after that they phone | 2026-12-25 |
+| Honest sign-in at the end of an order: menu first, sign in when sending, Google on top ("Ok awK boleh sambung kerja no 1 dan 2 tu"); the same flow in Pu and PakHub ("biar selaras") | 2026-12-25 |
 
 ## Unconfirmed
 
