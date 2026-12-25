@@ -856,10 +856,11 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
     it('uses optimistic concurrency for note updates and deletes across devices', async () => {
       const date = '2027-08-15';
       const docId = `admin_${date}`;
+      app.set('trust proxy', 1);
       const ref = getFirestore().collection('calendar_notes').doc(docId);
       await ref.delete().catch(() => undefined);
       const path = `${baseUrl}/api/calendar-notes`;
-      const headers = { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' };
+      const headers = { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.12' };
 
       const created = await fetch(path, {
         method: 'POST',
@@ -900,6 +901,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       });
       expect(currentDelete.status).toBe(200);
       expect((await ref.get()).exists).toBe(false);
+      app.set('trust proxy', false);
     });
 
     it('rejects invalid note months before querying Firestore', async () => {
@@ -915,31 +917,36 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       const db = getFirestore();
       const date = '2026-11-25';
       const url = `${baseUrl}/api/calendar-notes`;
-      const unauthorized = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date, note: 'Kitchen alert' }) });
+      app.set('trust proxy', 1);
+      const clientHeaders = { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.10' };
+      const unauthorized = await fetch(url, { method: 'POST', headers: clientHeaders, body: JSON.stringify({ date, note: 'Kitchen alert' }) });
       expect(unauthorized.status).toBe(401);
 
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'customer_a', email: 'customer_a@example.com', email_verified: true, admin: false });
       const saved = await fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer customer-test-token' },
+        method: 'POST', headers: { ...clientHeaders, Authorization: 'Bearer customer-test-token' },
         body: JSON.stringify({ date, note: 'Kitchen alert' }),
       });
       expect(saved.status).toBe(200);
+      const savedBody = await saved.json() as { updatedAt: string };
+      expect(savedBody.updatedAt).toBeTruthy();
       const savedNote = await db.collection('calendar_notes').doc(`customer_a_${date}`).get();
       expect(savedNote.data()?.userId).toBe('customer_a');
-      const savedUpdatedAt = String(savedNote.data()?.updatedAt || '');
+      const savedUpdatedAt = savedBody.updatedAt;
 
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'customer_b', email: 'customer_b@example.com', email_verified: true, admin: false });
       const blocked = await fetch(`${url}/customer_a_${date}`, {
-        method: 'DELETE', headers: { Authorization: 'Bearer another-customer-token' },
+        method: 'DELETE', headers: { Authorization: 'Bearer another-customer-token', 'X-Forwarded-For': '203.0.113.10' },
       });
       expect(blocked.status).toBe(403);
       expect((await db.collection('calendar_notes').doc(`customer_a_${date}`).get()).exists).toBe(true);
 
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'customer_a', email: 'customer_a@example.com', email_verified: true, admin: false });
       const removed = await fetch(`${url}/customer_a_${date}`, {
-        method: 'DELETE', headers: { Authorization: 'Bearer customer-test-token', 'If-Match': savedUpdatedAt },
+        method: 'DELETE', headers: { Authorization: 'Bearer customer-test-token', 'If-Match': savedUpdatedAt, 'X-Forwarded-For': '203.0.113.10' },
       });
       expect(removed.status).toBe(200);
+      app.set('trust proxy', false);
     });
 
     it('rejects invalid calendar dates and excessive notes', async () => {
@@ -961,7 +968,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({
         uid: 'noh_real_uid', email: 'admin@wawasan.test', email_verified: true, admin: false,
       });
-      const headers = { Authorization: 'Bearer admin-firebase-id-token', 'Content-Type': 'application/json' };
+      const headers = { Authorization: 'Bearer admin-firebase-id-token', 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.11' };
 
       const list = await fetch(`${baseUrl}/api/calendar-notes?month=${month}`, { headers });
       expect(list.status).toBe(200);
@@ -971,6 +978,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       expect(saved.status).toBe(200);
       const savedBody = await saved.json() as { docId: string; updatedAt: string };
       expect(savedBody.docId).toBe(`admin_${date}`);
+      expect(savedBody.updatedAt).toBeTruthy();
       expect((await db.collection('calendar_notes').doc(`admin_${date}`).get()).data()?.userName).toBe('Admin');
 
       const removed = await fetch(`${baseUrl}/api/calendar-notes/admin_${date}`, {
