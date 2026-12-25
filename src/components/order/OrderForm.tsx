@@ -45,6 +45,8 @@ import {
   type OrderContactErrors,
 } from '@/lib/orderContactValidation';
 import { evaluateVerifiedOrderAccess } from '@/lib/verifiedOrdering';
+import { clearOrderContactDraft, readOrderContactDraft, saveOrderContactDraft } from '@/lib/orderContactDraft';
+import { useCustomerGoogleSignIn } from '@/hooks/auth/useCustomerGoogleSignIn';
 import { toMalaysiaDateTime } from '@/lib/dateUtils';
 import { restoreReorderState, restoreReorderMenu, reconcileReorderMenu } from '@/lib/reorderRestoration';
 import { resolvePetronasCompany, resolveVerifiedPetronasCode } from '@/lib/petronasAutofill';
@@ -290,6 +292,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
     // A calendar booking is a new order, not an existing draft or reorder.
     if (bookingDate) return { ...defaultState, date: bookingDate };
 
+    // Contact details typed earlier in this tab, e.g. before a reload during sign-in.
+    const contactDraft = readOrderContactDraft();
     // Current draft takes priority; legacy storage is used only as a fallback.
     // Read during initialization so a mount-time effect cannot overwrite newer data.
     for (const key of ['wawasan_order_draft_state', 'wawasan_order_draft']) {
@@ -297,12 +301,12 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         const saved = localStorage.getItem(key);
         if (!saved) continue;
         const restored = parseStoredOrderDraft(saved);
-        if (restored) return { ...defaultState, ...restored };
+        if (restored) return { ...defaultState, ...restored, ...contactDraft };
       } catch (err) {
         console.warn(`Failed to restore order draft from ${key}:`, err);
       }
     }
-    return defaultState;
+    return { ...defaultState, ...contactDraft };
   });
 
   const [currentStep, setCurrentStep] = useState<number>(() => {
@@ -376,7 +380,11 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   const helpPanelId = useId();
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [verificationBusy, setVerificationBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const signInWithGoogleHere = useCustomerGoogleSignIn();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  // Firebase restores a session a moment after load; until then nobody is called a guest.
+  const [authChecked, setAuthChecked] = useState(false);
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [emailStatus, setEmailStatus] = useState<'idle' | 'sending' | 'success' | 'failed'>('idle');
@@ -434,6 +442,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
     } catch (err) {
       console.warn('Failed to clear draft:', err);
     }
+    clearOrderContactDraft();
   };
 
   // NativeBackButtonHandler owns the only Capacitor Back listener.
@@ -507,6 +516,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           'wawasan_order_draft_state',
           JSON.stringify(getStorageSafeDraftState(orderState))
         );
+        saveOrderContactDraft(orderState);
         setDraftSavedAt(Date.now());
       } catch (err) {
         console.warn('Failed to save draft state:', err);
@@ -589,6 +599,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
     setIsProfileLoading(true);
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
+      setAuthChecked(true);
       if (user && !initialData) {
         try {
           const userRef = doc(db, 'users', user.uid);
@@ -604,9 +615,10 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           } else {
             setOrderState((prev) => ({
               ...prev,
-              name: user.displayName || prev.name,
-              email: user.email || prev.email,
-              contact: user.phoneNumber || prev.contact,
+              // What the customer typed wins; the account only fills what is still empty.
+              name: prev.name || user.displayName || '',
+              email: prev.email || user.email || '',
+              contact: prev.contact || user.phoneNumber || '',
             }));
             setSavedLocations([]);
           }
@@ -818,6 +830,22 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       if (!demoActive) navigateStep(4);
       logOrderStep(4, 'review_submit');
     }
+  };
+
+  // Last step, guest: Google straight from the button, without opening the sign-in sheet.
+  const handleGoogleSignInToSend = async () => {
+    if (googleBusy) return;
+    setGoogleBusy(true);
+    try {
+      if (await signInWithGoogleHere({ successMessage: t('order_signed_in_next') })) setCurrentUser(auth.currentUser);
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
+  const openEmailSignIn = () => {
+    setAuthMode('signin');
+    setAuthModalOpen(true);
   };
 
   const resendVerificationEmail = async () => {
@@ -1417,6 +1445,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         initialMode={authMode}
+        intro={t('auth_order_kept')}
         onSuccess={() => setCurrentUser(auth.currentUser)}
       />
       {/* Main Container with responsive layout: full width header, split 2-column view on desktop */}
@@ -1483,7 +1512,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
               {/* Help opens on its own full-width row, so Share and Help stay together on the tools row. */}
               <div id={helpPanelId} className="customer-order-help-content" hidden={!helpOpen}>
                 <OrderFormTip language={language} />
-                <p>{tText('Contact details are not saved on this device. Re-enter them when you return.', 'Maklumat hubungan tidak disimpan pada peranti ini. Masukkan semula apabila kembali.')}</p>
+                <p>{tText('Contact details are kept until you close this page, then removed.', 'Maklumat hubungan disimpan sehingga anda menutup halaman ini, kemudian dibuang.')}</p>
                 <div className="customer-order-help-actions">
                   {!currentUser && (
                     <Button variant="ghost" type="button" onClick={() => { setAuthMode('signin'); setAuthModalOpen(true); }}>
@@ -1644,7 +1673,13 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                     getMealTypesLabel={getMealTypesLabel}
                     isSubmitting={isSubmitting}
                     handleOrderSubmission={handleOrderSubmission}
-                    isGuest={!currentUser && !demoActive}
+                    isGuest={authChecked && !currentUser && !demoActive}
+                    signedInEmail={demoActive ? undefined : currentUser?.email ?? undefined}
+                    emailVerified={currentUser?.emailVerified !== false}
+                    signInSheetOpen={authModalOpen}
+                    googleBusy={googleBusy}
+                    onGoogleSignIn={() => { void handleGoogleSignInToSend(); }}
+                    onEmailSignIn={openEmailSignIn}
                     setCurrentStep={navigateStep}
                     triggerLightImpact={triggerLightImpact}
                     tText={tText}

@@ -121,7 +121,13 @@ test('the section on screen is marked in the section links, and the contacts can
   expect(link!.x).toBeGreaterThanOrEqual(row!.x);
   expect(link!.x + link!.width).toBeLessThanOrEqual(row!.x + row!.width);
 
+  // Measured at rest: while the section rises in, rounding of the moving box can read 43.9998 for 44.
   const visit = page.locator('.landing-visit-info');
+  await visit.scrollIntoViewIfNeeded();
+  await expect(visit.locator('xpath=ancestor-or-self::*[@data-reveal]')).toHaveAttribute('data-reveal', 'shown');
+  await page.evaluate(() => Promise.allSettled(document.getAnimations()
+    .filter((motion) => Number.isFinite(Number(motion.effect?.getComputedTiming().endTime)))
+    .map((motion) => motion.finished)));
   for (const start of ['tel:+60', 'https://wa.me/60', 'mailto:']) {
     const contact = visit.locator(`a[href^="${start}"]`);
     await expect(contact).toHaveCount(1);
