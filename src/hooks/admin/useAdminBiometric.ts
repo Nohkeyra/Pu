@@ -7,6 +7,7 @@ import {
 } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
 import { getApiUrl } from '@/lib/api';
+import { verifyAndStoreAdminSession, AdminVerificationError } from '@/services/adminSessionService';
 import {
   checkBiometricAvailability,
   authenticateAdminWithBiometrics,
@@ -111,13 +112,9 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
    * it carries the `admin` claim that Firestore rules read.
    */
   const verifyAdminUser = useCallback(async (fbUser: User): Promise<string | null> => {
-    const idToken = await fbUser.getIdToken(true);
-    const res = await fetch(getApiUrl('/api/admin/verify'), {
-      headers: { Authorization: `Bearer ${idToken}` },
-    });
-    if (!res.ok) return null;
-    const data = await res.json().catch(() => ({})) as { claimsUpdated?: unknown };
-    return data.claimsUpdated === true ? fbUser.getIdToken(true) : idToken;
+    const result = await verifyAndStoreAdminSession(fbUser);
+    return result.isAdmin ? result.token ?? null : null;
+
   }, []);
 
   /**
@@ -172,6 +169,7 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
           return false;
         } catch (verifyErr) {
           console.warn('[useAdminBiometric] Admin verification failed for currentUser:', verifyErr);
+          setError('Tidak dapat menghubungi pelayan pengesahan admin. Sesi dikekalkan; cuba lagi.');
         }
       }
 
@@ -198,17 +196,21 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
             setError('');
             return true;
           }
-          console.warn('[useAdminBiometric] Stored admin token expired or invalid');
-          await clearAdminSession();
-          setAdminToken('');
-          setIsAuthenticated(false);
-          return false;
+          if (res.status === 401 || res.status === 403) {
+            console.warn('[useAdminBiometric] Stored admin token was rejected');
+            await clearAdminSession();
+            setAdminToken('');
+            setIsAuthenticated(false);
+            setError('Akses admin tidak sah atau telah tamat.');
+            return false;
+          }
+          throw new AdminVerificationError(res.status);
         } catch (tokErr) {
-          // Offline and biometrics are not enabled on this device (that case returned above):
-          // keep the long-standing offline tolerance. The server still rejects an invalid token.
-          console.warn('[useAdminBiometric] Network check failed for stored token:', tokErr);
+          // A server outage or lost connection is not proof that this saved session is invalid.
+          console.warn('[useAdminBiometric] Could not re-verify stored admin token:', tokErr);
           setAdminToken(storedToken);
           setIsAuthenticated(true);
+          setError('Tidak dapat menghubungi pelayan pengesahan admin. Sesi dikekalkan; cuba lagi.');
           return true;
         }
       }
@@ -423,9 +425,10 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
             await clearAdminSession();
             setError('Akses admin tidak sah atau dinyahaktifkan.');
           }
-        } catch {
-          setAdminToken('');
-          setIsAuthenticated(false);
+        } catch (verifyErr) {
+          console.warn('[useAdminBiometric] Could not re-verify Firebase session:', verifyErr);
+          setError('Tidak dapat menghubungi pelayan pengesahan admin. Sesi dikekalkan; cuba lagi.');
+          await rehydrateSession();
         }
       } else {
         await rehydrateSession();
