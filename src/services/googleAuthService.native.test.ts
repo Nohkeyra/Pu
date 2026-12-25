@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { linkWithCredential, signInWithCredential } from 'firebase/auth';
 import { getDoc, setDoc } from 'firebase/firestore';
@@ -40,6 +40,7 @@ const originalUser = {
   email: 'pelanggan@example.com',
   displayName: 'Pelanggan',
   providerData: [{ providerId: 'password' }],
+  getIdToken: vi.fn().mockResolvedValue('firebase-id-token'),
 };
 
 const linkedUser = {
@@ -52,10 +53,13 @@ const nativeGoogle = vi.mocked(FirebaseAuthentication.signInWithGoogle);
 describe('Native Android Google Auth with JS Firebase as the single session', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403 }));
     Object.assign(auth, { currentUser: null });
     nativeGoogle.mockResolvedValue({ credential: { idToken: 'google-token' } } as never);
     vi.mocked(getDoc).mockResolvedValue({ exists: () => true } as never);
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it('signs in on Firebase JS Auth using a credential from the native account picker', async () => {
     vi.mocked(signInWithCredential).mockResolvedValue({ user: originalUser } as never);
