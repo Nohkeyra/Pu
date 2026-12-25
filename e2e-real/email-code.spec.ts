@@ -63,7 +63,7 @@ async function orderToReview(page: Page) {
   await page.locator('#contact-email').fill('penerima@wawasan-e2e.test');
   await page.locator('#event-date').fill(upcomingWeekday());
   await page.locator('#event-time').fill('12:00');
-  await page.getByRole('radio', { name: /Self Pickup/ }).click();
+  await page.getByRole('radio', { name: /Self-pickup/ }).click();
   await page.locator('[data-tour="step3-next"]').click();
 }
 

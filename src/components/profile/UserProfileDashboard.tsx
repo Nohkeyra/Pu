@@ -332,6 +332,20 @@ export default function UserProfileDashboard({
     }
   };
 
+  /** One address is the main one: the order form offers it first. PakHub reads the same field. */
+  const handleSetDefaultLocation = async (id: string) => {
+    if (!currentUser) return;
+    const updatedList = savedLocations.map((loc) => ({ ...loc, isDefault: loc.id === id }));
+    try {
+      await updateDoc(doc(db, 'users', currentUser.uid), { savedLocations: updatedList });
+      setSavedLocations(updatedList);
+      toast({ title: t('Main location saved', 'Lokasi utama disimpan'), variant: 'success' });
+    } catch (err) {
+      console.error('Error saving the main location:', err);
+      toast({ title: t('Could not save the main location', 'Lokasi utama tidak dapat disimpan'), variant: 'error' });
+    }
+  };
+
   const handleEditLocationClick = (loc: SavedLocation) => {
     setEditingLocationId(loc.id);
     setNewLocationLabel(loc.label);
@@ -794,6 +808,7 @@ export default function UserProfileDashboard({
               handleAddLocation={handleAddLocation}
               handleEditLocationClick={handleEditLocationClick}
               handleDeleteLocation={handleDeleteLocation}
+              handleSetDefaultLocation={handleSetDefaultLocation}
               t={t}
               tGlobal={tGlobal}
             />

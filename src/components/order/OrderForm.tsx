@@ -33,7 +33,7 @@ import { addPendingOrder, removePendingOrder } from '@/lib/pendingOrdersQueue';
 import { RetryableOrderSubmissionError, submitOrderRequest } from '@/lib/orderSubmissionRequest';
 import { logOrderStep, logOrderSubmitted } from '@/services/analyticsService';
 import { recordException } from '@/services/crashlyticsService';
-import { SET_BOX_MENU_TITLE } from '@/services/orderCalculation';
+import { emptyMenuTitle, isEmptyMenuTitle } from '@/services/orderCalculation';
 import { useMobileKeyboard } from '@/hooks/native/useMobileKeyboard';
 import { useMascotStepTransition } from '@/hooks/ui/useMascotStepTransition';
 import type { SavedLocation, Order } from '@/types';
@@ -74,6 +74,13 @@ function withMealGuests(state: OrderState, mealGuests: FormMealGuests | undefine
 }
 
 // TYPES
+/** The main address of the profile stands first; the others keep their order. */
+const mainLocationFirst = (locations: SavedLocation[]) =>
+  [...locations].sort((a, b) => Number(b.isDefault === true) - Number(a.isDefault === true));
+
+/** The menu category that belongs to each meal of the form. */
+const MEAL_DISH_CATEGORY = { sarapan: 'breakfast', tengahari: 'lunch', hitea: 'hi tea' } as const;
+
 export interface OrderState {
   eventType: 'pejabat' | 'lain' | '';
   mealTypes: ('sarapan' | 'tengahari' | 'hitea')[];
@@ -607,8 +614,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           if (userSnap.exists()) {
             const profile = userSnap.data();
             syncProfileDataToState(profile);
-            if (profile.savedLocations) {
-              setSavedLocations(profile.savedLocations);
+            if (Array.isArray(profile.savedLocations)) {
+              setSavedLocations(mainLocationFirst(profile.savedLocations));
             } else {
               setSavedLocations([]);
             }
@@ -710,7 +717,9 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
     setOrderState((prev) => {
       const exists = prev.mealTypes.includes(id);
       const mealTypes = exists ? prev.mealTypes.filter((m) => m !== id) : [...prev.mealTypes, id];
-      return withMealGuests({ ...prev, mealTypes }, prev.mealGuests);
+      // Dishes of a meal that is no longer ordered leave with it.
+      const dishes = exists ? prev.dishes.filter((dish) => dish.category !== MEAL_DISH_CATEGORY[id]) : prev.dishes;
+      return withMealGuests({ ...prev, mealTypes, dishes }, prev.mealGuests);
     });
   };
 
@@ -817,9 +826,9 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       if (
         !demoActive &&
         !effectiveState.dishes.length &&
-        !effectiveState.customMenu?.trim()
+        (!effectiveState.customMenu?.trim() || isEmptyMenuTitle(effectiveState.customMenu))
       ) {
-        setOrderState((prev) => ({ ...prev, customMenu: 'Set Box Makanan dan Minuman' }));
+        setOrderState((prev) => ({ ...prev, customMenu: emptyMenuTitle(prev.preparationType) }));
       }
       if (!demoActive) navigateStep(3);
       logOrderStep(3, 'contact_details');
@@ -1015,15 +1024,16 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         .join(', ');
       if (legacyDishes) sections.push(`Lauk Utama: ${legacyDishes}`);
 
+      const customMenu = isEmptyMenuTitle(orderState.customMenu) ? '' : orderState.customMenu;
       if (sections.length > 0) {
         combinedMenuStr = sections.join(' | ');
-        if (orderState.customMenu) {
-          combinedMenuStr += ` | Menu Lain: ${orderState.customMenu}`;
+        if (customMenu) {
+          combinedMenuStr += ` | Menu Lain: ${customMenu}`;
         }
-      } else if (orderState.customMenu) {
-        combinedMenuStr = `Menu Lain: ${orderState.customMenu}`;
+      } else if (customMenu) {
+        combinedMenuStr = `Menu Lain: ${customMenu}`;
       } else {
-        combinedMenuStr = SET_BOX_MENU_TITLE;
+        combinedMenuStr = emptyMenuTitle(orderState.preparationType);
       }
 
       const formattedDateStr = orderState.date; // YYYY-MM-DD
@@ -1033,14 +1043,19 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
 
       const { companyCode: verifiedCompanyCode } = resolveVerifiedPetronasCode(billingCompany);
 
+      // A private event has no company behind it; what the profile holds about one stays out of it.
+      const isOffice = orderState.eventType === 'pejabat';
+      const department = isOffice ? orderState.department || '' : '';
+      const initials = isOffice ? orderState.initials || '' : '';
+
       const orderData = {
         to: billingCompany || 'Majlis Persendirian',
         companyCode: verifiedCompanyCode,
-        attn: orderState.attn || orderState.name,
-        department: orderState.department || '',
-        division: orderState.department || '',
-        initials: orderState.initials || '',
-        initialIdentifier: orderState.initials || '',
+        attn: (isOffice && orderState.attn) || orderState.name,
+        department,
+        division: department,
+        initials,
+        initialIdentifier: initials,
         name: orderState.name,
         contact: orderState.contact,
         email: orderState.email,
@@ -1055,7 +1070,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
               locationDetails: orderState.locationDetails.trim(),
               locationCoordinates: orderState.locationCoordinates,
             }),
-        billingAddress: orderState.billingAddress.trim(),
+        billingAddress: isOffice ? orderState.billingAddress.trim() : '',
         // With pax per meal, quantity is the largest and paxByMeal names each meal.
         ...submittedGuests(orderState.mealTypes, orderState.mealGuests, orderState.guests),
         meals: mappedMeals,
@@ -1068,7 +1083,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         prices: pricesRecord,
         totalAmount: 0,
         dishes: orderState.dishes,
-        customMenu: orderState.customMenu,
+        customMenu,
         userId: signedInUser.uid,
         delivery: orderState.delivery,
         idempotencyKey: submissionKey,

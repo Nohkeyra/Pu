@@ -55,6 +55,7 @@ export function Step1EventMeal({
   const [fieldErrors, setFieldErrors] = useState<{ eventType?: string; mealTypes?: string; guests?: string }>({});
   const stepRef = useRef<HTMLDivElement>(null);
   const summary = summarizeStepOne(orderState, tText);
+  const hasFieldError = Object.values(fieldErrors).some(Boolean);
   const perMeal = usesMealGuests(orderState.mealTypes, orderState.mealGuests);
   const mealLabel = (meal: FormMealId) =>
     meal === 'sarapan' ? tText('Breakfast', 'Sarapan') : meal === 'tengahari' ? tText('Lunch', 'Tengah Hari') : tText('Hi-Tea', 'Hi-Tea');
@@ -295,7 +296,6 @@ export function Step1EventMeal({
           </div>
         </div>
         {fieldErrors.guests && <FormError id="guests-error" message={fieldErrors.guests} />}
-        {fieldErrors.mealTypes && <FormError message={fieldErrors.mealTypes} />}
 
         {orderState.mealTypes.length > 1 && (
           <div className="customer-meal-guests space-y-2">
@@ -419,7 +419,8 @@ export function Step1EventMeal({
           {summary.parts.length > 0 && (
             <span className="customer-step-summary-parts">{summary.parts.join(' · ')}</span>
           )}
-          {summary.hint && <span className="customer-step-summary-hint">{summary.hint}</span>}
+          {/* One message at a time: once a field says what is missing, the bar does not say it again. */}
+          {summary.hint && !hasFieldError && <span className="customer-step-summary-hint">{summary.hint}</span>}
         </p>
         <Button
           onClick={validateAndNext}

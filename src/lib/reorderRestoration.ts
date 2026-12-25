@@ -3,7 +3,8 @@ import type { OrderState } from '@/components/order/OrderForm';
 import { SAVED_COMPANIES } from '@/constants/companies';
 import { resolvePetronasCompany, resolveVerifiedPetronasCode } from './petronasAutofill';
 import { toISODateString } from './dateUtils';
-import { SET_BOX_MENU_TITLE } from '@/services/orderCalculation';
+import { mealGuestsFromOrder, syncMealGuests } from './formMealPax';
+import { isEmptyMenuTitle } from '@/services/orderCalculation';
 
 type CatalogItem = MenuItem & { name?: string };
 type MenuSelection = Pick<OrderState, 'dishes' | 'customMenu'>;
@@ -75,8 +76,7 @@ export function restoreReorderMenu(
   };
 
   const menu = text(order.menu);
-  if (menu && normalize(menu) !== normalize(SET_BOX_MENU_TITLE) &&
-      normalize(menu) !== 'set box makanan dan minuman') {
+  if (menu && !isEmptyMenuTitle(menu)) {
     let category: string | undefined;
     const sections = menu.split(/\s*\|\s*/);
     for (let i = 0; i < sections.length; i++) {
@@ -106,7 +106,7 @@ export function restoreReorderMenu(
     }
   }
   if (!explicitCustom.length && text(order.customMenu)) explicitCustom.push(text(order.customMenu));
-  const custom = [...explicitCustom, ...unresolved].filter(Boolean);
+  const custom = [...explicitCustom, ...unresolved].filter((name) => name && !isEmptyMenuTitle(name));
   return {
     dishes: [...dishes.values()],
     customMenu: [...new Map(custom.map(value => [normalize(value), value])).values()].join(', '),
@@ -134,18 +134,22 @@ export function restoreReorderState(order: Record<string, unknown>, catalog: rea
   const guests = Number.isFinite(quantity) && quantity > 0 ? Math.min(5000, Math.max(1, Math.floor(quantity))) : 50;
   const email = text(order.email);
   const time = text(order.time);
+  const mealTypes = restoreReorderMeals(order.meals);
+  const mealGuests = mealGuestsFromOrder(mealTypes, order.paxByMeal);
   return {
     eventType: corporate ? 'pejabat' : 'lain',
-    mealTypes: restoreReorderMeals(order.meals),
+    mealTypes,
     preparationType: order.preparationType === 'meal_box' ? 'meal_box' : 'buffet',
-    guests, ...restoreReorderMenu(order, catalog),
+    guests, ...(mealGuests ? { mealGuests: syncMealGuests(mealTypes, mealGuests, guests) } : {}),
+    ...restoreReorderMenu(order, catalog),
     name: text(order.name), contact: text(order.contact) || text(order.phone),
     email,
-    date: toISODateString(order.eventDate ?? order.date ?? order.dateTime) ?? '',
+    // A new booking: the old date has passed and the old notes were about that day.
+    date: '',
     time: /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : '12:00',
-    location: text(order.location), billingAddress: text(order.billingAddress),
+    location: text(order.location), locationDetails: text(order.locationDetails), billingAddress: text(order.billingAddress),
     delivery: order.delivery === 'pickup' ? 'pickup' : 'delivery',
-    notes: text(order.notes), companyName: known ? company : corporate ? 'other' : '',
+    notes: '', companyName: known ? company : corporate ? 'other' : '',
     customCompany: corporate && !known ? company : '',
     companyCode: resolveVerifiedPetronasCode(corporate ? company : '').companyCode,
     department: text(order.department) || text(order.division),

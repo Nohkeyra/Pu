@@ -75,3 +75,11 @@ export function parseDraftMealGuests(value: unknown): FormMealGuests | undefined
   }
   return result;
 }
+
+/** The pax per meal of an earlier order (`paxByMeal`, keyed like its `meals`), for ordering it again. */
+export function mealGuestsFromOrder(mealTypes: readonly FormMealId[], paxByMeal: unknown): FormMealGuests | undefined {
+  if (!paxByMeal || typeof paxByMeal !== 'object' || mealTypes.length < 2) return undefined;
+  const entries = mealTypes.map((meal) => [meal, (paxByMeal as Record<string, unknown>)[FORM_MEAL_KEY[meal]]]);
+  const guests = parseDraftMealGuests(Object.fromEntries(entries));
+  return guests && Object.keys(guests).length > 0 ? guests : undefined;
+}

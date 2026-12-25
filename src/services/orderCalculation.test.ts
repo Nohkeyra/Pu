@@ -3,6 +3,8 @@ import {
   calculateOrderPricing,
   getPricePerPax,
   SET_BOX_MENU_TITLE,
+  emptyMenuTitle,
+  isEmptyMenuTitle,
 } from './orderCalculation.js';
 
 describe('Order Calculation & Pricing Logic', () => {
@@ -105,5 +107,14 @@ describe('Order Calculation & Pricing Logic', () => {
       meals: ['lunch'],
     });
     expect(result.totalAmount).toBe(0);
+  });
+
+  it('names an undecided menu after the serving style, never a set box for a buffet', () => {
+    expect(emptyMenuTitle('buffet')).toBe('Bufet');
+    expect(emptyMenuTitle('meal_box')).toBe(SET_BOX_MENU_TITLE);
+    expect(isEmptyMenuTitle(emptyMenuTitle('buffet'))).toBe(true);
+    expect(isEmptyMenuTitle('Set Box Makanan dan Minuman')).toBe(true);
+    expect(isEmptyMenuTitle('Bufet nasi ambeng')).toBe(false);
+    expect(getPricePerPax([], [], 'Bufet')).toBe(0);
   });
 });
