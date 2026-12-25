@@ -20,6 +20,7 @@ import financeEmailRoutes, { startFinanceReminderWorker } from './server/routes/
 import { mountBodyParsers } from './server/bodyParsers.js';
 import orderRoutes from './server/routes/orderRoutes.js';
 import inboxRoutes from './server/routes/inboxRoutes.js';
+import orderMessageRoutes from './server/routes/orderMessageRoutes.js';
 import menuRoutes from './server/routes/menuRoutes.js';
 import { removeRetiredMenuItems } from './server/services/retiredMenuItems.js';
 import updateRoutes from './server/routes/updateRoutes.js';
@@ -240,6 +241,7 @@ async function startServer() {
   app.use('/api', financeEmailRoutes);
   app.use('/api', orderRoutes);
   app.use('/api', inboxRoutes);
+  app.use('/api', orderMessageRoutes);
   app.use('/api', menuRoutes);
   app.use('/api', updateRoutes);
   app.use('/api', invoiceRoutes);

@@ -14,7 +14,7 @@ export async function deleteCustomerData(
   if (!uid || uid.includes('/')) throw new Error('Invalid customer identity');
   const marker = db.collection('account_deletions').doc(uid);
   await marker.set({ status: 'deleting', updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-  for (const [collection, owner] of [['calendar_notes', 'userId'], ['company_presets', 'userId'], ['finance_email_requests', 'uid']] as const) {
+  for (const [collection, owner] of [['calendar_notes', 'userId'], ['company_presets', 'userId'], ['order_messages', 'userId'], ['finance_email_requests', 'uid']] as const) {
     for (;;) {
       const page = await db.collection(collection).where(owner, '==', uid).limit(PAGE_SIZE).get();
       if (page.empty) break;

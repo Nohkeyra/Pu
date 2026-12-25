@@ -4,8 +4,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { getApiUrl } from '@/lib/api';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import {
-  BadgeCheck, X, Loader2, CheckCircle, XCircle, Send, Copy, Trash2, Truck, MapPin, FileText } from 'lucide-react';
+import { BadgeCheck, X, Loader2, CheckCircle, XCircle, Send, Copy, Trash2, Truck, MapPin, FileText, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +30,7 @@ import { useInvoiceJustIssued } from '@/hooks/ui/useInvoiceJustIssued';
 
 interface OrderDetailModalProps {
   onReadOrder?: (order: Order) => void;
+  onMessageCustomer?: (order: Order) => void;
   isOpen: boolean;
   onClose: () => void;
   selectedOrder: Order | null;
@@ -148,6 +148,7 @@ function InvoiceSummaryFrame({ invoiceNo, title, numberLabel, children }: {
 
 export function OrderDetailModal({
   onReadOrder,
+  onMessageCustomer,
   isOpen,
   onClose,
   selectedOrder,
@@ -260,18 +261,26 @@ export function OrderDetailModal({
             >
               {t('order_details')}
             </h2>
-            {selectedOrder && onReadOrder && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-2"
-                onClick={() => {
-                  onClose();
-                  onReadOrder(selectedOrder);
-                }}
-              >
-                {language === 'bm' ? 'Ringkasan pesanan' : 'Order summary'}
-              </Button>
+            {selectedOrder && (onReadOrder || onMessageCustomer) && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {onReadOrder && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      onClose();
+                      onReadOrder(selectedOrder);
+                    }}
+                  >
+                    {language === 'bm' ? 'Ringkasan pesanan' : 'Order summary'}
+                  </Button>
+                )}
+                {onMessageCustomer && selectedOrder.id && (
+                  <Button variant="outline" size="sm" id="btn-message-customer" onClick={() => onMessageCustomer(selectedOrder)}>
+                    <MessageSquare className="size-4" aria-hidden="true" /> {t('admin_message_title')}
+                  </Button>
+                )}
+              </div>
             )}
             {selectedOrder && (
               <div className="flex items-center gap-2 mt-1">

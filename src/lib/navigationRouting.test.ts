@@ -37,6 +37,9 @@ describe('notification action destinations', () => {
     ['order_status', '/profile'], ['new_order', '/admin'], ['cancel_requested', '/admin'],
     ['operational_exception', '/settings'],
   ] as const)('opens %s in %s', (type, route) => expect(getPushNotificationRoute({ type })).toBe(route));
+  it('opens the inbox for words that the restaurant typed', () => {
+    expect(getPushNotificationRoute({ type: 'order_status', status: 'message', orderId: 'booking-123' })).toBe('/profile?inbox=open');
+  });
   it('opens the order referenced by a status notification and retains the generic fallback', () => {
     expect(getPushNotificationRoute({ type: 'order_status', orderId: 'booking-123' })).toBe('/profile?booking=booking-123');
     expect(getPushNotificationRoute({ type: 'order_status', orderId: 'invalid?tab=profile' })).toBe('/profile');
