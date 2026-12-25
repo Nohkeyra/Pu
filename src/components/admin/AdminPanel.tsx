@@ -817,7 +817,6 @@ export default function AdminPanel({
           {isDetailOpen && effectiveOrder && (
             <OrderDetailModal
               onUpdatePaymentStatus={handleUpdatePaymentStatus}
-              onReadOrder={setReadingOrder}
               onMessageCustomer={(order) => { setIsDetailOpen(false); setMessaging(order); }}
               isOpen={isDetailOpen}
               onClose={() => setIsDetailOpen(false)}
@@ -835,7 +834,6 @@ export default function AdminPanel({
               clientDefaultMode={defaultModeFor(effectiveOrder)}
               onSetClientDefault={(mode) => { void setClientDefault(effectiveOrder, mode); }}
               savingClientDefault={savingDefault}
-              getStatusBadge={getStatusBadge}
               isApproving={isApproving}
               handleCancelOrderAdmin={openCancelDialog}
               handleApprove={(id: string) => {

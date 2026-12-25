@@ -48,6 +48,7 @@ Record a new decision here with the date and his words.
 | The customer's booking card is titled with the event date, not with the kind of event ("text Jamuan Pejabat rasanya itu tak perlu di display kot , gantikan dengan Date event"): the date first, then the day in slightly smaller text ("Date dahulu baru hari , tapi hari kecilkan sedikit size text nya"), written short like "14 Jan 27" ("panjang sangat text date tu ... Dd Mmm Yy") | 2026-12-25 |
 | Booking cards: no food photo, every second card a little lighter or darker, little room each, full information neat behind "Lihat butiran" ("belangkan setiap kad tu , a bit light or dark , lepast tu , jangan terlalu pakai ruang banyak") | 2026-12-25 |
 | What does not matter stays off a card ("Yang tak penting tak perlu la sumbat masuk dalam kad"), and no screen shows everything: simple first, tap for more ("Takkan semua tempat nak display semua maklumat ... make it simple , click to view more") | 2026-12-25 |
+| The admin's order details follow the same rule; he disliked the long list of orange capitals ("Pu admin , butiran tempahan , awak ni memang suka design macam tu ke ?") | 2026-12-25 |
 | Mee Kari as he serves it: fried tofu and fishballs, topped with sliced red chilli, daun sup and fried shallots; no cockles ("Tak ada , tapi ada taburan hirisan cili merah , daun sup , bawang goreng") | 2026-12-25 |
 
 ## Unconfirmed

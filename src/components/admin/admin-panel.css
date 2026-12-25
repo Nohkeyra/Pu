@@ -283,8 +283,8 @@
   gap: .35rem .6rem;
   padding: .75rem .85rem .55rem;
 }
-.admin-panel-heading h2, .admin-detail-invoice h3 { font-size: 1.12rem; font-weight: 740; line-height: 1.2; }
-.admin-panel-heading p, .admin-detail-invoice dt { color: var(--ui-muted); font-size: .78rem; margin-top: .2rem; }
+.admin-panel-heading h2 { font-size: 1.12rem; font-weight: 740; line-height: 1.2; }
+.admin-panel-heading p { color: var(--ui-muted); font-size: .78rem; margin-top: .2rem; }
 .admin-range {
   display: inline-flex;
   align-items: center;
@@ -529,9 +529,6 @@
 .admin-fold summary { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ui-action-text); font-size: .8125rem; font-weight: 650; cursor: pointer; }
 .admin-fold p { font-size: .8125rem; line-height: 1.5; color: var(--ui-muted); overflow-wrap: anywhere; }
 .admin-fold p + p { margin-top: .5rem; }
-.admin-detail-invoice { padding: .8rem; }
-.admin-detail-invoice dl { margin-block: .55rem; }
-.admin-detail-invoice dd { font-weight: 700; overflow-wrap: anywhere; }
 
 @media (max-width: 910px) and (min-width: 768px) {
   .wawasan-admin-shell { --admin-rail-width: 10.5rem; }
@@ -603,14 +600,6 @@
   .admin-meal-grid dd { font-size: 1rem; margin-top: .12rem; }
   .admin-meal-grid dt { font-size: .75rem; }
   .admin-range button { min-height: 2.75rem; padding-inline: .4rem; }
-  .admin-order-detail-overlay { align-items: center; padding: .75rem; }
-  .admin-order-detail-overlay #order-detail-dialog-container {
-    max-height: 85dvh;
-    border-radius: 1rem;
-    padding-bottom: var(--sab, env(safe-area-inset-bottom, 0px));
-  }
-  .admin-order-detail-overlay :is(#order-detail-header, #order-detail-body, #order-detail-footer) { padding: .75rem; }
-  .admin-order-detail-overlay #order-detail-footer { max-height: 35dvh; overflow: auto; }
 }
 
 @media (max-width: 767px) and (max-height: 680px) {
@@ -647,3 +636,62 @@
 .admin-billing-mode-default { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-3); min-height: 44px; padding: var(--space-2) var(--space-1); font-size: .8125rem; color: var(--ui-ink); cursor: pointer; overflow-wrap: anywhere; }
 .admin-billing-mode-note { padding: var(--space-3); border: 1px dashed var(--ui-border); border-radius: var(--radius-xl); font-size: .8125rem; color: var(--ui-muted); }
 .admin-billing-mode-note strong { color: var(--ui-ink); }
+
+/* "Butiran pesanan" (owner, 2026-12-25): the shared order details (order-details.css), with the admin's price,
+   invoice and actions. A sheet from the bottom of a phone, two columns from 768px. */
+.admin-order-detail-overlay { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.admin-details {
+  position: relative; display: flex; flex-direction: column; width: 100%; max-width: 52rem; max-height: calc(100dvh - 48px);
+  overflow: hidden; color: var(--ui-ink); background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 24px;
+}
+.admin-details .order-details-top { position: relative; border-bottom: 1px solid var(--ui-border); }
+.admin-details-client { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 2px -52px -8px 0; }
+.admin-details-client p { flex: 0 1 auto; min-width: 0; margin: 4px 0; font-size: min(1rem, 6.5vw); line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+.admin-details .admin-details-client button { margin-inline-start: -12px; padding-inline: 12px; font-size: min(.875rem, 6vw); color: var(--ui-action-text); }
+.admin-details-close { position: absolute; inset: 12px 12px auto auto; width: 44px; height: 44px; border-radius: 12px; color: var(--ui-muted); }
+.admin-details-loading { display: grid; place-items: center; gap: 16px; min-height: 40dvh; padding: 24px; color: var(--ui-muted); }
+.admin-details .order-progress { margin: 16px 0 0; }
+.admin-details-alert { color: var(--ui-ink); border: 1px solid var(--ui-danger, var(--ui-border)); }
+.admin-details-inline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.admin-details-inline > button { flex: 1 1 8rem; min-height: 44px; height: auto; padding: 8px 12px; gap: 8px; border-radius: 12px; font-size: .875rem; white-space: normal; }
+.admin-details-columns > div + div { border-top: 1px solid var(--ui-border); }
+.admin-details-reference { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.admin-details .admin-details-copy { flex-shrink: 0; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: -12px -14px -12px 0; color: var(--ui-muted); }
+.admin-details-prices { display: grid; gap: 10px; }
+.admin-details-price-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.admin-details-price-row label { flex: 1 1 8rem; min-width: 0; }
+.admin-details-price-row label span { display: block; font-size: .8125rem; color: var(--ui-muted); }
+.admin-details-price-row input { flex: 0 1 8.5rem; width: 8.5rem; max-width: 100%; min-height: 44px; text-align: end; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.admin-details-prices .order-details-price { padding-top: 6px; }
+.admin-details-payment > button { margin-inline-start: auto; }
+.admin-details-payment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.admin-details-paid { display: inline-flex; align-items: center; gap: 8px; }
+.admin-details-payment small { display: block; font-size: .8125rem; color: var(--ui-muted); }
+.admin-details-links { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 4px 0 -8px -12px; }
+.admin-details-links > p { flex-basis: 100%; padding-inline: 12px; }
+.admin-details :is(.admin-details-links, .admin-details-payment, .admin-details-client, .admin-details-revision) button { max-width: 100%; min-height: 44px; height: auto; padding-block: 8px; font-size: .875rem; gap: 8px; white-space: normal; }
+.admin-details-links button { color: var(--ui-action-text); }
+.admin-details-revision { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding-inline: 12px; font-size: .875rem; }
+.admin-details .order-details-actions { flex-wrap: nowrap; }
+.admin-details .order-details-actions > button { flex: 1 1 auto; border-radius: 12px; }
+.admin-details .order-details-actions > .admin-details-quiet { flex: 0 1 auto; }
+.admin-details .order-details-actions > .admin-details-icon { flex: 0 0 48px; width: 48px; padding: 0; }
+.admin-details-invoice .order-details-section-head > span { display: inline-flex; align-items: center; }
+.admin-details-invoice + .order-details-section { border-top: 1px solid var(--ui-border); }
+.admin-details-panel { margin-inline: -12px; display: grid; max-height: 40dvh; overflow-y: auto; }
+.admin-details-panel > button { justify-content: flex-start; min-height: 48px; height: auto; padding: 8px 12px; gap: 12px; border: 0; border-radius: 12px; background: transparent; font-size: .9375rem; font-weight: 500; text-align: start; white-space: normal; }
+.admin-details-panel > button:focus-visible { background: var(--ui-raised); }
+@media (hover: hover) and (pointer: fine) { .admin-details-panel > button:hover { background: var(--ui-raised); } }
+.admin-details-panel > .admin-details-delete { margin-top: 4px; border-top: 1px solid var(--ui-border); border-radius: 0; color: var(--ui-delete-text); }
+@media (min-width: 768px) {
+  .admin-details-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+  .admin-details-columns > div + div { border-top: 0; }
+  .admin-details .order-details-actions { justify-content: flex-end; }
+  .admin-details .order-details-actions > button { flex: 0 0 auto; padding-inline: 24px; }
+}
+@media (max-width: 639px) {
+  .admin-order-detail-overlay { align-items: flex-end; padding: 0; }
+  .admin-details { max-height: calc(100dvh - 32px - var(--sat, 0px)); border-width: 1px 0 0; border-radius: 20px 20px 0 0; }
+}
+/* The fold's own heading already says it. */
+.admin-details .admin-billing-mode legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
