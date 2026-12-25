@@ -43,6 +43,7 @@ function createDeps(overrides: Partial<AccountDeletionDeps> = {}): AccountDeleti
     reauthenticate: vi.fn(async () => ({} as never)),
     reauthenticateWithGoogle: vi.fn(async () => ({} as never)),
     reauthenticateWithProviderId: vi.fn(async () => ({} as never)),
+    reauthenticateWithEmailCode: vi.fn(async () => ({} as never)),
     buildCredential: vi.fn((email, password) => ({ email, password } as never)),
     deleteAccountOnServer: vi.fn(async () => undefined),
     signOutAuth: vi.fn(async () => undefined),
@@ -208,6 +209,30 @@ describe('deleteCustomerAccountAndData', () => {
     expect(deps.reauthenticate).not.toHaveBeenCalled();
 
     expect(deps.deleteAccountOnServer).toHaveBeenCalledTimes(1);
+  });
+
+  it('confirms an account without a password with the e-mail code, and deletes with that fresh session', async () => {
+    const before = { uid: 'code_cust_1', email: 'kod@example.com', providerData: [] };
+    const after = { ...before };
+    const authInstance = { currentUser: before as unknown };
+    const deps = createDeps({
+      reauthenticateWithEmailCode: vi.fn(async () => { authInstance.currentUser = after; return after as never; }),
+    });
+    await deleteCustomerAccountAndData(
+      { password: '', emailCode: { requestId: 'req-1', code: '123456' }, authInstance: authInstance as never },
+      deps
+    );
+    expect(deps.reauthenticateWithEmailCode).toHaveBeenCalledWith({ requestId: 'req-1', email: 'kod@example.com' }, '123456');
+    expect(vi.mocked(deps.deleteAccountOnServer).mock.calls[0][0]).toBe(after);
+  });
+
+  it('deletes nothing without a code, or when the code signs in another account', async () => {
+    const authInstance = { currentUser: { uid: 'code_cust_1', email: 'kod@example.com', providerData: [] } } as never;
+    const deps = createDeps({ reauthenticateWithEmailCode: vi.fn(async () => ({ uid: 'someone_else' } as never)) });
+    await expect(deleteCustomerAccountAndData({ password: '', authInstance }, deps)).rejects.toMatchObject({ code: 'PASSWORD_REQUIRED' });
+    await expect(deleteCustomerAccountAndData({ password: '', emailCode: { requestId: 'r', code: '123456' }, authInstance }, deps))
+      .rejects.toMatchObject({ code: 'REAUTH_MISMATCH' });
+    expect(deps.deleteAccountOnServer).not.toHaveBeenCalled();
   });
 
   it('supports other federated OAuth providers (e.g. apple.com) via OAuthProvider popup', async () => {

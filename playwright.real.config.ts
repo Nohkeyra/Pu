@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { FIREBASE_PROJECT_ID, REAL_STACK_SERVER_ENV, REAL_STACK_URL } from './e2e-real/support/stackEnv';
+import { FIREBASE_PROJECT_ID, MAIL_SINK_HTTP_PORT, MAIL_SINK_SMTP_PORT, MAIL_SINK_URL, REAL_STACK_SERVER_ENV, REAL_STACK_URL } from './e2e-real/support/stackEnv';
 
 /**
  * Real-stack browser tests (audit H8). Unlike ./e2e, nothing here is mocked and
@@ -26,7 +26,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
+  webServer: [{
+    command: `node e2e-real/support/mailSink.mjs ${MAIL_SINK_SMTP_PORT} ${MAIL_SINK_HTTP_PORT}`,
+    url: MAIL_SINK_URL,
+    reuseExistingServer: !process.env.CI,
+  }, {
     // emulators:exec starts both emulators, sets FIRESTORE_EMULATOR_HOST and
     // FIREBASE_AUTH_EMULATOR_HOST for the server, and stops them when it exits.
     command: `npx -y firebase-tools@15.38.1 emulators:exec --only firestore,auth --project ${FIREBASE_PROJECT_ID} "node server-dist/server.cjs"`,
@@ -36,5 +40,5 @@ export default defineConfig({
     timeout: 180_000,
     stdout: 'pipe',
     stderr: 'pipe',
-  },
+  }],
 });
