@@ -162,7 +162,7 @@ for (const theme of ['light', 'dark']) {
     });
     expect(geometry.fieldTop).toBeGreaterThanOrEqual(geometry.headerBottom);
     expect(geometry.fieldBottom).toBeLessThanOrEqual(geometry.dockTop);
-    const dateLabel = page.getByLabel('Event Date *', { exact: true });
+    const dateLabel = page.getByLabel('Event date *', { exact: true });
     await expect(dateLabel).toHaveAttribute('id', 'event-date');
     const label = page.locator('label[for="event-date"]');
     await expect(label).toBeInViewport({ ratio: 1 });

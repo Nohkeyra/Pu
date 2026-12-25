@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { getOrderStatus } from '@/lib/orderStatus';
 import { cn } from '@/lib/utils';
+import './order-details.css';
 
 interface OrderStatusBadgeProps {
   status?: string;

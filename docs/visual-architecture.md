@@ -245,6 +245,22 @@ Owner's screen recording: the red card flickered as it pinned itself under the h
 - The compact card built its own 3D box at each docking (about half a second of nothing) → it copies the picture of the scene's box after every drawn frame → always there, and one 3D canvas instead of two. Where the scene is not shown (APK, phone form steps) the card still draws its own.
 - Instant swap → the card's colour and content fade in over 220 ms; none with Reduce Motion.
 
+### Short booking cards, details one tap away (2026-12-25)
+
+Owner: "tak perlu la gambar makanan tu ... belangkan setiap kad tu , a bit light or dark ... jangan
+terlalu pakai ruang banyak", "Yang tak penting tak perlu la sumbat masuk dalam kad" and "Takkan semua
+tempat nak display semua maklumat ... make it simple , click to view more".
+
+- Booking card: document number, badge in a box, icons, two lines of dishes, a rule and boxed buttons → date and day, a status dot, "time · guests", one line of dishes, "Lihat butiran" as text → a card is about 130px instead of 210px, and answers when, how many and what.
+- Telling cards apart: all the same shade → every second card on `--ui-raised` → the eye finds where a booking ends, in dark and light, without a photo.
+- Track: on every approved booking → on the card only while the food is on its way, in the details also on the day itself → before that there is no rider to follow.
+- Rejected: the label and a wrapped sentence → one line with the reason; the details hold the whole sentence.
+- Combine invoices: a tick row added to each card → the tick stands where "Lihat butiran" was → choosing adds no height.
+- "Lihat butiran": opened the PDF → a sheet (bottom sheet on a phone, dialog from 640px) with status, date, time, guests on top, then menu by meal, delivery, price, notes; who booked is folded to a name; the quotation or invoice opens from the foot. Code: `src/components/profile/OrderDetailsSheet.tsx`, `src/components/order/order-details.css`, `src/lib/customerOrderDetails.ts`.
+- Price: shown only from an issued invoice, and its lines only when they add up to the stored total.
+- Booking form labels: small capitals with wide spacing → sentence case (`.order-field-label`, `.order-section-label`). The customer's name comes first; department and Attn are folded under "Tambah butiran lain".
+- Browser checks: `e2e/delete-account.spec.ts` ("customer booking cards", "Lihat butiran").
+
 ### Landing layout fixes (2026-12-25)
 
 - Our Story, 768–1023px: photo and text stacked on the left with an empty right side → side by side as on desktop. On a phone the photo is centred.
