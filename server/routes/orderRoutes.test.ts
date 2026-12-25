@@ -926,6 +926,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       expect(saved.status).toBe(200);
       const savedNote = await db.collection('calendar_notes').doc(`customer_a_${date}`).get();
       expect(savedNote.data()?.userId).toBe('customer_a');
+      const savedUpdatedAt = String(savedNote.data()?.updatedAt || '');
 
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'customer_b', email: 'customer_b@example.com', email_verified: true, admin: false });
       const blocked = await fetch(`${url}/customer_a_${date}`, {
@@ -936,7 +937,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
 
       vi.spyOn(firebaseAdminModule, 'verifyFirebaseIdToken').mockResolvedValue({ uid: 'customer_a', email: 'customer_a@example.com', email_verified: true, admin: false });
       const removed = await fetch(`${url}/customer_a_${date}`, {
-        method: 'DELETE', headers: { Authorization: 'Bearer customer-test-token' },
+        method: 'DELETE', headers: { Authorization: 'Bearer customer-test-token', 'If-Match': savedUpdatedAt },
       });
       expect(removed.status).toBe(200);
     });
@@ -968,10 +969,14 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
 
       const saved = await fetch(`${baseUrl}/api/calendar-notes`, { method: 'POST', headers, body: JSON.stringify({ date, note: 'Admin note' }) });
       expect(saved.status).toBe(200);
-      expect((await saved.json()).docId).toBe(`admin_${date}`);
+      const savedBody = await saved.json() as { docId: string; updatedAt: string };
+      expect(savedBody.docId).toBe(`admin_${date}`);
       expect((await db.collection('calendar_notes').doc(`admin_${date}`).get()).data()?.userName).toBe('Admin');
 
-      const removed = await fetch(`${baseUrl}/api/calendar-notes/admin_${date}`, { method: 'DELETE', headers });
+      const removed = await fetch(`${baseUrl}/api/calendar-notes/admin_${date}`, {
+        method: 'DELETE',
+        headers: { ...headers, 'If-Match': savedBody.updatedAt },
+      });
       expect(removed.status).toBe(200);
 
       // An unverified e-mail on the allow-list is still only a customer.
