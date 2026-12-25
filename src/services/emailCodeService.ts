@@ -2,6 +2,7 @@ import { signInWithCustomToken, type User } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
 import { getApiUrl } from '@/lib/api';
 import { createCustomerProfileIfMissing } from '@/services/customerProfile';
+import { verifyAndStoreAdminSession } from '@/services/adminSessionService';
 
 /**
  * Sign-in with a six-digit code sent by e-mail. The server does the checking
@@ -116,6 +117,8 @@ export async function signInWithEmailCode(request: Pick<EmailCodeRequest, 'reque
   if (typeof data.customToken !== 'string') throw new EmailCodeError('EMAIL_CODE_UNAVAILABLE');
   try {
     const { user } = await signInWithCustomToken(auth, data.customToken);
+    // Save the admin token before the form's success callback navigates to /app.
+    await verifyAndStoreAdminSession(user);
     await createCustomerProfileIfMissing(user);
     return user;
   } catch (error) {

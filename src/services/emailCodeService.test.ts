@@ -4,10 +4,12 @@ const fixture = vi.hoisted(() => ({
   auth: { currentUser: null as null | { uid: string; getIdToken: () => Promise<string> } },
   signInWithCustomToken: vi.fn(),
   createProfile: vi.fn(),
+  verifyAdminSession: vi.fn(),
 }));
 vi.mock('@/firebaseConfig', () => ({ auth: fixture.auth, db: {} }));
 vi.mock('firebase/auth', () => ({ signInWithCustomToken: fixture.signInWithCustomToken }));
 vi.mock('@/services/customerProfile', () => ({ createCustomerProfileIfMissing: fixture.createProfile }));
+vi.mock('@/services/adminSessionService', () => ({ verifyAndStoreAdminSession: fixture.verifyAdminSession }));
 
 import { pendingEmailCodeRequest, requestEmailCode, signInWithEmailCode } from './emailCodeService';
 
@@ -29,6 +31,7 @@ describe('emailCodeService', () => {
     fixture.auth.currentUser = null;
     fixture.signInWithCustomToken.mockReset().mockResolvedValue({ user: { uid: 'u1' } });
     fixture.createProfile.mockReset().mockResolvedValue(true);
+    fixture.verifyAdminSession.mockReset().mockResolvedValue({ isAdmin: false });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -47,7 +50,19 @@ describe('emailCodeService', () => {
     expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty('Authorization');
     expect(fixture.signInWithCustomToken).toHaveBeenCalledWith(fixture.auth, 'token');
     expect(fixture.createProfile).toHaveBeenCalledOnce();
+    expect(fixture.verifyAdminSession).toHaveBeenCalledWith({ uid: 'u1' });
     expect(store.size).toBe(0);
+  });
+
+  it.each([true, false])('checks the shared admin role after email-code sign-in (admin=%s)', async (isAdmin) => {
+    const user = { uid: 'u1', email: isAdmin ? 'admin@example.com' : 'customer@example.com' };
+    fixture.signInWithCustomToken.mockResolvedValue({ user });
+    fixture.verifyAdminSession.mockResolvedValue({ isAdmin, token: isAdmin ? 'admin-token' : undefined });
+    fetchMock.mockResolvedValue(answer(200, { success: true, customToken: 'token' }));
+
+    await expect(signInWithEmailCode(REQUEST, '123456')).resolves.toBe(user);
+    expect(fixture.verifyAdminSession).toHaveBeenCalledWith(user);
+    expect(fixture.createProfile).toHaveBeenCalledWith(user);
   });
 
   it('sends the open session along, so an unverified account is verified and kept', async () => {

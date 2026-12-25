@@ -32,6 +32,7 @@ export default function AdminPage() {
     isBiometricLoading,
     error,
     authenticateBiometric,
+    rehydrateSession,
     logout,
   } = useAdminBiometric({ autoRehydrate: true });
 
@@ -98,7 +99,12 @@ export default function AdminPage() {
               {t('Admin access restricted', 'Akses admin terhad')}
             </h2>
             {error ? (
-              <p className="text-[var(--ui-delete-text)] font-medium text-sm">{error}</p>
+              <>
+                <p className="text-[var(--ui-delete-text)] font-medium text-sm">{error}</p>
+                <Button type="button" variant="outline" onClick={() => { void rehydrateSession(); }} className="mt-2 w-full">
+                  {t('Try again', 'Cuba lagi')}
+                </Button>
+              </>
             ) : (
               <p className="text-muted-foreground text-sm">
                 {t(
@@ -163,6 +169,14 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-cream dark:bg-background">
+      {error && (
+        <div role="status" className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 text-sm text-[var(--ui-delete-text)]">
+          <span>{error}</span>
+          <Button type="button" variant="outline" onClick={() => { void rehydrateSession(); }}>
+            {t('Try again', 'Cuba lagi')}
+          </Button>
+        </div>
+      )}
       <ErrorBoundary>
         <AdminPanel
           adminToken={adminToken}

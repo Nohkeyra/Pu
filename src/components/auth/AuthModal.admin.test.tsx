@@ -13,6 +13,7 @@ vi.mock('@/hooks/ui/useOverlayAccessibility', () => ({ useOverlayAccessibility: 
 vi.mock('@/hooks/admin/useAdminBiometric', () => ({
   useAdminBiometric: () => ({ authenticateBiometric: vi.fn(), loginWithPassword: vi.fn() }),
 }));
+vi.mock('@/services/adminSessionService', () => ({ signInWithPasswordAndVerifyAdmin: vi.fn() }));
 vi.mock('@/services/googleAuthService', () => ({
   signInWithGoogle: vi.fn(),
   googleAuthErrorMessage: vi.fn(),
