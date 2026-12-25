@@ -34,6 +34,7 @@ Record a new decision here with the date and his words.
 | Exploded view belongs in the order preview, replacing the box tap; not on the landing ("Tak jadi la letak kat landing page") | 2026-12-25 |
 | Landing sections share one background ("warna background berbelang") | 2026-12-25 |
 | The admin always decides a cancellation, never automatic ("No 4 tu , mesti la admin yang perlu sahkan") | 2026-12-25 |
+| Cancelling an order asks the admin once more, in one line that names the customer and the charge, in both apps (asked whether choosing and pressing is enough, he chose the extra question: "1. Tambahan") | 2026-12-25 |
 | A customer can ask to cancel until 10 hours before the event ("10 jam sebelum waktu event"); after that they phone | 2026-12-25 |
 | Short, simple status names, the same in Pu, PakHub, emails and notifications: Menunggu, Diluluskan, Dibilkan, Minta batal, Dalam perjalanan, Dihantar, Ditolak, Dibatalkan, Ambil sendiri ("Nama status letak yang ringkas dan simple dan mudah faham") | 2026-12-25 |
 | Approving an order without a price is his way of working; the message then must not claim a price ("Ya memang itu cara saya") | 2026-12-25 |
