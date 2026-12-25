@@ -14,6 +14,8 @@ import { readAdminClaim } from '@/lib/adminClaim';
 import { getApiUrl, invalidateFetchCache } from '@/lib/api';
 import { clearPendingOrders } from '@/lib/pendingOrdersQueue';
 import { deleteCustomerBiometricCredentials } from '@/services/authService';
+import { signInWithEmailCode } from '@/services/emailCodeService';
+import { clearOrderContactDraft } from '@/lib/orderContactDraft';
 
 export type AccountDeletionErrorCode =
   | 'ACCOUNT_NOT_SIGNED_IN'
@@ -41,11 +43,14 @@ export class AccountDeletionError extends Error {
 export type ReauthStrategy =
   | { kind: 'password' }
   | { kind: 'google' }
+  /** Signed in with e-mail codes only: the account has no password and no linked provider. */
+  | { kind: 'email_code' }
   | { kind: 'federated'; providerId: string }
   | { kind: 'unsupported'; providerId: string };
 
 export function resolveReauthStrategy(providerIds?: string[]): ReauthStrategy {
   const list = Array.isArray(providerIds) ? providerIds.filter(Boolean) : [];
+  if (Array.isArray(providerIds) && list.length === 0) return { kind: 'email_code' };
   if (list.length === 0 || list.includes('password')) {
     return { kind: 'password' };
   }
@@ -63,6 +68,8 @@ export function resolveReauthStrategy(providerIds?: string[]): ReauthStrategy {
 
 export interface DeleteCustomerAccountOptions {
   password: string;
+  /** For an account without a password: the code sent to its address just now. */
+  emailCode?: { requestId: string; code: string };
   isAdminSession?: boolean;
   authInstance?: Auth;
   onCleanupLocalCache?: () => Promise<void>;
@@ -72,6 +79,7 @@ export interface AccountDeletionDeps {
   reauthenticate: typeof reauthenticateWithCredential;
   reauthenticateWithGoogle: (user: User) => Promise<unknown>;
   reauthenticateWithProviderId: (user: User, providerId: string) => Promise<unknown>;
+  reauthenticateWithEmailCode: typeof signInWithEmailCode;
   buildCredential: typeof EmailAuthProvider.credential;
   deleteAccountOnServer: (user: User) => Promise<void>;
   signOutAuth: typeof signOut;
@@ -87,6 +95,7 @@ const defaultDeps: AccountDeletionDeps = {
       : reauthenticateWithPopup(user, new GoogleAuthProvider()),
   reauthenticateWithProviderId: (user: User, providerId: string) =>
     reauthenticateWithPopup(user, new OAuthProvider(providerId)),
+  reauthenticateWithEmailCode: signInWithEmailCode,
   buildCredential: EmailAuthProvider.credential,
   deleteAccountOnServer: async (user: User) => {
     const token = await user.getIdToken(true);
@@ -141,6 +150,7 @@ async function clearLocalCustomerStorage(uid: string, clearQueuedOrders: Account
     localStorage.removeItem('wawasan_order_draft_step');
     localStorage.removeItem('wawasan_order_draft_state');
     localStorage.removeItem('wawasan_order_draft');
+    clearOrderContactDraft();
   } catch {
     // Local storage may be unavailable in restricted contexts
   }
@@ -174,7 +184,7 @@ export async function deleteCustomerAccountAndData(
   deps: AccountDeletionDeps = defaultDeps
 ): Promise<void> {
   const authInstance = options.authInstance ?? auth;
-  const user: User | null = authInstance.currentUser;
+  let user: User | null = authInstance.currentUser;
 
   if (!user) {
     throw new AccountDeletionError('ACCOUNT_NOT_SIGNED_IN', 'No signed-in customer account found.');
@@ -220,6 +230,14 @@ export async function deleteCustomerAccountAndData(
         err instanceof Error ? err.message : 'Re-authentication failed.'
       );
     }
+  } else if (strategy.kind === 'email_code') {
+    if (!user.email || !options.emailCode) {
+      throw new AccountDeletionError('PASSWORD_REQUIRED', 'A verification code is required.');
+    }
+    // A fresh sign-in to the same account gives the recent session the server asks for.
+    const signedIn = await deps.reauthenticateWithEmailCode({ requestId: options.emailCode.requestId, email: user.email }, options.emailCode.code);
+    if (signedIn.uid !== user.uid) throw new AccountDeletionError('REAUTH_MISMATCH', 'The signed-in account changed.');
+    user = signedIn;
   } else if (strategy.kind === 'google') {
     try {
       await deps.reauthenticateWithGoogle(user);

@@ -11,7 +11,9 @@ async function setupCommonRoutes(
     recoverProfileHistory?: boolean;
     recoverCachedHistory?: boolean;
     customerOrders?: Array<Partial<Order> & { id: string; userId: string }>;
-    startSignedOut?: boolean;
+    /** Empty for a customer who only ever used e-mail codes. */
+  providerIds?: string[];
+  startSignedOut?: boolean;
     adminVerified?: boolean;
   } = {}
 ) {
@@ -36,7 +38,7 @@ async function setupCommonRoutes(
               displayName: 'Pelanggan Ujian',
               emailVerified: ${options.verifiedCustomer === true},
               reload: async () => {},
-              providerData: [{ providerId: 'password' }],
+              providerData: ${JSON.stringify((options.providerIds ?? ['password']).map(providerId => ({ providerId })))},
               getIdToken: async () => 'e2e-mock-token',
             };
             export const isNative = false;
@@ -111,7 +113,12 @@ async function setupCommonRoutes(
             export async function createUserWithEmailAndPassword() { return {}; }
             export async function sendPasswordResetEmail() {}
             export async function sendEmailVerification() {}
-            export async function signInWithCustomToken() { return {}; }
+            export async function signInWithCustomToken(auth, token) {
+              window.__e2eDeleteEvents.push('customToken:' + token);
+              const user = Object.assign(Object.create(Object.getPrototypeOf(auth.__mockUser)), auth.__mockUser, { emailVerified: true });
+              auth.__setUser(user);
+              return { user: auth.currentUser };
+            }
             export async function signInWithCredential() { return {}; }
             export async function signInWithPopup(auth) { auth.__setUser(auth.__mockUser); return { user: auth.currentUser }; }
             export async function linkWithCredential() { return {}; }
@@ -744,6 +751,10 @@ for (const [language, theme, width] of [
     const signIn = page.getByRole('button', { name: bm ? 'Log Masuk / Daftar' : 'Sign In / Register' });
     await signIn.click();
     const dialog = page.getByRole('dialog');
+    // Customers land on Google and an e-mail code; the password form is one link away.
+    await expect(dialog.locator('#auth-code-email')).toHaveAttribute('placeholder', bm ? 'cth. nama@syarikat.my' : 'e.g. name@company.my');
+    await expect(dialog.locator('#auth-password')).toHaveCount(0);
+    await dialog.getByRole('button', { name: bm ? 'Guna kata laluan' : 'Use a password' }).click();
     const email = dialog.locator('#auth-email');
     await expect(email).toHaveAttribute('placeholder', bm ? 'cth. nama@organisasi.gov.my' : 'e.g. name@organisation.gov.my');
     await dialog.getByRole('button', { name: bm ? 'Lupa Kata Laluan?' : 'Forgot Password?' }).click();
@@ -765,7 +776,7 @@ for (const [language, theme, width] of [
     await page.goto('/#/app');
     const bm = language === 'bm';
     await expect(page.getByText('Pelanggan Ujian', { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(bm ? 'Sahkan e-mel sebelum menghantar tempahan.' : 'Verify your email before submitting an order.')).toBeVisible();
+    await expect(page.getByText(bm ? 'E-mel anda belum disahkan. Kami hantar kod semasa anda menghantar tempahan.' : 'Your email is not verified yet. We send a code when you submit an order.')).toBeVisible();
     await expect(page.getByText(bm ? 'Belum ada tempahan.' : 'No bookings yet.', { exact: true })).toBeVisible();
     // The empty booking card is text and one action: no carton artwork (owner, 2026-12-16).
     await expect(page.locator('.customer-dashboard-empty svg:not(.lucide)')).toHaveCount(0);
@@ -1061,7 +1072,24 @@ async function fillOrderToReview(page: Page) {
   await page.locator('[data-tour="step3-next"]').click();
 }
 
-for (const way of ['google', 'email'] as const) {
+/** Answers the two e-mail code routes: 123456 is right, anything else is not. */
+async function mockEmailCode(page: Page) {
+  const calls = { sent: [] as Record<string, unknown>[], tried: [] as Record<string, unknown>[] };
+  await page.route('**/api/auth/email-code', route => {
+    calls.sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 202, json: { success: true, requestId: `req-${calls.sent.length}`, expiresInSeconds: 600, resendAfterSeconds: 60 } });
+  });
+  await page.route('**/api/auth/email-code/verify', route => {
+    const body = route.request().postDataJSON();
+    calls.tried.push({ ...body, authorization: route.request().headers().authorization });
+    return body.code === '123456'
+      ? route.fulfill({ json: { success: true, customToken: 'e2e-custom-token' } })
+      : route.fulfill({ status: 400, json: { success: false, code: 'CODE_INVALID', attemptsLeft: 5 - calls.tried.length } });
+  });
+  return calls;
+}
+
+for (const way of ['google', 'code', 'password'] as const) {
   test(`guest signs in by ${way} at the last step and lands on Submit with every detail kept`, async ({ page }) => {
     test.setTimeout(75_000);
     await page.setViewportSize({ width: 390, height: 900 });
@@ -1074,12 +1102,13 @@ for (const way of ['google', 'email'] as const) {
       sent = route.request().postDataJSON();
       return route.fulfill({ json: { success: true, id: 'audit-booking-ref' } });
     });
+    const codes = await mockEmailCode(page);
     await fillOrderToReview(page);
 
     const panel = page.locator('[data-tour="step4-sign-in"]');
     const submit = page.locator('[data-tour="step4-submit"]');
     await expect(panel.getByRole('heading', { name: 'Log masuk untuk menghantar' })).toBeVisible();
-    await expect(panel.getByRole('button')).toHaveText(['Teruskan dengan Google', 'Guna e-mel']);
+    await expect(panel.getByRole('button')).toHaveText(['Teruskan dengan Google', 'Guna kod e-mel']);
     await expect(submit).toHaveCount(0);
     // The page's dark text colour must not reach the label on Google's white button.
     await expect(panel.getByText('Teruskan dengan Google')).toHaveCSS('color', 'rgb(31, 31, 31)');
@@ -1087,16 +1116,44 @@ for (const way of ['google', 'email'] as const) {
     if (way === 'google') {
       await panel.getByRole('button', { name: 'Teruskan dengan Google' }).click();
     } else {
-      await panel.getByRole('button', { name: 'Guna e-mel' }).click();
+      await panel.getByRole('button', { name: 'Guna kod e-mel' }).click();
       const dialog = page.getByRole('dialog', { name: 'Log Masuk', exact: true });
       await expect(dialog).toContainText('Butiran tempahan anda kekal di sini.');
       // Google sits above the e-mail field for customers.
       const googleY = (await dialog.getByRole('button', { name: 'Teruskan dengan Google' }).boundingBox())!.y;
-      const emailY = (await dialog.locator('#auth-email').boundingBox())!.y;
+      const emailY = (await dialog.locator('#auth-code-email').boundingBox())!.y;
       expect(googleY).toBeLessThan(emailY);
-      await dialog.locator('#auth-email').fill('pelanggan.ujian@example.com');
-      await dialog.locator('#auth-password').fill('SyntheticPass123!');
-      await dialog.locator('button[type="submit"]').click();
+      if (way === 'password') {
+        await dialog.getByRole('button', { name: 'Guna kata laluan' }).click();
+        await dialog.locator('#auth-email').fill('pelanggan.ujian@example.com');
+        await dialog.locator('#auth-password').fill('SyntheticPass123!');
+        await dialog.locator('button[type="submit"]').click();
+      } else {
+        await dialog.locator('#auth-code-email').fill('bukan-emel');
+        await dialog.getByRole('button', { name: 'Hantar kod' }).click();
+        await expect(dialog.getByRole('alert')).toHaveText('Masukkan alamat e-mel yang sah.');
+        expect(codes.sent).toHaveLength(0);
+        await dialog.locator('#auth-code-email').fill(' Pelanggan.Ujian@example.com ');
+        await dialog.getByRole('button', { name: 'Hantar kod' }).click();
+
+        const codeSheet = page.getByRole('dialog', { name: 'Semak e-mel anda' });
+        const code = codeSheet.locator('#auth-code');
+        await expect(code).toBeFocused();
+        await expect(codeSheet).toContainText('Kod dihantar ke pelanggan.ujian@example.com');
+        expect(codes.sent).toEqual([{ email: 'pelanggan.ujian@example.com', lang: 'bm' }]);
+        await expect(codeSheet.getByRole('button', { name: /^Hantar kod baharu \(\d+\)$/ })).toBeDisabled();
+        // Wrong once: said in place, with the tries that are left, and not sent again by itself.
+        await code.pressSequentially('111111');
+        await expect(codeSheet.getByRole('alert')).toHaveText('Kod itu tidak betul. Tinggal 4 cubaan.');
+        // Copied from the mail with a space in it.
+        await code.fill('123 456');
+        await expect(code).toHaveValue('123456');
+        expect(codes.tried).toHaveLength(1);
+        await codeSheet.getByRole('button', { name: 'Log masuk', exact: true }).click();
+        await expect(codeSheet).toHaveCount(0);
+        expect(codes.tried[1]).toMatchObject({ requestId: 'req-1', email: 'pelanggan.ujian@example.com', code: '123456' });
+        expect(await page.evaluate(() => sessionStorage.getItem('wawasan_email_code_request'))).toBeNull();
+      }
       await expect(dialog).toHaveCount(0);
     }
 
@@ -1113,6 +1170,84 @@ for (const way of ['google', 'email'] as const) {
     expect(await page.evaluate(() => sessionStorage.getItem('wawasan_order_contact_draft'))).toBeNull();
   });
 }
+
+test('a signed-in customer with an unverified address verifies it with a code while sending', async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.clock.setFixedTime(new Date(2026, 10, 23, 12));
+  await setupCommonRoutes(page, { simulateCustomer: true });
+  await seedAppStorage(page, { language: 'bm', theme: 'light' });
+  await page.route('**/api/orders', route => route.request().method() === 'POST'
+    ? route.fulfill({ json: { success: true, id: 'audit-booking-ref' } }) : route.fallback());
+  const codes = await mockEmailCode(page);
+  await fillOrderToReview(page);
+
+  const submit = page.locator('[data-tour="step4-submit"]');
+  await submit.click();
+  // Straight to the code: the address is known, so there is nothing to type first.
+  const sheet = page.getByRole('dialog', { name: 'Sahkan e-mel anda' });
+  await expect(sheet).toContainText('Kod dihantar ke pelanggan.ujian@example.com');
+  await expect(sheet.getByRole('button', { name: 'Teruskan dengan Google' })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Tukar e-mel' })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Hantar pautan pengesahan pula' })).toBeVisible();
+  expect(codes.sent).toHaveLength(1);
+
+  // Closing and opening it again keeps the code that was sent; no second e-mail.
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sahkan dengan kod' }).click();
+  await sheet.locator('#auth-code').pressSequentially('123456');
+  await expect(sheet).toHaveCount(0);
+  expect(codes.sent).toHaveLength(1);
+  // The open session goes along, so the server verifies this account instead of opening another.
+  expect(codes.tried).toEqual([expect.objectContaining({ code: '123456', authorization: 'Bearer e2e-mock-token' })]);
+
+  await expect(page.getByRole('button', { name: 'Sahkan dengan kod' })).toHaveCount(0);
+  await submit.click();
+  await expect(page.locator('#booking-sent-heading')).toBeVisible();
+});
+
+test('when no code can be sent the sheet says so and Google and the password still work', async ({ page }) => {
+  await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true, startSignedOut: true });
+  await seedAppStorage(page, { language: 'bm' });
+  await page.route('**/api/auth/email-code', route => route.fulfill({ status: 503, json: { success: false, code: 'EMAIL_CODE_UNAVAILABLE' } }));
+  await page.goto('/#/login');
+  await page.getByRole('button', { name: 'Log Masuk / Daftar' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('#auth-code-email').fill('pelanggan.ujian@example.com');
+  await dialog.getByRole('button', { name: 'Hantar kod' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Kod tidak dapat dihantar sekarang. Guna Google atau kata laluan.');
+  await expect(dialog.getByRole('button', { name: 'Teruskan dengan Google' })).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Guna kata laluan' }).click();
+  // The address already typed is carried over.
+  await expect(dialog.locator('#auth-email')).toHaveValue('pelanggan.ujian@example.com');
+  await dialog.locator('#auth-password').fill('SyntheticPass123!');
+  await dialog.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/#\/app$/);
+});
+
+test('a customer without a password confirms account deletion with a code', async ({ page }) => {
+  await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true, providerIds: [] });
+  await seedAppStorage(page, { language: 'bm' });
+  const codes = await mockEmailCode(page);
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Padam Akaun', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('input')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Hantar kod' }).click();
+  const erase = dialog.getByRole('button', { name: 'Padam Akaun Kekal' });
+  await expect(erase).toBeDisabled();
+  await dialog.locator('#delete-account-code').fill('111111');
+  await erase.click();
+  await expect(dialog.getByRole('alert')).toHaveText('Kod itu tidak betul.');
+  const events = () => page.evaluate(() => (window as unknown as { __e2eDeleteEvents: string[] }).__e2eDeleteEvents);
+  expect(await events()).toEqual([]);
+  await dialog.locator('#delete-account-code').fill('123456');
+  await erase.click();
+  await expect(dialog).toHaveCount(0);
+  expect(codes.sent).toHaveLength(1);
+  expect(await events()).toEqual(['customToken:e2e-custom-token', 'deleteAccountOnServer', 'signOut']);
+});
 
 test('migrates an offline booking to encrypted browser storage and recovers it after reload', async ({ page }) => {
   await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true });
@@ -1515,6 +1650,7 @@ test('local sign-in fixture covers reset, invalid credentials and successful ent
   await page.goto('/#/login');
   await page.getByRole('button', { name: 'Sign In / Register', exact: true }).click();
   const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Use a password' }).click();
   await dialog.getByRole('button', { name: 'Forgot Password?' }).click();
   const email = dialog.locator('#auth-email');
   await email.fill('invalid');

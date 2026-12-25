@@ -8,10 +8,10 @@ import {
   type AuthCredential,
   type User,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { auth, db, isNative } from '@/firebaseConfig';
+import { auth, isNative } from '@/firebaseConfig';
 import { getApiUrl } from '@/lib/api';
 import { saveAdminToken } from '@/services/authService';
+import { createCustomerProfileIfMissing } from '@/services/customerProfile';
 
 type Language = 'bm' | 'en';
 type GoogleAction = 'signin' | 'link' | 'admin';
@@ -107,8 +107,6 @@ export async function signInWithGoogle(
     user = (await signInWithPopup(auth, googleProvider())).user;
   }
 
-  // Only create a minimal document for a new UID. Never replace an existing
-  // email/password user's profile, orders, or history.
   const adminSession = await establishGoogleAdminSession(user);
   user = adminSession.user;
 
@@ -117,30 +115,8 @@ export async function signInWithGoogle(
     throw authError('auth/not-admin', 'This Google account does not have administrator access.');
   }
 
-  let profileReady = true;
-  try {
-    const userRef = doc(db, 'users', user.uid);
-    const existing = await getDoc(userRef);
-    if (!existing.exists()) {
-      await setDoc(userRef, {
-        uid: user.uid,
-        name: user.displayName || '',
-        email: user.email || '',
-        contact: '',
-        to: '',
-        attn: '',
-        department: '',
-        division: '',
-        initials: '',
-        initialIdentifier: '',
-        updatedAt: new Date().toISOString(),
-      }, { merge: true });
-    }
-  } catch (error) {
-    // Authentication succeeded even if an offline Firestore request fails.
-    profileReady = false;
-    console.warn('Google sign-in succeeded; profile sync was unavailable:', error);
-  }
+  // Authentication succeeded even if an offline Firestore request fails.
+  const profileReady = await createCustomerProfileIfMissing(user);
 
   return { user, profileReady, isAdmin: adminSession.isAdmin };
 }
@@ -192,8 +168,8 @@ export function googleAuthErrorMessage(error: unknown, language: Language, actio
   switch (code) {
     case 'auth/account-exists-with-different-credential':
       return bm
-        ? 'E-mel ini sudah didaftarkan menggunakan kata laluan. Log masuk dengan e-mel dan kata laluan dahulu, kemudian pilih “Hubungkan ke Akaun Google” di Tetapan.'
-        : 'This email already uses a password account. Sign in with your email and password first, then choose “Connect to Google” in Settings.';
+        ? 'E-mel ini sudah ada akaun Wawasan. Log masuk dengan kod e-mel atau kata laluan dahulu, kemudian pilih “Hubungkan ke Akaun Google” di Tetapan.'
+        : 'This email already has a Wawasan account. Sign in with an email code or password first, then choose “Connect to Google” in Settings.';
     case 'auth/credential-already-in-use':
     case 'auth/email-already-in-use':
       return bm

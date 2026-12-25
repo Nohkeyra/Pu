@@ -40,6 +40,7 @@ Record a new decision here with the date and his words.
 | The admin is asked to confirm before an invoice is issued, and gets a notification when an invoice email fails ("ikut mana yang betul", "Patut Notification") | 2026-12-25 |
 | An order can be rejected with or without a reason ("Dua2 boleh") | 2026-12-25 |
 | Honest sign-in at the end of an order: menu first, sign in when sending, Google on top ("Ok awK boleh sambung kerja no 1 dan 2 tu"); the same flow in Pu and PakHub ("biar selaras") | 2026-12-25 |
+| Six-digit code by e-mail as the customer's second way in, so an order needs no password (same words, "no 1 dan 2"); administrators excluded | 2026-12-25 |
 
 ## Unconfirmed
 
