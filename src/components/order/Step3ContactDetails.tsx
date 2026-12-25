@@ -403,7 +403,7 @@ export function Step3ContactDetails({
           {/* Asked once. Afterwards the profile holds it and this only shows the answer of that office. */}
           {financeField && (
             <div className="space-y-1.5">
-              <Label htmlFor="contact-finance-email" className="text-xs font-bold text-deep-forest dark:text-foreground uppercase tracking-wider">
+              <Label htmlFor="contact-finance-email" className="order-field-label">
                 {t(financeField.saved ? 'order_review_finance_email' : 'order_finance_email')}
               </Label>
               <FinanceEmailField
