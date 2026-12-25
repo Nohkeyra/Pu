@@ -49,7 +49,8 @@ test('the admin writes, reads it once more and sends', async ({ page, request })
 
   const problems = watchPage(page);
   const dialog = await openMessage(page);
-  await expect(dialog).toContainText(`Kepada Aisyah Contoh, ${COMPANY}`);
+  await expect(dialog).toContainText('Kepada Aisyah Contoh');
+  await expect(dialog).not.toContainText(COMPANY);
   await expect(dialog.getByRole('button', { name: 'Semak mesej' })).toBeDisabled();
   await dialog.getByLabel('Mesej anda').fill(MESSAGE);
 
@@ -63,9 +64,13 @@ test('the admin writes, reads it once more and sends', async ({ page, request })
   await expect(check.locator('blockquote')).toHaveText(MESSAGE);
   await check.getByRole('button', { name: 'Hantar', exact: true }).click();
 
-  await expect(dialog.getByRole('status')).toContainText('telefonnya tidak menerima notifikasi', { timeout: 15_000 });
+  const done = page.getByRole('dialog', { name: 'Mesej dihantar' });
+  await expect(done.getByRole('status')).toContainText('Tiada notifikasi di telefonnya', { timeout: 15_000 });
+  await done.getByRole('button', { name: 'Mesej lain' }).click();
+  await expect(dialog.getByLabel('Mesej anda')).toHaveValue('');
+  await expect(dialog.getByRole('listitem')).toHaveCount(0);
+  await dialog.getByText('1 mesej dihantar').click();
   await expect(dialog.getByRole('listitem')).toHaveCount(1);
-  await expect(dialog.getByLabel('Mesej lain')).toHaveValue('');
   expect(problems).toEqual([]);
 });
 
@@ -78,11 +83,12 @@ test('a lost answer is sent again without reaching the customer twice', async ({
   await page.route(url, async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
   const send = page.getByRole('dialog', { name: 'Hantar mesej ini?' }).getByRole('button', { name: 'Hantar', exact: true });
   await send.click();
-  await expect(page.getByRole('alert').filter({ hasText: 'tidak akan terima dua kali' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'terima sekali sahaja' })).toBeVisible();
   await send.click();
-  await expect(dialog.getByRole('status')).toContainText('Mesej dihantar');
-  await dialog.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Mesej dihantar' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.locator('#order-detail-dialog-container').getByRole('button', { name: 'Hantar mesej' }).click();
+  await dialog.getByText('2 mesej dihantar').click();
   await expect(dialog.getByRole('listitem')).toHaveCount(2);
 });
 
@@ -91,8 +97,8 @@ test('an order without an app account offers WhatsApp instead', async ({ page })
     json: { success: true, recipient: { name: 'Aisyah Contoh', company: COMPANY, hasAppAccount: false }, messages: [] },
   }));
   const dialog = await openMessage(page);
-  await expect(dialog.getByRole('status')).toContainText('tidak menempah dengan akaun app');
-  await expect(dialog.getByRole('button', { name: 'Buka WhatsApp pelanggan' })).toBeVisible();
+  await expect(dialog.getByRole('status')).toContainText('tiada akaun app');
+  await expect(dialog.getByRole('button', { name: 'Buka WhatsApp' })).toBeVisible();
   await expect(dialog.getByRole('textbox')).toHaveCount(0);
 });
 
