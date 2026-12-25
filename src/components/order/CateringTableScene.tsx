@@ -210,8 +210,11 @@ function Positioned({ position, children }: { position: [number, number, number]
   useFrame((_, delta) => {
     if (!group.current) return;
     const p = group.current.position;
+    if (p.equals(target)) return;
     if (reduceMotion() || p.distanceTo(target) < .005) p.copy(target);
-    else { p.lerp(target, 1 - Math.exp(-9 * Math.min(delta, .05))); invalidate(); }
+    else p.lerp(target, 1 - Math.exp(-9 * Math.min(delta, .05)));
+    // One more frame after the last step: what hangs in front of the viewer is placed before the table moves.
+    invalidate();
   });
   const [initial] = useState(() => position);
   return <group ref={group} position={initial}>{children}</group>;
