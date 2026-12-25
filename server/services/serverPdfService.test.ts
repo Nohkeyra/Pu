@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
-import { Duplex, PDFArray, PDFDocument, PDFHexString, PDFRawStream, PDFString, PrintScaling, decodePDFRawStream } from 'pdf-lib';
+import { Duplex, PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFString, PrintScaling, decodePDFRawStream } from 'pdf-lib';
 import { planInvoicePages } from '../../src/services/invoiceBatchPdf';
 import { INVOICE_BUSINESS } from '../../src/constants/invoiceBusiness';
 import {
@@ -532,4 +532,62 @@ it('splits a menu into dishes without breaking bracketed notes', () => {
   ]);
   expect(splitMenuItems('Set Box Makanan nasi goreng ayam kunyit')).toEqual(['Set Box Makanan nasi goreng ayam kunyit']);
   expect(splitMenuItems(' , ,')).toEqual([]);
+});
+
+// The quotation master is a fillable PDF. Left in, its empty fields show as blue
+// boxes in phone viewers and let a customer type into the document.
+describe('customer PDFs carry no form fields', () => {
+  const formFields = async (bytes: Buffer) => {
+    const pdf = await PDFDocument.load(bytes);
+    const leftovers = pdf.context.enumerateIndirectObjects().filter(([, object]) =>
+      object instanceof PDFDict &&
+      (object.has(PDFName.of('FT')) || object.get(PDFName.of('Subtype')) === PDFName.of('Widget')));
+    return { form: pdf.catalog.has(PDFName.of('AcroForm')), leftovers: leftovers.length };
+  };
+  const linkTargets = async (bytes: Buffer) => (await PDFDocument.load(bytes)).getPages().map(page => {
+    const annotations = page.node.Annots();
+    if (!annotations) return [];
+    return annotations.asArray().flatMap((_, i) => {
+      const action = annotations.lookup(i, PDFDict).lookupMaybe(PDFName.of('A'), PDFDict);
+      const uri = action?.lookup(PDFName.of('URI'));
+      return uri instanceof PDFString || uri instanceof PDFHexString ? [uri.decodeText()] : [];
+    });
+  });
+  const none = { form: false, leftovers: 0 };
+  const order = {
+    id: 'no-form-fields', to: 'Contoh Sdn Bhd', name: 'Contoh', contact: '012-0000000',
+    email: 'contoh@example.invalid', billingAddress: 'Alamat contoh', quoteNo: 'QT 2026-99999',
+    date: '2026-12-28', quantity: 50, menu: 'Asam Pedas, Nasi Putih', status: 'pending',
+    meals: ['lunch'], prices: {},
+  };
+  const longMenu = Array.from({ length: 160 }, (_, i) => `Hidangan ujian ${i + 1}`).join(', ');
+  const billed = { ...order, status: 'billed', invoiceNo: 'RW269999', prices: { lunch: 18 }, totalAmount: 900 };
+
+  it.each(['bm', 'en'])('one-page and multi-page quotations (%s)', async lang => {
+    const single = await generateServerInvoicePdf({ ...order, lang }, false);
+    expect(await formFields(single)).toEqual(none);
+    const multi = await generateServerInvoicePdf({ ...order, lang, menu: longMenu }, false, 'quotation');
+    expect((await inspectPdf(multi)).pageCount).toBeGreaterThan(1);
+    expect(await formFields(multi)).toEqual(none);
+    // The clickable contact links are annotations too, and must stay on every page.
+    for (const links of [...await linkTargets(single), ...await linkTargets(multi)]) {
+      expect(links).toContain('mailto:wawasan.orders@gmail.com');
+      expect(links.some(link => link.startsWith('https://wa.me/'))).toBe(true);
+    }
+  });
+
+  it('a quotation reopened after billing', async () => {
+    expect(await formFields(await generateServerInvoicePdf(billed, true, 'quotation'))).toEqual(none);
+  });
+
+  it('individual and consolidated invoices', async () => {
+    expect(await formFields(await generateServerInvoicePdf({ ...billed, menu: longMenu }, true, 'invoice'))).toEqual(none);
+    const options = { recipient: { company: order.to, address: order.billingAddress, email: order.email },
+      includeNotes: false, lang: 'bm' as const, issuedAt: '2026-12-20T00:00:00Z', layoutVersion: 4 as const };
+    const orders = Array.from({ length: 14 }, (_, i) => ({ ...billed, id: `no-form-${i}` }));
+    const pages = planInvoicePages(orders, options).map((p, i) => ({ ...p, invoiceNo: `RW${269000 + i}` }));
+    expect(pages.length).toBeGreaterThan(1);
+    const pdf = await generatePersistedConsolidatedInvoicePdf({ ...options, orders, pages, invoiceNo: pages[0].invoiceNo });
+    expect(await formFields(pdf)).toEqual(none);
+  });
 });

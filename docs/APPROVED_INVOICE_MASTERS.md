@@ -30,5 +30,8 @@ Do not change the approved artwork, Uncial Antiqua title, gold/brown palette, or
 ## Consolidated print hints
 - The consolidated PDF (A4 landscape, 841.89 x 595.28 pt) sets `/ViewerPreferences` with `PrintScaling /None`, `PickTrayByPDFSize true` and `Duplex /Simplex` (`setConsolidatedPrintPreferences` in `server/services/serverPdfService.ts`). Acrobat and Chrome follow these hints; some Android PDF viewers and print services ignore them and still scale to their default paper (often Letter), so choose A4 landscape and "actual size" there by hand. Documents issued before 2026-12-17 are served as stored (hash-checked) and do not carry the hints.
 
+## No form fields in customer PDFs
+- The quotation master is a fillable PDF with 37 empty fields. The renderer removes them (`removeFormFields` in `server/services/serverPdfService.ts`) because phone viewers paint them blue and let the customer type into the document. Artwork, text and links are unchanged; the master file itself is not edited. The two invoice masters have no fields. `serverPdfService.test.ts` checks every customer PDF type.
+
 ## Active implementation
 The owner confirmed all prior orders were test records and the app has not launched. Only the approved individual and consolidated invoice layouts remain active. Individual invoices no longer dispatch by historical version; consolidated snapshots must use the current page plan and layout version 4. Obsolete test batches return a clear error until pre-launch cleanup is run. No Firestore deletion or renumbering is performed. The quotation master remains only for quotations. The intermediate Uncial PDFs, old consolidated table/signature modules and old consolidated renderer are retired. Final regression checks must pass before merging.

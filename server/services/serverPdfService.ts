@@ -19,9 +19,12 @@ import { jsPDF } from 'jspdf';
 import {
   Duplex,
   PDFArray,
+  PDFDict,
   PDFDocument,
+  PDFName,
   PDFPage,
   PDFRawStream,
+  PDFRef,
   PDFString,
   PrintScaling,
   StandardFonts,
@@ -346,6 +349,28 @@ function getMasterTemplateBytes(): Uint8Array {
     cachedMasterTemplateBytes = new Uint8Array(buf);
   }
   return cachedMasterTemplateBytes;
+}
+
+/**
+ * The quotation master was made as a fillable PDF. Its values are drawn as page
+ * text, so the empty fields only show up as blue boxes in PDF viewers and let a
+ * customer type into the document. Remove them, and keep every other annotation.
+ */
+function removeFormFields(pdfDoc: PDFDocument): void {
+  for (const page of pdfDoc.getPages()) {
+    const annotations = page.node.Annots();
+    if (!annotations) continue;
+    for (let i = annotations.size() - 1; i >= 0; i--) {
+      const field = annotations.lookup(i, PDFDict);
+      if (field.get(PDFName.of('Subtype')) !== PDFName.of('Widget')) continue;
+      const appearance = field.lookupMaybe(PDFName.of('AP'), PDFDict)?.get(PDFName.of('N'));
+      const ref = annotations.get(i);
+      annotations.remove(i);
+      if (appearance instanceof PDFRef) pdfDoc.context.delete(appearance);
+      if (ref instanceof PDFRef) pdfDoc.context.delete(ref);
+    }
+  }
+  pdfDoc.catalog.delete(PDFName.of('AcroForm'));
 }
 
 function sanitizePdfText(value: unknown): string {
@@ -1149,6 +1174,8 @@ export async function generateServerInvoicePdf(
   const { bankName, bankAccountName, bankAccountNumber } = getBankDetails();
 
   const pdfDoc = refined ? await PDFDocument.create() : await PDFDocument.load(getMasterTemplateBytes());
+  // Before any page is copied, so continuation pages start clean as well.
+  if (!refined) removeFormFields(pdfDoc);
 
   const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const helveticaBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
