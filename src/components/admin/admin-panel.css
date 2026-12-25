@@ -544,7 +544,7 @@
 .admin-details .order-details-top { position: relative; border-bottom: 1px solid var(--ui-border); }
 .admin-details-client { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 2px -52px -8px 0; }
 .admin-details-client p { flex: 0 1 auto; min-width: 0; margin: 4px 0; font-size: min(1rem, 6.5vw); line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
-.admin-details-client button { min-height: 44px; margin-inline-start: -12px; padding-inline: 12px; gap: 8px; font-size: min(.875rem, 6vw); color: var(--ui-action-text); }
+.admin-details .admin-details-client button { margin-inline-start: -12px; padding-inline: 12px; font-size: min(.875rem, 6vw); color: var(--ui-action-text); }
 .admin-details-close { position: absolute; inset: 12px 12px auto auto; width: 44px; height: 44px; border-radius: 12px; color: var(--ui-muted); }
 .admin-details-loading { display: grid; place-items: center; gap: 16px; min-height: 40dvh; padding: 24px; color: var(--ui-muted); }
 .admin-details .order-progress { margin: 16px 0 0; }
@@ -558,7 +558,7 @@
 .admin-details-price-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .admin-details-price-row label { flex: 1 1 8rem; min-width: 0; }
 .admin-details-price-row label span { display: block; font-size: .8125rem; color: var(--ui-muted); }
-.admin-details-price-row input { flex: 0 1 8.5rem; width: 8.5rem; min-height: 44px; text-align: end; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.admin-details-price-row input { flex: 0 1 8.5rem; width: 8.5rem; max-width: 100%; min-height: 44px; text-align: end; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .admin-details-prices .order-details-price { padding-top: 6px; }
 .admin-details-payment > button { margin-inline-start: auto; }
 .admin-details-payment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
@@ -566,7 +566,7 @@
 .admin-details-payment small { display: block; font-size: .8125rem; color: var(--ui-muted); }
 .admin-details-links { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 4px 0 -8px -12px; }
 .admin-details-links > p { flex-basis: 100%; padding-inline: 12px; }
-.admin-details-links button, .admin-details-payment button { min-height: 44px; font-size: .875rem; gap: 8px; }
+.admin-details :is(.admin-details-links, .admin-details-payment, .admin-details-client, .admin-details-revision) button { max-width: 100%; min-height: 44px; height: auto; padding-block: 8px; font-size: .875rem; gap: 8px; white-space: normal; }
 .admin-details-links button { color: var(--ui-action-text); }
 .admin-details-revision { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding-inline: 12px; font-size: .875rem; }
 .admin-details .order-details-actions { flex-wrap: nowrap; }
