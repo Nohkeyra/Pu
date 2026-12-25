@@ -23,11 +23,16 @@ const MONTHS = {
   bm: ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'],
 };
 
-/** "14 Januari 2027" and "Khamis" for an ISO calendar day. Phones do not all know Malay names, so they are written here. */
-export function formatEventDay(isoDay: string, language: 'en' | 'bm'): { date: string; weekday: string } {
+/** "14 Jan 27", "14 Januari 2027" to be read aloud, and "Khamis" for an ISO calendar day. Phones do not all know Malay names, so they are written here. */
+export function formatEventDay(isoDay: string, language: 'en' | 'bm'): { short: string; full: string; weekday: string } {
   const [year, month, day] = isoDay.split('-').map(Number);
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  return { date: `${day} ${MONTHS[language][month - 1]} ${year}`, weekday: DAYS[language][weekday] };
+  const name = MONTHS[language][month - 1];
+  return {
+    short: `${String(day).padStart(2, '0')} ${name.slice(0, 3)} ${String(year).slice(-2)}`,
+    full: `${day} ${name} ${year}`,
+    weekday: DAYS[language][weekday],
+  };
 }
 
 /** "12:30 PM" for a stored "12:30". Any other text, such as "9:15 AM", stays as it was written. */

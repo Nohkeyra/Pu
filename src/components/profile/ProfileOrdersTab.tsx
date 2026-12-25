@@ -196,7 +196,7 @@ function OrderItem({
             <p className="profile-order-meta break-all">{bookingReferenceLabel} {order.id}</p>
           )}
           <h4 className="profile-order-title">
-            {eventDay ? <>{eventDay.date} <span className="profile-order-weekday">{eventDay.weekday}</span></> : t('No event date', 'Tiada tarikh majlis')}
+            {eventDay ? <><span aria-hidden="true">{eventDay.short}</span><span className="sr-only">{eventDay.full}</span> <span className="profile-order-weekday">{eventDay.weekday}</span></> : t('No event date', 'Tiada tarikh majlis')}
           </h4>
           <RejectionReasonNote order={order} language={lang} />
           {order.status === 'cancelled' && Boolean(order.cancellationCharge) && (

@@ -154,9 +154,11 @@ describe('Date Formatting Utilities (DD/MM/YYYY Slashes Format)', () => {
 
 describe('formatEventDay', () => {
   it('writes the day in the language of the app', () => {
-    expect(formatEventDay('2027-01-14', 'bm')).toEqual({ date: '14 Januari 2027', weekday: 'Khamis' });
-    expect(formatEventDay('2027-01-14', 'en')).toEqual({ date: '14 January 2027', weekday: 'Thursday' });
-    expect(formatEventDay('2028-02-29', 'bm')).toEqual({ date: '29 Februari 2028', weekday: 'Selasa' });
+    expect(formatEventDay('2027-01-14', 'bm')).toEqual({ short: '14 Jan 27', full: '14 Januari 2027', weekday: 'Khamis' });
+    expect(formatEventDay('2027-01-14', 'en')).toEqual({ short: '14 Jan 27', full: '14 January 2027', weekday: 'Thursday' });
+    expect(formatEventDay('2028-02-05', 'bm')).toEqual({ short: '05 Feb 28', full: '5 Februari 2028', weekday: 'Sabtu' });
+    const months = Array.from({ length: 12 }, (_, i) => formatEventDay(`2027-${String(i + 1).padStart(2, '0')}-01`, 'bm').short.split(' ')[1]);
+    expect(months).toEqual(['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis']);
   });
 });
 
