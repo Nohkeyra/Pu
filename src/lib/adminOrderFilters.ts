@@ -1,6 +1,6 @@
 import type { AdminConflictNotification, Order } from '@/types';
 import { getMalaysiaTodayISO, hasPositiveOrderPricing } from './adminKpiStats';
-import { toJSDate } from './dateUtils';
+import { formatEventDay, formatEventTime, toJSDate } from './dateUtils';
 import { isSelfPickup } from './orderCharges';
 import { getOrderStatus } from './orderStatus';
 import { getOrderEventDate } from './orderTimestamp';
@@ -89,6 +89,13 @@ export function formatAdminEvent(order: Order, language: string): string {
     dateStyle: 'medium', timeZone: 'Asia/Kuala_Lumpur',
   }).format(new Date(`${eventDate}T00:00:00+08:00`));
   return [date, getAdminEventTime(order)].filter(Boolean).join(' · ');
+}
+
+/** "28 Dis 26 · 12:30 PM", the same short form as the customer's booking card. */
+export function adminEventLabel(order: Order, language: string): string {
+  const day = getAdminEventDate(order);
+  if (!day) return order.orderId ? `#${order.orderId}` : '—';
+  return [formatEventDay(day, language === 'bm' ? 'bm' : 'en').short, formatEventTime(getAdminEventTime(order))].filter(Boolean).join(' · ');
 }
 
 function hasCompletePricing(order: Order): boolean {

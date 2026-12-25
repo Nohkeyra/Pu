@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Order } from '@/types';
 import {
-  filterAdminOrders, getAdminAgenda, getAdminEventDate, getAdminEventTime,
+  adminEventLabel, filterAdminOrders, getAdminAgenda, getAdminEventDate, getAdminEventTime,
   getAdminOfficialInvoiceNo, hasInvoiceEmailProblem, invoiceEmailProblemKeys, matchesAdminOrderFilter,
 } from './adminOrderFilters';
 
@@ -100,6 +100,12 @@ describe('admin agenda and order filters', () => {
     expect(invoiceEmailProblemKeys('revised')).toEqual({ title: 'admin_invoice_revised', hint: 'admin_invoice_revised_hint' });
     expect(invoiceEmailProblemKeys('uncertain').title).toBe('admin_invoice_email_uncertain');
     expect(invoiceEmailProblemKeys('failed').title).toBe('admin_invoice_email_failed');
+  });
+
+  it('labels an event with the stored time and never makes one up', () => {
+    expect(adminEventLabel(order({ eventDate: '2026-12-28', time: '12:30' }), 'bm')).toBe('28 Dis 26 · 12:30 PM');
+    expect(adminEventLabel(order({ eventDate: '2026-12-28' }), 'bm')).toBe('28 Dis 26');
+    expect(adminEventLabel(order({ orderId: 'QT 2026-00001' }), 'bm')).toBe('#QT 2026-00001');
   });
 });
 

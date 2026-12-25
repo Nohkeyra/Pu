@@ -104,14 +104,14 @@ test('the admin signs in and sees a new order from the real database', async ({ 
   await verifiedUser(request, ADMIN_EMAIL);
   const name = `Pelanggan Admin ${runId}`;
   lookFor = '73 pax';
-  // An unusual guest count marks this order on the phone card, which shows the
-  // event, date, status and pax (not the customer's name).
+  // An unusual guest count marks this order in the phone list, whose second line
+  // is "date · time · 73 pax".
   const created = await request.post('/api/orders', { headers: bearer(customer), data: orderPayload(customer, name, runId, 73) });
   expect(created.status()).toBe(200);
 
   const problems = watchPage(page);
   // Phone width, as the admin works on a Pixel 7: the Orders view shows each order as a
-  // card with the customer's name (the desktop table shows other columns).
+  // row with the customer's name (the desktop table shows other columns).
   await page.setViewportSize({ width: 412, height: 915 });
   // The admin home is today's agenda; this order is days ahead, so open the Orders view.
   await page.goto('/#/admin?view=orders');
@@ -120,6 +120,6 @@ test('the admin signs in and sees a new order from the real database', async ({ 
   await signInThroughModal(page, ADMIN_EMAIL);
 
   // Each order is rendered for both layouts; look for the one that is shown.
-  await expect(page.getByText('73 pax', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText(/ · 73 pax$/).filter({ visible: true }).first()).toBeVisible({ timeout: 45_000 });
   expect(problems).toEqual([]);
 });
