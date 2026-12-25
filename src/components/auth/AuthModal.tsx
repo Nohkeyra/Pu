@@ -386,7 +386,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
             if (res.biometricEnrolled === false) notifyBiometricNotEnabled();
           }
         } else {
-          const { user } = await signInWithPasswordAndVerifyAdmin(email, password);
+          await signInWithPasswordAndVerifyAdmin(email, password);
           // The shared verifier stores an admin token before onSuccess lets LoginPage navigate.
 
           if (rememberBiometrics && isBiometricHardwareAvailable && !hasStoredBiometrics) {
