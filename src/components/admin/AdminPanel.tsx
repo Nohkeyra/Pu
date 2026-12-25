@@ -219,9 +219,9 @@ export default function AdminPanel({
     setIsDetailOpen(false);
     setCancelling(order);
   };
-  const openSendDialog = (order: Order, mode?: 'payment_reminder') => {
+  const openSendDialog = (order: Order) => {
     setIsDetailOpen(false);
-    openInvoiceSender(withBatchFinanceEmail(order, orders), mode);
+    openInvoiceSender(withBatchFinanceEmail(order, orders));
   };
   const [trackingOrder, setTrackingOrder] = useState<Order | null>(null);
   useEffect(() => {

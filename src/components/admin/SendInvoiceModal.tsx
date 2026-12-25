@@ -26,7 +26,6 @@ import {
 import type { Order } from '@/types';
 import type {
   InvoiceEmailPreview,
-  InvoiceSendMode,
   SupportingPdfFile,
 } from '@/hooks/admin/useAdminMessaging';
 
@@ -41,8 +40,8 @@ interface SendInvoiceModalProps {
   setRecipientCc: (v: string) => void;
   recipientPhone: string;
   setRecipientPhone: (v: string) => void;
-  submissionMode: InvoiceSendMode;
-  setSubmissionMode: (mode: InvoiceSendMode) => void;
+  submissionMode: 'standard' | 'petronas_collector';
+  setSubmissionMode: (mode: 'standard' | 'petronas_collector') => void;
   collectorEligible: boolean;
   setCollectorEligible: (checked: boolean) => void;
   supportingFiles: SupportingPdfFile[];
@@ -93,7 +92,6 @@ export function SendInvoiceModal({
   openEmailAttachment,
 }: SendInvoiceModalProps) {
   const bm = language !== 'en';
-  const reminder = submissionMode === 'payment_reminder';
   const isBatchOrder = Boolean(sendOrder?.invoiceBatchNo);
   const rawInvoiceNo = String(
     sendOrder?.officialInvoiceNo || sendOrder?.invoiceNo || ''
@@ -121,9 +119,7 @@ export function SendInvoiceModal({
     (submissionMode === 'petronas_collector' && !collectorRequirementsMet);
 
   // Both recipients are read before the preview is made, so the button comes after them.
-  const showCopyField = submissionMode !== 'petronas_collector' && Boolean(sendOrder?.financeEmail);
-  // A reminder opens with its email ready. It keeps only what the admin decides on: who gets it, and what it says.
-  const readyReminder = reminder && Boolean(preparingEmail || (emailPreview && emailPdfUrl));
+  const showCopyField = submissionMode === 'standard' && Boolean(sendOrder?.financeEmail);
   const prepareButton = (
     <Button
       id="prepare-invoice-email"
@@ -147,18 +143,9 @@ export function SendInvoiceModal({
         if (!open && !sendingEmail) onClose();
       }}
     >
-      <DialogContent
-        className="sm:max-w-4xl max-h-[94dvh] overflow-y-auto bg-background text-foreground"
-        onOpenAutoFocus={(event) => {
-          // The dialog itself takes the focus. In the first field, one stray key would replace the address.
-          event.preventDefault();
-          (event.currentTarget as HTMLElement).focus();
-        }}
-      >
+      <DialogContent className="sm:max-w-4xl max-h-[94dvh] overflow-y-auto bg-background text-foreground">
         <DialogHeader>
-          <DialogTitle>
-            {reminder ? (bm ? 'Ingatan bayaran' : 'Payment reminder') : bm ? 'Semak & hantar invois' : 'Review & send invoice'}
-          </DialogTitle>
+          <DialogTitle>{bm ? 'Semak & hantar invois' : 'Review & send invoice'}</DialogTitle>
           <DialogDescription>
             {sendOrder?.to || sendOrder?.name}
             {sendOrder?.invoiceBatchNo
@@ -167,47 +154,45 @@ export function SendInvoiceModal({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
-          {!reminder && (
-            <div className="space-y-2">
-              <Label>{bm ? 'Mod penghantaran' : 'Submission mode'}</Label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={sendingEmail || preparingEmail}
-                  onClick={() => setSubmissionMode('standard')}
-                  className={`rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
-                    submissionMode === 'standard'
-                      ? 'border-primary bg-primary/10 font-semibold text-foreground'
-                      : 'border-border bg-card/40 text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  <div>{bm ? 'Emel Pelanggan Biasa' : 'Standard Customer Email'}</div>
-                  <div className="text-xs font-normal opacity-80">
-                    {bm
-                      ? 'Untuk invois individu atau gabungan.'
-                      : 'For individual or consolidated invoices.'}
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  disabled={sendingEmail || preparingEmail || isBatchOrder}
-                  onClick={() => setSubmissionMode('petronas_collector')}
-                  className={`rounded-xl border px-3 py-2.5 text-left text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                    submissionMode === 'petronas_collector'
-                      ? 'border-primary bg-primary/10 font-semibold text-foreground'
-                      : 'border-border bg-card/40 text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  <div>PETRONAS Email Collector</div>
-                  <div className="text-xs font-normal opacity-80">
-                    {bm
-                      ? 'Subjek kod 4 digit + no. invois RWyyxxxx + lampiran PDF.'
-                      : 'Exact 4-digit code + RWyyxxxx subject + ordered PDFs.'}
-                  </div>
-                </button>
-              </div>
+          <div className="space-y-2">
+            <Label>{bm ? 'Mod penghantaran' : 'Submission mode'}</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={sendingEmail || preparingEmail}
+                onClick={() => setSubmissionMode('standard')}
+                className={`rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
+                  submissionMode === 'standard'
+                    ? 'border-primary bg-primary/10 font-semibold text-foreground'
+                    : 'border-border bg-card/40 text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <div>{bm ? 'Emel Pelanggan Biasa' : 'Standard Customer Email'}</div>
+                <div className="text-xs font-normal opacity-80">
+                  {bm
+                    ? 'Untuk invois individu atau gabungan.'
+                    : 'For individual or consolidated invoices.'}
+                </div>
+              </button>
+              <button
+                type="button"
+                disabled={sendingEmail || preparingEmail || isBatchOrder}
+                onClick={() => setSubmissionMode('petronas_collector')}
+                className={`rounded-xl border px-3 py-2.5 text-left text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                  submissionMode === 'petronas_collector'
+                    ? 'border-primary bg-primary/10 font-semibold text-foreground'
+                    : 'border-border bg-card/40 text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <div>PETRONAS Email Collector</div>
+                <div className="text-xs font-normal opacity-80">
+                  {bm
+                    ? 'Subjek kod 4 digit + no. invois RWyyxxxx + lampiran PDF.'
+                    : 'Exact 4-digit code + RWyyxxxx subject + ordered PDFs.'}
+                </div>
+              </button>
             </div>
-          )}
+          </div>
 
           {submissionMode === 'petronas_collector' && (
             <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-3 text-sm">
@@ -365,7 +350,7 @@ export function SendInvoiceModal({
                 disabled={sendingEmail}
                 onChange={(event) => setRecipientEmail(event.target.value)}
               />
-              {!showCopyField && !readyReminder && prepareButton}
+              {!showCopyField && prepareButton}
             </div>
           </div>
           {showCopyField && (
@@ -381,62 +366,56 @@ export function SendInvoiceModal({
               />
             </div>
           )}
-          {showCopyField && !readyReminder && prepareButton}
+          {showCopyField && prepareButton}
           {emailPreview && emailPdfUrl ? (
             <div className="space-y-4" aria-live="polite">
-              {reminder ? (
-                <p className="text-sm font-semibold break-words">{emailPreview.subject}</p>
-              ) : (
-                <dl className="rounded-xl border border-border p-4 text-sm space-y-2 break-words">
+              <dl className="rounded-xl border border-border p-4 text-sm space-y-2 break-words">
+                <div>
+                  <dt className="font-semibold">{bm ? 'Kepada' : 'To'}</dt>
+                  <dd>{emailPreview.email}</dd>
+                </div>
+                {emailPreview.cc && (
                   <div>
-                    <dt className="font-semibold">{bm ? 'Kepada' : 'To'}</dt>
-                    <dd>{emailPreview.email}</dd>
+                    <dt className="font-semibold">{bm ? 'Salinan' : 'Copy'}</dt>
+                    <dd>{emailPreview.cc}</dd>
                   </div>
-                  {emailPreview.cc && (
+                )}
+                <div>
+                  <dt className="font-semibold">{bm ? 'Subjek' : 'Subject'}</dt>
+                  <dd className="font-mono text-xs sm:text-sm">{emailPreview.subject}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">{bm ? 'Lampiran' : 'Attachments'}</dt>
+                  <dd className="space-y-1">
                     <div>
-                      <dt className="font-semibold">{bm ? 'Salinan' : 'Copy'}</dt>
-                      <dd>{emailPreview.cc}</dd>
+                      {emailPreview.filename} · {emailPreview.invoiceNumbers.length}{' '}
+                      {bm ? 'invois' : 'invoices'}
+                      {typeof emailPreview.totalBytes === 'number'
+                        ? ` · ${formatByteSize(emailPreview.totalBytes)}`
+                        : ''}
                     </div>
-                  )}
-                  <div>
-                    <dt className="font-semibold">{bm ? 'Subjek' : 'Subject'}</dt>
-                    <dd className="font-mono text-xs sm:text-sm">{emailPreview.subject}</dd>
-                  </div>
-                  <div>
-                    <dt className="font-semibold">{bm ? 'Lampiran' : 'Attachments'}</dt>
-                    <dd className="space-y-1">
-                      <div>
-                        {emailPreview.filename} · {emailPreview.invoiceNumbers.length}{' '}
-                        {bm ? 'invois' : 'invoices'}
-                        {typeof emailPreview.totalBytes === 'number'
-                          ? ` · ${formatByteSize(emailPreview.totalBytes)}`
-                          : ''}
-                      </div>
-                      {emailPreview.attachments && emailPreview.attachments.length > 0 && (
-                        <ol className="text-xs text-muted-foreground space-y-0.5 pt-1">
-                          {emailPreview.attachments.map((att, idx) => (
-                            <li key={`${att.filename}-${idx}`}>
-                              {idx + 1}. {att.filename} ({formatByteSize(att.byteLength)})
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-              )}
+                    {emailPreview.attachments && emailPreview.attachments.length > 0 && (
+                      <ol className="text-xs text-muted-foreground space-y-0.5 pt-1">
+                        {emailPreview.attachments.map((att, idx) => (
+                          <li key={`${att.filename}-${idx}`}>
+                            {idx + 1}. {att.filename} ({formatByteSize(att.byteLength)})
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </dd>
+                </div>
+              </dl>
               <iframe
                 title={bm ? 'Pratonton emel' : 'Email preview'}
                 sandbox=""
                 srcDoc={emailPreview.html}
-                className={`w-full ${reminder ? 'h-[46dvh]' : 'h-[32rem]'} rounded-xl border border-border bg-white`}
+                className="w-full h-[32rem] rounded-xl border border-border bg-white"
               />
-              {!reminder && (
-                <details className="rounded-xl border border-border p-3">
-                  <summary>{bm ? 'Versi teks emel' : 'Plain text email'}</summary>
-                  <p className="whitespace-pre-wrap text-sm pt-3">{emailPreview.text}</p>
-                </details>
-              )}
+              <details className="rounded-xl border border-border p-3">
+                <summary>{bm ? 'Versi teks emel' : 'Plain text email'}</summary>
+                <p className="whitespace-pre-wrap text-sm pt-3">{emailPreview.text}</p>
+              </details>
               <div className="space-y-2">
                 <a
                   href={emailPdfUrl}
@@ -451,20 +430,18 @@ export function SendInvoiceModal({
                 >
                   {bm ? 'Buka / muat turun lampiran PDF' : 'Open / download PDF attachment'}
                 </a>
-                {!reminder && (
-                  <object
-                    data={emailPdfUrl}
-                    type="application/pdf"
-                    title="Invoice PDF"
-                    className="w-full h-[55dvh] border border-border rounded-xl"
-                  >
-                    <p className="p-4 text-sm">
-                      {bm
-                        ? 'Gunakan pautan di atas untuk menyemak lampiran PDF pada peranti ini.'
-                        : 'Use the link above to review the PDF attachment on this device.'}
-                    </p>
-                  </object>
-                )}
+                <object
+                  data={emailPdfUrl}
+                  type="application/pdf"
+                  title="Invoice PDF"
+                  className="w-full h-[55dvh] border border-border rounded-xl"
+                >
+                  <p className="p-4 text-sm">
+                    {bm
+                      ? 'Gunakan pautan di atas untuk menyemak lampiran PDF pada peranti ini.'
+                      : 'Use the link above to review the PDF attachment on this device.'}
+                  </p>
+                </object>
               </div>
               <Button
                 id="btn-send-email-confirm"
@@ -478,19 +455,17 @@ export function SendInvoiceModal({
                 ) : (
                   <Mail className="w-4 h-4 mr-2" />
                 )}
-                {reminder ? (bm ? 'Hantar ingatan ini' : 'Send this reminder') : bm ? 'Sahkan & hantar emel ini' : 'Confirm & send this email'}
+                {bm ? 'Sahkan & hantar emel ini' : 'Confirm & send this email'}
               </Button>
             </div>
           ) : (
             <p role="status" className="text-sm text-muted-foreground">
-              {reminder && preparingEmail
-                ? bm ? 'Menyediakan ingatan...' : 'Preparing the reminder...'
-                : bm
+              {bm
                 ? 'Semak penerima, kandungan emel dan PDF sebelum mengesahkan penghantaran.'
                 : 'Review the recipient, email and PDF before confirming delivery.'}
             </p>
           )}
-          {!sendOrder?.invoiceBatchNo && !reminder && (
+          {!sendOrder?.invoiceBatchNo && (
             <details className="border-t border-border pt-4">
               <summary className="text-sm font-semibold">WhatsApp</summary>
               <div className="pt-3 flex flex-col sm:flex-row gap-2">
