@@ -54,7 +54,7 @@ export function CustomerInbox() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('inbox_title')}</DialogTitle>
-          <DialogDescription>{t('inbox_description')}</DialogDescription>
+          <DialogDescription className="sr-only">{t('inbox_description')}</DialogDescription>
         </DialogHeader>
         {messages.length > 0 ? (
           <ul className="divide-y divide-border">
