@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { useLanguage } from '@/context/LanguageContext';
 import { orderMealKeys, orderMenuGroups } from '@/lib/customerOrderDetails';
 import type { Order } from '@/types';
 import './order-details.css';
@@ -41,8 +40,7 @@ export function OrderDetailsRows({ rows }: { rows: Array<{ label: string; value:
 }
 
 /** The menu by meal, one dish to a line. */
-export function OrderDetailsMenu({ order }: { order: Order }) {
-  const { t } = useLanguage();
+export function OrderDetailsMenu({ order, t }: { order: Order; t: (key: string) => string }) {
   const groups = orderMenuGroups(order);
   const shown = new Set(groups.map((group) => group.key));
   const mealsWithoutDishes = orderMealKeys(order).filter((meal) => !shown.has(meal));

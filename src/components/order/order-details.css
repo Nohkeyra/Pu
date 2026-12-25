@@ -50,9 +50,9 @@
 .order-details-fold[open] summary svg { transform: rotate(180deg); }
 .order-details-fold[open] { padding-bottom: 16px; }
 @media (prefers-reduced-motion: reduce) { .order-details-fold summary svg { transition: none; } }
-.order-details-price > div, .order-details-charge { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.order-details-price > div, .order-details-charge { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
 .order-details-price dt span { display: block; font-size: 0.8125rem; }
-.order-details-price dd, .order-details-charge strong { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.order-details-price dd, .order-details-charge strong { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .order-details-total { padding-top: 8px; border-top: 1px solid var(--ui-border); font-size: 1.0625rem; font-weight: 600; }
 .order-details-total:first-child { padding-top: 0; border-top: 0; }
 .order-details-notice { display: grid; gap: 4px; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--ui-raised); }
