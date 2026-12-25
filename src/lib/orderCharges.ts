@@ -20,6 +20,12 @@ export function isSelfPickup(delivery: unknown): boolean {
   }
   return false;
 }
+/** Where the food is handed over. A self-pickup order has no address of its own; '' means it is missing. */
+export function orderPlace(order: { location?: unknown; delivery?: unknown }, bm: boolean): string {
+  const address = typeof order.location === 'string' ? order.location.trim() : '';
+  if (address) return address;
+  return isSelfPickup(order.delivery) ? (bm ? 'Ambil di restoran' : 'Collect at the restaurant') : '';
+}
 export function calculateOrderCharges(foodSubtotal: number, fields: OrderChargeFields & { preparationType?: unknown; delivery?: unknown }) {
   if (!Number.isFinite(foodSubtotal) || foodSubtotal < 0) throw new Error('Invalid food subtotal');
   const deliveryCharge = fields.deliveryCharge ?? 0;

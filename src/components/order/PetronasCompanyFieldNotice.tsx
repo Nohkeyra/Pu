@@ -46,9 +46,9 @@ export function PetronasCompanyFieldNotice({
   // "Putrajaya Homes" shares only a common word with "Rantau Homes": a name that says Putrajaya is
   // not asked about an entity that does not. The address after the comma is not part of the name.
   const isPutrajayaCompany = /putrajaya/i.test(trimmed.split(',')[0]);
-  const candidates = findPetronasCandidateMatches(trimmed, 4).filter(
-    (candidate) => !isPutrajayaCompany || /putrajaya/i.test(candidate.name)
-  );
+  const candidates = findPetronasCandidateMatches(trimmed, isPutrajayaCompany ? 50 : 4)
+    .filter((candidate) => !isPutrajayaCompany || /putrajaya/i.test(candidate.name))
+    .slice(0, 4);
   if (candidates.length > 0) {
     return (
       <div

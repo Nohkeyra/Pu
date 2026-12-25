@@ -6,7 +6,8 @@ import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { getOrderStatus, VALID_STATUS_TRANSITIONS } from '@/lib/orderStatus';
 import { hasPositiveOrderPricing } from '@/lib/adminKpiStats';
 import { formatAdminEvent, getAdminEventDate, getAdminEventTime, getAdminOrderPax } from '@/lib/adminOrderFilters';
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, type ReactNode } from 'react';
+import { orderPlace } from '@/lib/orderCharges';
 import {
   Search,
   Download,
@@ -116,6 +117,30 @@ const ALL_COLUMNS: ColumnDef[] = [
   { key: 'location', labelEn: 'Event Location', labelBm: 'Lokasi Acara', defaultVisible: false },
   { key: 'actions', labelEn: 'Actions', labelBm: 'Tindakan', defaultVisible: true },
 ];
+
+/** A column heading that sorts: a real button inside, so it can be reached and is read out as one. */
+function SortableHeader({ field, sortField, sortOrder, onSort, className, align, children }: {
+  field: SortField;
+  sortField: SortField;
+  sortOrder: SortOrder;
+  onSort: (field: SortField) => void;
+  className: string;
+  align?: 'end';
+  children: ReactNode;
+}) {
+  return (
+    <th className={className} aria-sort={sortField === field ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        className={`flex min-h-11 w-full items-center gap-1.5 px-4 py-3 font-[inherit] uppercase tracking-[inherit] hover:bg-stone/10 ${align === 'end' ? 'justify-end' : ''}`}
+      >
+        {children}
+        <ArrowUpDown className="w-3 h-3 text-deep-forest/40" aria-hidden="true" />
+      </button>
+    </th>
+  );
+}
 
 export function AdminTablesTab({
   viewScope = 'admin',
@@ -328,6 +353,8 @@ export function AdminTablesTab({
       const confirmed = await showConfirm({
         title: isBm ? `Tukar status ke ${label}?` : `Change status to ${label}?`,
         message: isBm ? 'Pelanggan akan nampak status ini.' : 'The customer will see this status.',
+        okButtonTitle: isBm ? 'Tukar status' : 'Change status',
+        cancelButtonTitle: isBm ? 'Kembali' : 'Back',
       });
       if (!confirmed) return;
     }
@@ -794,7 +821,7 @@ export function AdminTablesTab({
                                 {isBm ? 'Lokasi' : 'Location'}
                               </dt>
                               <dd className="mt-1 break-words text-deep-forest dark:text-foreground">
-                                {order.location || '—'}
+                                {orderPlace(order, isBm) || '—'}
                               </dd>
                             </div>
                           )}
@@ -886,22 +913,9 @@ export function AdminTablesTab({
                 </th>
 
                 {visibleColumns.has('dateTime') && (
-                  <th
-                    className="py-3 px-4 min-w-[165px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
-                    onClick={() => handleSort('date')}
-                    tabIndex={0}
-                    aria-sort={sortField === 'date' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      handleSort('date');
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5">
+                  <SortableHeader className="p-0 min-w-[165px] whitespace-nowrap" field="date" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
                       <span>{isBm ? 'Tarikh Acara' : 'Event Date'}</span>
-                      <ArrowUpDown className="w-3 h-3 text-deep-forest/40" />
-                    </div>
-                  </th>
+                  </SortableHeader>
                 )}
 
                 {visibleColumns.has('meals') && (
@@ -911,22 +925,9 @@ export function AdminTablesTab({
                 )}
 
                 {visibleColumns.has('quantity') && (
-                  <th
-                    className="py-3 px-4 min-w-[100px] whitespace-nowrap cursor-pointer hover:bg-stone/10 text-right"
-                    onClick={() => handleSort('quantity')}
-                    tabIndex={0}
-                    aria-sort={sortField === 'quantity' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      handleSort('quantity');
-                    }}
-                  >
-                    <div className="flex items-center justify-end gap-1.5">
+                  <SortableHeader className="p-0 min-w-[100px] whitespace-nowrap text-right" field="quantity" align="end" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
                       <span>Pax</span>
-                      <ArrowUpDown className="w-3 h-3 text-deep-forest/40" />
-                    </div>
-                  </th>
+                  </SortableHeader>
                 )}
 
                 {visibleColumns.has('menu') && (
@@ -942,136 +943,45 @@ export function AdminTablesTab({
                 )}
 
                 {visibleColumns.has('pricePerPax') && (
-                  <th
-                    className="py-3 px-4 min-w-[150px] whitespace-nowrap cursor-pointer hover:bg-stone/10 text-right"
-                    onClick={() => handleSort('pricePerPax')}
-                    tabIndex={0}
-                    aria-sort={sortField === 'pricePerPax' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      handleSort('pricePerPax');
-                    }}
-                  >
-                    <div className="flex items-center justify-end gap-1.5">
+                  <SortableHeader className="p-0 min-w-[150px] whitespace-nowrap text-right" field="pricePerPax" align="end" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
                       <span>{isBm ? 'Harga/Pax' : 'Price/Pax'}</span>
-                      <ArrowUpDown className="w-3 h-3 text-deep-forest/40" />
-                    </div>
-                  </th>
+                  </SortableHeader>
                 )}
 
                 {visibleColumns.has('totalAmount') && (
-                  <th
-                    className="py-3 px-4 min-w-[110px] whitespace-nowrap cursor-pointer hover:bg-stone/10 text-right"
-                    onClick={() => handleSort('totalAmount')}
-                    tabIndex={0}
-                    aria-sort={sortField === 'totalAmount' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      handleSort('totalAmount');
-                    }}
-                  >
-                    <div className="flex items-center justify-end gap-1.5">
+                  <SortableHeader className="p-0 min-w-[110px] whitespace-nowrap text-right" field="totalAmount" align="end" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
                       <span>{isBm ? 'Jumlah' : 'Total'}</span>
-                      <ArrowUpDown className="w-3 h-3 text-deep-forest/40" />
-                    </div>
-                  </th>
+                  </SortableHeader>
                 )}
 
                 {visibleColumns.has('status') && (
-                  <th
-                    className="py-3 px-4 min-w-[130px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
-                    onClick={() => handleSort('status')}
-                    tabIndex={0}
-                    aria-sort={sortField === 'status' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      handleSort('status');
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5">
+                  <SortableHeader className="p-0 min-w-[130px] whitespace-nowrap" field="status" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
                       <span>Status</span>
-                      <ArrowUpDown className="w-3 h-3 text-deep-forest/40" />
-                    </div>
-                  </th>
+                  </SortableHeader>
                 )}
 
                 {visibleColumns.has('invoiceNo') && (
-                  <th
-                    className="py-3 px-4 min-w-[150px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
-                    onClick={() => handleSort('invoiceNo')}
-                    tabIndex={0}
-                    aria-sort={sortField === 'invoiceNo' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      handleSort('invoiceNo');
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5">
+                  <SortableHeader className="p-0 min-w-[150px] whitespace-nowrap" field="invoiceNo" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
                       <span>{isBm ? 'No. Invois / Ref' : 'Invoice / Ref'}</span>
-                      <ArrowUpDown className="w-3 h-3 text-deep-forest/40" />
-                    </div>
-                  </th>
+                  </SortableHeader>
                 )}
 
                 {visibleColumns.has('createdAt') && (
-                  <th
-                    className="py-3 px-4 min-w-[140px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
-                    onClick={() => handleSort('createdAt')}
-                    tabIndex={0}
-                    aria-sort={sortField === 'createdAt' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      handleSort('createdAt');
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5">
+                  <SortableHeader className="p-0 min-w-[140px] whitespace-nowrap" field="createdAt" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
                       <span>{isBm ? 'Tarikh Hantar' : 'Submitted'}</span>
-                      <ArrowUpDown className="w-3 h-3 text-deep-forest/40" />
-                    </div>
-                  </th>
+                  </SortableHeader>
                 )}
 
                 {visibleColumns.has('to') && (
-                  <th
-                    className="py-3 px-4 min-w-[200px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
-                    onClick={() => handleSort('to')}
-                    tabIndex={0}
-                    aria-sort={sortField === 'to' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      handleSort('to');
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5">
+                  <SortableHeader className="p-0 min-w-[200px] whitespace-nowrap" field="to" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
                       <span>{isBm ? 'Organisasi / Klien' : 'Organization'}</span>
-                      <ArrowUpDown className="w-3 h-3 text-deep-forest/40" />
-                    </div>
-                  </th>
+                  </SortableHeader>
                 )}
 
                 {visibleColumns.has('name') && (
-                  <th
-                    className="py-3 px-4 min-w-[160px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
-                    onClick={() => handleSort('name')}
-                    tabIndex={0}
-                    aria-sort={sortField === 'name' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      handleSort('name');
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5">
+                  <SortableHeader className="p-0 min-w-[160px] whitespace-nowrap" field="name" sortField={sortField} sortOrder={sortOrder} onSort={handleSort}>
                       <span>{isBm ? 'Pemohon' : 'Contact Person'}</span>
-                      <ArrowUpDown className="w-3 h-3 text-deep-forest/40" />
-                    </div>
-                  </th>
+                  </SortableHeader>
                 )}
 
                 {visibleColumns.has('contact') && (
@@ -1366,9 +1276,9 @@ export function AdminTablesTab({
                       {visibleColumns.has('location') && (
                         <td
                           className={`${densityCellPadding} text-deep-forest/70 dark:text-stone/70 max-w-[180px] truncate`}
-                          title={order.location}
+                          title={orderPlace(order, isBm)}
                         >
-                          {order.location || '-'}
+                          {orderPlace(order, isBm) || '-'}
                         </td>
                       )}
 

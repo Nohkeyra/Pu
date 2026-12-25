@@ -1,3 +1,4 @@
+import { getOrderStatus } from '@/lib/orderStatus';
 import { showConfirm } from '@/lib/nativeService';
 import { calculateOrderCharges, isSelfPickup, mealGuestCount, validCharge, validServiceRate } from '@/lib/orderCharges';
 import {
@@ -204,7 +205,12 @@ export default function AdminPanel({
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const cancelOrder = async (orderId: string) => {
-    const confirmed = await showConfirm({ title: t('admin_cancel_order_title'), message: t('admin_cancel_order_confirm') });
+    const confirmed = await showConfirm({
+      title: t('admin_cancel_order_title'),
+      message: t('admin_cancel_order_confirm'),
+      okButtonTitle: t('admin_cancel_order_yes'),
+      cancelButtonTitle: t('admin_cancel_order_no'),
+    });
     if (confirmed) await handleUpdateOrderStatus(orderId, { status: 'cancelled' }, t('admin_order_cancelled'));
   };
   const rejectCancellation = (orderId: string) =>
@@ -745,7 +751,7 @@ export default function AdminPanel({
             handleUpdateStatus={(id, status) =>
               status === 'cancelled'
                 ? cancelOrder(id)
-                : handleUpdateOrderStatus(id, { status: status as any }, t('admin_status_updated'))
+                : handleUpdateOrderStatus(id, { status: status as any }, `${t('admin_status_updated')}: ${getOrderStatus(status, language).label}`)
             }
             toast={toast}
           />

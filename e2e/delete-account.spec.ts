@@ -877,7 +877,8 @@ for (const [width, height, theme] of [[320, 640, 'dark'], [393, 780, 'light'], [
     await event.click();
     const detail = page.getByRole('dialog');
     await expect(detail.getByText('Self-pickup', { exact: true })).toBeVisible();
-    await expect(detail.getByText('Location unavailable', { exact: true })).toBeVisible();
+    // A self-pickup order without an address is not missing one.
+    await expect(detail.getByText('Collect at the restaurant', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(detail).toHaveCount(0);
     await expect(event).toBeFocused();

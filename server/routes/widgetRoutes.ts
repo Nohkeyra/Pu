@@ -1,5 +1,5 @@
 import { normalizeLocationDetails } from '../../src/lib/locationDetails.js';
-import { calculateOrderPricing, validCharge } from '../../src/lib/orderCharges.js';
+import { calculateOrderPricing, orderPlace, validCharge } from '../../src/lib/orderCharges.js';
 import { Router } from 'express';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
 import { orderBillingMode } from '../../src/lib/billingMode.js';
@@ -133,7 +133,7 @@ router.get('/widget/upcoming-orders', widgetUpcomingLimiter, async (req, res) =>
 
         const mealsArr = Array.isArray(d.meals) ? d.meals : (d.meals ? [d.meals] : []);
         const mealTypeStr = formatMealTypeBM(mealsArr);
-        const locStr = d.location || d.deliveryLocation || d.address || d.venue || 'Lokasi Belum Dinyatakan';
+        const locStr = d.location || d.deliveryLocation || d.address || d.venue || orderPlace(d, true) || 'Lokasi Belum Dinyatakan';
         const normalizedEventDate = getOrderEventDate(d);
         if (!normalizedEventDate || normalizedEventDate < todayStr) return null;
 
@@ -241,7 +241,7 @@ router.get(['/widget/today-pricing-orders', '/widget/unpriced-orders'], widgetPr
           menu: d.menu || '',
           preparationType: d.preparationType || 'buffet',
           time: d.time || '',
-          location: d.location || d.deliveryLocation || d.address || '',
+          location: d.location || d.deliveryLocation || d.address || orderPlace(d, true),
           locationDetails: normalizeLocationDetails(d.locationDetails),
           eventDate: eventDateVal,
           date: eventDateVal,
@@ -317,7 +317,7 @@ router.get('/widget/pending-orders', widgetRespondLimiter, async (req, res) => {
           quantity: Number(d.quantity || d.guests || d.pax || 0),
           menu: typeof d.menu === 'string' ? d.menu : '',
           time: typeof d.time === 'string' ? d.time : '',
-          location: d.location || d.deliveryLocation || d.address || '',
+          location: d.location || d.deliveryLocation || d.address || orderPlace(d, true),
           locationDetails: normalizeLocationDetails(d.locationDetails),
           eventDate,
           date: eventDate,

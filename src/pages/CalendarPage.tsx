@@ -63,6 +63,7 @@ import {
 import { ms, enUS } from 'date-fns/locale';
 import { getMalaysiaHolidayInfo } from '@/constants/malaysiaHolidays';
 import { getEarliestBookingSlot } from '@/lib/dateUtils';
+import { orderPlace } from '@/lib/orderCharges';
 import { isRestrictedBookingDay, MIN_RESTRICTED_DAY_PAX } from '@/lib/bookingPolicy';
 import { cn, toJSDate } from '@/lib/utils';
 import { ErrorBoundary } from '@/components/system/ErrorBoundary';
@@ -1406,7 +1407,7 @@ export default function CalendarPage() {
                       <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                       <div>
                         <span className="font-semibold text-foreground">
-                          {selectedOrder.location || tl('Delivery Location', 'Lokasi Penghantaran')}
+                          {orderPlace(selectedOrder, language === 'bm') || tl('Delivery Location', 'Lokasi Penghantaran')}
                         </span>
                         {selectedOrder.to && (
                           <span className="text-muted-foreground block text-xs">{selectedOrder.to}</span>

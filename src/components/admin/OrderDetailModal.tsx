@@ -1,4 +1,4 @@
-import { calculateOrderCharges, isSelfPickup, mealGuestCount, mealPaxSummary, validCharge, validServiceRate } from '@/lib/orderCharges';
+import { calculateOrderCharges, isSelfPickup, mealGuestCount, mealPaxSummary, orderPlace, validCharge, validServiceRate } from '@/lib/orderCharges';
 import { canViewRiderTracking, getDeliveryStage, type DeliveryStage } from '@/lib/riderTracking';
 import React, { useRef, useState, useEffect } from 'react';
 import { getApiUrl } from '@/lib/api';
@@ -362,7 +362,7 @@ export function OrderDetailModal({
                     },
                     {
                       label: t('admin_location'),
-                      value: selectedOrder.location?.trim() || t(pickup ? 'admin_pickup' : 'admin_location_missing'),
+                      value: orderPlace(selectedOrder, language === 'bm') || t('admin_location_missing'),
                     },
                     ...(selectedOrder.locationDetails?.trim()
                       ? [{ label: t('admin_location_details'), value: selectedOrder.locationDetails.trim() }]

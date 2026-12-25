@@ -49,7 +49,7 @@ export function useScrolledMark(page: RefObject<HTMLElement | null>) {
   }, [page]);
 }
 
-/** The section crossing the upper part of the screen, or null above the first one. */
+/** The section being read, or null above the first one and below the last. */
 export function useCurrentSection(ids: readonly string[]) {
   const [current, setCurrent] = useState<string | null>(null);
   useEffect(() => {
@@ -61,11 +61,11 @@ export function useCurrentSection(ids: readonly string[]) {
           if (isIntersecting) crossing.add(target.id);
           else crossing.delete(target.id);
         }
-        // Two sections meet on the line for a moment: the later one is the one being read.
-        setCurrent(ids.filter((id) => crossing.has(id)).pop() ?? null);
+        // Where two sections share the band, the upper one is still being read.
+        setCurrent(ids.find((id) => crossing.has(id)) ?? null);
       },
-      // A thin line one third down the screen, under the header and the section links.
-      { rootMargin: '-33% 0px -66% 0px' }
+      // From just under the header and the section links, where a tapped section lands, to the middle.
+      { rootMargin: '-160px 0px -50% 0px' }
     );
     for (const id of ids) {
       const section = document.getElementById(id);

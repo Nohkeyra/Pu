@@ -128,3 +128,24 @@ test('the section on screen is marked in the section links, and the contacts can
     expect((await contact.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });
+
+test('the splash opens straight onto the landing: no loader and no empty screen between them', async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __opening: string[] }).__opening = seen;
+    const look = () => {
+      const splash = document.querySelector('.splash-welcome');
+      const landing = document.querySelector('.landing-hero');
+      const loader = document.querySelector('img[alt="Loading"]');
+      const state = loader ? 'loader' : landing ? 'landing' : splash ? 'splash' : 'empty';
+      if (seen.at(-1) !== state) seen.push(state);
+      if (!landing || splash) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await openLanding(page);
+  await expect(page.locator('.splash-welcome')).toHaveCount(0, { timeout: 15_000 });
+  const opening = await page.evaluate(() => (window as unknown as { __opening: string[] }).__opening);
+  // Before React starts the document is empty; from the splash on, every frame shows something.
+  expect(opening.slice(opening.indexOf('splash'))).toEqual(['splash', 'landing']);
+});

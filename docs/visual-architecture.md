@@ -216,7 +216,7 @@ Owner request, from a video he liked. Each change is old → new → reason.
 
 Polish pass 2026-12-25 (owner asked for `/impeccable polish`, landing first):
 
-- Opening: splash, empty screen, loader, empty screen, landing → the first page loads during the splash (`src/lib/entryPage.ts`) and is drawn under it while it fades → one continuous opening. The Wawasan loader still shows when a page is slow and between pages. The first page has no fade of its own, so the title coming into focus can be seen.
+- Opening: splash, empty screen, loader, empty screen, landing → the first page loads during the splash (`src/lib/entryPage.ts`), is remembered for its lazy route (`src/lib/lazyWithRetry.ts`) and is drawn under it while it fades → one continuous opening. The Wawasan loader still shows when a page is slow and between pages. The first page has no fade of its own, so the title coming into focus can be seen.
 - Hero order: the description appeared before the title → title, line, description (300 ms), buttons (400 ms).
 - Section links: no sign of where you are → the section on screen is marked with colour and a line.
 - Press feedback: only the hero buttons and the callout → every button on the landing presses to 0.96, the large quick-link cards to 0.99.

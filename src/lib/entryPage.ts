@@ -1,14 +1,19 @@
+import type { ComponentType } from 'react';
+import { rememberLoadedModule } from '@/lib/lazyWithRetry';
 import { HERITAGE_BATIK_PATTERN_URL } from '@/lib/utils';
 
-/** Page modules a web visit can open on. The import paths match the lazy routes, so nothing loads twice. */
-const ENTRY_PAGES: Record<string, () => Promise<unknown>> = {
-  '/app': () => import('@/pages/CustomerDashboard'),
-  '/order': () => import('@/pages/OrderPage'),
-  '/login': () => import('@/pages/LoginPage'),
-  '/profile': () => import('@/pages/ProfilePage'),
-  '/settings': () => import('@/pages/SettingsPage'),
-  '/calendar': () => import('@/pages/CalendarPage'),
-  '/admin': () => import('@/pages/AdminPage'),
+type PageModule = { default: ComponentType<any> };
+
+/** Pages a web visit can open on, each under the chunk name its lazy route in AppContent uses. */
+const ENTRY_PAGES: Record<string, { chunk: string; load: () => Promise<PageModule> }> = {
+  '/': { chunk: 'LandingPage', load: () => import('@/pages/LandingPage') },
+  '/app': { chunk: 'CustomerDashboard', load: () => import('@/pages/CustomerDashboard') },
+  '/order': { chunk: 'OrderPage', load: () => import('@/pages/OrderPage') },
+  '/login': { chunk: 'LoginPage', load: () => import('@/pages/LoginPage') },
+  '/profile': { chunk: 'ProfilePage', load: () => import('@/pages/ProfilePage') },
+  '/settings': { chunk: 'SettingsPage', load: () => import('@/pages/SettingsPage') },
+  '/calendar': { chunk: 'CalendarPage', load: () => import('@/pages/CalendarPage') },
+  '/admin': { chunk: 'AdminPage', load: () => import('@/pages/AdminPage') },
 };
 
 /** The route in a HashRouter address, without its query. Anything unknown opens the landing page. */
@@ -29,10 +34,11 @@ async function decodeHeroPattern(): Promise<void> {
  * Never rejects: the lazy route retries and reports a failed download itself.
  */
 export async function preloadEntryPage(hash: string): Promise<void> {
+  const route = entryRoute(hash);
+  const { chunk, load } = ENTRY_PAGES[route];
   try {
-    const loadPage = ENTRY_PAGES[entryRoute(hash)];
-    if (loadPage) await loadPage();
-    else await Promise.all([import('@/pages/LandingPage'), decodeHeroPattern()]);
+    const [page] = await Promise.all([load(), route === '/' ? decodeHeroPattern() : undefined]);
+    rememberLoadedModule(chunk, page);
   } catch {
     /* The route's own loader takes over. */
   }

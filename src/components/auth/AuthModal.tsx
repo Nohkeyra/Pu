@@ -77,6 +77,12 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  // A password left in the form is never in plain sight when the form is opened again.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setShowPassword(false);
+  }
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [to, setTo] = useState(''); // Organization
@@ -257,6 +263,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 's
 
   const handleModeChange = (newMode: AuthMode) => {
     shouldFocusModeHeading.current = true;
+    setShowPassword(false);
     setMode(newMode);
   };
 

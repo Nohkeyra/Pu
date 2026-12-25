@@ -1,3 +1,4 @@
+import { orderPlace } from '../src/lib/orderCharges.js';
 import { toJSDate, toMalaysiaDateTime } from '../src/lib/dateUtils.js';
 import { createHash } from 'node:crypto';
 import { google } from "googleapis";
@@ -128,7 +129,7 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
     const description = descLines.join("\n");
 
     const requestBody = {
-      summary, description, location: orderData.location || '',
+      summary, description, location: orderPlace(orderData, true),
       start: { dateTime: startDateTime.toISOString(), timeZone: 'Asia/Kuala_Lumpur' },
       end: { dateTime: endDateTime.toISOString(), timeZone: 'Asia/Kuala_Lumpur' },
     };

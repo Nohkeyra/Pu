@@ -1,3 +1,4 @@
+import { orderPlace } from './orderCharges.js';
 import { toJSDate, toMalaysiaDateTime } from './dateUtils.js';
 import { getOrderEventDate, type TimestampedOrder } from './orderTimestamp.js';
 interface ExportOrder extends TimestampedOrder {
@@ -107,7 +108,7 @@ export function mapOrderExportRow(order: ExportOrder) {
     contactEmail: order.email || order.customerEmail || '-',
     contactPhone: order.contact || order.phone || '-',
     eventDate: date || '-',
-    venueAddress: order.location || '-',
+    venueAddress: orderPlace(order, false) || '-',
     paxCount: order.quantity ?? order.pax ?? order.guests ?? 0,
     mealTypes: formatMealTypes(order.meals),
     prepType: formatPrepType(order.preparationType),

@@ -447,6 +447,8 @@ const translations: Translation = {
   admin_delivery: { en: 'Delivery', bm: 'Penghantaran' },
   admin_cancel_order_title: { en: 'Cancel this order?', bm: 'Batalkan tempahan ini?' },
   admin_cancel_order_confirm: { en: 'The order will be marked as cancelled and the customer will see it.', bm: 'Tempahan akan ditanda dibatalkan dan pelanggan akan nampak status itu.' },
+  admin_cancel_order_yes: { en: 'Cancel order', bm: 'Batalkan tempahan' },
+  admin_cancel_order_no: { en: 'Keep order', bm: 'Kekalkan tempahan' },
   admin_order_cancelled: { en: 'Order cancelled', bm: 'Tempahan dibatalkan' },
   admin_order_rejected: { en: 'Order rejected', bm: 'Tempahan ditolak' },
   admin_cancellation_rejected: { en: 'Cancellation declined. The order stays approved.', bm: 'Permintaan batal ditolak. Tempahan kekal diluluskan.' },
