@@ -11,6 +11,8 @@ export interface InboxMessage {
   title: string;
   body: string;
   at: string;
+  /** Only with the status `message`, the restaurant's own words: the order they are about. */
+  orderNo?: string;
   unread: boolean;
 }
 

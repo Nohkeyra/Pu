@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Bell } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Bell, MessageCircle } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCustomerInbox } from '@/hooks/ui/useCustomerInbox';
 import { getCustomerBookingPath } from '@/lib/appEntryRoutes';
+import { launchWhatsApp } from '@/lib/nativeService';
+import { orderReply } from '@/lib/orderMessages';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
@@ -14,14 +16,25 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 export function CustomerInbox() {
   const { language, t } = useLanguage();
   const { messages, unread, state, reload, markRead } = useCustomerInbox();
-  const [open, setOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.has('inbox');
+  const [open, setOpen] = useState(requested);
+
+  // A tapped notification of the restaurant's own words leads here.
+  useEffect(() => {
+    if (!requested) return;
+    setOpen(true);
+    setSearchParams((previous) => { const next = new URLSearchParams(previous); next.delete('inbox'); return next; }, { replace: true });
+  }, [requested, setSearchParams]);
+  // Also what arrives, or finishes loading, while the list is open.
+  useEffect(() => { if (open && unread > 0) void markRead(); }, [open, unread, markRead]);
 
   const when = (at: string) => new Intl.DateTimeFormat(language === 'bm' ? 'ms-MY' : 'en-MY', {
     day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur',
   }).format(new Date(at));
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (next) void markRead(); }}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
           type="button"
@@ -41,7 +54,7 @@ export function CustomerInbox() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('inbox_title')}</DialogTitle>
-          <DialogDescription>{t('inbox_description')}</DialogDescription>
+          <DialogDescription className="sr-only">{t('inbox_description')}</DialogDescription>
         </DialogHeader>
         {messages.length > 0 ? (
           <ul className="divide-y divide-border">
@@ -54,7 +67,13 @@ export function CustomerInbox() {
                   </h3>
                   <time dateTime={message.at} className="shrink-0 text-xs text-muted-foreground">{when(message.at)}</time>
                 </div>
-                <p className="mt-1 text-sm text-foreground">{message.body}</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">{message.body}</p>
+                <div className="flex flex-wrap items-center gap-x-4">
+                {message.status === 'message' && (
+                  <Button type="button" variant="outline" className="my-2 min-h-11" onClick={() => void launchWhatsApp(orderReply(message.orderNo, language))}>
+                    <MessageCircle className="size-4" aria-hidden="true" /> {t('inbox_reply_whatsapp')}
+                  </Button>
+                )}
                 <Link
                   to={getCustomerBookingPath(message.orderId)}
                   onClick={() => setOpen(false)}
@@ -62,6 +81,7 @@ export function CustomerInbox() {
                 >
                   {t('inbox_open_order')}
                 </Link>
+                </div>
               </li>
             ))}
           </ul>

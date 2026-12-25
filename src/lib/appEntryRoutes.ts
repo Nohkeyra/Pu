@@ -53,8 +53,10 @@ export function getDeepLinkRoute(value: string): string | null {
 /** Push payloads select existing screens only; they never supply an arbitrary URL. */
 export function getPushNotificationRoute(payload: unknown): string | null {
   if (!payload || typeof payload !== 'object') return null;
-  const { type, orderId } = payload as { type?: unknown; orderId?: unknown };
+  const { type, orderId, status } = payload as { type?: unknown; orderId?: unknown; status?: unknown };
   if (type === 'order_status') {
+    // The restaurant's own words are read in the inbox, where the answer button is.
+    if (status === 'message') return '/profile?inbox=open';
     const bookingId = typeof orderId === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(orderId) ? orderId : undefined;
     return getCustomerBookingPath(bookingId);
   }
