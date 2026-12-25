@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, MessageCircle, Send } from 'lucide-react';
+import { ChevronDown, Loader2, MessageCircle, Send } from 'lucide-react';
 import type { Order } from '@/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { useOrderMessages, type SendProblem } from '@/hooks/admin/useOrderMessages';
@@ -34,7 +34,6 @@ export function OrderMessageDialog({ order, authHeaders, onClose }: Props) {
   const [problem, setProblem] = useState<SendProblem | null>(null);
 
   const name = recipient?.name || order.name || recipient?.company || order.to || t('admin_message_customer');
-  const company = recipient?.company || order.to || '';
   const phone = (order.contact || '').replace(/\D/g, '').replace(/^0/, '60');
   const when = (at: string) => new Intl.DateTimeFormat(language === 'bm' ? 'ms-MY' : 'en-MY', {
     day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur',
@@ -50,7 +49,7 @@ export function OrderMessageDialog({ order, authHeaders, onClose }: Props) {
   };
 
   const whatsapp = phone.length >= 9 && (
-    <Button type="button" variant="outline" className="min-h-11" onClick={() => void launchWhatsApp({ phone })}>
+    <Button type="button" className="min-h-11" onClick={() => void launchWhatsApp({ phone })}>
       <MessageCircle className="size-4" aria-hidden="true" /> {t('admin_message_whatsapp')}
     </Button>
   );
@@ -59,10 +58,9 @@ export function OrderMessageDialog({ order, authHeaders, onClose }: Props) {
     <Dialog open onOpenChange={(open) => { if (!open && !sending) onClose(); }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t(checking ? 'admin_message_check_title' : 'admin_message_title')}</DialogTitle>
+          <DialogTitle>{t(checking ? 'admin_message_check_title' : sent ? 'admin_message_done' : 'admin_message_title')}</DialogTitle>
           <DialogDescription>
             {t('admin_message_to')} <strong className="font-semibold text-foreground">{name}</strong>
-            {company && company !== name ? `, ${company}` : ''}
           </DialogDescription>
         </DialogHeader>
 
@@ -80,10 +78,7 @@ export function OrderMessageDialog({ order, authHeaders, onClose }: Props) {
           </div>
         ) : checking ? (
           <div className="grid gap-4">
-            <figure className="rounded-2xl border border-border bg-[var(--color-surface-muted)] p-4">
-              <figcaption className="text-sm font-bold text-foreground">{t('inbox_restaurant_message')}</figcaption>
-              <blockquote className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">{text}</blockquote>
-            </figure>
+            <blockquote className="whitespace-pre-wrap break-words rounded-2xl border border-border bg-[var(--color-surface-muted)] p-4 text-sm text-foreground">{text}</blockquote>
             <p className="text-sm text-muted-foreground">{t('admin_message_check_hint')}</p>
             {problem && problem !== 'no_account' && <p role="alert" className="text-sm font-semibold text-destructive">{t(problemKeys[problem])}</p>}
             <div className="grid grid-cols-2 gap-2">
@@ -96,36 +91,39 @@ export function OrderMessageDialog({ order, authHeaders, onClose }: Props) {
               </Button>
             </div>
           </div>
+        ) : sent ? (
+          <div className="grid gap-4">
+            <p role="status" className="text-sm text-foreground">
+              <span className="sr-only">{t('admin_message_done')}. </span>
+              {t(`admin_message_state_${sent.notification}`)}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {sent.notification !== 'sent' && whatsapp}
+              <Button type="button" variant="outline" className="min-h-11" onClick={() => setSent(null)}>{t('admin_message_another')}</Button>
+            </div>
+          </div>
         ) : (
           <div className="grid gap-4">
-            {sent && (
-              <div role="status" className="grid justify-items-start gap-3 rounded-2xl border border-border bg-[var(--color-surface-muted)] p-4 text-sm text-foreground">
-                <p>
-                  <strong className="block font-bold">{t('admin_message_done')}</strong>
-                  {t(`admin_message_result_${sent.notification}`)}
-                </p>
-                {sent.notification !== 'sent' && whatsapp}
-              </div>
-            )}
-            <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); if (isValidOrderMessage(text)) { setSent(null); setChecking(true); } }}>
-              <Label htmlFor="order-message">{t(sent ? 'admin_message_another' : 'admin_message_label')}</Label>
+            <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); if (isValidOrderMessage(text)) setChecking(true); }}>
+              <Label htmlFor="order-message">{t('admin_message_label')}</Label>
               <Textarea
                 id="order-message"
                 rows={4}
                 maxLength={ORDER_MESSAGE_MAX_LENGTH}
                 value={text}
                 onChange={(event) => write(event.target.value)}
-                aria-describedby="order-message-hint"
               />
-              <div id="order-message-hint" className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
-                <span>{t('admin_message_hint')}</span>
-                <span className="shrink-0 tabular-nums">{text.length}/{ORDER_MESSAGE_MAX_LENGTH}</span>
-              </div>
+              {text.length > ORDER_MESSAGE_MAX_LENGTH - 100 && (
+                <p className="text-right text-xs tabular-nums text-muted-foreground">{text.length}/{ORDER_MESSAGE_MAX_LENGTH}</p>
+              )}
               <Button type="submit" className="min-h-11" disabled={!isValidOrderMessage(text)}>{t('admin_message_next')}</Button>
             </form>
             {messages.length > 0 && (
-              <section aria-labelledby="order-messages-sent" className="border-t border-border pt-4">
-                <h3 id="order-messages-sent" className="text-sm font-bold text-foreground">{t('admin_message_history')}</h3>
+              <details className="group border-t border-border">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
+                  {messages.length} {t(messages.length === 1 ? 'admin_message_history_one' : 'admin_message_history')}
+                  <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
                 <ul className="divide-y divide-border">
                   {messages.map((message) => (
                     <li key={message.id} className="py-3">
@@ -136,7 +134,7 @@ export function OrderMessageDialog({ order, authHeaders, onClose }: Props) {
                     </li>
                   ))}
                 </ul>
-              </section>
+              </details>
             )}
           </div>
         )}
