@@ -169,6 +169,14 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-cream dark:bg-background">
+      {error && (
+        <div role="status" className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 text-sm text-[var(--ui-delete-text)]">
+          <span>{error}</span>
+          <Button type="button" variant="outline" onClick={() => { void rehydrateSession(); }}>
+            {t('Try again', 'Cuba lagi')}
+          </Button>
+        </div>
+      )}
       <ErrorBoundary>
         <AdminPanel
           adminToken={adminToken}
