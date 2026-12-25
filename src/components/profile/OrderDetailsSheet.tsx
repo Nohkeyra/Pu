@@ -3,7 +3,6 @@ import { FileText, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
-import { RejectionReasonNote } from '@/components/order/RejectionReasonNote';
 import { useLanguage } from '@/context/LanguageContext';
 import { isAwaitingConsolidation } from '@/lib/billingMode';
 import { orderMealKeys, orderMenuGroups, orderPrice } from '@/lib/customerOrderDetails';
@@ -13,6 +12,7 @@ import { isSelfPickup, orderGuestCount } from '@/lib/orderCharges';
 import { getOrderStatus } from '@/lib/orderStatus';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { canViewRiderTracking, getDeliveryStage } from '@/lib/riderTracking';
+import { rejectionReasonText } from '@/lib/rejectionReasons';
 import { getOrderDocumentNo } from '@/lib/utils';
 import { RESTORAN_CONTACT } from '@/constants/contact';
 import type { Order } from '@/types';
@@ -65,6 +65,8 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
   const mealsWithoutDishes = orderMealKeys(order).filter((meal) => !shown.has(meal));
   const price = orderPrice(order);
   const closed = status === 'cancelled' || status === 'rejected';
+  const rejectionReason = status === 'rejected' ? rejectionReasonText(order.rejectionReasonCode, language) : undefined;
+  const charge = status === 'cancelled' ? order.cancellationCharge ?? 0 : 0;
   const pickup = isSelfPickup(order.delivery);
   const documentNo = getOrderDocumentNo(order);
   const canTrack = Boolean(order.id) && canViewRiderTracking(order.status);
@@ -83,7 +85,6 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
     { label: isCompany ? t('review_name_pic') : t('name'), value: name },
     { label: t('order_details_phone'), value: clean(order.contact) || clean(order.phone) },
     { label: t('order_details_email'), value: clean(order.email) },
-    { label: t('order_details_billing_address'), value: clean(order.billingAddress) },
   ].filter((row) => row.value);
 
   return (
@@ -105,13 +106,11 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
       </div>
 
       <div className="order-details-body" tabIndex={0} role="group" aria-label={t('order_details_title')}>
-        {(closed || status === 'cancel_requested') && (
+        {(rejectionReason || charge > 0 || status === 'cancel_requested') && (
           <div className="order-details-notice">
-            <p>{t(`customer_booking_${status}`)}</p>
-            <RejectionReasonNote order={order} language={language} className="order-details-reason" />
-            {status === 'cancelled' && Boolean(order.cancellationCharge) && (
-              <p className="order-details-charge"><span>{t('customer_cancel_charge')}</span><strong>{ringgit(order.cancellationCharge!)}</strong></p>
-            )}
+            {status === 'cancel_requested' && <p>{t('order_details_cancel_waiting')}</p>}
+            {rejectionReason && <p>{rejectionReason}</p>}
+            {charge > 0 && <p className="order-details-charge"><span>{t('customer_cancel_charge')}</span><strong>{ringgit(charge)}</strong></p>}
           </div>
         )}
 
