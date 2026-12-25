@@ -40,7 +40,7 @@
 .order-details-rows dd { white-space: pre-line; }
 .order-details-notes { white-space: pre-line; }
 .order-details-fold { padding: 4px 0; }
-.order-details-fold summary { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; }
+.order-details-fold summary { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .order-details-fold summary::-webkit-details-marker { display: none; }
 .order-details-fold summary:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; border-radius: 8px; }
 .order-details-fold summary h3 { flex: 0 0 auto; color: var(--ui-ink); }
