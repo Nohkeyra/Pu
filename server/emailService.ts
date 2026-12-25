@@ -363,11 +363,10 @@ export function getOrderStatusNotificationIcon(status: string): string {
   }
 }
 
-export async function sendOrderStatusPush(
-  order: Partial<OrderData> & { uid?: string; email?: string; name?: string; invoiceNo?: string; lang?: string; id?: string; fcmToken?: string },
-  newStatus: string,
-  previousStatus?: string,
-): Promise<boolean> {
+type PushOrder = Partial<OrderData> & { uid?: string; email?: string; invoiceNo?: string; lang?: string; id?: string; fcmToken?: string };
+
+/** One notification about an order to the customer's own device. False when it did not go out. */
+async function pushToCustomer(order: PushOrder, status: string, { title, body }: { title: string; body: string }): Promise<boolean> {
   const device = await resolveCustomerDevice(order);
   if (!device) {
     console.log("[StatusNotify] No FCM token for customer; skipping push.");
@@ -377,14 +376,12 @@ export async function sendOrderStatusPush(
     console.log("[StatusNotify] Service account credentials not configured; skipping push.");
     return false;
   }
-  const lang: NotifyLang = order.lang === "bm" ? "bm" : "en";
-  const copy = getStatusCopy(statusNotice(newStatus, previousStatus), order.name || "", order.invoiceNo || "", lang, { cancellationCharge: order.cancellationCharge });
   try {
     const app = getAdminApp();
-    const notificationIcon = getOrderStatusNotificationIcon(newStatus);
+    const notificationIcon = getOrderStatusNotificationIcon(status);
     const data = {
       type: "order_status",
-      status: String(newStatus || ""),
+      status: String(status || ""),
       orderId: String(order.id || ""),
       invoiceNo: String(order.invoiceNo || ""),
       notificationIcon,
@@ -397,14 +394,14 @@ export async function sendOrderStatusPush(
       android: { priority: 'high' },
       data: {
         ...data,
-        title: copy.pushTitle,
-        body: copy.pushBody,
+        title,
+        body,
         pax: String(order.quantity || ""),
         location: String(order.location || "").slice(0, 200),
       },
     } : {
       token: device.token,
-      notification: { title: copy.pushTitle, body: copy.pushBody },
+      notification: { title, body },
       // F-CHAN (audit 2026-08-11): must match the channel id created
       // client-side in useNativeNotifications.ts (PushNotifications.createChannel).
       android: {
@@ -417,12 +414,38 @@ export async function sendOrderStatusPush(
       },
       data,
     });
-    console.log('[StatusNotify] Status push (%s) sent to customer:', newStatus, response);
+    console.log('[StatusNotify] Push (%s) sent to customer:', status, response);
     return true;
   } catch (error) {
-    console.error("[StatusNotify] Error sending status push to customer:", error);
+    // The code only: an error can carry the message that was being sent.
+    console.error("[StatusNotify] Error sending push to customer:", (error as { code?: string })?.code || 'unknown');
     return false;
   }
+}
+
+export async function sendOrderStatusPush(
+  order: PushOrder & { name?: string },
+  newStatus: string,
+  previousStatus?: string,
+): Promise<boolean> {
+  const lang: NotifyLang = order.lang === "bm" ? "bm" : "en";
+  const copy = getStatusCopy(statusNotice(newStatus, previousStatus), order.name || "", order.invoiceNo || "", lang, { cancellationCharge: order.cancellationCharge });
+  return pushToCustomer(order, newStatus, { title: copy.pushTitle, body: copy.pushBody });
+}
+
+/** What the notification and the inbox call words that the restaurant typed itself. */
+export const RESTAURANT_MESSAGE_TITLE: Record<NotifyLang, string> = {
+  bm: 'Mesej daripada restoran',
+  en: 'Message from the restaurant',
+};
+
+/**
+ * The restaurant's own words about one order, exactly as typed. It travels as `order_status`, so that
+ * apps from before this feature show it and open the order. The profile switches do not apply: they
+ * are for automatic updates, and here a person is waiting for an answer.
+ */
+export async function sendRestaurantMessagePush(order: PushOrder, text: string): Promise<boolean> {
+  return pushToCustomer(order, 'message', { title: RESTAURANT_MESSAGE_TITLE[order.lang === 'bm' ? 'bm' : 'en'], body: text });
 }
 
 /** The profile switch (users/{uid}) that covers a status change, or null when the
