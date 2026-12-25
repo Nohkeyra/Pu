@@ -1,35 +1,37 @@
-import { calculateOrderCharges, isSelfPickup, mealGuestCount, mealPaxSummary, orderPlace, validCharge, validServiceRate } from '@/lib/orderCharges';
-import { canViewRiderTracking, getDeliveryStage, type DeliveryStage } from '@/lib/riderTracking';
-import React, { useRef, useState, useEffect } from 'react';
-import { getApiUrl } from '@/lib/api';
+import React, { useRef, useState, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { X, Loader2, CheckCircle, XCircle, Send, Copy, Trash2, Truck, MapPin, FileText, MessageSquare } from 'lucide-react';
+import { Ban, CheckCircle, Copy, FileText, Loader2, MapPin, MessageSquare, MoreHorizontal, Send, Trash2, Truck, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/Toast';
 import WawasanLoader from '@/components/brand/WawasanLoader';
-import { formatDateTimeDisplay } from '@/lib/utils';
-import { numberToWords } from '@/services/numberToWordsBM';
-import type { Order } from '@/types';
-import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
-import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
-import { formatAdminEvent, getAdminOfficialInvoiceNo, getAdminOrderPax, getAdminOrderSessions, hasInvoiceEmailProblem, invoiceEmailProblemKeys } from '@/lib/adminOrderFilters';
-import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
-import { BillingModeField } from './BillingModeField';
-import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
-import { OrderStatusTracker } from '@/components/order/OrderStatusTracker';
-import { showConfirm } from '@/lib/nativeService';
-import { deliveryDayConfirmation, paymentConfirmation } from '@/lib/adminConfirmations';
-import { RejectionReasonNote } from '@/components/order/RejectionReasonNote';
-import { REJECTION_REASON_CODES, rejectionReasonText, type RejectionReasonCode } from '@/lib/rejectionReasons';
-import { PaidStamp } from '@/components/order/PaidStamp';
 import { InvoiceNumberReveal } from '@/components/order/InvoiceNumberReveal';
+import { OrderDetailsFold, OrderDetailsMenu, OrderDetailsRows, OrderDetailsSection } from '@/components/order/OrderDetailsParts';
+import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
+import { OrderStatusTracker } from '@/components/order/OrderStatusTracker';
+import { PaidStamp } from '@/components/order/PaidStamp';
 import { useInvoiceJustIssued } from '@/hooks/ui/useInvoiceJustIssued';
+import { useOverlayAccessibility } from '@/hooks/ui/useOverlayAccessibility';
+import { deliveryDayConfirmation, paymentConfirmation } from '@/lib/adminConfirmations';
+import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
+import { getAdminOfficialInvoiceNo, getAdminOrderPax, hasInvoiceEmailProblem, invoiceEmailProblemKeys } from '@/lib/adminOrderFilters';
+import { getApiUrl } from '@/lib/api';
+import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
+import { formatEventDay, formatEventTime } from '@/lib/dateUtils';
+import { showConfirm } from '@/lib/nativeService';
+import { calculateOrderCharges, isSelfPickup, mealGuestCount, mealPaxSummary, orderPlace, validCharge, validServiceRate } from '@/lib/orderCharges';
+import { getOrderStatus } from '@/lib/orderStatus';
+import { getOrderEventDate } from '@/lib/orderTimestamp';
+import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
+import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
+import { REJECTION_REASON_CODES, rejectionReasonText, type RejectionReasonCode } from '@/lib/rejectionReasons';
+import { canViewRiderTracking, getDeliveryStage, type DeliveryStage } from '@/lib/riderTracking';
+import { formatDateTimeDisplay, formatRinggit } from '@/lib/utils';
+import type { Order } from '@/types';
+import { BillingModeField } from './BillingModeField';
 
 interface OrderDetailModalProps {
-  onReadOrder?: (order: Order) => void;
   onMessageCustomer?: (order: Order) => void;
   isOpen: boolean;
   onClose: () => void;
@@ -42,7 +44,6 @@ interface OrderDetailModalProps {
   setDeliveryFee?: (value: string) => void;
   serviceRate?: string;
   setServiceRate?: (value: string) => void;
-  getStatusBadge: (status?: string) => React.ReactNode;
   isApproving: boolean;
   handleCancelOrderAdmin: (id: string) => Promise<void> | void;
   handleApprove: (id: string) => Promise<void> | void;
@@ -99,16 +100,16 @@ function InvoiceHistory({ order, t, language, authHeaders, onPreview }: {
     }
   };
   return (
-    <div className="space-y-2">
-      <Button variant="outline" size="sm" onClick={() => void load()} disabled={state === 'loading'}>
+    <>
+      <Button type="button" variant="ghost" size="sm" onClick={() => void load()} disabled={state === 'loading'}>
         {t('admin_invoice_history')}
       </Button>
       {state === 'loading' && <p role="status">{t('loading')}</p>}
       {state === 'error' && <p role="alert">{t('admin_invoice_history_error')}</p>}
       {state === 'ready' && !revisions.length && <p role="status">{t('admin_invoice_history_empty')}</p>}
       {state === 'ready' && revisions.map((revision, index) => (
-        <div key={revision.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-current/10 pt-2">
-          <span className="text-sm">
+        <div key={revision.id} className="admin-details-revision">
+          <span>
             {index === 0 ? t('admin_invoice_revision_latest') : t('admin_invoice_revision_older')} · {new Date(revision.issuedAt).toLocaleString(language === 'bm' ? 'ms-MY' : 'en-MY', { timeZone: 'Asia/Kuala_Lumpur' })} · RM {(revision.totalCents / 100).toFixed(2)}
           </span>
           <Button variant="outline" size="sm" onClick={() => onPreview(order, revision.id)}>
@@ -116,38 +117,39 @@ function InvoiceHistory({ order, t, language, authHeaders, onPreview }: {
           </Button>
         </div>
       ))}
-    </div>
+    </>
   );
 }
 
 const pricingMealLabels: Record<string, string> = {
-  breakfast: 'admin_breakfast', lunch: 'admin_lunch', dinner: 'admin_dinner',
-  tea_break: 'admin_hi_tea', hi_tea: 'admin_hi_tea',
+  breakfast: 'order_details_menu_breakfast', lunch: 'order_details_menu_lunch', dinner: 'admin_dinner',
+  tea_break: 'order_details_menu_hi_tea', hi_tea: 'order_details_menu_hi_tea',
 };
 
 /**
- * Invoice summary panel. When an RW number appears while the panel is open,
- * the panel prints in and the stored number is revealed once. The number shown
- * is always the stored one: nothing is counted up or invented.
+ * The invoice section. When an RW number appears while the details are open, the section
+ * prints in and the stored number is revealed once. The number shown is always the stored one:
+ * nothing is counted up or invented.
  */
-function InvoiceSummaryFrame({ invoiceNo, title, numberLabel, children }: {
-  invoiceNo: string;
-  title: string;
-  numberLabel: string;
-  children: React.ReactNode;
-}) {
+function InvoiceSection({ invoiceNo, title, copy, children }: { invoiceNo: string; title: string; copy: ReactNode; children: ReactNode }) {
   const justIssued = useInvoiceJustIssued(invoiceNo);
   return (
-    <section className="admin-overview-panel admin-detail-invoice invoice-issued" data-revealed={justIssued || undefined}>
-      <h3>{title}</h3>
-      <dl><dt>{numberLabel}</dt><dd><InvoiceNumberReveal invoiceNo={invoiceNo} revealed={justIssued} /></dd></dl>
-      {children}
-    </section>
+    <div className="admin-details-invoice invoice-issued" data-revealed={justIssued || undefined}>
+      <OrderDetailsSection title={title} aside={<><InvoiceNumberReveal invoiceNo={invoiceNo} revealed={justIssued} />{copy}</>}>
+        {children}
+      </OrderDetailsSection>
+    </div>
   );
 }
 
+const clean = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+
+/**
+ * "Butiran pesanan" for the admin (owner, 2026-12-25: simple first, tap for more). On top: when, how many
+ * and for whom. Then the menu, the place and the price. One main action at the foot, chosen by status; the
+ * rest is quiet, and cancelling and deleting wait behind the three dots.
+ */
 export function OrderDetailModal({
-  onReadOrder,
   onMessageCustomer,
   isOpen,
   onClose,
@@ -160,7 +162,6 @@ export function OrderDetailModal({
   setDeliveryFee,
   serviceRate = '0',
   setServiceRate,
-  getStatusBadge,
   isApproving,
   handleCancelOrderAdmin,
   handleApprove,
@@ -183,57 +184,26 @@ export function OrderDetailModal({
   const modalRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   const [isUpdatingPayment, setIsUpdatingPayment] = useState(false);
-  const [pickingRejectReason, setPickingRejectReason] = useState(false);
-  // A reason picked for one order never carries over to the next one opened.
-  useEffect(() => { setPickingRejectReason(false); }, [selectedOrder?.id]);
+  // What the foot has opened: the reasons for rejecting, or the actions behind the three dots.
+  const [footPanel, setFootPanel] = useState<'reject' | 'more' | null>(null);
+  // Nothing opened for one order carries over to the next one.
+  useEffect(() => { setFootPanel(null); }, [selectedOrder?.id, isOpen]);
 
   useOverlayAccessibility({ isOpen, onClose, containerRef: modalRef });
 
   if (!isOpen) return null;
 
-  const safeMeals = Array.isArray(selectedOrder?.meals) ? selectedOrder.meals : [];
-  const rawQty = Number(selectedOrder?.quantity ?? selectedOrder?.guests ?? 0);
-  const safeQuantity = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 0;
-  const foodSubtotal = safeMeals.reduce((total, meal) => {
-    const price = parseFloat(prices[meal] || '0');
-    // Each meal counts its own pax when the order stores them (paxByMeal).
-    const mealPax = selectedOrder ? mealGuestCount(selectedOrder, meal) ?? safeQuantity : safeQuantity;
-    return total + (Number.isFinite(price) && price > 0 ? Math.round(price * 100) / 100 : 0) * mealPax;
-  }, 0);
-  const pickup = isSelfPickup(selectedOrder?.delivery);
-  const deliveryStage = getDeliveryStage(selectedOrder);
-  const updateDelivery = async (stage: 'on_the_way' | 'delivered') => {
-    if (!selectedOrder?.id || !handleUpdateDeliveryStage) return;
-    const otherDay = deliveryDayConfirmation(selectedOrder, language === 'bm' ? 'bm' : 'en');
-    if (otherDay && !(await showConfirm(otherDay))) return;
-    await handleUpdateDeliveryStage(selectedOrder.id, stage);
-  };
-  const invoiceNo = selectedOrder && (selectedOrder.consolidatedInvoiceNo || selectedOrder.invoiceBatchNo || getAdminOfficialInvoiceNo(selectedOrder));
-  const buffet = selectedOrder?.preparationType === 'buffet';
-  const holdingForConsolidation = Boolean(selectedOrder) && billingMode === 'consolidated'
-    && !selectedOrder?.invoiceBatchNo && !hasIndividualInvoice(selectedOrder!);
-  const holdLabel = language === 'bm' ? 'Simpan Harga (Konsolidasi)' : 'Save Prices (Consolidated)';
-  const deliveryCharge = pickup ? 0 : Number(deliveryFee);
-  const serviceChargeRate = buffet ? Number(serviceRate) : 0;
-  const invalidCharges = !validCharge(deliveryCharge) || !validServiceRate(serviceChargeRate);
-  const charges = calculateOrderCharges(foodSubtotal, { preparationType: selectedOrder?.preparationType, delivery: selectedOrder?.delivery, deliveryCharge: invalidCharges ? 0 : deliveryCharge, serviceChargeRate: invalidCharges ? 0 : serviceChargeRate });
-  const computedGrandTotal = charges.totalAmount;
-  const hasInvalidPricing =
-    invalidCharges ||
-    !selectedOrder ||
-    safeMeals.length === 0 ||
-    safeQuantity <= 0 ||
-    safeMeals.some((m) => {
-      const parsed = parseFloat(prices[m] || '');
-      return prices[m] === undefined || prices[m] === '' || Number.isNaN(parsed) || parsed <= 0;
-    });
+  const lang = language === 'bm' ? 'bm' : 'en';
+  const bm = lang === 'bm';
+  const eventDate = selectedOrder ? getOrderEventDate(selectedOrder) : null;
+  const day = eventDate ? formatEventDay(eventDate, lang) : null;
 
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="order-detail-title"
-      className="admin-order-detail-overlay fixed inset-0 z-[2000] flex items-center justify-center p-4 sm:p-6"
+      className="admin-order-detail-overlay"
       onClick={onClose}
       id="order-detail-dialog-overlay"
     >
@@ -245,560 +215,379 @@ export function OrderDetailModal({
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-3xl max-h-[85dvh] bg-[var(--ui-surface)] dark:bg-[var(--ui-canvas)] border border-secondary rounded-3xl shadow-2xl flex flex-col overflow-hidden relative text-foreground"
+        className="admin-details"
         onClick={(e) => e.stopPropagation()}
         id="order-detail-dialog-container"
       >
-        {/* Header */}
-        <div
-          className="px-4 py-3 border-b border-secondary flex items-center justify-between bg-card/60 dark:bg-background/60 backdrop-blur-md shrink-0"
-          id="order-detail-header"
-        >
-          <div className="flex-1 min-w-0 pr-4">
-            <h2
-              id="order-detail-title"
-              className="text-lg md:text-xl font-display font-bold text-deep-forest dark:text-foreground truncate"
-            >
-              {t('order_details')}
-            </h2>
-            {selectedOrder && (onReadOrder || onMessageCustomer) && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {onReadOrder && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      onClose();
-                      onReadOrder(selectedOrder);
-                    }}
-                  >
-                    {language === 'bm' ? 'Ringkasan pesanan' : 'Order summary'}
-                  </Button>
-                )}
-                {onMessageCustomer && selectedOrder.id && (
-                  <Button variant="outline" size="sm" id="btn-message-customer" onClick={() => onMessageCustomer(selectedOrder)}>
-                    <MessageSquare className="size-4" aria-hidden="true" /> {t('admin_message_title')}
-                  </Button>
-                )}
-              </div>
-            )}
-            {selectedOrder && (
-              <div className="flex items-center gap-2 mt-1">
-                <p className="text-xs md:text-sm text-muted-foreground font-sans font-medium">
-                  {selectedOrder.invoiceNo || selectedOrder.id
-                    ? `Ref: ${selectedOrder.invoiceNo || selectedOrder.id}`
-                    : ''}
-                </p>
-                {(selectedOrder.invoiceNo || selectedOrder.id) && (
-                  <button
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      const text = selectedOrder.invoiceNo || selectedOrder.id;
-                      if (!text) return;
-
-                      try {
-                        const { Clipboard } = await import('@capacitor/clipboard');
-                        await Clipboard.write({ string: text });
-                        toast({
-                          title: language === 'bm' ? 'Disalin!' : 'Copied!',
-                          description:
-                            language === 'bm'
-                              ? 'ID pesanan disalin ke papan keratan'
-                              : 'Order ID copied to clipboard',
-                          variant: 'success',
-                          duration: 2000,
-                        });
-                      } catch (err) {
-                        console.error('Clipboard failed', err);
-                      }
-                    }}
-                    className="relative before:absolute before:-inset-3 before:content-[''] p-1 rounded-md hover:bg-secondary/60 dark:hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
-                    title={language === 'bm' ? 'Salin ID pesanan' : 'Copy order ID'}
-                    aria-label={language === 'bm' ? 'Salin ID pesanan' : 'Copy order ID'}
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onClose}
-            className="rounded-full hover:bg-secondary/60 dark:hover:bg-secondary transition-colors shrink-0"
-            aria-label={t('close')}
-            id="order-detail-close-btn"
-          >
-            <X className="w-5 h-5 text-muted-foreground hover:text-foreground" />
-          </Button>
-        </div>
-
-        {/* Body - Scrollable Area */}
-        <div
-          className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-4"
-          id="order-detail-body"
-        >
-          {selectedOrder ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-              {/* Main section: All submission fields strictly aligned */}
-              <div className="min-w-0 space-y-3">
-                <div className="bg-card dark:bg-[var(--ui-canvas)] p-3 sm:p-4 rounded-xl border border-secondary/80 shadow-sm space-y-3">
-                  {[
-                    {
-                      label: t('admin_event_date'),
-                      value: formatAdminEvent(selectedOrder, language) || '—',
-                    },
-                    {
-                      label: t('admin_guest_count'),
-                      value: mealPaxSummary(selectedOrder)
-                        ? `${mealPaxSummary(selectedOrder)} pax`
-                        : getAdminOrderPax(selectedOrder) ? `${getAdminOrderPax(selectedOrder)} pax` : '—',
-                    },
-                    {
-                      label: t('admin_serving'),
-                      value: getAdminOrderSessions(selectedOrder).map((session) => t(`admin_${session}`)).join(' · ') || safeMeals.join(', ') || '—',
-                    },
-                    {
-                      label: t('admin_menu_details'),
-                      value:
-                        selectedOrder.menu ||
-                        (selectedOrder.dishes && selectedOrder.dishes.length > 0
-                          ? selectedOrder.dishes.join(', ')
-                          : '-'),
-                    },
-                    {
-                      label: t('admin_serving_style'),
-                      value:
-                        selectedOrder.preparationType === 'meal_box'
-                          ? t('admin_serving_style_meal_box')
-                          : selectedOrder.preparationType === 'buffet'
-                            ? t('admin_serving_style_buffet')
-                            : '-',
-                    },
-                    {
-                      label: t('admin_location'),
-                      value: orderPlace(selectedOrder, language === 'bm') || t('admin_location_missing'),
-                    },
-                    ...(selectedOrder.locationDetails?.trim()
-                      ? [{ label: t('admin_location_details'), value: selectedOrder.locationDetails.trim() }]
-                      : []),
-                    {
-                      label: t('admin_fulfilment'),
-                      value: t(pickup ? 'admin_pickup' : 'admin_delivery'),
-                    },
-                    ...(selectedOrder.status === 'cancelled' && selectedOrder.cancellationCharge
-                      ? [{ label: t('admin_cancel_charge'), value: `RM ${selectedOrder.cancellationCharge.toFixed(2)}` }]
-                      : []),
-                    {
-                      label: t('admin_field_submitted'),
-                      value: formatDateTimeDisplay(selectedOrder.createdAt),
-                    },
-                    {
-                      label: t('admin_field_client'),
-                      value: selectedOrder.to || selectedOrder.company || '-',
-                    },
-                    {
-                      label: t('admin_field_company_code'),
-                      value: getVerifiedOrderCompanyCode(selectedOrder) || '-',
-                    },
-                    selectedOrder.department
-                      ? {
-                          label: t('admin_field_department'),
-                          value: selectedOrder.department,
-                        }
-                      : null,
-                    {
-                      label: t('admin_field_attn'),
-                      value: selectedOrder.attn || '-',
-                    },
-                    {
-                      label: t('admin_field_contact_person'),
-                      value: selectedOrder.name || '-',
-                    },
-                    {
-                      label: t('admin_field_contact_number'),
-                      value: selectedOrder.contact || '-',
-                    },
-                    selectedOrder.email
-                      ? {
-                          label: t('admin_field_email'),
-                          value: selectedOrder.email,
-                        }
-                      : null,
-                    selectedOrder.notes
-                      ? {
-                          label: t('admin_field_notes'),
-                          value: selectedOrder.notes,
-                        }
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .map((field, idx) => (
-                      <div
-                        key={idx}
-                        className="pb-3 border-b border-card dark:border-secondary/80 last:border-0 last:pb-0"
-                      >
-                        <span className="text-xs font-bold text-orange-600 dark:text-orange-400 uppercase tracking-widest block mb-1.5">
-                          {field!.label}
-                        </span>
-                        <p className="text-sm font-semibold text-foreground leading-snug break-words max-w-[70ch] whitespace-pre-line">
-                          {field!.value}
-                        </p>
-                      </div>
-                    ))}
-                </div>
-              </div>
-
-              {/* Sidebar section: Status & Pricing */}
-              <div className="min-w-0 space-y-3">
-                {/* Status Banner */}
-                <div className="p-3 sm:p-4 rounded-xl bg-card dark:bg-[var(--ui-canvas)] border border-secondary/80 shadow-sm space-y-3">
-                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest block">
-                    Status
-                  </span>
-                  <div className="flex items-center justify-between">
-                    {getStatusBadge(selectedOrder.status)}
-                  </div>
-                  <OrderStatusTracker key={selectedOrder.id} order={selectedOrder} language={language === 'bm' ? 'bm' : 'en'} />
-                  <RejectionReasonNote order={selectedOrder} language={language === 'bm' ? 'bm' : 'en'} />
-                  {handleUpdateDeliveryStage &&
-                    selectedOrder.id &&
-                    ['approved', 'billed', 'in_transit'].includes(
-                      selectedOrder.status?.toLowerCase() || ''
-                    ) && (
-                      <div className="pt-3 border-t border-card dark:border-secondary/80 space-y-2">
-                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest block">
-                          {language === 'bm' ? 'Kemaskini Penghantaran :' : 'Update Delivery :'}
-                        </span>
-                        {/* Rider progress only. The billing status above stays as it is. */}
-                        <div className="grid grid-cols-2 gap-2">
-                          <Button
-                            size="sm"
-                            disabled={isApproving || deliveryStage !== null}
-                            onClick={() => void updateDelivery('on_the_way')}
-                            className="bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold h-9 flex items-center justify-center gap-1.5"
-                          >
-                            <Truck className="w-3.5 h-3.5" />
-                            <span>{language === 'bm' ? 'Dalam Perjalanan' : 'On the Way'}</span>
-                          </Button>
-                          <Button
-                            size="sm"
-                            disabled={isApproving || deliveryStage === 'delivered'}
-                            onClick={() => void updateDelivery('delivered')}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-9 flex items-center justify-center gap-1.5"
-                          >
-                            <CheckCircle className="w-3.5 h-3.5" />
-                            <span>{language === 'bm' ? 'Telah Dihantar' : 'Mark Delivered'}</span>
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  {handleTrack &&
-                    !pickup &&
-                    selectedOrder.id &&
-                    canViewRiderTracking(selectedOrder.status) && (
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          onClose();
-                          handleTrack(selectedOrder);
-                        }}
-                        className="w-full min-h-11 rounded-xl bg-orange-600 hover:bg-orange-700 text-white gap-2"
-                      >
-                        <MapPin className="w-4 h-4" />
-                        {language === 'bm' ? 'Jejak penghantaran' : 'Track delivery'}
-                      </Button>
-                    )}
-                </div>
-
-                {invoiceNo && (
-                  <InvoiceSummaryFrame key={selectedOrder.id} invoiceNo={invoiceNo} title={t('admin_invoice_summary')} numberLabel={t('admin_invoice_number')}>
-                    {canRecordOrderPayment(selectedOrder) && (
-                      <>
-                        <dl>
-                          <dt>{t('payment_status')}</dt>
-                          <dd>
-                            <span className="inline-flex items-center gap-2">
-                              {selectedOrder.paymentStatus === 'paid' ? t('payment_paid') : t('payment_unpaid')}
-                              <PaidStamp key={selectedOrder.id} paid={selectedOrder.paymentStatus === 'paid'} language={language === 'bm' ? 'bm' : 'en'} />
-                            </span>
-                            {selectedOrder.paymentStatus === 'paid' && (
-                              <small className="block opacity-75">
-                                {selectedOrder.paymentVerifiedBy === 'payment_advice' ? t('verified_by_payment_advice') : t('verified_by_admin')}
-                                {selectedOrder.paidAt ? ` · ${formatDateTimeDisplay(selectedOrder.paidAt)}` : ''}
-                              </small>
-                            )}
-                          </dd>
-                        </dl>
-                        {onUpdatePaymentStatus && selectedOrder.id && (
-                          <Button
-                            variant="outline"
-                            disabled={isUpdatingPayment}
-                            onClick={async () => {
-                              if (!selectedOrder.id || isUpdatingPayment) return;
-                              const paid = selectedOrder.paymentStatus !== 'paid';
-                              if (!(await showConfirm(paymentConfirmation(selectedOrder, invoiceNo, paid, language === 'bm' ? 'bm' : 'en')))) return;
-                              setIsUpdatingPayment(true);
-                              try {
-                                await onUpdatePaymentStatus(selectedOrder.id, paid ? 'paid' : 'unpaid');
-                              } finally {
-                                setIsUpdatingPayment(false);
-                              }
-                            }}
-                          >
-                            {isUpdatingPayment && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-                            {selectedOrder.paymentStatus === 'paid' ? t('mark_as_unpaid') : t('mark_as_paid')}
-                          </Button>
-                        )}
-                      </>
-                    )}
-                    {hasInvoiceEmailProblem(selectedOrder) && (
-                      <div role="alert" className="w-full rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-100">
-                        <p className="font-bold">{t(invoiceEmailProblemKeys(selectedOrder.invoiceDeliveryStatus).title)}</p>
-                        {selectedOrder.invoiceDeliveryError && (
-                          <p className="mt-1 break-words">{t('admin_invoice_email_reason')}: {selectedOrder.invoiceDeliveryError}</p>
-                        )}
-                        <p className="mt-1">{t(invoiceEmailProblemKeys(selectedOrder.invoiceDeliveryStatus).hint)}</p>
-                      </div>
-                    )}
-                    {onPreviewInvoice && selectedOrder.id && (
-                      <Button variant="outline" onClick={() => onPreviewInvoice(selectedOrder)}>
-                        <FileText size={16} aria-hidden="true" /> {t('admin_preview_invoice')}
-                      </Button>
-                    )}
-                    {archiveAuthHeaders && onPreviewRevision && selectedOrder.id && getAdminOfficialInvoiceNo(selectedOrder) && (
-                      <InvoiceHistory key={selectedOrder.id} order={selectedOrder} t={t} language={language} authHeaders={archiveAuthHeaders} onPreview={onPreviewRevision} />
-                    )}
-                  </InvoiceSummaryFrame>
-                )}
-
-                {/* Pricing and Grand Total */}
-                <div className="p-3 sm:p-4 rounded-xl bg-card dark:bg-[var(--ui-canvas)] border border-secondary/80 shadow-sm space-y-3">
-                  <h4 className="font-bold text-foreground border-b border-card dark:border-secondary/80 pb-3 uppercase tracking-wider text-xs">
-                    {t('price_pax')}
-                  </h4>
-                  <div className="space-y-4">
-                    {safeMeals.length === 0 ? (
-                      <p className="text-xs text-amber-700 dark:text-amber-400 font-medium">
-                        {language === 'bm'
-                          ? 'Tiada hidangan disenaraikan untuk pesanan ini.'
-                          : 'No meal blocks listed for this order.'}
-                      </p>
-                    ) : (
-                      safeMeals.map((meal, idx) => (
-                        <div key={`${meal}-${idx}`} className="flex flex-col gap-1.5">
-                          <Label className="text-xs text-muted-foreground font-bold uppercase tracking-wide dark:text-muted-foreground">
-                            {pricingMealLabels[meal] ? t(pricingMealLabels[meal]) : meal}
-                            {mealPaxSummary(selectedOrder) && ` · ${mealGuestCount(selectedOrder, meal)} pax`}
-                          </Label>
-                          <div className="relative">
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">
-                              RM
-                            </span>
-                            <Input
-                              id={`meal-price-${meal}`}
-                              type="number"
-                              min="0.01"
-                              step="0.01"
-                              value={prices[meal] || ''}
-                              onChange={(e) =>
-                                setPrices((prev) => ({
-                                  ...prev,
-                                  [meal]: e.target.value,
-                                }))
-                              }
-                              className="pl-11 h-11 bg-card dark:bg-background/60 border-secondary text-foreground text-base font-bold rounded-xl focus:ring-orange-500/20 tabular-nums"
-                              placeholder="0.00"
-                            />
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="delivery-charge">{language === 'bm' ? 'Caj penghantaran (RM)' : 'Delivery charge (RM)'}</Label>
-                    <Input id="delivery-charge" type="number" min="0" step="0.01" value={pickup ? '0' : deliveryFee} disabled={pickup} onChange={e => setDeliveryFee?.(e.target.value)} />
-                    {buffet && <>
-                      <Label htmlFor="service-charge-rate">{language === 'bm' ? 'Caj perkhidmatan bufet (%)' : 'Buffet service charge (%)'}</Label>
-                      <Input id="service-charge-rate" type="number" min="0" max="100" step="0.01" value={serviceRate} onChange={e => setServiceRate?.(e.target.value)} />
-                    </>}
-                    <p className="text-xs text-muted-foreground">{language === 'bm' ? 'Maklumkan pelanggan sebelum mengenakan caj.' : 'Inform the customer before applying charges.'}</p>
-                  </div>
-                  {/* Total Preview */}
-                  <div className="p-4 bg-orange-500/5 dark:bg-orange-500/10 rounded-xl border border-orange-500/20">
-                    <div className="flex justify-between text-xs"><span>{language === 'bm' ? 'Jumlah makanan' : 'Food subtotal'}</span><span>RM {charges.foodSubtotal.toFixed(2)}</span></div>
-                    {charges.deliveryCharge > 0 && <div className="flex justify-between text-xs"><span>{language === 'bm' ? 'Penghantaran' : 'Delivery'}</span><span>RM {charges.deliveryCharge.toFixed(2)}</span></div>}
-                    {charges.serviceChargeAmount > 0 && <div className="flex justify-between text-xs"><span>Service Charge ({charges.serviceChargeRate}%)</span><span>RM {charges.serviceChargeAmount.toFixed(2)}</span></div>}
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
-                        {t('grand_total')}:
-                      </span>
-                      <span className="text-xl sm:text-2xl font-bold text-orange-600 dark:text-orange-400 tabular-nums">
-                        RM {computedGrandTotal.toFixed(2)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground italic leading-relaxed font-medium">
-                      {numberToWords(computedGrandTotal, selectedOrder.lang)}
-                    </p>
-                  </div>
-                  {setBillingMode && onSetClientDefault && (
-                    <BillingModeField
-                      order={selectedOrder}
-                      mode={billingMode}
-                      onModeChange={setBillingMode}
-                      clientDefaultMode={clientDefaultMode}
-                      onSetClientDefault={onSetClientDefault}
-                      savingClientDefault={savingClientDefault}
-                      language={language}
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="h-full flex flex-col items-center justify-center space-y-4 text-muted-foreground">
-              <WawasanLoader size={64} />
-              <p className="font-semibold text-xs tracking-widest text-amber-800 dark:text-amber-400 uppercase animate-pulse">
-                {t('admin_loading')}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Footer Actions */}
-        <div
-          className="px-4 py-3 border-t border-secondary bg-card/60 dark:bg-background/60 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 shrink-0"
-          id="order-detail-footer"
-        >
+        <div className="order-details-top" id="order-detail-header">
+          {selectedOrder && <OrderStatusBadge status={selectedOrder.status} language={lang} className="order-status-plain" />}
+          <h2 id="order-detail-title" className="order-details-date">
+            <span className={day ? 'sr-only' : undefined}>{t('order_details')}{day ? ': ' : ''}</span>
+            {day && <><span aria-hidden="true">{day.short}</span><span className="sr-only">{day.full}</span> <span className="order-details-weekday">{day.weekday}</span></>}
+          </h2>
           {selectedOrder && (
-            <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-              {selectedOrder?.status === 'cancel_requested' ? (
-                <Button
-                  id="btn-answer-cancellation"
-                  onClick={() => selectedOrder.id && handleCancelOrderAdmin(selectedOrder.id)}
-                  disabled={isApproving}
-                  className="rounded-xl px-5 h-11 font-bold text-sm"
-                >
-                  {t('admin_cancel_request_answer')}
-                </Button>
-              ) : selectedOrder?.status === 'pending' ? (
-                <>
-                  <Button
-                    id="btn-approve-pending"
-                    onClick={() => handleApprove(selectedOrder?.id || '')}
-                    disabled={isApproving || hasInvalidPricing}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-6 h-11 font-bold shadow-sm transition-all active:scale-[0.96] text-sm"
-                  >
-                    {isApproving ? (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    ) : (
-                      <CheckCircle className="w-4 h-4 mr-2" />
-                    )}
-                    {holdingForConsolidation ? holdLabel : language === 'bm' ? 'Tetapkan Harga & Dibilkan' : 'Set Pricing & Bill Order'}
+            <>
+              <p className="order-details-when">
+                {[
+                  formatEventTime(selectedOrder.time),
+                  getAdminOrderPax(selectedOrder) ? `${getAdminOrderPax(selectedOrder).toLocaleString('en-MY')} ${t('order_details_people')}` : '',
+                  selectedOrder.preparationType === 'meal_box' ? t('admin_serving_style_meal_box')
+                    : selectedOrder.preparationType === 'buffet' ? t('admin_serving_style_buffet') : '',
+                ].filter(Boolean).join(' · ')}
+              </p>
+              <div className="admin-details-client">
+                <p>{clientName(selectedOrder)}</p>
+                {onMessageCustomer && selectedOrder.id && (
+                  <Button id="btn-message-customer" type="button" variant="ghost" size="sm" onClick={() => onMessageCustomer(selectedOrder)}>
+                    <MessageSquare className="size-4" aria-hidden="true" />{t('admin_message_title')}
                   </Button>
-                  <Button
-                    id="btn-reject-pending"
-                    onClick={() => setPickingRejectReason((open) => !open)}
-                    aria-expanded={pickingRejectReason}
-                    aria-controls="reject-reason-picker"
-                    disabled={isApproving}
-                    variant="outline"
-                    className="border-rose-300 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl px-5 h-11 font-bold transition-all active:scale-[0.96] text-sm"
-                  >
-                    <XCircle className="w-4 h-4 mr-2" />
-                    {t('reject_order')}
-                  </Button>
-                  {pickingRejectReason && (
-                    // Same reasons as the widget, so the customer reads one in the app and the email (audit M25).
-                    <div id="reject-reason-picker" role="group" aria-label={language === 'bm' ? 'Sebab tolak' : 'Reason for rejecting'} className="w-full flex flex-wrap gap-2 pt-1">
-                      {REJECTION_REASON_CODES.map((code) => (
-                        <Button
-                          key={code}
-                          type="button"
-                          variant="outline"
-                          disabled={isApproving}
-                          onClick={() => { setPickingRejectReason(false); if (selectedOrder?.id) void handleRejectOrder(selectedOrder.id, code); }}
-                          className="rounded-xl h-11 px-4 text-sm border-rose-200 dark:border-rose-900/60"
-                        >
-                          {rejectionReasonText(code, language === 'bm' ? 'bm' : 'en')}
-                        </Button>
-                      ))}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={isApproving}
-                        onClick={() => { setPickingRejectReason(false); if (selectedOrder?.id) void handleRejectOrder(selectedOrder.id); }}
-                        className="rounded-xl h-11 px-4 text-sm"
-                      >
-                        {language === 'bm' ? 'Tolak tanpa sebab' : 'Reject without a reason'}
-                      </Button>
-                    </div>
-                  )}
-                </>
-              ) : selectedOrder?.status === 'approved' || selectedOrder?.status === 'billed' ? (
-                <>
-                  <Button
-                    id="btn-update-invoice"
-                    onClick={() => handleApprove(selectedOrder?.id || '')}
-                    disabled={isApproving || hasInvalidPricing}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-5 h-11 font-bold shadow-sm transition-all active:scale-[0.96] text-sm"
-                  >
-                    {isApproving ? (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    ) : (
-                      <CheckCircle className="w-4 h-4 mr-2" />
-                    )}
-                    {holdingForConsolidation ? holdLabel : t('update_invoice') || 'Update Invoice'}
-                  </Button>
-                  <Button
-                    id="btn-send-invoice"
-                    onClick={() => selectedOrder && openSendDialog(selectedOrder)}
-                    disabled={isApproving}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-5 h-11 font-bold shadow-sm transition-all active:scale-[0.96] text-sm"
-                  >
-                    <Send className="w-4 h-4 mr-2" />
-                    {t('send_invoice')}
-                  </Button>
-                  <Button
-                    id="btn-cancel-order"
-                    onClick={() => selectedOrder?.id && handleCancelOrderAdmin(selectedOrder.id)}
-                    variant="outline"
-                    className="border-secondary text-foreground dark:text-muted-foreground hover:bg-card dark:hover:bg-secondary rounded-xl px-4 h-11 font-bold transition-all active:scale-[0.96] text-sm"
-                  >
-                    <XCircle className="w-4 h-4 mr-2" />
-                    {t('cancel_order') || 'Cancel Order'}
-                  </Button>
-                </>
-              ) : null}
-              {handleDeleteOrder && selectedOrder?.id && (
-                <Button
-                  id="btn-delete-order-modal"
-                  onClick={() => {
-                    handleDeleteOrder(selectedOrder.id!);
-                    onClose();
-                  }}
-                  variant="outline"
-                  className="border-rose-300 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl px-4 h-11 font-bold transition-all active:scale-[0.96] text-sm"
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  {language === 'bm' ? 'Padam Tempahan' : 'Delete Order'}
-                </Button>
-              )}
-            </div>
+                )}
+              </div>
+            </>
           )}
-          <Button
-            id="btn-close-detail"
-            variant="ghost"
-            onClick={onClose}
-            className="text-muted-foreground hover:bg-secondary/60 dark:hover:bg-secondary rounded-xl px-5 h-11 font-bold text-sm ml-auto dark:text-muted-foreground"
-          >
-            {t('close')}
+          <Button type="button" variant="ghost" size="icon" onClick={onClose} className="admin-details-close" aria-label={t('close')} id="order-detail-close-btn">
+            <X className="size-5" aria-hidden="true" />
           </Button>
         </div>
+
+        {selectedOrder ? renderOrder(selectedOrder) : (
+          <div className="admin-details-loading" role="status">
+            <WawasanLoader size={64} />
+            <p>{t('admin_loading')}</p>
+          </div>
+        )}
       </motion.div>
     </div>,
     document.body
   );
+
+  function clientName(order: Order) {
+    const client = clean(order.to) || clean(order.company);
+    // A private booking is stored with this text in place of a company (OrderForm).
+    return client && client !== 'Majlis Persendirian' ? client : clean(order.name) || client;
+  }
+
+  function renderOrder(order: Order) {
+    const status = getOrderStatus(order.status, lang).key;
+    const pickup = isSelfPickup(order.delivery);
+    const buffet = order.preparationType === 'buffet';
+    const meals = Array.isArray(order.meals) ? order.meals : [];
+    const quantity = Math.max(0, Number(order.quantity ?? order.guests ?? 0) || 0);
+    const invoiceNo = order.consolidatedInvoiceNo || order.invoiceBatchNo || getAdminOfficialInvoiceNo(order);
+    const canPrice = ['pending', 'approved', 'billed'].includes((order.status || '').toLowerCase());
+
+    // Each meal counts its own pax when the order stores them (paxByMeal).
+    const foodSubtotal = meals.reduce((total, meal) => {
+      const price = parseFloat(prices[meal] || '0');
+      return total + (Number.isFinite(price) && price > 0 ? Math.round(price * 100) / 100 : 0) * (mealGuestCount(order, meal) ?? quantity);
+    }, 0);
+    const deliveryCharge = pickup ? 0 : Number(deliveryFee);
+    const serviceChargeRate = buffet ? Number(serviceRate) : 0;
+    const invalidCharges = !validCharge(deliveryCharge) || !validServiceRate(serviceChargeRate);
+    const charges = calculateOrderCharges(foodSubtotal, {
+      preparationType: order.preparationType, delivery: order.delivery,
+      deliveryCharge: invalidCharges ? 0 : deliveryCharge, serviceChargeRate: invalidCharges ? 0 : serviceChargeRate,
+    });
+    const hasInvalidPricing = invalidCharges || meals.length === 0 || quantity <= 0
+      || meals.some((meal) => !(parseFloat(prices[meal] || '') > 0));
+
+    const missingPrice = meals.find((meal) => !(parseFloat(prices[meal] || '') > 0));
+    const holding = billingMode === 'consolidated' && !order.invoiceBatchNo && !hasIndividualInvoice(order);
+    const priceAction = holding ? t('admin_details_hold') : invoiceNo ? t('update_invoice') : t('admin_details_set_price');
+
+    const stage = getDeliveryStage(order);
+    const today = getMalaysiaTodayISO();
+    // The rider's steps matter from the day of the event; before that they wait behind the three dots.
+    const isDue = stage === 'on_the_way' || (eventDate !== null && eventDate <= today);
+    const updateDelivery = async (next: 'on_the_way' | 'delivered') => {
+      if (!order.id || !handleUpdateDeliveryStage) return;
+      const otherDay = deliveryDayConfirmation(order, lang);
+      if (otherDay && !(await showConfirm(otherDay))) return;
+      await handleUpdateDeliveryStage(order.id, next);
+    };
+    const canMove = Boolean(handleUpdateDeliveryStage && order.id) && ['approved', 'billed', 'in_transit'].includes((order.status || '').toLowerCase());
+    const deliveryActions = (
+      <>
+        {canMove && stage === null && !pickup && (
+          <Button type="button" variant="outline" disabled={isApproving} onClick={() => void updateDelivery('on_the_way')}>
+            <Truck className="size-4" aria-hidden="true" />{t('admin_details_on_the_way')}
+          </Button>
+        )}
+        {canMove && stage !== 'delivered' && (
+          <Button type="button" variant="outline" disabled={isApproving} onClick={() => void updateDelivery('delivered')}>
+            <CheckCircle className="size-4" aria-hidden="true" />{t('admin_details_delivered')}
+          </Button>
+        )}
+        {handleTrack && !pickup && order.id && canViewRiderTracking(order.status) && (
+          <Button type="button" variant="outline" aria-label={t('order_details_track_label')} onClick={() => { onClose(); handleTrack(order); }}>
+            <MapPin className="size-4" aria-hidden="true" />{t(isDue ? 'order_details_track' : 'order_details_track_label')}
+          </Button>
+        )}
+      </>
+    );
+
+    // The invoice number once there is one; before that, the order's own reference.
+    const reference = invoiceNo || order.invoiceNo || order.id;
+    const copyReference = async () => {
+      if (!reference) return;
+      try {
+        const { Clipboard } = await import('@capacitor/clipboard');
+        await Clipboard.write({ string: reference });
+        toast({ title: t('admin_details_copied'), variant: 'success', duration: 2000 });
+      } catch (err) {
+        console.error('Clipboard failed', err);
+      }
+    };
+    const copyButton = (
+      <Button type="button" variant="ghost" size="icon" className="admin-details-copy" onClick={() => void copyReference()} aria-label={t('admin_details_copy')}>
+        <Copy className="size-4" aria-hidden="true" />
+      </Button>
+    );
+    const name = clean(order.name);
+    const attn = clean(order.attn);
+    const people = [
+      { label: t('review_name_pic'), value: name },
+      { label: t('order_details_phone'), value: clean(order.contact) || clean(order.phone) },
+      { label: t('order_details_email'), value: clean(order.email) },
+      { label: t('order_details_department'), value: clean(order.department) },
+      // Without a boss's name the form stores the customer's own name as Attn.
+      { label: t('admin_field_attn'), value: attn !== name ? attn : '' },
+      { label: t('admin_field_company_code'), value: getVerifiedOrderCompanyCode(order) || '' },
+      { label: t('admin_field_submitted'), value: order.createdAt ? formatDateTimeDisplay(order.createdAt) : '' },
+      {
+        label: t('admin_details_reference'),
+        value: reference && !invoiceNo ? <span className="admin-details-reference">{reference}{copyButton}</span> : '',
+      },
+    ].filter((row) => row.value);
+
+    const totals = (
+      <dl className="order-details-price">
+        {(charges.deliveryCharge > 0 || charges.serviceChargeAmount > 0) && !(canPrice && missingPrice) && (
+          <div><dt>{t('admin_details_food')}</dt><dd>{formatRinggit(charges.foodSubtotal)}</dd></div>
+        )}
+        {charges.deliveryCharge > 0 && <div><dt>{t('order_details_price_delivery')}</dt><dd>{formatRinggit(charges.deliveryCharge)}</dd></div>}
+        {charges.serviceChargeAmount > 0 && <div><dt>{t('order_details_price_service')} ({charges.serviceChargeRate}%)</dt><dd>{formatRinggit(charges.serviceChargeAmount)}</dd></div>}
+        <div className="order-details-total"><dt>{t('order_details_price_total')}</dt><dd>{canPrice && missingPrice ? t('order_details_price_pending') : formatRinggit(charges.totalAmount)}</dd></div>
+      </dl>
+    );
+    // With a price still missing, the button says so and takes the admin to the field; it never bills.
+    const savePrice = () => {
+      if (!hasInvalidPricing) return handleApprove(order.id || '');
+      const field = modalRef.current?.querySelector<HTMLInputElement>(missingPrice ? `#meal-price-${CSS.escape(missingPrice)}` : '#delivery-charge, #service-charge-rate');
+      field?.focus();
+      field?.scrollIntoView({ block: 'center' });
+    };
+    const saveButton = (id: string, variant: 'primary' | 'outline') => (
+      <Button id={id} type="button" variant={variant} disabled={isApproving || (hasInvalidPricing && !missingPrice)} onClick={() => void savePrice()}>
+        {isApproving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+        {missingPrice ? t('admin_details_enter_price') : priceAction}
+      </Button>
+    );
+    const priceEditor = (
+      <div className="admin-details-prices">
+        {meals.length === 0 && <p className="order-details-muted">{t('admin_details_no_meals')}</p>}
+        {meals.map((meal, index) => (
+          <div key={`${meal}-${index}`} className="admin-details-price-row">
+            <label htmlFor={`meal-price-${meal}`}>
+              {pricingMealLabels[meal] ? t(pricingMealLabels[meal]) : meal}
+              <span>{mealPaxSummary(order) ? `${mealGuestCount(order, meal)} × ` : ''}{t('admin_details_per_person')}</span>
+            </label>
+            <Input id={`meal-price-${meal}`} type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0.00" value={prices[meal] || ''}
+              onChange={(e) => setPrices((prev) => ({ ...prev, [meal]: e.target.value }))} />
+          </div>
+        ))}
+        {!pickup && (
+          <div className="admin-details-price-row">
+            <label htmlFor="delivery-charge">{t('order_details_price_delivery')}<span>RM</span></label>
+            <Input id="delivery-charge" type="number" inputMode="decimal" min="0" step="0.01" value={deliveryFee} onChange={(e) => setDeliveryFee?.(e.target.value)} />
+          </div>
+        )}
+        {buffet && (
+          <div className="admin-details-price-row">
+            <label htmlFor="service-charge-rate">{t('order_details_price_service')}<span>%</span></label>
+            <Input id="service-charge-rate" type="number" inputMode="decimal" min="0" max="100" step="0.01" value={serviceRate} onChange={(e) => setServiceRate?.(e.target.value)} />
+          </div>
+        )}
+        {totals}
+      </div>
+    );
+
+    const paid = order.paymentStatus === 'paid';
+    const togglePayment = async () => {
+      if (!order.id || !onUpdatePaymentStatus || isUpdatingPayment) return;
+      if (!(await showConfirm(paymentConfirmation(order, invoiceNo || '', !paid, lang)))) return;
+      setIsUpdatingPayment(true);
+      try {
+        await onUpdatePaymentStatus(order.id, paid ? 'unpaid' : 'paid');
+      } finally {
+        setIsUpdatingPayment(false);
+      }
+    };
+
+    const rejectionReason = status === 'rejected' ? rejectionReasonText(order.rejectionReasonCode, lang) : undefined;
+    const cancelCharge = status === 'cancelled' ? order.cancellationCharge ?? 0 : 0;
+    const showMore = Boolean(canPrice && status !== 'pending') || Boolean(handleDeleteOrder && order.id) || (!isDue && canMove);
+
+    return (
+      <>
+        <div className="order-details-body" id="order-detail-body">
+          <OrderStatusTracker key={order.id} order={order} language={lang} />
+          {rejectionReason && <div className="order-details-notice"><p data-testid="rejection-reason">{rejectionReason}</p></div>}
+          {cancelCharge > 0 && (
+            <div className="order-details-notice">
+              <p className="order-details-charge"><span>{t('admin_cancel_charge')}</span><strong>{formatRinggit(cancelCharge)}</strong></p>
+            </div>
+          )}
+          {invoiceNo && hasInvoiceEmailProblem(order) && (
+            <div role="alert" className="order-details-notice admin-details-alert">
+              <p><strong>{t(invoiceEmailProblemKeys(order.invoiceDeliveryStatus).title)}</strong></p>
+              {order.invoiceDeliveryError && <p>{t('admin_invoice_email_reason')}: {order.invoiceDeliveryError}</p>}
+              <p>{t(invoiceEmailProblemKeys(order.invoiceDeliveryStatus).hint)}</p>
+            </div>
+          )}
+
+          <div className="admin-details-columns">
+            <div>
+              <OrderDetailsMenu order={order} t={t} />
+              <OrderDetailsSection title={t(pickup ? 'admin_pickup' : 'admin_delivery')}>
+                <p>{orderPlace(order, bm) || t('admin_location_missing')}</p>
+                {clean(order.locationDetails) && <p className="order-details-muted">{clean(order.locationDetails)}</p>}
+                {isDue && <div className="admin-details-inline">{deliveryActions}</div>}
+              </OrderDetailsSection>
+              {clean(order.notes) && (
+                <OrderDetailsSection title={t('admin_field_notes')}><p className="order-details-notes">{clean(order.notes)}</p></OrderDetailsSection>
+              )}
+            </div>
+
+            <div>
+              {invoiceNo && (
+                <InvoiceSection key={order.id} invoiceNo={invoiceNo} title={t('admin_details_invoice')} copy={copyButton}>
+                  {canRecordOrderPayment(order) && (
+                    <div className="admin-details-payment">
+                      <p>
+                        <span className="admin-details-paid">
+                          {t(paid ? 'payment_paid' : 'payment_unpaid')}
+                          <PaidStamp key={order.id} paid={paid} language={lang} />
+                        </span>
+                        {paid && (
+                          <small>
+                            {t(order.paymentVerifiedBy === 'payment_advice' ? 'verified_by_payment_advice' : 'verified_by_admin')}
+                            {order.paidAt ? ` · ${formatDateTimeDisplay(order.paidAt)}` : ''}
+                          </small>
+                        )}
+                      </p>
+                      {onUpdatePaymentStatus && order.id && (
+                        <Button type="button" variant={paid ? 'ghost' : 'outline'} size="sm" disabled={isUpdatingPayment} onClick={() => void togglePayment()}>
+                          {isUpdatingPayment && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                          {t(paid ? 'mark_as_unpaid' : 'mark_as_paid')}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  <div className="admin-details-links">
+                    {onPreviewInvoice && order.id && (
+                      <Button type="button" variant="ghost" size="sm" onClick={() => onPreviewInvoice(order)}>
+                        <FileText className="size-4" aria-hidden="true" />{t('order_details_view_invoice')}
+                      </Button>
+                    )}
+                    {archiveAuthHeaders && onPreviewRevision && order.id && getAdminOfficialInvoiceNo(order) && (
+                      <InvoiceHistory key={order.id} order={order} t={t} language={language} authHeaders={archiveAuthHeaders} onPreview={onPreviewRevision} />
+                    )}
+                  </div>
+                </InvoiceSection>
+              )}
+              {canPrice && !invoiceNo && <OrderDetailsSection title={t('order_details_price')}>{priceEditor}</OrderDetailsSection>}
+              {canPrice && invoiceNo && (
+                <OrderDetailsFold title={t('order_details_price')} aside={formatRinggit(charges.totalAmount)}>
+                  {priceEditor}
+                  <div className="admin-details-inline">{saveButton('btn-update-invoice', 'outline')}</div>
+                </OrderDetailsFold>
+              )}
+              {!canPrice && charges.totalAmount > 0 && <OrderDetailsSection title={t('order_details_price')}>{totals}</OrderDetailsSection>}
+              {setBillingMode && onSetClientDefault && canPrice && !invoiceNo && (
+                <OrderDetailsFold title={t('admin_details_billing')} aside={t(billingMode === 'consolidated' ? 'admin_details_billing_consolidated' : 'admin_details_billing_individual')}>
+                  <BillingModeField
+                    order={order}
+                    mode={billingMode}
+                    onModeChange={setBillingMode}
+                    clientDefaultMode={clientDefaultMode}
+                    onSetClientDefault={onSetClientDefault}
+                    savingClientDefault={savingClientDefault}
+                    language={language}
+                  />
+                </OrderDetailsFold>
+              )}
+              {people.length > 0 && (
+                <OrderDetailsFold title={t('order_details_booked_by')} aside={name || clean(order.contact)}><OrderDetailsRows rows={people} /></OrderDetailsFold>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="order-details-foot" id="order-detail-footer">
+          {footPanel === 'reject' && (
+            // Same reasons as the widget, so the customer reads one in the app and the email (audit M25).
+            <div id="reject-reason-picker" role="group" aria-label={t('admin_details_reject_reason')} className="admin-details-panel">
+              {REJECTION_REASON_CODES.map((code) => (
+                <Button key={code} type="button" variant="ghost" disabled={isApproving}
+                  onClick={() => { setFootPanel(null); if (order.id) void handleRejectOrder(order.id, code); }}>
+                  {rejectionReasonText(code, lang)}
+                </Button>
+              ))}
+              <Button type="button" variant="ghost" disabled={isApproving}
+                onClick={() => { setFootPanel(null); if (order.id) void handleRejectOrder(order.id); }}>
+                {t('admin_details_reject_plain')}
+              </Button>
+            </div>
+          )}
+          {footPanel === 'more' && (
+            <div id="order-detail-more" role="group" aria-label={t('admin_details_more')} className="admin-details-panel">
+              {!isDue && deliveryActions}
+              {canPrice && status !== 'pending' && !invoiceNo && (
+                <Button id="btn-send-invoice" type="button" variant="ghost" disabled={isApproving} onClick={() => openSendDialog(order)}>
+                  <Send className="size-4" aria-hidden="true" />{t('admin_details_send_invoice')}
+                </Button>
+              )}
+              {canPrice && status !== 'pending' && (
+                <Button id="btn-cancel-order" type="button" variant="ghost" onClick={() => order.id && handleCancelOrderAdmin(order.id)}>
+                  <Ban className="size-4" aria-hidden="true" />{t('admin_details_cancel')}
+                </Button>
+              )}
+              {handleDeleteOrder && order.id && (
+                <Button id="btn-delete-order-modal" type="button" variant="ghost" className="admin-details-delete"
+                  onClick={() => { handleDeleteOrder(order.id!); onClose(); }}>
+                  <Trash2 className="size-4" aria-hidden="true" />{t('admin_details_delete')}
+                </Button>
+              )}
+            </div>
+          )}
+          <div className="order-details-actions">
+            {status === 'cancel_requested' && (
+              <Button id="btn-answer-cancellation" type="button" variant="primary" disabled={isApproving} onClick={() => order.id && handleCancelOrderAdmin(order.id)}>
+                {t('admin_cancel_request_answer')}
+              </Button>
+            )}
+            {canPrice && !invoiceNo && saveButton(status === 'pending' ? 'btn-approve-pending' : 'btn-update-invoice', 'primary')}
+            {canPrice && status !== 'pending' && invoiceNo && (
+              <Button id="btn-send-invoice" type="button" variant="primary" disabled={isApproving} onClick={() => openSendDialog(order)}>
+                <Send className="size-4" aria-hidden="true" />{t('admin_details_send_invoice')}
+              </Button>
+            )}
+            {status === 'pending' && (
+              <Button id="btn-reject-pending" type="button" variant="outline" disabled={isApproving} aria-expanded={footPanel === 'reject'} aria-controls="reject-reason-picker"
+                className="admin-details-quiet" onClick={() => setFootPanel((open) => (open === 'reject' ? null : 'reject'))}>
+                {t('admin_details_reject')}
+              </Button>
+            )}
+            {showMore && (
+              <Button type="button" variant="ghost" className="admin-details-icon" aria-label={t('admin_details_more')} aria-expanded={footPanel === 'more'} aria-controls="order-detail-more"
+                onClick={() => setFootPanel((open) => (open === 'more' ? null : 'more'))}>
+                <MoreHorizontal className="size-5" aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </>
+    );
+  }
 }

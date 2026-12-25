@@ -134,7 +134,7 @@ for (const [theme, width] of [['light', 390], ['dark', 1280]] as const) {
     await expect(page.locator('.customer-calendar-agenda-title')).toBeFocused();
     await expect(toolbar.getByRole('button', { name: 'Tempah untuk tarikh ini', exact: true })).toHaveCount(0);
 
-    const trigger = page.getByRole('button', { name: 'Lihat Butiran', exact: true });
+    const trigger = page.getByRole('button', { name: /^Lihat butiran/ });
     await trigger.focus();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: '20 Pax • Acara' });

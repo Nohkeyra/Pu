@@ -833,7 +833,7 @@ for (const [theme, width] of [['light', 390], ['dark', 1280]] as const) {
       await expect(button).toHaveAttribute('aria-current', 'page');
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       if (name === 'More') {
-        await page.getByRole('button', { name: 'Open menu manager' }).click();
+        await page.getByRole('button', { name: 'Menu manager' }).click();
         await expect(page.getByRole('heading', { name: 'Menu manager', exact: true })).toBeVisible();
       }
       if (name === 'Orders') {
@@ -939,10 +939,108 @@ for (const [width, height, theme] of [[320, 640, 'dark'], [393, 780, 'light'], [
     }
 
     await nav.getByRole('button', { name: 'More', exact: true }).click();
-    await expect(main.getByText('Recorded individual invoice numbers')).toBeVisible();
-    await main.getByRole('button', { name: 'Open orders', exact: true }).click();
+    await expect(main.getByText(/individual invoice numbers/)).toBeVisible();
+    await main.getByRole('button', { name: /^Invoiced orders/ }).click();
     await expect(search).toHaveValue('');
     await expect(main.getByRole('region', { name: 'Filters' }).getByRole('status')).toHaveText('2 orders found');
+  });
+}
+
+const adminDetailOrders = [
+  {
+    id: 'detail-pending', status: 'pending', date: '2027-01-14', time: '12:30', quantity: 40, meals: ['lunch'], preparationType: 'buffet', delivery: 'delivery',
+    to: 'Syarikat Contoh Sdn Bhd', department: 'Teknologi Maklumat', attn: 'Puan Rosnah Contoh', name: 'Aina Contoh', contact: '012-000 0000', email: 'aina@example.com',
+    location: 'Dewan Contoh, Jalan Contoh, Presint 2, 62100 Putrajaya', locationDetails: 'Blok C, Aras 5', notes: 'Dua orang vegetarian',
+    menu: 'Tengahari: Asam Pedas Ikan Pari, Ayam Masak Merah | Minuman: Teh O Ais',
+  },
+  {
+    id: 'detail-billed', status: 'billed', invoiceNo: 'RW000000', officialInvoiceNo: 'RW000000', billedAt: '2026-12-20T04:00:00Z', date: '2027-01-20', time: '08:00', quantity: 60,
+    meals: ['breakfast'], preparationType: 'meal_box', delivery: 'delivery', to: 'Klien Contoh Berhad', name: 'Badrul Contoh', contact: '013-000 0000', email: 'badrul@example.com',
+    location: 'Aras 2, Menara Contoh', menu: 'Sarapan: Nasi Lemak | Minuman: Kopi O', prices: { breakfast: 12 }, deliveryCharge: 50, totalAmount: 770,
+  },
+];
+
+for (const [theme, width, height, textScale] of [
+  ['dark', 390, 844, 1], ['light', 320, 640, 1], ['dark', 320, 640, 2], ['light', 1280, 900, 1],
+] as const) {
+  test(`admin order details ${theme} ${width}px text x${textScale}: one main action, the rest one tap away`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.clock.setFixedTime(new Date('2026-12-25T04:00:00Z'));
+    await setupCommonRoutes(page, { adminVerified: true });
+    await seedAppStorage(page, { language: 'bm', theme, isAdmin: true });
+    await page.route('**/api/admin/orders', route => route.fulfill({ json: { success: true, orders: adminDetailOrders } }));
+    await page.goto('/#/admin');
+    await page.getByRole('button', { name: 'Muat semula tempahan', exact: true }).click({ timeout: 20_000 });
+    await page.getByRole('navigation', { name: 'Navigasi admin' }).getByRole('button', { name: 'Tempahan', exact: true }).click();
+    const openDetails = async (client: string) => {
+      const row = page.getByRole('main').getByText(client, { exact: true }).filter({ visible: true }).first();
+      await expect(row).toBeVisible({ timeout: 20_000 });
+      const named = page.getByRole('button', { name: `Lihat butiran ${client}` }).filter({ visible: true });
+      if (await named.count()) { await named.first().focus(); await page.keyboard.press('Enter'); } else await row.click();
+      return page.getByRole('dialog', { name: /^Butiran Pesanan/ });
+    };
+    if (textScale > 1) await page.evaluate((scale) => { document.documentElement.style.fontSize = `${16 * scale}px`; }, textScale);
+    const fits = async (dialog: Locator) => {
+      for (const part of ['#order-detail-dialog-container', '#order-detail-body', '#order-detail-footer']) {
+        expect(await dialog.locator(part).evaluate(element => element.scrollWidth - element.clientWidth), part).toBeLessThanOrEqual(0);
+      }
+      await expect(dialog.locator('#order-detail-close-btn')).toBeInViewport({ ratio: 1 });
+      for (const button of await dialog.locator('button:visible').all()) {
+        const box = await button.boundingBox();
+        expect(box!.height).toBeGreaterThanOrEqual(43.9);
+        expect(box!.width).toBeGreaterThanOrEqual(43.9);
+      }
+    };
+
+    const pending = await openDetails('Syarikat Contoh Sdn Bhd');
+    await expect(pending).toBeVisible();
+    for (const text of ['12:30 PM · 40 orang · Bufet', 'Syarikat Contoh Sdn Bhd', 'Ayam Masak Merah', 'Blok C, Aras 5', 'Dua orang vegetarian']) {
+      const part = pending.getByText(text, { exact: true });
+      await part.scrollIntoViewIfNeeded();
+      await expect(part).toBeInViewport();
+    }
+    // With no price yet, the main button says so and leads to the field; it cannot bill at zero.
+    await expect(pending.locator('#btn-approve-pending')).toHaveText('Isi harga');
+    await expect(pending.locator('.order-details-total')).toHaveText(/Belum ditetapkan/);
+    await pending.locator('#btn-approve-pending').click();
+    await expect(pending.locator('#meal-price-lunch')).toBeFocused();
+    await expect(pending.locator('#meal-price-lunch')).toBeInViewport();
+    await pending.locator('#meal-price-lunch').fill('12.50');
+    await expect(pending.locator('.order-details-total')).toHaveText(/RM 500\.00/);
+    await expect(pending.locator('#btn-approve-pending')).toHaveText('Tetapkan harga & bil');
+    await expect(pending.locator('#btn-delete-order-modal')).toHaveCount(0);
+    await fits(pending);
+    await page.screenshot({ path: info.outputPath('admin-pending.png'), animations: 'disabled' });
+    await pending.getByRole('button', { name: 'Tolak', exact: true }).click();
+    const plain = pending.getByRole('group', { name: 'Sebab tolak' }).getByRole('button', { name: 'Tolak tanpa sebab' });
+    await plain.scrollIntoViewIfNeeded();
+    await expect(plain).toBeInViewport();
+    await pending.getByRole('button', { name: 'Tindakan lain' }).click();
+    await expect(pending.getByRole('group', { name: 'Sebab tolak' })).toHaveCount(0);
+    await pending.locator('#btn-delete-order-modal').scrollIntoViewIfNeeded();
+    await expect(pending.locator('#btn-delete-order-modal')).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await expect(pending).toHaveCount(0);
+
+    // An issued invoice: sending it is the main action; the price is one line until it is opened.
+    const billed = await openDetails('Klien Contoh Berhad');
+    await expect(billed.locator('#btn-send-invoice')).toBeVisible();
+    await expect(billed.getByText('RW000000', { exact: true }).first()).toBeAttached();
+    await expect(billed.locator('#btn-update-invoice')).toBeHidden();
+    await billed.getByRole('heading', { name: 'Harga' }).click();
+    await expect(billed.locator('#btn-update-invoice')).toBeVisible();
+    await expect(billed.locator('#meal-price-breakfast')).toHaveValue('12');
+    await billed.getByRole('heading', { name: 'Pemesan' }).click();
+    await expect(billed.getByText('013-000 0000', { exact: true })).toBeVisible();
+    await fits(billed);
+    // The event is weeks away, so the rider's steps wait behind the three dots with cancelling and deleting.
+    await expect(billed.getByRole('button', { name: 'Dalam perjalanan' })).toHaveCount(0);
+    await billed.getByRole('button', { name: 'Tindakan lain' }).click();
+    const more = billed.getByRole('group', { name: 'Tindakan lain' });
+    for (const name of ['Dalam perjalanan', 'Telah dihantar', 'Jejak penghantaran', 'Batalkan tempahan', 'Padam tempahan']) {
+      await expect(more.getByRole('button', { name, exact: true })).toBeAttached();
+    }
+    await page.screenshot({ path: info.outputPath('admin-billed-more.png'), animations: 'disabled' });
   });
 }
 
@@ -980,10 +1078,10 @@ test('simulated admin invoice preview recovers after a failed PDF request', asyn
   await expect(pdfPreview).toBeHidden();
   await page.getByRole('button', { name: 'View order', exact: true }).click();
   const detail = page.getByRole('dialog');
-  await expect(detail.getByRole('heading', { name: 'Invoice summary' })).toBeVisible();
+  await expect(detail.getByRole('heading', { name: 'Invoice', exact: true })).toBeVisible();
   await expect(detail.getByText('RW260001', { exact: true })).toBeVisible();
   const request = page.waitForRequest(req => new URL(req.url()).pathname === '/api/invoice/audit-invoice/pdf');
-  await detail.getByRole('button', { name: 'Preview document' }).click();
+  await detail.getByRole('button', { name: 'View invoice', exact: true }).click();
   expect(new URL((await request).url()).searchParams.get('final')).toBe('true');
   await expect(pdfPreview.getByLabel('PDF document dimensions')).toBeVisible();
   await expect(pdfPreview.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
@@ -2089,7 +2187,7 @@ test('admin controls at 390px are 44px touch targets', async ({ page }) => {
     expect(await small(), view).toEqual([]);
   }
   await nav.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('button', { name: 'Open menu manager' }).click();
+  await page.getByRole('button', { name: 'Menu manager' }).click();
   await expect(page.getByRole('heading', { name: 'Menu manager', exact: true })).toBeVisible();
   expect(await small(), 'Menu manager').toEqual([]);
 });

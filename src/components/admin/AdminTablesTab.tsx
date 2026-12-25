@@ -5,22 +5,19 @@ import { invoiceRecipient, invoiceMatchText, hasIssuedInvoice } from '@/lib/invo
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { getOrderStatus, VALID_STATUS_TRANSITIONS } from '@/lib/orderStatus';
 import { hasPositiveOrderPricing } from '@/lib/adminKpiStats';
-import { formatAdminEvent, getAdminEventDate, getAdminEventTime, getAdminOrderPax } from '@/lib/adminOrderFilters';
+import { adminEventLabel, formatAdminEvent, getAdminEventDate, getAdminEventTime, getAdminOrderPax } from '@/lib/adminOrderFilters';
 import React, { useEffect, useState, useMemo, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { orderPlace } from '@/lib/orderCharges';
 import {
   Search,
   Download,
   Eye,
   FileText,
-  FileSpreadsheet,
-  Loader2,
   Trash2,
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
-  Columns,
-  Check,
   Building2,
   Calendar,
   ChevronDown,
@@ -38,9 +35,12 @@ import {
   compareTimestampValues,
   getDisplayInvoiceNo,
   formatDateDisplay,
+  formatRinggit,
 } from '@/lib/utils';
 
 interface AdminTablesTabProps {
+  /** Where Columns and CSV sit: the results line of the search bar. */
+  toolsSlot?: HTMLElement | null;
   viewScope?: string;
   onReadOrder?: (order: Order) => void;
   onSendInvoice?: (order: Order) => void;
@@ -147,6 +147,7 @@ function SortableHeader({ field, sortField, sortOrder, onSort, className, align,
 }
 
 export function AdminTablesTab({
+  toolsSlot,
   viewScope = 'admin',
   onReadOrder,
   onSendInvoice,
@@ -485,24 +486,20 @@ export function AdminTablesTab({
     spacious: 'py-5 px-5 text-sm',
   }[density];
 
-  return (
-    <div className="space-y-4 animate-fade-in">
-      <div className="admin-order-tools">
-        <div className="flex flex-wrap items-center gap-2">
+  const tools = (
+    <div className="admin-list-tools">
             {/* Columns Customizer Popover */}
             <div className="relative">
-              <button
+              <Button
                 ref={columnPickerTrigger}
-                type="button"
+                variant="outline"
+                size="compact"
                 aria-expanded={showColumnPicker}
                 aria-controls="admin-column-picker-panel"
                 onClick={() => setShowColumnPicker(!showColumnPicker)}
-                className="flex items-center gap-1.5 px-3 h-11 min-h-[44px] bg-cream/60 dark:bg-background/40 border border-stone/15 dark:border-foreground/10 rounded-xl text-xs font-semibold text-deep-forest dark:text-foreground hover:bg-stone/10 transition-all"
               >
-                <Columns className="w-3.5 h-3.5 text-[var(--ui-action-text)]" />
-                <span>{isBm ? 'Lajur' : 'Columns'}</span>
-                <ChevronDown className="w-3 h-3 text-deep-forest/50 dark:text-stone/50" />
-              </button>
+                {isBm ? 'Lajur' : 'Columns'}
+              </Button>
 
               {showColumnPicker && (
                 <>
@@ -512,7 +509,7 @@ export function AdminTablesTab({
                     id="admin-column-picker-panel"
                     role="group"
                     aria-label={isBm ? 'Sesuaikan Lajur' : 'Customize Columns'}
-                    className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-60 max-w-[calc(100vw-2.5rem)] bg-card border border-stone/15 dark:border-foreground/10 rounded-2xl shadow-2xl z-30 p-3 space-y-2"
+                    className="absolute right-0 mt-2 w-60 max-w-[calc(100vw-2.5rem)] bg-card border border-stone/15 dark:border-foreground/10 rounded-2xl shadow-2xl z-30 p-3 space-y-2"
                   >
                     <div className="flex items-center justify-between border-b border-stone/10 dark:border-foreground/5 pb-2 px-1">
                       <span className="text-xs font-bold text-deep-forest dark:text-foreground">
@@ -586,57 +583,35 @@ export function AdminTablesTab({
             </div>
 
             {/* Compact CSV download: exports the filtered orders in one file */}
-            <button
+            <Button
+              variant="outline"
+              size="compact"
               onClick={handleDownloadAllCsv}
-              className="h-11 px-2.5 bg-cream/60 dark:bg-background/40 hover:bg-stone/10 border border-stone/15 dark:border-foreground/10 rounded-xl text-deep-forest dark:text-foreground transition-all text-xs flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-[0.96]"
-              title={
-                isBm
-                  ? 'Muat turun hasil tapisan dalam satu fail CSV'
-                  : 'Download filtered orders in one CSV file'
-              }
-              aria-label={
-                isBm ? 'Eksport hasil tapisan ke CSV' : 'Export filtered orders to CSV'
-              }
+              aria-label={isBm ? 'Eksport hasil tapisan ke CSV' : 'Export filtered orders to CSV'}
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span className="hidden sm:inline text-xs font-semibold">CSV</span>
-            </button>
+              CSV
+            </Button>
 
-        </div>
-      </div>
+    </div>
+  );
 
-      <div className="bg-card border border-stone/15 dark:border-foreground/10 rounded-2xl shadow-sm overflow-hidden">
+  return (
+    <div className="space-y-4 animate-fade-in">
+      {toolsSlot ? createPortal(tools, toolsSlot) : tools}
+
+      <div className="admin-rows">
         {/* Selected Rows Bulk Actions Bar */}
         {selectedIds.size > 0 && (
-          <div className="bg-charcoal text-white px-4 py-3 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-3">
-              <Check className="w-4 h-4 text-[var(--ui-action-text)]" />
-              <span className="font-semibold">
-                {selectedIds.size} {isBm ? 'rekod dipilih' : 'rows selected'}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleOpenConsolidateModal}
-                disabled={isGenerating}
-                className="flex items-center gap-1.5 px-3 py-1 bg-[var(--color-sunshine-cta)] text-charcoal font-bold rounded-lg hover:bg-[var(--color-sunshine-cta)]/90 transition-all cursor-pointer shadow-xs disabled:opacity-50"
-              >
-                {isGenerating ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <FileText className="w-3.5 h-3.5" />
-                )}
-                <span>
-                  {isBm ? 'Jana Invois Pelanggan (PDF)' : 'Generate Customer Invoices (PDF)'}
-                </span>
-              </button>
-              <button
-                onClick={() => setSelectedIds(new Set())}
-                className="px-2.5 py-1 bg-white/10 hover:bg-white/20 font-medium rounded-lg transition-all"
-              >
-                {isBm ? 'Kosongkan pilihan' : 'Clear selection'}
-              </button>
-            </div>
+          <div className="flex flex-wrap items-center gap-2 bg-[var(--ui-raised)] py-2 pl-4 pr-2">
+            <p className="mr-auto text-sm font-semibold" role="status">
+              {selectedIds.size} {isBm ? 'dipilih' : 'selected'}
+            </p>
+            <Button variant="ghost" size="compact" onClick={() => setSelectedIds(new Set())}>
+              {isBm ? 'Kosongkan pilihan' : 'Clear selection'}
+            </Button>
+            <Button size="compact" onClick={handleOpenConsolidateModal} isLoading={isGenerating}>
+              {isBm ? 'Jana invois (PDF)' : 'Generate invoices (PDF)'}
+            </Button>
           </div>
         )}
 
@@ -690,64 +665,46 @@ export function AdminTablesTab({
                 />
                 {isBm ? 'Pilih semua pada halaman ini' : 'Select all on this page'}
               </label>
-              <div className="space-y-3 p-3">
+              <div>
                 {paginatedOrders.map((order, index) => {
                   const isFinal = hasIssuedInvoice(order);
+                  const facts = [
+                    visibleColumns.has('dateTime') && adminEventLabel(order, language),
+                    visibleColumns.has('quantity') && `${order.quantity || 0} ${isBm ? 'orang' : 'pax'}`,
+                  ].filter(Boolean).join(' · ');
                   return (
-                    <article
-                      key={order.id || index}
-                      className="rounded-2xl border border-stone/15 bg-card p-4 shadow-sm dark:border-foreground/10"
-                    >
-                      <div className="flex items-start gap-3">
-                        <input
-                          type="checkbox"
-                          disabled={!order.id}
-                          checked={!!order.id && selectedIds.has(order.id)}
-                          onChange={() => order.id && handleSelectRow(order.id)}
-                          aria-label={isBm ? 'Pilih rekod' : 'Select record'}
-                          className="mt-1 h-4 w-4 shrink-0 rounded border-stone/30"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <h3 className="break-words font-bold text-deep-forest dark:text-foreground">
-                            {order.to || order.name || (isBm ? 'Tanpa nama' : 'Unnamed')}
-                          </h3>
-                          {order.to && order.name && (
-                            <p className="mt-0.5 break-words text-xs text-deep-forest/60 dark:text-stone/70">
-                              {order.name}
-                            </p>
-                          )}
-                          {visibleColumns.has('dateTime') && (
-                            <p className="mt-2 text-sm text-deep-forest/70 dark:text-stone/80">
-                              {formatAdminEvent(order, language) || '—'}
-                            </p>
-                          )}
-                          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                            {visibleColumns.has('status') && (
-                              <OrderStatusBadge status={order.status} language={language} />
-                            )}
-                            {visibleColumns.has('quantity') && (
-                              <span className="rounded-full bg-stone/10 px-2.5 py-1 font-semibold text-deep-forest dark:bg-foreground/10 dark:text-foreground">
-                                {order.quantity || 0} pax
-                              </span>
-                            )}
-                            {visibleColumns.has('totalAmount') && (
-                              <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                                {typeof order.totalAmount === 'number'
-                                  ? `RM ${order.totalAmount.toFixed(2)}`
-                                  : isBm
-                                    ? 'Jumlah belum ditetapkan'
-                                    : 'Total pending'}
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                    <article key={order.id || index} className="admin-record">
+                      <input
+                        type="checkbox"
+                        disabled={!order.id}
+                        checked={!!order.id && selectedIds.has(order.id)}
+                        onChange={() => order.id && handleSelectRow(order.id)}
+                        aria-label={`${isBm ? 'Pilih rekod' : 'Select record'} ${order.to || order.name || ''}`.trim()}
+                      />
+                      <div className="min-w-0">
+                        <h3>{order.to || order.name || (isBm ? 'Tanpa nama' : 'Unnamed')}</h3>
+                        {facts && <p>{facts}</p>}
                       </div>
-                      <details className="group mt-4 border-t border-stone/10 pt-3 dark:border-foreground/10">
-                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-deep-forest dark:text-foreground">
+                      <div className="admin-order-line-state">
+                        {visibleColumns.has('status') && <OrderStatusBadge status={order.status} language={language} />}
+                        {visibleColumns.has('totalAmount') && typeof order.totalAmount === 'number' && (
+                          <span className="admin-order-line-money">{formatRinggit(order.totalAmount)}</span>
+                        )}
+                      </div>
+                      <details className="group">
+                        <summary>
                           {isBm ? 'Butiran dan tindakan' : 'Details and actions'}
                           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
                         </summary>
-                        <dl className="mt-4 grid grid-cols-1 gap-3 text-sm">
+                        <dl className="mt-1 grid grid-cols-1 gap-3 pb-3 text-sm">
+                          {visibleColumns.has('name') && order.to && order.name && (
+                            <div>
+                              <dt className="text-xs text-deep-forest/60 dark:text-stone/60">
+                                {isBm ? 'Pemohon' : 'Contact person'}
+                              </dt>
+                              <dd className="mt-1 break-words text-deep-forest dark:text-foreground">{order.name}</dd>
+                            </div>
+                          )}
                           {visibleColumns.has('meals') && (
                             <div>
                               <dt className="text-xs text-deep-forest/60 dark:text-stone/60">
@@ -869,7 +826,7 @@ export function AdminTablesTab({
                           );
                         })()}
                         {visibleColumns.has('actions') && (
-                          <div className="mt-4 flex flex-wrap gap-2">
+                          <div className="mt-4 flex flex-wrap gap-2 pb-4">
                             <button
                               type="button"
                               onClick={() => openOrderDetail(order)}

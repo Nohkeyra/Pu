@@ -1177,15 +1177,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       setCurrentStep(5);
       void sendPreliminaryInvoice(createdOrder, authorization, submissionKey);
 
+      // The success screen says it; a toast on top would repeat it and cover the reference number.
       triggerNotification(NotificationType.Success);
-      toast({
-        title: tText('Booking Sent', 'Tempahan Dihantar'),
-        description: tText(
-          'Your catering inquiry has been processed.',
-          'Permohonan tempahan katering anda telah berjaya dihantar.'
-        ),
-        variant: 'success',
-      });
       logOrderSubmitted(
         bookingReference,
         orderData.totalAmount,
@@ -1731,6 +1724,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                     setShowPdfPreviewModal={setShowPdfPreviewModal}
                     handleResetForm={handleResetForm}
                     handleShareBookingReference={handleShareBookingReference}
+                    language={language === 'bm' ? 'bm' : 'en'}
                     tText={tText}
                   />
                 )}

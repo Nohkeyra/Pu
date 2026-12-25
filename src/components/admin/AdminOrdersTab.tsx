@@ -1,8 +1,9 @@
 import { useRememberedListScroll } from '@/hooks/ui/useRememberedView';
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
-  AlertTriangle,
   Check,
+  CheckCheck,
   Send,
   FileSpreadsheet,
   Inbox,
@@ -11,13 +12,12 @@ import {
 import { Button } from '@/components/ui/button';
 import type { ToastVariant } from '@/components/ui/Toast';
 import { Switch } from '@/components/ui/switch';
-import { formatDateTimeDisplay } from '@/lib/utils';
-import { formatAdminEvent } from '@/lib/adminOrderFilters';
+import { adminEventLabel } from '@/lib/adminOrderFilters';
+import { formatRinggit } from '@/lib/utils';
 import { hasPositiveOrderPricing } from '@/lib/adminKpiStats';
 import type { Order } from '@/types';
 import { AdminOrdersExportSheet } from './AdminOrdersExportSheet';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Card } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -44,15 +44,6 @@ function OrderListRow({
   index, style, ariaAttributes, records, selectedOrderIds, starredOrderIds, ...rowProps
 }: RowComponentProps<OrderListRowProps>) {
   const order = records[index];
-  const dateLabel = formatAdminEvent(order, rowProps.language) || (order.orderId ? `#${order.orderId}` : '—');
-  const statusTone = {
-    approved: 'bg-[var(--ui-green)]',
-    billed: 'bg-[var(--ui-green)]',
-    in_transit: 'bg-sky-500',
-    cancel_requested: 'bg-rose-500',
-    cancelled: 'bg-[var(--ui-orange)]',
-  };
-
   return (
     <AdminOrderRow
       key={order.id || order.orderId || index}
@@ -62,10 +53,9 @@ function OrderListRow({
       order={order}
       isSelected={Boolean(order.id && selectedOrderIds.has(order.id))}
       isStarred={Boolean(order.id && starredOrderIds.has(order.id))}
-      formattedHeaderDate={dateLabel}
+      formattedHeaderDate={adminEventLabel(order, rowProps.language)}
       clientName={order.to || order.name || order.company || '—'}
-      totalAmount={order.totalAmount != null ? `RM ${Number(order.totalAmount).toFixed(2)}` : '—'}
-      stripColor={statusTone[order.status as keyof typeof statusTone] || 'bg-[var(--ui-yellow)]'}
+      totalAmount={order.totalAmount != null ? formatRinggit(Number(order.totalAmount)) : ''}
     />
   );
 }
@@ -95,7 +85,10 @@ export function AdminOrdersTab({
   handleAnswerCancellation,
   handleUpdateStatus,
   toast,
+  toolsSlot,
 }: {
+  /** Where Select and Export sit: the results line of the search bar. */
+  toolsSlot?: HTMLElement | null;
   viewScope?: string;
   onReadOrder?: (order: Order) => void;
   orders: Order[];
@@ -125,199 +118,151 @@ export function AdminOrdersTab({
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [starredOrderIds, setStarredOrderIds] = useState<Set<string>>(new Set());
   const rememberedListRef = useRememberedListScroll(viewScope + ':orders:listScroll');
-  const [windowWidth, setWindowWidth] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth : 1024
-  );
   const [longPressedOrder, setLongPressedOrder] = useState<Order | null>(null);
 
+  // Rows are virtualised, so their height is fixed: two lines, or three where a
+  // narrow screen or large text (Settings > Text size) wraps the facts.
+  const [rowHeight, setRowHeight] = useState(76);
   useEffect(() => {
-    const handleResize = () => {
-      setWindowWidth(window.innerWidth);
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      setRowHeight(Math.round(rem * (window.innerWidth / rem < 24 ? 6.25 : 4.75)));
     };
-    window.addEventListener('resize', handleResize, { passive: true });
-    return () => window.removeEventListener('resize', handleResize);
+    measure();
+    window.addEventListener('resize', measure, { passive: true });
+    return () => window.removeEventListener('resize', measure);
   }, []);
 
-  const rowHeight = windowWidth < 420 ? 136 : 128;
+  const tools = (
+    <div className="admin-list-tools">
+      <Button id="admin-select-btn" variant="outline" size="compact" aria-pressed={isSelectMode} onClick={() => {
+        setIsSelectMode(!isSelectMode);
+        if (isSelectMode) setSelectedOrderIds(new Set());
+      }}>
+        {isSelectMode ? t('admin_select_done') : t('admin_select')}
+      </Button>
+      <Button id="admin-export-btn" variant="outline" size="compact" onClick={() => {
+        triggerLightImpact();
+        setIsExportOpen(true);
+      }}>
+        {t('admin_export')}
+      </Button>
+    </div>
+  );
+  // The cancellation view answers each request above; a second copy of the same orders helps only to tick them.
+  const listed = cancelRequests.length > 0 && !isSelectMode
+    ? searchedOrders.filter((order) => !cancelRequests.includes(order))
+    : searchedOrders;
+  const allSelected = searchedOrders.length > 0 && searchedOrders.every((o) => o.id && selectedOrderIds.has(o.id));
 
   return (
     <>
-      {/* Cancellation Requests Section */}
+      {toolsSlot ? createPortal(tools, toolsSlot) : tools}
+
       {cancelRequests.length > 0 && (
-        <div className="mb-6 p-5 bg-amber-500/10 border border-amber-500/30 rounded-xl backdrop-blur-sm">
-          <h2 className="text-base font-bold text-amber-900 dark:text-amber-300 mb-3 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600" />
-            {t('cancellation_requests') || 'Cancellation Requests'} ({cancelRequests.length})
-          </h2>
-          <div className="space-y-2.5">
-            {cancelRequests.map((order, idx) => (
-              <Card
-                key={order.id || `cancel-${idx}`}
-                variant="default"
-                padding="sm"
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 border-amber-500/20"
-              >
-                <div>
-                  <p className="font-semibold text-sm text-foreground">
-                    {order.name} ({order.quantity} pax)
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatDateTimeDisplay(order.dateTime || order.eventDate || order.date)}
-                  </p>
-                </div>
-                <div className="flex gap-2 shrink-0">
-                  <Button className="min-h-11" onClick={() => order.id && handleAnswerCancellation(order.id)}>
-                    {t('admin_cancel_request_answer')}
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
+        <section className="admin-cancel-requests" aria-label={t('cancellation_requests')}>
+          {cancelRequests.map((order, idx) => (
+            <div key={order.id || `cancel-${idx}`}>
+              <button type="button" onClick={() => openOrderDetail(order)}>
+                <strong>{order.to || order.name}</strong>
+                <span>{adminEventLabel(order, language)} · {order.quantity} {language === 'bm' ? 'orang' : 'pax'}</span>
+              </button>
+              <Button size="compact" onClick={() => order.id && handleAnswerCancellation(order.id)}>
+                {t('admin_cancel_request_answer')}
+              </Button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {isSelectMode && (
+        <div className="admin-select-bar" role="group" aria-label={t('admin_select')}>
+          <label htmlFor="email-filter-toggle">
+            <Switch
+              id="email-filter-toggle"
+              checked={filterBySameEmail}
+              onCheckedChange={(checked) => setFilterBySameEmail?.(checked)}
+            />
+            {t('admin_same_email')}
+          </label>
+          {searchedOrders.length > 0 && (
+            <Button
+              variant="ghost"
+              size="compact"
+              onClick={() => {
+                if (allSelected) {
+                  setSelectedOrderIds(new Set());
+                  return;
+                }
+                let toSelect = searchedOrders.filter((o) => Boolean(o.id));
+                if (filterBySameEmail) {
+                  const emailOf = (o: Order) => String(o.email || '').trim().toLowerCase();
+                  const target = toSelect.map(emailOf).find(Boolean);
+                  if (target) toSelect = toSelect.filter((o) => emailOf(o) === target);
+                }
+                setSelectedOrderIds(new Set(toSelect.map((o) => o.id!)));
+              }}
+            >
+              <CheckCheck className="size-4" aria-hidden="true" />
+              {allSelected ? t('deselect_all') : t('select_all_orders')}
+            </Button>
+          )}
+          {selectedOrderIds.size > 0 && handleBatchDelete && (
+            <Button
+              variant="outline"
+              size="compact"
+              className="admin-select-delete"
+              onClick={async () => {
+                await handleBatchDelete(Array.from(selectedOrderIds));
+                setSelectedOrderIds(new Set());
+              }}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              {t('admin_delete')} ({selectedOrderIds.size})
+            </Button>
+          )}
         </div>
       )}
 
-      <div className="admin-order-tools">
-        <div className="flex flex-wrap items-center gap-2">
-          <Switch
-            id="select-mode-toggle"
-            checked={isSelectMode}
-            onCheckedChange={(checked) => {
-              setIsSelectMode(checked);
-              if (!checked) setSelectedOrderIds(new Set());
-            }}
-          />
-          <label htmlFor="select-mode-toggle" className="text-sm font-semibold">
-            {language === 'bm' ? 'Mod Pilih' : 'Select Mode'}
-          </label>
-          <Button id="admin-export-btn" variant="outline" size="sm" onClick={() => {
-            triggerLightImpact();
-            setIsExportOpen(true);
-          }}>
-            <FileSpreadsheet className="w-4 h-4" />
-            {language === 'bm' ? 'Eksport' : 'Export'}
-          </Button>
+      {(listed.length > 0 || cancelRequests.length === 0) && (
+        <div className="admin-rows admin-order-list">
+          {listed.length === 0 ? (
+            <EmptyState
+              className="m-4"
+              icon={<Inbox className="w-10 h-10 opacity-70" aria-hidden />}
+              title={
+                hasSearch
+                  ? language === 'bm'
+                    ? 'Tiada hasil carian'
+                    : 'No matching orders'
+                  : t('no_orders') || 'No orders'
+              }
+              description={
+                hasSearch
+                  ? language === 'bm'
+                    ? 'Cuba tukar kata kunci atau kosongkan carian.'
+                    : 'Try a different keyword or clear the search.'
+                  : language === 'bm'
+                    ? 'Laraskan penapis tarikh atau tunggu pesanan baharu.'
+                    : 'Adjust date filters or wait for new orders.'
+              }
+            />
+          ) : (
+            <List
+              listRef={rememberedListRef}
+              style={{ height: Math.min(listed.length * rowHeight, 900), width: '100%' }}
+              rowCount={listed.length}
+              rowHeight={rowHeight}
+              rowProps={{
+                records: listed, selectedOrderIds, starredOrderIds, language, isSelectMode, getStatusBadge,
+                handleToggleOrderSelect, setStarredOrderIds, onReadOrder, openOrderDetail, openSendDialog,
+                handleDelete, setLongPressedOrder,
+              }}
+              rowComponent={OrderListRow}
+            />
+          )}
         </div>
-        {/* Row 3: Selection tools — only when Select Mode is on */}
-        {isSelectMode && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--color-light-forest)] dark:border-secondary">
-            <div className="flex items-center gap-2.5 px-3.5 bg-[var(--color-cream-dark)] dark:bg-background/50 border border-[var(--color-light-forest)] dark:border-secondary rounded-xl h-10 min-h-[40px]">
-              <Switch
-                id="email-filter-toggle"
-                checked={filterBySameEmail}
-                onCheckedChange={(checked) => setFilterBySameEmail?.(checked)}
-              />
-              <label
-                htmlFor="email-filter-toggle"
-                className="text-xs sm:text-sm font-semibold text-[var(--ui-green)]/80 dark:text-foreground cursor-pointer select-none whitespace-nowrap"
-              >
-                {language === 'bm' ? 'Emel Sama' : 'Same Email'}
-              </label>
-            </div>
-
-            {searchedOrders.length > 0 && (
-              <div className="flex items-center gap-2">
-                {selectedOrderIds.size > 0 && handleBatchDelete && (
-                  <Button
-                    variant="default"
-                    size="default"
-                    onClick={async () => {
-                      await handleBatchDelete(Array.from(selectedOrderIds));
-                      setSelectedOrderIds(new Set());
-                    }}
-                    className="h-10 min-h-[40px] bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm px-4 rounded-xl shadow-xs flex items-center gap-2 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>
-                      {language === 'bm'
-                        ? `Padam (${selectedOrderIds.size})`
-                        : `Delete (${selectedOrderIds.size})`}
-                    </span>
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  size="default"
-                  onClick={() => {
-                    const allSelected = searchedOrders.every(
-                      (o) => o.id && selectedOrderIds.has(o.id)
-                    );
-                    if (allSelected) {
-                      setSelectedOrderIds(new Set());
-                      return;
-                    }
-                    let toSelect = searchedOrders.filter((o) => Boolean(o.id));
-                    if (filterBySameEmail) {
-                      const first = toSelect.find((o) => o.email);
-                      if (first?.email) {
-                        const target = String(first.email).trim().toLowerCase();
-                        toSelect = toSelect.filter(
-                          (o) =>
-                            String(o.email || '')
-                              .trim()
-                              .toLowerCase() === target
-                        );
-                      }
-                    }
-                    setSelectedOrderIds(new Set(toSelect.map((o) => o.id!)));
-                  }}
-                  className="h-10 min-h-[40px] border-[var(--color-light-forest)] dark:border-secondary font-semibold rounded-xl text-xs sm:text-sm text-[var(--ui-green)] dark:text-foreground hover:bg-[var(--ui-yellow)]/10 dark:hover:bg-secondary"
-                >
-                  {searchedOrders.every((o) => o.id && selectedOrderIds.has(o.id)) ? (
-                    <>
-                      <Check className="w-4 h-4 mr-1.5 text-[var(--ui-yellow)]" />
-                      {t('deselect_all')}
-                    </>
-                  ) : (
-                    <>
-                      <Check className="w-4 h-4 mr-1.5 opacity-40" />
-                      {t('select_all_orders')}
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Jotform-style Submissions List */}
-      <div className="rounded-xl border border-[var(--color-light-forest)] dark:border-secondary bg-card overflow-hidden shadow-xs">
-        {searchedOrders.length === 0 ? (
-          <EmptyState
-            className="m-4"
-            icon={<Inbox className="w-10 h-10 opacity-70" aria-hidden />}
-            title={
-              hasSearch
-                ? language === 'bm'
-                  ? 'Tiada hasil carian'
-                  : 'No matching orders'
-                : t('no_orders') || 'No orders'
-            }
-            description={
-              hasSearch
-                ? language === 'bm'
-                  ? 'Cuba tukar kata kunci atau kosongkan carian.'
-                  : 'Try a different keyword or clear the search.'
-                : language === 'bm'
-                  ? 'Laraskan penapis tarikh atau tunggu pesanan baharu.'
-                  : 'Adjust date filters or wait for new orders.'
-            }
-          />
-        ) : (
-          <List
-            listRef={rememberedListRef}
-            style={{ height: Math.min(searchedOrders.length * rowHeight, 900), width: '100%' }}
-            rowCount={searchedOrders.length}
-            rowHeight={rowHeight}
-            rowProps={{
-              records: searchedOrders, selectedOrderIds, starredOrderIds, language, isSelectMode, getStatusBadge,
-              handleToggleOrderSelect, setStarredOrderIds, onReadOrder, openOrderDetail, openSendDialog,
-              handleDelete, setLongPressedOrder,
-            }}
-            rowComponent={OrderListRow}
-          />
-        )}
-      </div>
+      )}
 
       <AdminOrdersExportSheet
         isOpen={isExportOpen}
@@ -332,27 +277,22 @@ export function AdminOrdersTab({
       />
 
       <Dialog open={!!longPressedOrder} onOpenChange={(open) => !open && setLongPressedOrder(null)}>
-        <DialogContent className="sm:max-w-md bg-card dark:bg-background p-0 border-0 overflow-hidden">
-          <div className="p-4 sm:p-6 bg-card border-b border-card dark:border-secondary">
-            <DialogHeader>
-              <DialogTitle className="text-lg font-bold text-deep-forest dark:text-foreground">
-                {language === 'bm' ? 'Tindakan Pantas' : 'Quick Actions'}: #
-                {longPressedOrder?.orderId || longPressedOrder?.id?.slice(-4).toUpperCase()}
-              </DialogTitle>
-              <DialogDescription className="text-muted-foreground">
-                {longPressedOrder?.name || longPressedOrder?.to || 'Customer'}
-              </DialogDescription>
-            </DialogHeader>
-          </div>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{language === 'bm' ? 'Tindakan pantas' : 'Quick actions'}</DialogTitle>
+            <DialogDescription className="break-words">
+              {longPressedOrder?.to || longPressedOrder?.name}
+            </DialogDescription>
+          </DialogHeader>
 
-          <div className="p-2 sm:p-4 grid gap-2">
+          <div className="grid gap-2">
             {longPressedOrder?.status !== 'approved' &&
               longPressedOrder?.status !== 'billed' &&
               longPressedOrder?.status !== 'cancel_requested' &&
               longPressedOrder?.status !== 'cancelled' && (
                 <Button
                   variant="outline"
-                  className="w-full justify-start min-h-11 py-2 text-[var(--ui-green)] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950 border-emerald-200 dark:border-emerald-900"
+                  className="w-full justify-start"
                   onClick={() => {
                     if (longPressedOrder?.id && handleUpdateStatus) {
                       handleUpdateStatus(longPressedOrder.id, 'approved');
@@ -360,15 +300,15 @@ export function AdminOrdersTab({
                     }
                   }}
                 >
-                  <Check className="w-4 h-4 mr-2" />
-                  {language === 'bm' ? 'Luluskan Tempahan' : 'Approve Order'}
+                  <Check className="size-4" aria-hidden="true" />
+                  {language === 'bm' ? 'Luluskan tempahan' : 'Approve Order'}
                 </Button>
               )}
 
             {longPressedOrder?.status === 'approved' && (
               <Button
                 variant="outline"
-                className="w-full justify-start min-h-11 py-2 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 border-indigo-200 dark:border-indigo-900"
+                className="w-full justify-start"
                 onClick={() => {
                   if (!longPressedOrder?.id) return;
                   if (hasPositiveOrderPricing(longPressedOrder)) {
@@ -381,20 +321,20 @@ export function AdminOrdersTab({
                   setLongPressedOrder(null);
                 }}
               >
-                <FileSpreadsheet className="w-4 h-4 mr-2" />
+                <FileSpreadsheet className="size-4" aria-hidden="true" />
                 {hasPositiveOrderPricing(longPressedOrder)
                   ? language === 'bm'
-                    ? 'Tandakan Sebagai Dibilkan'
+                    ? 'Tandakan sebagai dibilkan'
                     : 'Mark as Billed'
                   : language === 'bm'
-                    ? 'Tetapkan Harga & Bilkan'
+                    ? 'Tetapkan harga dan bilkan'
                     : 'Set Pricing & Bill'}
               </Button>
             )}
 
             <Button
               variant="outline"
-              className="w-full justify-start min-h-11 py-2 text-[var(--ui-yellow)] hover:bg-sunshine/10 dark:text-amber-500 dark:hover:bg-amber-950 border-sunshine/30 dark:border-amber-900/50"
+              className="w-full justify-start"
               onClick={() => {
                 if (longPressedOrder) {
                   openSendDialog(longPressedOrder);
@@ -402,15 +342,13 @@ export function AdminOrdersTab({
                 }
               }}
             >
-              <Send className="w-4 h-4 mr-2" />
-              {language === 'bm' ? 'Hantar Invois WhatsApp' : 'Send WhatsApp Invoice'}
+              <Send className="size-4" aria-hidden="true" />
+              {language === 'bm' ? 'Hantar invois' : 'Send invoice'}
             </Button>
 
-            <div className="h-px bg-secondary my-1" />
-
             <Button
-              variant="outline"
-              className="w-full justify-start min-h-11 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950 border-rose-200 dark:border-rose-900"
+              variant="ghost"
+              className="mt-2 w-full justify-start text-[var(--ui-danger-text)] dark:text-[var(--ui-danger-text)]"
               onClick={() => {
                 if (longPressedOrder?.id) {
                   handleDelete(longPressedOrder.id);
@@ -418,8 +356,8 @@ export function AdminOrdersTab({
                 }
               }}
             >
-              <Trash2 className="w-4 h-4 mr-2" />
-              {language === 'bm' ? 'Padam Tempahan' : 'Delete Order'}
+              <Trash2 className="size-4" aria-hidden="true" />
+              {language === 'bm' ? 'Padam tempahan' : 'Delete Order'}
             </Button>
           </div>
         </DialogContent>

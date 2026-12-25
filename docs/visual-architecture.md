@@ -261,10 +261,41 @@ tempat nak display semua maklumat ... make it simple , click to view more".
 - Booking form labels: small capitals with wide spacing → sentence case (`.order-field-label`, `.order-section-label`). The customer's name comes first; department and Attn are folded under "Tambah butiran lain".
 - Browser checks: `e2e/delete-account.spec.ts` ("customer booking cards", "Lihat butiran").
 
+### Admin order details, simple first (2026-12-25)
+
+Owner: "Pu admin , butiran tempahan , awak ni memang suka design macam tu ke ?" and "make it simple , click to view more".
+
+- Fifteen facts in one list under orange capitals → date, time, guests and client on top, then menu by meal, place, notes and price; who booked is folded to a name → the admin sees at once which order it is; 178 words became 88 and the scroll is less than half as long on a phone.
+- Footer: up to five coloured buttons (green, indigo, red outlines) and a second Close → one main action chosen by status (set price and bill, send invoice, answer the cancellation), Reject beside it while the order is pending, the rest behind the three dots with Delete last → one thing to press.
+- Main action with no price: greyed out → it reads "Enter the price" and moves to the empty field; it turns into "Set price and bill" once every meal has a price. The total reads "Not set yet" until then → nothing looks ready to bill at RM 0.00. Approving without a price stays in the order row's long-press menu.
+- Delete order: the palette's orange, like the actions above it → red (`--ui-delete-text`, #B3261E light, #FF7A70 dark) → the one step that cannot be undone stands apart. `--ui-danger` and `--ui-danger-text` are unchanged.
+- Price of an issued invoice: always open for editing → one line with the total; a tap opens the fields and "Update invoice".
+- Delivery steps: always shown, disabled when passed → from the day of the event (or once on the way) under the address, before that behind the three dots; a passed step disappears.
+- The total in words, the second "Order summary" and the "tell the customer" sentence are gone from here. The summary stays in the order row's menu; the words stay on the PDF.
+- The order progress tracker, PAID stamp and invoice number reveal are unchanged.
+- Shared with the customer's details: `src/components/order/OrderDetailsParts.tsx`, `src/components/order/order-details.css`. Browser checks: `e2e/delete-account.spec.ts` ("admin order details").
+
 ### Landing layout fixes (2026-12-25)
 
 - Our Story, 768–1023px: photo and text stacked on the left with an empty right side → side by side as on desktop. On a phone the photo is centred.
 - More Than a Meal: a slightly lighter band with lines above and below → the same canvas as every other section (owner: "warna background berbelang").
+
+### Simple screens (2026-12-25)
+
+Owner: "Takkan semua tempat nak display semua maklumat ... make it simple , click to view more". Each line is old → new.
+
+- After a booking is sent: a framed hero, the same facts twice and six equal buttons, the WhatsApp one invisible in dark mode → a title, three facts, one main button ("Lihat tempahan ini"), two outline buttons and two links.
+- Admin orders: a card for each order with its own star and menu, inside a bordered search box and a tool box → one flat list; Select, Export and the layout switch share the results line; the star moved into the order's menu. A paid order shows its PAID stamp in place of the status.
+- Cancellation requests filter: the same order in a card and again in the list → once, with its answer button.
+- Admin table on a phone: cards inside a card → the same flat rows, with "Butiran dan tindakan" in a fold.
+- Export: a home-made sheet on a pale backdrop with cut-off text → the shared Dialog with two rows.
+- Menu manager: the title twice, two count badges, five coloured category buttons and three controls on each dish → search and Add, one row of categories, and a row with picture, name, price and a show/hide switch. A tap edits; delete is inside the editor and the long-press menu.
+- Payment Advice: the rules three times → once, in a fold at the end; the text of an email opens with a tap.
+- More: four cards with a description and a link → four rows.
+- Settings > Admin controls: Updates and Checks were boxes in four colours, partly in English → plain fields and rows in the app's language; the texture no longer shows through the card.
+- Calendar: B, L and T codes and "160p" in a day → the number of people; a booking card with two buttons and a hint → one row. The time is the stored one (it showed 3:00 PM when an order had none in `dateTime`).
+- Crash screen: English with the raw error → one Malay or English sentence; the error still goes to Crashlytics.
+- Headings: letter-spacing -0.035em → -0.015em, because words ran together at 20-24px.
 
 ### Order feedback motion (2026-12-18)
 
@@ -272,7 +303,7 @@ Owner request: add these on top of the existing motion; nothing existing is repl
 
 - Admin order detail: a status badge only → the badge plus an order progress tracker (received, approved, invoiced, delivered or on the way, completed; no delivery step for self pickup; hidden for cancelled and rejected). A step reached while the panel is open fills its connector and draws its tick (250 ms); the active rider step shows a motorbike and one soft ring → the owner wants to see the order move. Logic lives in `src/lib/orderProgress.ts`; the rider stage stays separate from billing.
 - Invoice summary: the RW number appeared without feedback → when an invoice is issued while the panel is open, the panel prints in (280 ms) and the stored RW number's characters slide up in turn → a visible confirmation that the invoice exists. No count-up, because an invented RW number must never appear.
-- Payment: "Paid" text only → a PAID stamp beside it in the detail panel and on the admin order row; it presses on (260 ms, no rubbery overshoot) only when the order turns paid on screen → recognisable at a glance, professional rather than playful.
+- Payment: "Paid" text only → a PAID stamp beside it in the detail panel, and in place of the status on the admin order row (2026-12-25); it presses on (260 ms, no rubbery overshoot) only when the order turns paid on screen → recognisable at a glance, professional rather than playful.
 - Loading: the logo loader on the admin orders tab and customer bookings list → skeleton order cards with a slow sweep, one status announcement → the layout no longer jumps when orders arrive. `WawasanLoader` stays everywhere else, unchanged.
 - APK welcome and splash, dark mode (2026-12-20, owner's pick): old → the board cast a fixed shadow down and to the right (`drop-shadow(2px 4px 3px)`) → new → a soft shadow with no offset all round the board (`drop-shadow(0 0 2px) drop-shadow(0 0 6px)`) → reason: in the dark room the lit sign is the only light, so its shadow cannot fall in one direction; the gap reads as the plate standing off the wall. Light mode keeps its daylight shadow. Guarded by `src/lib/neonFlow.test.ts` and `e2e/welcome-sign-light.spec.ts`.
 - APK welcome: the words were static → "Welcome!", the underline, the tagline and Get Started come in one after another as the neon lettering lights (260 ms each), settled before the ignition ends. The sign, wall and neon tube flow are unchanged and the wall stays still. In dark mode the words wait for the traced tubes to load, so they always start after the 1.7 s flow has run its full length and never cut into it (`src/lib/welcomeIntro.ts`, guarded by `src/lib/welcomeIntro.test.ts`).

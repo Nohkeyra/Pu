@@ -48,6 +48,7 @@ Record a new decision here with the date and his words.
 | The customer's booking card is titled with the event date, not with the kind of event ("text Jamuan Pejabat rasanya itu tak perlu di display kot , gantikan dengan Date event"): the date first, then the day in slightly smaller text ("Date dahulu baru hari , tapi hari kecilkan sedikit size text nya"), written short like "14 Jan 27" ("panjang sangat text date tu ... Dd Mmm Yy") | 2026-12-25 |
 | Booking cards: no food photo, every second card a little lighter or darker, little room each, full information neat behind "Lihat butiran" ("belangkan setiap kad tu , a bit light or dark , lepast tu , jangan terlalu pakai ruang banyak") | 2026-12-25 |
 | What does not matter stays off a card ("Yang tak penting tak perlu la sumbat masuk dalam kad"), and no screen shows everything: simple first, tap for more ("Takkan semua tempat nak display semua maklumat ... make it simple , click to view more") | 2026-12-25 |
+| The admin's order details follow the same rule; he disliked the long list of orange capitals ("Pu admin , butiran tempahan , awak ni memang suka design macam tu ke ?") | 2026-12-25 |
 | Mee Kari as he serves it: fried tofu and fishballs, topped with sliced red chilli, daun sup and fried shallots; no cockles ("Tak ada , tapi ada taburan hirisan cili merah , daun sup , bawang goreng") | 2026-12-25 |
 | The customer says how many pieces of kuih each person gets, inside the dish's own box ("Letakkan '-[pcs]+ per pax' dalam kotak menu kuih"). Kuih Muih Campur is RM 3.50 for 2 pieces ("2 pcs RM3.5 lah"), so it starts at 2. The number is written with the dish, "Kuih Muih Campur (4 pcs per pax)", on every screen and document; the admin still sets the price. The same in Pu and PakHub | 2026-12-25 |
 
@@ -67,6 +68,7 @@ Record a new decision here with the date and his words.
 | Tight CSP ("Ketatkan CSP") | 2026-12-19 | security-and-widgets |
 | Widget names, layouts and look settings | 2026-12-19 | security-and-widgets |
 | PakHub data-only order push | 2026-12-23 | security-and-widgets |
+| Simple screens: "Takkan semua tempat nak display semua maklumat ... make it simple , click to view more"; "Yang tak penting tak perlu la sumbat masuk dalam kad" | 2026-12-25 | brand-and-ui |
 
 ## Claude's own choices, not a standard and not an owner decision
 

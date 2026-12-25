@@ -32,7 +32,6 @@ interface AdminOrderRowProps {
   formattedHeaderDate: string;
   clientName: string;
   totalAmount: string;
-  stripColor: string;
   isSelectMode: boolean;
   getStatusBadge: (status?: string) => React.ReactNode;
   handleToggleOrderSelect: (id?: string) => void;
@@ -54,7 +53,6 @@ export function AdminOrderRow({
   formattedHeaderDate,
   clientName,
   totalAmount,
-  stripColor,
   isSelectMode,
   getStatusBadge,
   handleToggleOrderSelect,
@@ -78,99 +76,45 @@ export function AdminOrderRow({
 
   const pax = getAdminOrderPax(order);
 
+  const isPaid = order.paymentStatus === 'paid';
+
   return (
     <Dialog open={actionsOpen} onOpenChange={setActionsOpen}>
-      <div {...ariaAttributes} style={style} className="px-1.5 sm:px-2 py-1">
-        <div
-          {...longPressProps}
-          className={`relative flex h-full flex-col justify-between gap-1 overflow-hidden rounded-xl border border-secondary dark:border-foreground/10 bg-card px-2.5 py-1.5 pl-3.5 transition-colors hover:border-amber-400/60 ${isSelected ? 'ring-2 ring-sunshine-cta' : ''} ${order.status === 'cancel_requested' ? 'ring-2 ring-amber-400/60' : ''}`}
-        >
-          <div className={`absolute inset-y-0 left-0 w-0.5 ${stripColor}`} />
-          <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="min-w-0 flex-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" role="button" tabIndex={0} aria-label={`${language === 'bm' ? 'Lihat butiran' : 'View details'} ${clientName}`} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOrderDetail(order); } }} onClick={(e) => { if (e.detail === 0) openOrderDetail(order); }}>
-              <h3 className="truncate text-sm font-semibold leading-snug text-deep-forest dark:text-foreground">
-                {clientName}
-              </h3>
-              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="min-w-0 break-words text-xs font-medium text-muted-foreground">
-                  {formattedHeaderDate}
-                </span>
-                {getStatusBadge(order.status)}
-              </div>
-            </div>
-            <div
-              className="shrink-0"
-              onPointerDown={(e) => e.stopPropagation()}
-              onPointerUp={(e) => e.stopPropagation()}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {isSelectMode ? (
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  onChange={() => handleToggleOrderSelect(order.id)}
-                  aria-label={`${language === 'bm' ? 'Pilih pesanan' : 'Select order'} ${clientName}`}
-                  className="h-5 w-5 cursor-pointer accent-[#f69913]"
-                />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!order.id) return;
-                    setStarredOrderIds((prev) => {
-                      const next = new Set(prev);
-                      if (next.has(order.id!)) next.delete(order.id!);
-                      else next.add(order.id!);
-                      return next;
-                    });
-                  }}
-                  aria-label={
-                    language === 'bm'
-                      ? isStarred
-                        ? 'Buang tanda penting'
-                        : 'Tanda penting'
-                      : isStarred
-                        ? 'Remove star'
-                        : 'Star order'
-                  }
-                  aria-pressed={isStarred}
-                  className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-amber-500/10"
-                >
-                  <Star
-                    className={`h-4 w-4 ${isStarred ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground'}`}
-                    aria-hidden="true"
-                  />
-                </button>
-              )}
-            </div>
+      <div {...ariaAttributes} style={style} className="admin-order-line" data-selected={isSelected || undefined}
+        data-alert={order.status === 'cancel_requested' || undefined}>
+        <div {...longPressProps} className="admin-order-line-open">
+          <div role="button" tabIndex={0} aria-label={`${language === 'bm' ? 'Lihat butiran' : 'View details'} ${clientName}`}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOrderDetail(order); } }}
+            onClick={(e) => { if (e.detail === 0) openOrderDetail(order); }}>
+            <h3>
+              {isStarred && <Star className="mr-1 inline size-3.5 fill-current text-[var(--ui-action-text)]" aria-label={language === 'bm' ? 'Penting' : 'Starred'} />}
+              {clientName}
+            </h3>
+            <p>{formattedHeaderDate} · {pax || '–'} {language === 'bm' ? 'orang' : 'pax'}</p>
           </div>
-          <div
-            className="flex min-w-0 items-center justify-between gap-2"
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                {pax || '–'} {language === 'bm' ? 'orang' : 'pax'}
-              </span>
-              <span className="truncate text-xs font-semibold text-deep-forest dark:text-emerald-400">
-                {totalAmount}
-              </span>
-              <PaidStamp key={order.id} paid={order.paymentStatus === 'paid'} language={language === 'bm' ? 'bm' : 'en'} className="shrink-0" />
-            </div>
-            <div className="flex shrink-0 items-center gap-0.5" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-              <DialogTrigger asChild>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-11 w-11 text-muted-foreground dark:text-muted-foreground"
-                  aria-label={language === 'bm' ? 'Tindakan lain' : 'More actions'}
-                  title={language === 'bm' ? 'Tindakan lain' : 'More actions'}
-                >
-                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </DialogTrigger>
-            </div>
+          <div className="admin-order-line-state">
+            {/* Paid is the last word on an order: its stamp takes the place of the status. */}
+            {isPaid ? (
+              <>
+                <span className="sr-only">{getStatusBadge(order.status)}</span>
+                <PaidStamp key={order.id} paid language={language === 'bm' ? 'bm' : 'en'} />
+              </>
+            ) : getStatusBadge(order.status)}
+            {totalAmount && <span className="admin-order-line-money">{totalAmount}</span>}
           </div>
         </div>
+        {isSelectMode ? (
+          <label className="admin-order-line-tool">
+            <input type="checkbox" checked={isSelected} onChange={() => handleToggleOrderSelect(order.id)}
+              aria-label={`${language === 'bm' ? 'Pilih pesanan' : 'Select order'} ${clientName}`} />
+          </label>
+        ) : (
+          <DialogTrigger asChild>
+            <button type="button" className="admin-order-line-tool" aria-label={language === 'bm' ? 'Tindakan lain' : 'More actions'}>
+              <MoreHorizontal size={18} aria-hidden="true" />
+            </button>
+          </DialogTrigger>
+        )}
       </div>
       <DialogContent>
         <DialogHeader>
@@ -180,13 +124,15 @@ export function AdminOrderRow({
         <div className="grid gap-2">
           {onReadOrder && (
             <Button
+              type="button"
               variant="outline"
+              className="justify-start"
               onClick={() => {
                 setActionsOpen(false);
                 onReadOrder(order);
               }}
             >
-              <ScanText className="h-4 w-4 mr-2" />
+              <ScanText className="h-4 w-4" aria-hidden="true" />
               {language === 'bm' ? 'Ringkasan pesanan' : 'Order summary'}
             </Button>
           )}
@@ -206,7 +152,27 @@ export function AdminOrderRow({
           <Button
             type="button"
             variant="outline"
-            className="justify-start text-rose-600 dark:text-rose-400"
+            className="justify-start"
+            aria-pressed={isStarred}
+            disabled={!order.id}
+            onClick={() => {
+              setActionsOpen(false);
+              setStarredOrderIds((prev) => {
+                const next = new Set(prev);
+                if (!next.delete(order.id!)) next.add(order.id!);
+                return next;
+              });
+            }}
+          >
+            <Star className={`h-4 w-4 ${isStarred ? 'fill-current text-[var(--ui-action-text)]' : ''}`} aria-hidden="true" />
+            {isStarred
+              ? (language === 'bm' ? 'Buang tanda penting' : 'Remove star')
+              : (language === 'bm' ? 'Tanda penting' : 'Star order')}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="mt-2 justify-start text-[var(--ui-danger-text)] dark:text-[var(--ui-danger-text)]"
             disabled={!order.id}
             onClick={() => {
               setActionsOpen(false);

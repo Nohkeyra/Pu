@@ -14,7 +14,7 @@ import { getOrderStatus } from '@/lib/orderStatus';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { canViewRiderTracking, getDeliveryStage } from '@/lib/riderTracking';
 import { rejectionReasonText } from '@/lib/rejectionReasons';
-import { getOrderDocumentNo } from '@/lib/utils';
+import { formatRinggit, getOrderDocumentNo } from '@/lib/utils';
 import { RESTORAN_CONTACT } from '@/constants/contact';
 import type { Order } from '@/types';
 
@@ -25,9 +25,6 @@ interface OrderDetailsSheetProps {
   onOpenDocument: (order: Order) => void;
   onTrack: (order: Order) => void;
 }
-
-const ringgit = (amount: number) =>
-  `RM ${amount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const clean = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
@@ -98,7 +95,7 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
           <div className="order-details-notice">
             {status === 'cancel_requested' && <p>{t('order_details_cancel_waiting')}</p>}
             {rejectionReason && <p>{rejectionReason}</p>}
-            {charge > 0 && <p className="order-details-charge"><span>{t('customer_cancel_charge')}</span><strong>{ringgit(charge)}</strong></p>}
+            {charge > 0 && <p className="order-details-charge"><span>{t('customer_cancel_charge')}</span><strong>{formatRinggit(charge)}</strong></p>}
           </div>
         )}
 
@@ -118,12 +115,12 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
                   <div key={index}>
                     <dt>
                       {line.kind === 'meal' ? t(line.meal ? `order_details_menu_${line.meal}` : 'order_details_price_meal') : t(`order_details_price_${line.kind}`)}
-                      {line.unit !== null && <span>{line.pax?.toLocaleString('en-MY')} × {ringgit(line.unit)}</span>}
+                      {line.unit !== null && <span>{line.pax?.toLocaleString('en-MY')} × {formatRinggit(line.unit)}</span>}
                     </dt>
-                    <dd>{ringgit(line.amount)}</dd>
+                    <dd>{formatRinggit(line.amount)}</dd>
                   </div>
                 ))}
-                <div className="order-details-total"><dt>{t('order_details_price_total')}</dt><dd>{ringgit(price.total)}</dd></div>
+                <div className="order-details-total"><dt>{t('order_details_price_total')}</dt><dd>{formatRinggit(price.total)}</dd></div>
               </dl>
             )}
           </OrderDetailsSection>

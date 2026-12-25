@@ -63,10 +63,14 @@ test('marketing/customer surface text and CTAs inherit semantic ink instead of b
 });
 
 test('order and operator actions are semantically legible in both themes', () => {
-  for (const name of ['src/components/order/Step1EventMeal.tsx', 'src/components/order/Step3ContactDetails.tsx', 'src/components/order/Step5OrderSuccess.tsx']) {
+  for (const name of ['src/components/order/Step1EventMeal.tsx', 'src/components/order/Step3ContactDetails.tsx']) {
     const content = src(name);
     assert.match(content, /text-\[var\(--ui-on-action\)\]/, `${name} missing on-action text for filled action`);
   }
+  // The last step has no fill of its own: the shared Button brings the on-action text.
+  const sent = src('src/components/order/Step5OrderSuccess.tsx');
+  assert.match(sent, /<Button asChild size="cta"/);
+  assert.doesNotMatch(sent, /text-white/);
   assert.doesNotMatch(src('src/components/admin/AdminOrderRow.tsx'), /variant="default"/);
   assert.match(src('src/components/admin/AdminOrdersTab.tsx'), /id="admin-export-btn" variant="outline"/);
   assert.doesNotMatch(src('src/components/admin/AdminOrdersTab.tsx'), /bg-\[var\(--ui-yellow\)\] text-white/);

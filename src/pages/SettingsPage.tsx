@@ -23,7 +23,6 @@ import {
   RotateCcw,
   Paintbrush,
   Terminal,
-  Radio,
   Sun,
   Moon,
   Smartphone,
@@ -1586,7 +1585,7 @@ export default function SettingsPage() {
 
           {/* ADMIN MANAGEMENT CARD (If Logged In) */}
           {(isAdmin || currentUser?.uid === 'admin' || isAdminAccount) && (
-            <div className="border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+            <div className="settings-section-card bg-card border border-[var(--ui-border)] rounded-2xl p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
@@ -1594,11 +1593,8 @@ export default function SettingsPage() {
                   </div>
                   <div>
                     <h2 className="text-sm font-bold text-deep-forest dark:text-foreground">
-                      {language === 'bm' ? 'Kawalan Pentadbir' : 'Admin Controls'}
+                      {language === 'bm' ? 'Kawalan pentadbir' : 'Admin controls'}
                     </h2>
-                    <span className="text-xs text-muted-foreground">
-                      {language === 'bm' ? 'Penyesuaian UI & Diagnostik' : 'UI Customization & Diagnostics'}
-                    </span>
                   </div>
                 </div>
 
@@ -1612,23 +1608,20 @@ export default function SettingsPage() {
                   size="sm"
                 >
                   <SegmentedControlItem value="appearance">
-                    <Palette className="w-3.5 h-3.5 inline mr-1" />
-                    UI
+                    {language === 'bm' ? 'Rupa' : 'Look'}
                   </SegmentedControlItem>
                   <SegmentedControlItem value="updates">
-                    <Radio className="w-3.5 h-3.5 inline mr-1" />
-                    Updates
+                    {language === 'bm' ? 'Kemas kini' : 'Updates'}
                   </SegmentedControlItem>
                   <SegmentedControlItem value="diagnostics">
-                    <Terminal className="w-3.5 h-3.5 inline mr-1" />
-                    Diag
+                    {language === 'bm' ? 'Semakan' : 'Checks'}
                   </SegmentedControlItem>
                 </SegmentedControl>
               </div>
 
               {/* Tab Content 1: Appearance Customizer */}
               {adminSubTab === 'appearance' && (
-                <div className="space-y-4 pt-2 border-t border-amber-500/20">
+                <div className="space-y-4 pt-2 border-t border-[var(--ui-border)]">
                   {/* Theme Accent Color */}
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-xs font-semibold text-deep-forest dark:text-foreground flex items-center gap-1.5">
@@ -1673,7 +1666,7 @@ export default function SettingsPage() {
                       className="text-xs font-bold text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1 p-0 h-auto"
                     >
                       <RotateCcw className="w-3 h-3" />
-                      {language === 'bm' ? 'Seta Semula' : 'Reset to Default'}
+                      {language === 'bm' ? 'Kembali kepada asal' : 'Reset to default'}
                     </Button>
                   </div>
                 </div>
@@ -1681,7 +1674,7 @@ export default function SettingsPage() {
 
               {/* Tab Content 2: In-App Updates */}
               {adminSubTab === 'updates' && (
-                <div className="pt-2 border-t border-amber-500/20">
+                <div className="pt-2 border-t border-[var(--ui-border)]">
                   <AdminUpdatesTab
                     adminToken={adminToken}
                     onPreviewModal={(config) => setPreviewUpdateConfig(config)}
@@ -1691,7 +1684,7 @@ export default function SettingsPage() {
 
               {/* Tab Content 3: System Diagnostics */}
               {adminSubTab === 'diagnostics' && (
-                <div className="pt-2 border-t border-amber-500/20">
+                <div className="pt-2 border-t border-[var(--ui-border)]">
                   <AdminDiagnosticsTab
                     queueAuthHeaders={authHeaders}
                     onQueueUnauthorized={handleUnauthorized}
