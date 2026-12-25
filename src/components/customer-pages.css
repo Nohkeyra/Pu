@@ -705,7 +705,7 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
 }
 .customer-menu-pcs > button:first-child > svg { translate: -4px; }
 .customer-menu-pcs > button:last-child > svg { translate: 4px; }
-.customer-menu-pcs > button:active > svg { transform: scale(.94); }
+.customer-menu-pcs > button:active > svg { scale: .96; }
 .customer-menu-pcs > button:disabled { opacity: .35; cursor: default; }
 
 .customer-page .customer-order-form:is([data-step="1"], [data-step="2"], [data-step="3"], [data-step="4"]) .customer-order-summary {
