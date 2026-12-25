@@ -219,7 +219,7 @@ export const DEFAULT_MENU_ITEMS: MenuItem[] = [
     id: 'kuih_muih_campur_sarapan',
     nameEn: 'Kuih Muih Campur',
     nameBm: 'Kuih Muih Campur',
-    descEn: 'Assorted traditional Malay sweet and savory hand-crafted kuih (2 pcs)',
+    descEn: 'Assorted traditional Malay sweet and savory hand-crafted kuih',
     descBm: 'Aneka hidangan kuih-muih tradisional Melayu manis & berempah',
     price: 3.00,
     category: 'breakfast',
