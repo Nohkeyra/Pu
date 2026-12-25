@@ -202,7 +202,7 @@ function OrderItem({
           <span className="profile-order-status">{getStatusBadge(order.status)}</span>
         </div>
         <p className="profile-order-meta">
-          {[eventTime, `${orderGuestCount(order) ?? '–'} ${t('guests', 'orang')}`].filter(Boolean).join(' · ')}
+          {[eventTime, `${orderGuestCount(order)?.toLocaleString('en-MY') ?? '–'} ${t('guests', 'orang')}`].filter(Boolean).join(' · ')}
         </p>
         {menu && <p className="profile-order-dishes">{menu}</p>}
         {rejectionReason && <p className="profile-order-reason" data-testid="rejection-reason">{rejectionReason}</p>}

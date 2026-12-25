@@ -51,7 +51,7 @@ export function OrderDetailsMenu({ order, t }: { order: Order; t: (key: string) 
         <div key={group.key} className="order-details-group">
           <h4>
             {t(`order_details_menu_${group.key}`)}
-            {group.pax !== null && <span> · {group.pax} {t('order_details_people')}</span>}
+            {group.pax !== null && <span> · {group.pax.toLocaleString('en-MY')} {t('order_details_people')}</span>}
           </h4>
           <ul>{group.items.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
         </div>
