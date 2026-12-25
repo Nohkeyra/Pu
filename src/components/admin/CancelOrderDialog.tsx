@@ -21,13 +21,39 @@ interface Props {
 /**
  * The one place where an admin cancels an order or answers a customer's request to cancel.
  * Each button names what happens to the order, so "approve" can never be read two ways.
+ * A cancellation can't be taken back, so it is asked once more; keeping the order is not.
  */
 export function CancelOrderDialog({ order, busy, onClose, onCancelOrder, onKeepOrder }: Props) {
   const { t } = useLanguage();
   const [charging, setCharging] = useState(false);
   const [amount, setAmount] = useState('');
+  const [asking, setAsking] = useState(false);
   const requested = order.status === 'cancel_requested';
   const charge = parseCancellationCharge(amount);
+  const name = order.to || order.name || '';
+
+  if (asking) {
+    const sum = charging && charge ? charge : undefined;
+    const question = t(sum ? 'admin_cancel_sure_charge' : 'admin_cancel_sure')
+      .replace('{name}', () => name).replace('{amount}', `RM ${sum?.toFixed(2)}`);
+    return (
+      <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>{question}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4">
+            <Button variant="destructive" className="min-h-11" disabled={busy} onClick={() => onCancelOrder(sum)}>
+              {t('admin_cancel_yes')}
+            </Button>
+            <Button variant="outline" className="min-h-11" disabled={busy} autoFocus onClick={() => setAsking(false)}>
+              {t('admin_cancel_back')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
@@ -35,14 +61,14 @@ export function CancelOrderDialog({ order, busy, onClose, onCancelOrder, onKeepO
         <DialogHeader>
           <DialogTitle>{t(requested ? 'admin_cancel_request_title' : 'admin_cancel_order_title')}</DialogTitle>
           <DialogDescription>
-            {order.to || order.name}. {t(requested ? 'admin_cancel_request_body' : 'admin_cancel_order_confirm')}
+            {name}. {t(requested ? 'admin_cancel_request_body' : 'admin_cancel_order_confirm')}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           {charging ? (
             <form
               className="grid gap-2"
-              onSubmit={(event) => { event.preventDefault(); if (charge && !busy) onCancelOrder(charge); }}
+              onSubmit={(event) => { event.preventDefault(); if (charge && !busy) setAsking(true); }}
             >
               <Label htmlFor="cancellation-charge">{t('admin_cancel_charge_label')}</Label>
               <Input
@@ -69,7 +95,7 @@ export function CancelOrderDialog({ order, busy, onClose, onCancelOrder, onKeepO
           ) : (
             <>
               <div className="grid gap-1">
-                <Button variant="destructive" className="min-h-11" disabled={busy} onClick={() => onCancelOrder()}>
+                <Button variant="destructive" className="min-h-11" disabled={busy} onClick={() => setAsking(true)}>
                   {t('admin_cancel_without_charge')}
                 </Button>
                 <p className="text-sm text-muted-foreground">{t('admin_cancel_without_charge_hint')}</p>
