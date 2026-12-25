@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { Ban, CheckCircle, Copy, FileText, Loader2, MapPin, MessageSquare, MoreHorizontal, Send, Trash2, Truck, X } from 'lucide-react';
+import { BadgeCheck, Ban, CheckCircle, Copy, FileText, Loader2, MapPin, MessageSquare, MoreHorizontal, Send, Trash2, Truck, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/Toast';
@@ -349,6 +349,18 @@ export function OrderDetailModal({
       { label: t('review_name_pic'), value: name },
       { label: t('order_details_phone'), value: clean(order.contact) || clean(order.phone) },
       { label: t('order_details_email'), value: clean(order.email) },
+      {
+        // Only an address its owner accepted is ever stored on an order; the invoice goes there.
+        label: t('order_review_finance_email'),
+        value: order.financeEmail ? (
+          <>
+            {order.financeEmail}{' '}
+            <span className="inline-flex items-center gap-1 whitespace-nowrap font-bold !text-[var(--ui-confirmed)]">
+              <BadgeCheck className="size-4" aria-hidden="true" /> {t('finance_email_accepted')}
+            </span>
+          </>
+        ) : '',
+      },
       { label: t('order_details_department'), value: clean(order.department) },
       // Without a boss's name the form stores the customer's own name as Attn.
       { label: t('admin_field_attn'), value: attn !== name ? attn : '' },

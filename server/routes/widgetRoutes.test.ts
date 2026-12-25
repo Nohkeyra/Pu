@@ -258,7 +258,7 @@ describe('Widget Routes Authorization & Pricing Security', () => {
       });
       await db.collection('orders').doc('consolidated_ord').set({
         to: 'Monthly Corp', meals: ['lunch'], quantity: 20, status: 'pending', eventDate: '2026-11-02',
-        billingMode: 'consolidated',
+        billingMode: 'consolidated', email: 'pic@monthly.example', financeEmail: 'finance@monthly.example',
       });
 
       const res = await fetch(`${baseUrl}/api/widget/today-pricing-orders`, {
@@ -269,6 +269,10 @@ describe('Widget Routes Authorization & Pricing Security', () => {
       const byId = Object.fromEntries(json.orders.map((o: any) => [o.id, o.billingMode]));
       expect(byId.own_invoice_ord).toBe('individual');
       expect(byId.consolidated_ord).toBe('consolidated');
+      expect(json.orders.find((o: any) => o.id === 'consolidated_ord')).toMatchObject({
+        invoiceEmailTo: 'finance@monthly.example', invoiceEmailCc: 'pic@monthly.example',
+      });
+      expect(json.orders.find((o: any) => o.id === 'own_invoice_ord')).toMatchObject({ invoiceEmailTo: '', invoiceEmailCc: '' });
     });
   });
 
@@ -566,6 +570,24 @@ describe('Widget Routes Authorization & Pricing Security', () => {
           totalAmount: 400,
         })
       );
+    });
+
+    it('queues the invoice to the finance office with a copy to the customer', async () => {
+      const db = getFirestore();
+      const enqueueSpy = vi.spyOn(invoiceQueue.service, 'enqueueInTransaction');
+      await db.collection('orders').doc('ord_finance').set({
+        to: 'Finance Client', email: 'pic@example.com', financeEmail: 'finance@example.com',
+        meals: ['lunch'], quantity: 20, status: 'pending',
+      });
+      const res = await fetch(`${baseUrl}/api/widget/set-pricing`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: 'ord_finance', prices: { lunch: 10 } }),
+      });
+      expect(res.status).toBe(200);
+      expect(enqueueSpy).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+        orderId: 'ord_finance', recipientEmail: 'finance@example.com', ccEmail: 'pic@example.com',
+      }));
     });
 
     it('applies the exact-match PETRONAS code, clears a stale one and records who billed', async () => {

@@ -8,6 +8,7 @@ import { readInvoiceBatch } from '../services/consolidatedInvoices.js';
 import { commitAdminOrderMutation } from '../services/orderMutations.js';
 import { invoiceQueue } from '../services/invoiceQueue.js';
 import { announceAdminStatusChange } from '../services/adminStatusEffects.js';
+import { invoiceRecipients, type InvoiceRecipients } from '../../src/lib/invoiceRecipients.js';
 import { toJSDate } from '../../src/lib/dateUtils.js';
 import { getOrderEventDate, isOrderDateInRange, sortOrdersByCreatedAt } from '../../src/lib/orderTimestamp.js';
 
@@ -114,7 +115,7 @@ export const MCP_TOOLS = [
   { name: 'get_calendar_events', title: 'Get calendar events', description: 'List orders/events scheduled for a specific date in Asia/Kuala_Lumpur.', inputSchema: calendarSchema, readOnly: true },
   { name: 'update_order_status', title: 'Update order status', description: 'Admin action: change an order status using the same validated status-transition rules as the Wawasan admin panel.', inputSchema: statusSchema, readOnly: false },
   { name: 'bill_order', title: 'Bill order', description: 'Admin action: set meal pricing, calculate the total, generate the official invoice number, mark the order billed, and optionally queue the final invoice PDF email durably to the customer. Only call after the user explicitly asks to bill the order.', inputSchema: billSchema, readOnly: false },
-  { name: 'send_invoice_email', title: 'Send invoice email', description: 'Admin action: queue the issued invoice PDF to be emailed to the address already on the order. Sending to any other address is done from the admin panel.', inputSchema: sendInvoiceSchema, readOnly: false },
+  { name: 'send_invoice_email', title: 'Send invoice email', description: 'Admin action: queue the issued invoice PDF to be emailed to the finance email on the order with a copy to the customer, or to the customer when the order has no finance email. Sending to any other address is done from the admin panel.', inputSchema: sendInvoiceSchema, readOnly: false },
 ] as const;
 
 async function getOrder(orderId: string) {
@@ -129,8 +130,16 @@ function activeOrder(data: Record<string, any>): boolean {
   return data.deletedByAdmin !== true && !['cancelled', 'rejected'].includes(status);
 }
 
-async function sendFinalInvoiceEmail(order: Record<string, any>, invoiceNo: string, totalAmount: number, pdfBuffer: Buffer, recipientEmail?: string) {
-  const email = (recipientEmail || order.email || order.customerEmail || '').trim();
+/**
+ * The order's own invoice recipients. A requested address must be one of them, and then only
+ * that one gets it; null when the request names any other address.
+ */
+function requestedRecipients(recipients: InvoiceRecipients, requested?: string): InvoiceRecipients | null {
+  if (!requested) return recipients;
+  return [recipients.to, recipients.cc].some((address) => address.toLowerCase() === requested) ? { to: requested, cc: '' } : null;
+}
+
+async function sendFinalInvoiceEmail(order: Record<string, any>, invoiceNo: string, totalAmount: number, pdfBuffer: Buffer, { to: email, cc }: InvoiceRecipients) {
   if (!email || !email.includes('@')) throw new Error('Order has no valid customer email.');
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) throw new Error('SMTP is not configured on the server.');
 
@@ -142,6 +151,7 @@ async function sendFinalInvoiceEmail(order: Record<string, any>, invoiceNo: stri
   await transporter.sendMail({
     from: `"Restoran Wawasan Pak Usop" <${senderEmail}>`,
     to: email,
+    ...(cc ? { cc } : {}),
     subject: lang === 'bm'
       ? `[Restoran Wawasan] Invois Rasmi ${invoiceNo} - ${companyName}`
       : `[Restoran Wawasan] Official Invoice ${invoiceNo} - ${companyName}`,
@@ -204,7 +214,7 @@ export async function executeMcpTool(name: string, rawArgs: unknown, authInfo?: 
         const snap = await db.collection('orders').get();
         const orders = sortOrdersByCreatedAt(snap.docs.map(d => ({ id: d.id, ...d.data() } as Record<string, any>))
           .filter(d => d.deletedByAdmin !== true)
-          .filter(d => [d.id, d.invoiceNo, d.name, d.to, d.attn, d.email, d.customerEmail, d.contact, d.phone].some(v => String(v || '').toLowerCase().includes(needle))), 'desc').slice(0, args.limit);
+          .filter(d => [d.id, d.invoiceNo, d.name, d.to, d.attn, d.email, d.customerEmail, d.financeEmail, d.contact, d.phone].some(v => String(v || '').toLowerCase().includes(needle))), 'desc').slice(0, args.limit);
         return result({ orders, count: orders.length });
       }
       case 'get_sales_summary': {
@@ -277,23 +287,24 @@ export async function executeMcpTool(name: string, rawArgs: unknown, authInfo?: 
           const total = batch.pages?.reduce((sum:number,page:{totalCents:number})=>sum+page.totalCents/100,0)
             ?? batch.orders.reduce((sum:number,item:{totalAmount?:number})=>sum+Number(item.totalAmount||0),0);
           if (!Number.isFinite(total)) return errorResult('Saved batch total is invalid.');
-          const batchEmail = String(batch.recipient?.email || order.email || '').trim().toLowerCase();
-          if (requested && requested !== batchEmail) return errorResult('Invoices are sent only to the email on the order. Use the admin panel to send to another address.');
-          const emailedTo = await sendFinalInvoiceEmail({...order,to:batch.recipient?.company||order.to,email:batch.recipient?.email||order.email,lang:batch.lang},invoiceNo,total,pdfBuffer);
-          return result({success:true,orderId:args.orderId,invoiceNo,emailedTo});
+          const recipients = requestedRecipients(invoiceRecipients({ email: batch.recipient?.email || order.email, financeEmail: order.financeEmail }), requested);
+          if (!recipients) return errorResult('Invoices are sent only to the email on the order. Use the admin panel to send to another address.');
+          const emailedTo = await sendFinalInvoiceEmail({...order,to:batch.recipient?.company||order.to,lang:batch.lang},invoiceNo,total,pdfBuffer,recipients);
+          return result({success:true,orderId:args.orderId,invoiceNo,emailedTo,...(recipients.cc?{copyTo:recipients.cc}:{})});
         }
-        const recipientEmail = String(order.email || order.customerEmail || '').trim();
+        const recipients = requestedRecipients(invoiceRecipients({ email: order.email || order.customerEmail, financeEmail: order.financeEmail }), requested);
+        if (!recipients) return errorResult('Invoices are sent only to the email on the order. Use the admin panel to send to another address.');
+        const { to: recipientEmail, cc: ccEmail } = recipients;
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) return errorResult('Order has no valid customer email.');
-        if (requested && requested !== recipientEmail.toLowerCase()) return errorResult('Invoices are sent only to the email on the order. Use the admin panel to send to another address.');
         // Through the durable outbox: retried, audited as a resend with who asked, its
         // outcome shown on the order, and the PDF taken from the issued invoice evidence.
         const jobId = await invoiceQueue.service.enqueueResend({
-          orderId: args.orderId, orderForPdf: { ...order, id: args.orderId }, invoiceNo, recipientEmail,
+          orderId: args.orderId, orderForPdf: { ...order, id: args.orderId }, invoiceNo, recipientEmail, ccEmail,
           totalAmount: Number(order.totalAmount || 0), companyName: order.to || order.company || 'Pelanggan',
           lang: order.lang === 'en' ? 'en' : 'bm',
         }, { requestedBy: mcpActor(authInfo), reason: 'Sent from the Claude connector (send_invoice_email)' });
         await db.collection('orders').doc(args.orderId).update({ invoiceDeliveryStatus: 'queued', invoiceDeliveryError: null });
-        return result({ success: true, orderId: args.orderId, invoiceNo, queuedFor: recipientEmail, jobId });
+        return result({ success: true, orderId: args.orderId, invoiceNo, queuedFor: recipientEmail, ...(ccEmail ? { copyTo: ccEmail } : {}), jobId });
       }
       default:
         return errorResult(`Unknown MCP tool: ${name}`);

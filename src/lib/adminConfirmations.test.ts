@@ -13,6 +13,8 @@ describe('questions before an admin step', () => {
 
   it('says when nothing is emailed, held for later, or repriced', () => {
     expect(billingConfirmation({ ...order, email: '' }, 750, 'individual', 'bm').message).toContain('tiada e-mel');
+    expect(billingConfirmation({ ...order, email: 'pic@example.com', financeEmail: 'kewangan@example.com' }, 750, 'individual', 'bm').message)
+      .toBe('Invois RW dikeluarkan dan dihantar ke kewangan@example.com, salinan ke pic@example.com.');
     expect(billingConfirmation(order, 750, 'consolidated', 'bm').message).toContain('belum dikeluarkan');
     const issued = { ...order, status: 'billed', invoiceNo: 'RW260001', invoiceDocumentId: 'doc' } as Order;
     expect(billingConfirmation(issued, 800, 'individual', 'bm').message).toContain('RW260001 akan berubah');

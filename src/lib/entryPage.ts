@@ -13,6 +13,7 @@ const ENTRY_PAGES: Record<string, { chunk: string; load: () => Promise<PageModul
   '/profile': { chunk: 'ProfilePage', load: () => import('@/pages/ProfilePage') },
   '/settings': { chunk: 'SettingsPage', load: () => import('@/pages/SettingsPage') },
   '/calendar': { chunk: 'CalendarPage', load: () => import('@/pages/CalendarPage') },
+  '/kewangan': { chunk: 'FinanceAnswerPage', load: () => import('@/pages/FinanceAnswerPage') },
   '/admin': { chunk: 'AdminPage', load: () => import('@/pages/AdminPage') },
 };
 

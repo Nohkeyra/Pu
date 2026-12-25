@@ -565,6 +565,35 @@ describe('DurableInvoiceOutboxService', () => {
   });
 
   // -------------------------------------------------------------- concurrent claims
+  describe('finance office and customer copy', () => {
+    const job = { recipientEmail: 'finance@example.test', ccEmail: 'client@example.test' };
+
+    it('sends one email to finance with the customer in copy', async () => {
+      const jobId = await a.enqueue(baseJob(job));
+      await a.processQueue();
+      expect(h.sendMail).toHaveBeenCalledTimes(1);
+      expect(h.sendMail.mock.calls[0][0]).toMatchObject({ to: 'finance@example.test', cc: 'client@example.test' });
+      expect(doc(jobId)!.status).toBe('delivered');
+    });
+
+    it('adds no copy to an email without one', async () => {
+      await a.enqueue(baseJob());
+      await a.processQueue();
+      expect(h.sendMail.mock.calls[0][0]).not.toHaveProperty('cc');
+    });
+
+    it('is a failure the admin sees when only the copy was accepted, and is not sent again', async () => {
+      const jobId = await a.enqueue(baseJob(job));
+      h.sendMail.mockResolvedValue({ messageId: 'x', accepted: ['client@example.test'], rejected: ['finance@example.test'] });
+      await a.processQueue();
+      expect(doc(jobId)).toMatchObject({ status: 'failed', isPermanent: true });
+      expect(doc(jobId)!.lastError).toContain('finance@example.test');
+      vi.setSystemTime(T0 + 3600_000);
+      await a.processQueue();
+      expect(h.sendMail).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('concurrent claims', () => {
     it('lets exactly one of two racing workers claim and send', async () => {
       seed('job1');

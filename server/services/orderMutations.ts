@@ -12,6 +12,7 @@ import { prepareIndividualEvidence } from './individualInvoiceEvidence.js';
 import { InvoiceTotalMismatchError } from './serverPdfService.js';
 import { writeIssuedDocument } from './invoiceDocuments.js';
 import { enqueueCalendarRevision } from './bookingOutbox.js';
+import { invoiceRecipients } from '../../src/lib/invoiceRecipients.js';
 
 // The admin UI updates status and billing fields only. Never spread arbitrary
 // request keys into Firestore: that permits changes to ownership, deletion flags,
@@ -231,7 +232,7 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
     const autoQueue = options.autoQueueInvoice && data.status === 'billed' && mode === 'individual'
       && (oldData.status !== 'billed' || switchedToIndividual) && !oldData.invoiceDocumentId && !oldData.invoiceBatchNo;
     if (options.queueInvoice || autoQueue) {
-      const recipientEmail = typeof oldData.email === 'string' ? oldData.email.trim() : '';
+      const { to: recipientEmail, cc: ccEmail } = invoiceRecipients(oldData);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
         if (options.queueInvoice) return { error: 'Order has no valid customer email', httpStatus: 400 } as const;
         updates.invoiceDeliveryStatus = 'skipped_no_email';
@@ -239,7 +240,7 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
       updates.invoiceDeliveryStatus = 'queued';
       await invoiceQueue.service.enqueueInTransaction(tx, {
         orderId: orderRef.id, orderForPdf: { ...oldData, ...updates, id: orderRef.id },
-        invoiceNo: String(updates.invoiceNo || oldData.invoiceNo), recipientEmail,
+        invoiceNo: String(updates.invoiceNo || oldData.invoiceNo), recipientEmail, ccEmail,
         totalAmount: Number(updates.totalAmount ?? oldData.totalAmount ?? 0),
         companyName: oldData.to || 'Pelanggan', lang: oldData.lang === 'en' ? 'en' : 'bm',
       });

@@ -3,6 +3,7 @@ import { calculateOrderPricing, orderPlace, validCharge } from '../../src/lib/or
 import { Router } from 'express';
 import { CURRENT_INVOICE_LAYOUT } from '../../src/lib/invoiceBatch.js';
 import { orderBillingMode } from '../../src/lib/billingMode.js';
+import { invoiceRecipients } from '../../src/lib/invoiceRecipients.js';
 import { getFirestore, planOfficialInvoiceNumbers, verifyFirebaseIdToken, isFirebaseAdminIdentity, sendNotificationToTopic } from '../firebaseAdmin.js';
 import { verifyAdminJwtWithRevocation } from '../adminAuth.js';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -254,6 +255,9 @@ router.get(['/widget/today-pricing-orders', '/widget/unpriced-orders'], widgetPr
           totalAmount: d.totalAmount || null,
           // Lets the widget's confirm step say whether an invoice email goes out.
           billingMode: orderBillingMode(d),
+          // ...and to whom, so the admin sees the real recipients before confirming.
+          invoiceEmailTo: invoiceRecipients(d).to,
+          invoiceEmailCc: invoiceRecipients(d).cc,
           invoiceNo: d.invoiceNo || null,
         };
       })
@@ -599,7 +603,7 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
         error.serverUpdatedAtMs = freshServerUpdatedAtMs;
         throw error;
       }
-      const recipientEmail = typeof freshOrder.email === 'string' ? freshOrder.email.trim() : '';
+      const { to: recipientEmail, cc: ccEmail } = invoiceRecipients(freshOrder);
       const deliveryStatus = recipientEmail.includes('@') ? 'queued' : 'skipped_no_email';
       const charges = calculateOrderPricing(freshOrder, prices);
       if (heldForConsolidation) {
@@ -650,7 +654,7 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
       if (deliveryStatus === 'queued') {
         await invoiceQueue.service.enqueueInTransaction(tx, {
           orderId, orderForPdf: { ...freshOrder, ...updates, id: orderId }, invoiceNo,
-          recipientEmail, totalAmount: charges.totalAmount, companyName: freshOrder.to || freshOrder.company || 'Pelanggan',
+          recipientEmail, ccEmail, totalAmount: charges.totalAmount, companyName: freshOrder.to || freshOrder.company || 'Pelanggan',
           lang: freshOrder.lang === 'en' ? 'en' : 'bm',
         });
       }

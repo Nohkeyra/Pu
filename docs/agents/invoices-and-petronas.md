@@ -24,6 +24,38 @@ The rules are binding. Who approved what: `docs/agents/owner-decisions.md`.
 - All new official invoices (individual and consolidated pages) reserve sequential numbers through `allocateOfficialInvoiceNumbers()` (`meta/individualInvoiceCounter`, `{ count, year }`). Format (owner-approved 2026-12-12): `RW` + last two digits of the Malaysia-time issue year + four-digit serial that restarts each year, e.g. `RW260001`; at most 9,999 a year, after which allocation stops with an error. `src/lib/invoiceNumber.ts` is the single source of the format. Preserve original `quoteNo` (`QT...`) and historical numbers without renumbering issued documents. Take a number inside the same transaction that issues the invoice (`planOfficialInvoiceNumbers()` reads first, `commit()` writes with the invoice), so a rejected or failed bill uses no number; the consolidated invoice page reuses the account's own unused reservation for the year instead of taking a new number each time it opens (2026-12-18).
 - Use only the approved consolidated master and shared page plan. Reject obsolete pre-launch test batches without reissuing them. Protect quotation behavior; do not delete Firestore data automatically.
 
+### Who an invoice email goes to (finance email, 2026-12-25)
+
+- A customer may name the finance office of their department, once, in the profile or on a company
+  order. The app then mails that office a request. Owner: "Mereka hanya perlu isi sekali sahaja, dan
+  app akan menghantar request pada email finance itu untuk accept". One shared value for Pu and PakHub.
+- **Nothing is mailed there before the office accepts.** Until then, after "Tolak" and after 14 days
+  without an answer, invoices go to the customer as before. Accepted: the invoice goes **to** finance
+  and the customer keeps a **copy** (Cc). `src/lib/invoiceRecipients.ts` decides, and PakHub's
+  `FinanceEmail` holds the same rule. Change both together.
+- The office answers on `#/kewangan?t=<token>` with **Terima** or **Tolak**. Opening the link answers
+  nothing, because mail scanners open links. `server/services/financeEmail.ts` keeps the hash of the
+  token in `finance_email_requests`, which clients can never read.
+  The mail links to this server's own copy of the web app (same as the shared order link), because
+  that copy always has the server's version; the Vercel copy can be older.
+- One reminder after two days without an answer, for one address only once, never after an answer.
+- The answer is bound to the customer, the address **and** the company. A new address or company asks
+  again; a declined address is not asked again for that customer. Requests are limited per customer,
+  per address and per day, so the form cannot send mail at strangers or use up the invoices' quota.
+- Only the server writes `users/{uid}.financeEmail` and `financeEmailApproval`. Firestore rules refuse
+  them from a client; keep it that way, or anyone could mark any address as accepted.
+- `orders/{id}.financeEmail` exists only when accepted: stamped from the profile when the order is
+  created (never from the request body), or put on the open orders of that company when the office
+  accepts. An order that is already invoiced does not change.
+- It is not a sign-in address and is never printed on an invoice (owner: "jangan kaitkan ... dengan
+  login", "jangan tambah di template invoice").
+- Green edge, check icon and the word "Disahkan" mean accepted, in the customer's box, the booking
+  form and the admin's order details. Never colour alone.
+- Invoices only. Booking news, cancellations and quotations keep going to the customer, and the
+  PETRONAS Email Collector sends no copy. The admin sees the real recipients before sending and can
+  change them in the send dialog.
+- If the mail server refuses finance but takes the copy, the job is marked failed so the admin sees it.
+
 ### 3. PETRONAS Company Code Autofill, Validation & Email Collector
 
 - `src/constants/petronasCompanyCodes.ts` (135 entities sourced from `docs/List of Company Code for PETRONAS Entities.pdf`) and `src/lib/petronasAutofill.ts` are the single source of truth for 4-character codes (`0003`..etc.).

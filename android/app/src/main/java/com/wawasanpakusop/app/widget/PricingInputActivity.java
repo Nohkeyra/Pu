@@ -226,7 +226,7 @@ public class PricingInputActivity extends FragmentActivity {
         msg.append("Caj penghantaran dan servis (jika ada) ditambah oleh sistem.\n");
         msg.append(isConsolidated
             ? "Harga disimpan untuk invois gabungan. Tiada emel dihantar sekarang."
-            : "Invois akan dihantar ke emel pelanggan.");
+            : invoiceRecipientLine());
 
         // The phone's fingerprint or screen lock is the confirmation; the summary shows inside the prompt.
         WidgetAuthGate.confirm(
@@ -236,6 +236,15 @@ public class PricingInputActivity extends FragmentActivity {
             msg.toString().trim(),
             this::submitPricing
         );
+    }
+
+    /** Names the real recipients; an order loaded before the server sent them keeps the general line. */
+    private String invoiceRecipientLine() {
+        String to = getIntent().getStringExtra("invoice_email_to");
+        String cc = getIntent().getStringExtra("invoice_email_cc");
+        if (to == null || to.trim().isEmpty()) return "Invois akan dihantar ke emel pelanggan.";
+        return "Invois akan dihantar ke " + to.trim()
+            + (cc == null || cc.trim().isEmpty() ? "." : ", salinan ke " + cc.trim() + ".");
     }
 
     private String priceLine(String meal, double pricePerPax) {

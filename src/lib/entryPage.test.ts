@@ -22,7 +22,7 @@ describe('the module loaded during the splash', () => {
     const entry = [...readFileSync('src/lib/entryPage.ts', 'utf8').matchAll(/chunk: '(\w+)', load: \(\) => import\('@\/pages\/(\w+)'\)/g)]
       .map(([, chunk, page]) => `${page}:${chunk}`).sort();
     const routes = names('src/components/app/AppContent.tsx', /lazyWithRetry\(\(\) => import\('@\/pages\/(\w+)'\), '(\w+)'\)/g);
-    expect(entry).toHaveLength(8);
+    expect(entry).toHaveLength(9);
     expect(entry).toEqual(routes);
   });
 });

@@ -6,7 +6,10 @@
 // Set the persisted theme before React mounts to prevent a palette flash.
 (function () {
   var mode = 'dark';
+  // The finance office's page is paper white, like the mail it comes from (src/main.tsx).
+  var isFinancePage = /^#\/kewangan(\?|$)/.test(location.hash);
   try { if (localStorage.getItem('app_theme') === 'light') mode = 'light'; } catch (_) {}
+  if (isFinancePage) mode = 'light';
   document.documentElement.classList.add(mode);
   var themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.setAttribute('content', mode === 'dark' ? '#211A19' : '#FFF8EC');

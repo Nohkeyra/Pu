@@ -671,6 +671,8 @@ export interface OrderData {
   calendarEventIds?: Record<string, string>;
   calendarSyncVersion?: number;
   customerEmail?: string;
+  /** Finance office of the customer's department; invoices only (src/lib/invoiceRecipients.ts). */
+  financeEmail?: string;
   customerName?: string;
   lang?: string;
   approvedAt?: string;
