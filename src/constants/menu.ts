@@ -11,6 +11,8 @@ export interface MenuItem {
   suitability?: string;
   available?: boolean;
   image?: string;
+  /** Set on a dish counted by the piece: how many pieces per person the price covers. The order form then asks for the number. */
+  pricePcs?: number;
 }
 
 export interface FeaturedMenuItem extends MenuItem {
@@ -221,7 +223,8 @@ export const DEFAULT_MENU_ITEMS: MenuItem[] = [
     nameBm: 'Kuih Muih Campur',
     descEn: 'Assorted traditional Malay sweet and savory hand-crafted kuih',
     descBm: 'Aneka hidangan kuih-muih tradisional Melayu manis & berempah',
-    price: 3.00,
+    price: 3.50,
+    pricePcs: 2,
     category: 'breakfast',
     image: MENU_CUTOUT_IMAGES["Kuih Muih Campur"]
   },
@@ -699,7 +702,8 @@ export const DEFAULT_MENU_ITEMS: MenuItem[] = [
     nameBm: 'Kuih Muih Campur',
     descEn: 'Assorted sweet & savory traditional afternoon tea cakes',
     descBm: 'Aneka hidangan kuih-muih tradisional minum petang',
-    price: 3.00,
+    price: 3.50,
+    pricePcs: 2,
     category: 'hi tea',
     image: MENU_CUTOUT_IMAGES["Kuih Muih Campur"]
   },

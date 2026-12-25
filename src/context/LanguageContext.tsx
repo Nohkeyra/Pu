@@ -76,6 +76,8 @@ const translations: Translation = {
   dish_part_leaf: { en: 'Banana leaf', bm: 'Daun pisang' },
   dish_part_chicken: { en: 'Fried chicken', bm: 'Ayam goreng' },
   dish_part_squid: { en: 'Sambal squid', bm: 'Sambal sotong' },
+  order_pcs_less: { en: 'Fewer pieces', bm: 'Kurangkan pcs' },
+  order_pcs_more: { en: 'More pieces', bm: 'Tambah pcs' },
   our_story: { en: 'Our Story', bm: 'Kisah Kami' },
   our_menu: { en: 'Our Menu', bm: 'Menu Kami' },
   visit_us: { en: 'Visit Us', bm: 'Lawati Kami' },

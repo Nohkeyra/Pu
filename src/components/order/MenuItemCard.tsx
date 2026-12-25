@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Check, Coffee, Plus, UtensilsCrossed } from 'lucide-react';
+import { Check, Coffee, Minus, Plus, UtensilsCrossed } from 'lucide-react';
 import { cn, getAssetUrl } from '@/lib/utils';
+import { isPcs, MAX_PCS, MIN_PCS } from '@/lib/dishPcs';
 import { repairDishImage } from '@/lib/imageRepair';
 import { isMenuCutoutImage } from '@/constants/menuImages';
 
@@ -9,12 +10,16 @@ interface MenuItemCardProps {
   item: any;
   isSelected: boolean;
   onToggle: () => void;
+  /** Pieces per person: only for a chosen dish that is counted by the piece. */
+  pcs?: number;
+  onPcs?: (pcs: number) => void;
   tText: (en: string, bm: string) => string;
+  t?: (key: string) => string;
   dataTour?: string;
 }
 
 export const MenuItemCard = React.memo(
-  function MenuItemCard({ item, isSelected, onToggle, tText, dataTour }: MenuItemCardProps) {
+  function MenuItemCard({ item, isSelected, onToggle, pcs, onPcs, tText, t, dataTour }: MenuItemCardProps) {
     const [failedImage, setFailedImage] = React.useState<string | null>(null);
     const reduceMotion = useReducedMotion();
     const dishImg = typeof item.image === 'string' && item.image.trim()
@@ -24,14 +29,18 @@ export const MenuItemCard = React.memo(
     const isCutout = isMenuCutoutImage(dishImg);
     const isDrink = String(item.category || '').toLowerCase() === 'drinks';
 
+    const name = tText(item.nameEn, item.nameBm) || item.name;
+    const asksPcs = isPcs(pcs) && onPcs && t;
+
     return (
+      <div className="customer-menu-dish" data-pcs={asksPcs ? '' : undefined}>
       <motion.button
         type="button"
-        whileTap={reduceMotion ? undefined : { scale: 0.99 }}
+        whileTap={reduceMotion || asksPcs ? undefined : { scale: 0.99 }}
         transition={reduceMotion ? { duration: 0 } : { duration: 0.12, ease: 'easeOut' }}
         data-tour={dataTour}
         aria-pressed={isSelected}
-        aria-label={tText(item.nameEn, item.nameBm) || item.name}
+        aria-label={name}
         onClick={onToggle}
         className="customer-menu-card"
       >
@@ -68,8 +77,20 @@ export const MenuItemCard = React.memo(
             {isSelected ? <Check size={16} /> : <Plus size={16} />}
           </motion.span>
         </div>
-        <span className="customer-menu-card-name">{tText(item.nameEn, item.nameBm) || item.name}</span>
+        <span className="customer-menu-card-name">{name}</span>
       </motion.button>
+      {asksPcs && (
+        <div className="customer-menu-pcs" role="group" aria-label={`${name}, pcs per pax`}>
+          <button type="button" aria-label={`${t('order_pcs_less')}: ${name}`} disabled={pcs <= MIN_PCS} onClick={() => onPcs(pcs - 1)}>
+            <Minus size={16} aria-hidden="true" />
+          </button>
+          <span aria-live="polite"><strong>{pcs} pcs</strong> per pax</span>
+          <button type="button" aria-label={`${t('order_pcs_more')}: ${name}`} disabled={pcs >= MAX_PCS} onClick={() => onPcs(pcs + 1)}>
+            <Plus size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      </div>
     );
   }
 );

@@ -33,6 +33,7 @@ import { addPendingOrder, removePendingOrder } from '@/lib/pendingOrdersQueue';
 import { RetryableOrderSubmissionError, submitOrderRequest } from '@/lib/orderSubmissionRequest';
 import { logOrderStep, logOrderSubmitted } from '@/services/analyticsService';
 import { recordException } from '@/services/crashlyticsService';
+import { startPcs, withPcs } from '@/lib/dishPcs';
 import { emptyMenuTitle, isEmptyMenuTitle } from '@/services/orderCalculation';
 import { useMobileKeyboard } from '@/hooks/native/useMobileKeyboard';
 import { useMascotStepTransition } from '@/hooks/ui/useMascotStepTransition';
@@ -89,7 +90,8 @@ export interface OrderState {
   guests: number;
   /** Pax per meal when the customer chose different pax for each meal. */
   mealGuests?: FormMealGuests;
-  dishes: (MenuItem & { category?: string })[];
+  /** pcsPerPax: pieces per person, only for a dish counted by the piece. */
+  dishes: (MenuItem & { category?: string; pcsPerPax?: number })[];
   name: string;
   contact: string;
   email: string;
@@ -508,6 +510,19 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
     };
   }, [menuLoadAttempt, initialData]);
 
+  // Choices kept from before (a draft, an older order) follow the menu: a dish counted by the
+  // piece gets its number, and one that no longer is loses it.
+  useEffect(() => {
+    setOrderState((prev) => {
+      const dishes = prev.dishes.map((dish) => {
+        const item = dynamicMenu.find((entry) => entry.id === dish.id);
+        const next = item ? startPcs(dish, item) : dish;
+        return next.pcsPerPax === dish.pcsPerPax ? dish : next;
+      });
+      return dishes.some((dish, index) => dish !== prev.dishes[index]) ? { ...prev, dishes } : prev;
+    });
+  }, [dynamicMenu]);
+
   const retryMenu = () => {
     invalidateFetchCache(getApiUrl('/api/menu'));
     setMenuLoadAttempt(attempt => attempt + 1);
@@ -696,10 +711,19 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       if (exists) {
         return { ...prev, dishes: prev.dishes.filter((d) => d.id !== dish.id) };
       } else {
-        return { ...prev, dishes: [...prev.dishes, dish] };
+        return { ...prev, dishes: [...prev.dishes, startPcs(dish, dish)] };
       }
     });
   };
+
+  const handleDishPcs = (id: string, pcsPerPax: number) => {
+    if (demoActive) return;
+    void triggerLightImpact();
+    setOrderState((prev) => ({
+      ...prev, dishes: prev.dishes.map((dish) => (dish.id === id ? { ...dish, pcsPerPax } : dish)),
+    }));
+  };
+
   const adjustGuests = async (delta: number) => {
     if (demoActive) return;
     void triggerLightImpact();
@@ -996,19 +1020,19 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       // Construct dishes list text for the single menu string field
       const bfDishes = orderState.dishes
         .filter((d) => d.category === 'breakfast')
-        .map((d) => d.nameBm)
+        .map((d) => withPcs(d.nameBm, d.pcsPerPax))
         .join(', ');
       const lhDishes = orderState.dishes
         .filter((d) => d.category === 'lunch')
-        .map((d) => d.nameBm)
+        .map((d) => withPcs(d.nameBm, d.pcsPerPax))
         .join(', ');
       const htDishes = orderState.dishes
         .filter((d) => d.category === 'hi tea')
-        .map((d) => d.nameBm)
+        .map((d) => withPcs(d.nameBm, d.pcsPerPax))
         .join(', ');
       const drDishes = orderState.dishes
         .filter((d) => d.category === 'drinks')
-        .map((d) => d.nameBm)
+        .map((d) => withPcs(d.nameBm, d.pcsPerPax))
         .join(', ');
 
       let combinedMenuStr = '';
@@ -1020,7 +1044,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
 
       const legacyDishes = orderState.dishes
         .filter((d) => !d.category)
-        .map((d) => d.nameBm)
+        .map((d) => withPcs(d.nameBm, d.pcsPerPax))
         .join(', ');
       if (legacyDishes) sections.push(`Lauk Utama: ${legacyDishes}`);
 
@@ -1122,7 +1146,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dishes is intentionally omitted, not used
         ...((({ dishes, ...rest }) => rest)(orderData) as Order),
         dishes: orderState.dishes.map(
-          (d) => (language === 'bm' ? d.nameBm : d.nameEn) || d.nameBm || d.nameEn || ''
+          (d) => withPcs((language === 'bm' ? d.nameBm : d.nameEn) || d.nameBm || d.nameEn || '', d.pcsPerPax)
         ),
         id: generatedOrderId,
         invoiceNo: finalInvoiceNo,
@@ -1301,7 +1325,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           {selectedItems.map(({ item }) => (
             <li key={`dish-${item.id}`}>
               <Check size={14} aria-hidden="true" />
-              <span>{tText(item.nameEn, item.nameBm)}</span>
+              <span>{withPcs(tText(item.nameEn, item.nameBm), item.pcsPerPax)}</span>
             </li>
           ))}
         </ul>
@@ -1641,6 +1665,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                     onRetryMenu={retryMenu}
                     dynamicMenu={dynamicMenu}
                     handleToggleDish={handleToggleDish}
+                    handleDishPcs={handleDishPcs}
                     handleStepNext={handleStepNext}
                     setCurrentStep={navigateStep}
                     triggerLightImpact={triggerLightImpact}

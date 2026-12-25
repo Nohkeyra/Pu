@@ -49,6 +49,7 @@ Record a new decision here with the date and his words.
 | Booking cards: no food photo, every second card a little lighter or darker, little room each, full information neat behind "Lihat butiran" ("belangkan setiap kad tu , a bit light or dark , lepast tu , jangan terlalu pakai ruang banyak") | 2026-12-25 |
 | What does not matter stays off a card ("Yang tak penting tak perlu la sumbat masuk dalam kad"), and no screen shows everything: simple first, tap for more ("Takkan semua tempat nak display semua maklumat ... make it simple , click to view more") | 2026-12-25 |
 | Mee Kari as he serves it: fried tofu and fishballs, topped with sliced red chilli, daun sup and fried shallots; no cockles ("Tak ada , tapi ada taburan hirisan cili merah , daun sup , bawang goreng") | 2026-12-25 |
+| The customer says how many pieces of kuih each person gets, inside the dish's own box ("Letakkan '-[pcs]+ per pax' dalam kotak menu kuih"). Kuih Muih Campur is RM 3.50 for 2 pieces ("2 pcs RM3.5 lah"), so it starts at 2. The number is written with the dish, "Kuih Muih Campur (4 pcs per pax)", on every screen and document; the admin still sets the price. The same in Pu and PakHub | 2026-12-25 |
 
 ## Unconfirmed
 

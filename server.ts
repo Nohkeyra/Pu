@@ -22,6 +22,7 @@ import inboxRoutes from './server/routes/inboxRoutes.js';
 import orderMessageRoutes from './server/routes/orderMessageRoutes.js';
 import menuRoutes from './server/routes/menuRoutes.js';
 import { removeRetiredMenuItems } from './server/services/retiredMenuItems.js';
+import { updateKuihPieces } from './server/services/kuihPieces.js';
 import updateRoutes from './server/routes/updateRoutes.js';
 import invoiceRoutes from './server/routes/invoiceRoutes.js';
 import diagnosticRoutes from './server/routes/diagnosticRoutes.js';
@@ -324,6 +325,10 @@ async function startServer() {
   void removeRetiredMenuItems(getFirestore())
     .then((removed) => { if (removed.length) console.log('[Menu] Removed retired items:', removed); })
     .catch((err) => telemetry.captureException(err, { metadata: { source: 'removeRetiredMenuItems' } }));
+  // One-time: Kuih Muih Campur is RM 3.50 for 2 pieces; a marker stops it running again.
+  void updateKuihPieces(getFirestore())
+    .then((updated) => { if (updated.length) console.log('[Menu] Kuih priced for 2 pieces:', updated); })
+    .catch((err) => telemetry.captureException(err, { metadata: { source: 'updateKuihPieces' } }));
   const stopOtwWorker = startOtwWorker();
   const stopBookingWorker = startBookingOutboxWorker();
   const stopOwnerAlerts = startOwnerExceptionWorker();
