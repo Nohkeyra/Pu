@@ -49,6 +49,10 @@ for (const width of [320, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     for (let pcs = 9; pcs >= 4; pcs--) await less.click();
 
+    // The box beside it keeps its own height.
+    const height = async (name: string) => (await page.locator('.customer-menu-card', { hasText: name }).first().boundingBox())!.height;
+    expect(Math.abs((await height('Roti Canai')) - (await height('Roti Boom')))).toBeLessThanOrEqual(1);
+
     // Any other dish stays a plain box.
     await page.locator('.customer-menu-card', { hasText: 'Nasi Lemak Biasa' }).click();
     await expect(box).toHaveCount(1);

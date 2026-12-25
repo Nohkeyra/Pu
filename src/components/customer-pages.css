@@ -667,8 +667,9 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
 /* A dish counted by the piece: once chosen, the same box also asks how many pieces each person gets. */
 .customer-menu-dish { display: flex; flex-direction: column; min-width: 0; }
 .customer-menu-dish > .customer-menu-card { flex: 1; }
-/* A box made taller by its neighbour keeps its name under the picture. */
-.customer-menu-dish .customer-menu-card-name { flex: none; }
+/* The box beside it (two to a row) keeps its own height instead of growing an empty strip. */
+.customer-menu-dish:nth-child(odd):not([data-pcs]):has(+ [data-pcs]),
+.customer-menu-dish[data-pcs]:nth-child(odd) + .customer-menu-dish:not([data-pcs]) { align-self: start; }
 .customer-menu-dish[data-pcs] { border-radius: 12px; box-shadow: 0 3px 8px color-mix(in srgb, var(--ui-shadow-ink) 14%, transparent); }
 .customer-menu-dish[data-pcs] > .customer-menu-card { border-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; box-shadow: none; }
 .customer-menu-pcs {
