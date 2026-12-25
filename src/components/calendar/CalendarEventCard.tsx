@@ -48,7 +48,7 @@ export function CalendarEventCard({
       >
         <span className="flex min-w-0 items-center justify-between gap-3">
           <strong className="min-w-0 truncate text-[15px] font-bold text-foreground">{title}</strong>
-          <OrderStatusBadge status={order.status} language={language} className="shrink-0 border-0 bg-transparent p-0 shadow-none" />
+          <OrderStatusBadge status={order.status} language={language} className="shrink-0 overflow-visible border-0 bg-transparent p-0 shadow-none" />
         </span>
         {facts && <span className="text-[13px] tabular-nums text-[color:var(--ui-muted)]">{facts}</span>}
         {order.location && (

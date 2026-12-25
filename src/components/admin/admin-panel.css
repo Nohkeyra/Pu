@@ -439,7 +439,7 @@
 .admin-order-line-state { display: grid; justify-items: end; gap: .25rem; }
 .admin-order-line-state .paid-stamp { padding: 0 .35rem; border-width: 1.5px; letter-spacing: .06em; transform: rotate(-4deg); }
 /* In the list the state is a dot and a word; the pill stays for the order itself. */
-.admin-order-line-state [data-status] { padding: 0; border: 0; background: none; box-shadow: none; }
+.admin-order-line-state [data-status] { overflow: visible; padding: 0; border: 0; background: none; box-shadow: none; }
 .admin-order-line-money { display: flex; align-items: center; justify-content: flex-end; gap: .4rem; font-size: .8125rem; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .admin-order-line-tool { display: grid; place-items: center; width: 2.75rem; height: 100%; min-height: 2.75rem; color: var(--ui-muted); cursor: pointer; }
 .admin-order-line-tool input { width: 1.25rem; height: 1.25rem; accent-color: var(--ui-action); }
