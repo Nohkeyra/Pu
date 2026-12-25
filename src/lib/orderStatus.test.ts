@@ -3,10 +3,10 @@ import { getOrderStatus } from './orderStatus';
 
 describe('order status presentation', () => {
   it.each([
-    ['pending', 'Dalam semakan', 'Pending review'], ['approved', 'Diluluskan', 'Approved'],
-    ['billed', 'Telah diinvois', 'Billed'], ['in_transit', 'Dalam perjalanan', 'In transit'],
+    ['pending', 'Menunggu', 'Pending'], ['approved', 'Diluluskan', 'Approved'],
+    ['billed', 'Dibilkan', 'Billed'], ['in_transit', 'Dalam perjalanan', 'On the way'],
     ['delivered', 'Dihantar', 'Delivered'], ['completed', 'Selesai', 'Completed'],
-    ['cancel_requested', 'Pembatalan dimohon', 'Cancellation requested'],
+    ['cancel_requested', 'Minta batal', 'Cancel requested'],
     ['cancelled', 'Dibatalkan', 'Cancelled'], ['rejected', 'Ditolak', 'Rejected'],
   ])('labels %s consistently in both languages', (status, bm, en) => {
     expect(getOrderStatus(status, 'bm').label).toBe(bm);
@@ -16,7 +16,7 @@ describe('order status presentation', () => {
 
   it('does not describe a cancellation, completed order or unknown status as pending', () => {
     for (const value of ['cancel_requested', 'completed', 'new-server-state', '__proto__', 'constructor']) {
-      expect(getOrderStatus(value, 'en').label).not.toBe('Pending review');
+      expect(getOrderStatus(value, 'en').label).not.toBe('Pending');
     }
     expect(getOrderStatus('new-server-state', 'bm').key).toBe('unknown');
   });

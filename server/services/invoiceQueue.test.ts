@@ -7,9 +7,9 @@ import { Timestamp } from 'firebase-admin/firestore';
 // thing: every document read is version-checked at commit, and a conflict re-runs
 // the callback. This lets the tests exercise genuine claim races.
 // ---------------------------------------------------------------------------
-const h = vi.hoisted(() => ({ db: null as any, sendMail: null as any }));
+const h = vi.hoisted(() => ({ db: null as any, sendMail: null as any, topic: vi.fn<(...message: unknown[]) => Promise<string>>(async () => 'message-id') }));
 
-vi.mock('../firebaseAdmin.js', () => ({ getFirestore: () => h.db }));
+vi.mock('../firebaseAdmin.js', () => ({ getFirestore: () => h.db, sendNotificationToTopic: h.topic }));
 vi.mock('../emailService.js', () => ({
   createBrevoTransporter: () => ({ sendMail: (...a: any[]) => h.sendMail(...a) }),
 }));
@@ -495,6 +495,30 @@ describe('DurableInvoiceOutboxService', () => {
       vi.setSystemTime(T0 + 3600_000);
       await a.processQueue();
       expect(h.sendMail).toHaveBeenCalledTimes(1); // no retry
+    });
+
+    it('tells the admins once, with the invoice number only, when an email will not be tried again', async () => {
+      h.topic.mockClear();
+      const jobId = await a.enqueue(baseJob());
+      h.sendMail.mockRejectedValue(new Error('550 5.1.1 User unknown: recipient address rejected'));
+      await a.processQueue();
+      vi.setSystemTime(T0 + 3600_000);
+      await a.processQueue();
+
+      expect(h.topic).toHaveBeenCalledTimes(1);
+      const [topic, title, body, data] = h.topic.mock.calls[0];
+      expect([topic, title]).toEqual(['new_orders', 'E-mel invois tidak terhantar']);
+      expect(body).toContain(doc(jobId)!.invoiceNo);
+      expect(JSON.stringify([title, body, data])).not.toContain('@');
+      expect(doc(jobId)!.adminAlertedAt).toBeDefined();
+    });
+
+    it('stays quiet while an email is still being retried', async () => {
+      h.topic.mockClear();
+      await a.enqueue(baseJob());
+      h.sendMail.mockRejectedValue(new Error('421 try again later'));
+      await a.processQueue();
+      expect(h.topic).not.toHaveBeenCalled();
     });
 
     it('immediately classifies SMTP 5xx permanent response as a permanent failure', async () => {

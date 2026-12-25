@@ -179,10 +179,10 @@ export function Step5OrderSuccess({
           {/* No price here: the restaurant sets it. An estimate drawn from nothing read as a quote. */}
           <div className="flex justify-between items-center">
             <span className="text-xs text-muted-foreground font-medium">
-              {tText('Official Invoice:', 'Invois Rasmi:')}
+              {tText('Quotation:', 'Sebut harga:')}
             </span>
             <span className="text-xs font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded uppercase tracking-wide">
-              {tText('Quotation Pending (Awaiting Admin Billing)', 'Menunggu Sebut Harga (Menunggu Admin)')}
+              {tText('Waiting for the price', 'Menunggu harga')}
             </span>
           </div>
         </div>
@@ -191,28 +191,28 @@ export function Step5OrderSuccess({
       {/* Email delivery status */}
       <div className="p-4 bg-card rounded-2xl border border-stone/10 text-left space-y-2.5 shadow-sm" aria-live="polite">
         <span className="microcopy-12-upper text-stone font-bold uppercase tracking-wider block">
-          {tText('INVOICE DELIVERY STATUS', 'STATUS PENGHANTARAN INVOIS')}
+          {tText('Quotation by email', 'Sebut harga melalui e-mel')}
         </span>
 
         <div className="space-y-1.5 text-xs text-stone">
           {emailStatus === 'sending' && (
             <p className="flex items-center gap-1.5 motion-safe:animate-pulse text-crisp-carrot">
               <span className="text-crisp-carrot font-bold">●</span>
-              <span>{tText('Preparing and sending the invoice by email…', 'Sedang menyediakan dan menghantar invois melalui e-mel…')}</span>
+              <span>{tText('Preparing and sending the quotation by email…', 'Sedang menyediakan dan menghantar sebut harga melalui e-mel…')}</span>
             </p>
           )}
 
           {emailStatus === 'success' && (
             <p className="flex items-center gap-1.5 text-deep-forest font-semibold">
               <Check className="w-4 h-4 shrink-0 text-deep-forest" aria-hidden="true" />
-              <span>{tText(`E-mailed copy successfully to ${emailSentTo || orderState.email}`, `Salinan invois emel berjaya dihantar ke ${emailSentTo || orderState.email}`)}</span>
+              <span>{tText(`Quotation sent to ${emailSentTo || orderState.email}`, `Sebut harga dihantar ke ${emailSentTo || orderState.email}`)}</span>
             </p>
           )}
 
           {emailStatus === 'failed' && (
             <p className="flex items-center gap-1.5 text-rose-600 font-semibold">
               <span className="text-rose-600 font-bold">×</span>
-              <span>{tText('The invoice could not be sent by email.', 'Invois gagal dihantar melalui e-mel.')}</span>
+              <span>{tText('The quotation could not be sent by email.', 'Sebut harga gagal dihantar melalui e-mel.')}</span>
             </p>
           )}
         </div>
@@ -261,7 +261,7 @@ export function Step5OrderSuccess({
           className="w-full bg-foreground hover:bg-foreground dark:bg-amber-600 dark:hover:bg-amber-500 text-card dark:text-background h-12 rounded-2xl font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
           <Eye className="w-5 h-5 text-card dark:text-background" />
-          <span>{tText('Preview & Download PDF Invoice', 'Pratonton & Muat Turun Invois PDF')}</span>
+          <span>{tText('View & download the quotation (PDF)', 'Lihat & muat turun sebut harga (PDF)')}</span>
         </Button>
 
         <div className="flex flex-col sm:flex-row gap-3">

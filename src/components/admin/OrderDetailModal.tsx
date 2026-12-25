@@ -20,6 +20,8 @@ import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
 import { BillingModeField } from './BillingModeField';
 import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
 import { OrderStatusTracker } from '@/components/order/OrderStatusTracker';
+import { showConfirm } from '@/lib/nativeService';
+import { deliveryDayConfirmation, paymentConfirmation } from '@/lib/adminConfirmations';
 import { RejectionReasonNote } from '@/components/order/RejectionReasonNote';
 import { REJECTION_REASON_CODES, rejectionReasonText, type RejectionReasonCode } from '@/lib/rejectionReasons';
 import { PaidStamp } from '@/components/order/PaidStamp';
@@ -198,6 +200,12 @@ export function OrderDetailModal({
   }, 0);
   const pickup = isSelfPickup(selectedOrder?.delivery);
   const deliveryStage = getDeliveryStage(selectedOrder);
+  const updateDelivery = async (stage: 'on_the_way' | 'delivered') => {
+    if (!selectedOrder?.id || !handleUpdateDeliveryStage) return;
+    const otherDay = deliveryDayConfirmation(selectedOrder, language === 'bm' ? 'bm' : 'en');
+    if (otherDay && !(await showConfirm(otherDay))) return;
+    await handleUpdateDeliveryStage(selectedOrder.id, stage);
+  };
   const invoiceNo = selectedOrder && (selectedOrder.consolidatedInvoiceNo || selectedOrder.invoiceBatchNo || getAdminOfficialInvoiceNo(selectedOrder));
   const buffet = selectedOrder?.preparationType === 'buffet';
   const holdingForConsolidation = Boolean(selectedOrder) && billingMode === 'consolidated'
@@ -458,7 +466,7 @@ export function OrderDetailModal({
                           <Button
                             size="sm"
                             disabled={isApproving || deliveryStage !== null}
-                            onClick={() => void handleUpdateDeliveryStage(selectedOrder.id!, 'on_the_way')}
+                            onClick={() => void updateDelivery('on_the_way')}
                             className="bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold h-9 flex items-center justify-center gap-1.5"
                           >
                             <Truck className="w-3.5 h-3.5" />
@@ -467,7 +475,7 @@ export function OrderDetailModal({
                           <Button
                             size="sm"
                             disabled={isApproving || deliveryStage === 'delivered'}
-                            onClick={() => void handleUpdateDeliveryStage(selectedOrder.id!, 'delivered')}
+                            onClick={() => void updateDelivery('delivered')}
                             className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold h-9 flex items-center justify-center gap-1.5"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />
@@ -519,9 +527,11 @@ export function OrderDetailModal({
                             disabled={isUpdatingPayment}
                             onClick={async () => {
                               if (!selectedOrder.id || isUpdatingPayment) return;
+                              const paid = selectedOrder.paymentStatus !== 'paid';
+                              if (!(await showConfirm(paymentConfirmation(selectedOrder, invoiceNo, paid, language === 'bm' ? 'bm' : 'en')))) return;
                               setIsUpdatingPayment(true);
                               try {
-                                await onUpdatePaymentStatus(selectedOrder.id, selectedOrder.paymentStatus === 'paid' ? 'unpaid' : 'paid');
+                                await onUpdatePaymentStatus(selectedOrder.id, paid ? 'paid' : 'unpaid');
                               } finally {
                                 setIsUpdatingPayment(false);
                               }

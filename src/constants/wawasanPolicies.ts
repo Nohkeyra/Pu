@@ -3,8 +3,8 @@ export const WAWASAN_TERMS = [
   {
     "bm": "Tempahan & Pengesahan",
     "en": "Bookings & Confirmation",
-    "bodyBm": "Pelanggan lazimnya berbincang dengan Wawasan melalui WhatsApp sebelum menerima pautan tempahan. Tempahan dianggap disahkan apabila dihantar melalui aplikasi. Tempahan 1–29 pack tidak memerlukan minimum notis awal; 30 pack dan ke atas memerlukan minimum 12 jam sebelum masa majlis. Tempahan saat akhir boleh ditolak jika tidak mampu disediakan.",
-    "bodyEn": "Customers normally discuss their requirements with Wawasan via WhatsApp before receiving the booking link. A booking is confirmed upon submission in the app. Orders of 1–29 packs have no minimum notice; orders of 30 packs or more require at least 12 hours before the event. Last-minute orders may be declined if preparation is not feasible."
+    "bodyBm": "Pelanggan lazimnya berbincang dengan Wawasan melalui WhatsApp sebelum menerima pautan tempahan. Tempahan yang dihantar melalui aplikasi disemak dahulu, dan disahkan apabila Wawasan meluluskannya. Tempahan 1–29 pack tidak memerlukan minimum notis awal; 30 pack dan ke atas memerlukan minimum 12 jam sebelum masa majlis. Tempahan saat akhir boleh ditolak jika tidak mampu disediakan.",
+    "bodyEn": "Customers normally discuss their requirements with Wawasan via WhatsApp before receiving the booking link. A booking sent in the app is reviewed first, and is confirmed when Wawasan approves it. Orders of 1–29 packs have no minimum notice; orders of 30 packs or more require at least 12 hours before the event. Last-minute orders may be declined if preparation is not feasible."
   },
   {
     "bm": "Jenis Majlis & Kuantiti",
@@ -78,8 +78,8 @@ export const WAWASAN_FAQ = [
   {
     "bm": "Bagaimana saya membuat tempahan?",
     "en": "How do I book?",
-    "bodyBm": "Hubungi Wawasan melalui WhatsApp untuk perbincangan awal. Tempahan disahkan apabila dihantar melalui aplikasi.",
-    "bodyEn": "Contact Wawasan via WhatsApp for an initial discussion. Bookings are confirmed when submitted in the app."
+    "bodyBm": "Hubungi Wawasan melalui WhatsApp untuk perbincangan awal. Hantar tempahan melalui aplikasi, dan ia disahkan apabila Wawasan meluluskannya.",
+    "bodyEn": "Contact Wawasan via WhatsApp for an initial discussion. Send your booking in the app; it is confirmed when Wawasan approves it."
   },
   {
     "bm": "Adakah penghantaran dikenakan caj?",

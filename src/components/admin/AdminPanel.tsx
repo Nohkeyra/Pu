@@ -1,4 +1,6 @@
 import { getOrderStatus } from '@/lib/orderStatus';
+import { showConfirm } from '@/lib/nativeService';
+import { billingConfirmation } from '@/lib/adminConfirmations';
 import { calculateOrderCharges, isSelfPickup, mealGuestCount, validCharge, validServiceRate } from '@/lib/orderCharges';
 import {
   useRememberedState,
@@ -397,6 +399,7 @@ export default function AdminPanel({
     const existingNonQtInvoiceNo =
       order.invoiceNo && !order.invoiceNo.startsWith('QT') ? order.invoiceNo : undefined;
     let allocatedInvoiceNo = existingNonQtInvoiceNo;
+    if (!(await showConfirm(billingConfirmation(order, charges.totalAmount, heldForConsolidation ? 'consolidated' : 'individual', language)))) return;
 
     const success = await handleUpdateOrderStatus(
       orderId,
@@ -745,9 +748,12 @@ export default function AdminPanel({
             handleDelete={handleDeleteOrder}
             handleBatchDelete={handleBatchDelete}
             handleAnswerCancellation={openCancelDialog}
-            handleUpdateStatus={(id, status) =>
-              handleUpdateOrderStatus(id, { status: status as any }, `${t('admin_status_updated')}: ${getOrderStatus(status, language).label}`)
-            }
+            handleUpdateStatus={async (id, status) => {
+              const order = orders.find((candidate) => candidate.id === id);
+              if (status === 'billed' && order
+                && !(await showConfirm(billingConfirmation(order, order.totalAmount ?? 0, orderBillingMode(order), language)))) return;
+              void handleUpdateOrderStatus(id, { status: status as any }, `${t('admin_status_updated')}: ${getOrderStatus(status, language).label}`);
+            }}
             toast={toast}
           />
         )}
