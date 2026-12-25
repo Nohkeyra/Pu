@@ -834,7 +834,7 @@ export default function CalendarPage() {
                     <>
                       <h3>{format(selectedDay, 'EEE, d MMM yyyy', { locale: dateLocale })}</h3>
                       {selectedHoliday && (
-                        <p className="customer-calendar-agenda-holiday font-bold text-amber-600 dark:text-amber-400">
+                        <p className="font-bold text-[var(--ui-action-text)]">
                           {language === 'bm' ? selectedHoliday.nameBm : selectedHoliday.nameEn}
                         </p>
                       )}

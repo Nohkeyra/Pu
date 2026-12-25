@@ -462,7 +462,7 @@ export function AdminUpdatesTab({ adminToken, onPreviewModal }: AdminUpdatesTabP
           <Switch
             checked={forceUpdate}
             onCheckedChange={setForceUpdate}
-            aria-label="Toggle mandatory update"
+            aria-label={isBM ? 'Wajibkan kemas kini' : 'Require this update'}
           />
         </div>
 

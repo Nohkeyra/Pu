@@ -1,3 +1,4 @@
+import { showConfirm } from '@/lib/nativeService';
 import { InvoiceBatchDialog } from './InvoiceBatchDialog';
 import { useRememberedState } from '@/hooks/ui/useRememberedView';
 import { invoiceRecipient, invoiceMatchText, hasIssuedInvoice } from '@/lib/invoiceBatch';
@@ -319,6 +320,16 @@ export function AdminTablesTab({
       });
       openOrderDetail(order);
       return;
+    }
+
+    // One wrong pick in the list must not end an order.
+    if (newStatus === 'cancelled' || newStatus === 'rejected') {
+      const label = getOrderStatus(newStatus, isBm ? 'bm' : 'en').label;
+      const confirmed = await showConfirm({
+        title: isBm ? `Tukar status ke ${label}?` : `Change status to ${label}?`,
+        message: isBm ? 'Pelanggan akan nampak status ini.' : 'The customer will see this status.',
+      });
+      if (!confirmed) return;
     }
 
     setUpdatingId(orderId);
@@ -864,7 +875,7 @@ export function AdminTablesTab({
                 <th className="py-3 px-4 w-10 min-w-[40px] text-center whitespace-nowrap">
                   <input
                     type="checkbox"
-                    aria-label="Select all orders"
+                    aria-label={isBm ? 'Pilih semua tempahan' : 'Select all orders'}
                     checked={
                       paginatedOrders.some((o) => !!o.id) &&
                       paginatedOrders.filter((o) => !!o.id).every((o) => selectedIds.has(o.id!))
@@ -878,6 +889,13 @@ export function AdminTablesTab({
                   <th
                     className="py-3 px-4 min-w-[165px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
                     onClick={() => handleSort('date')}
+                    tabIndex={0}
+                    aria-sort={sortField === 'date' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      handleSort('date');
+                    }}
                   >
                     <div className="flex items-center gap-1.5">
                       <span>{isBm ? 'Tarikh Acara' : 'Event Date'}</span>
@@ -896,6 +914,13 @@ export function AdminTablesTab({
                   <th
                     className="py-3 px-4 min-w-[100px] whitespace-nowrap cursor-pointer hover:bg-stone/10 text-right"
                     onClick={() => handleSort('quantity')}
+                    tabIndex={0}
+                    aria-sort={sortField === 'quantity' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      handleSort('quantity');
+                    }}
                   >
                     <div className="flex items-center justify-end gap-1.5">
                       <span>Pax</span>
@@ -920,6 +945,13 @@ export function AdminTablesTab({
                   <th
                     className="py-3 px-4 min-w-[150px] whitespace-nowrap cursor-pointer hover:bg-stone/10 text-right"
                     onClick={() => handleSort('pricePerPax')}
+                    tabIndex={0}
+                    aria-sort={sortField === 'pricePerPax' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      handleSort('pricePerPax');
+                    }}
                   >
                     <div className="flex items-center justify-end gap-1.5">
                       <span>{isBm ? 'Harga/Pax' : 'Price/Pax'}</span>
@@ -932,6 +964,13 @@ export function AdminTablesTab({
                   <th
                     className="py-3 px-4 min-w-[110px] whitespace-nowrap cursor-pointer hover:bg-stone/10 text-right"
                     onClick={() => handleSort('totalAmount')}
+                    tabIndex={0}
+                    aria-sort={sortField === 'totalAmount' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      handleSort('totalAmount');
+                    }}
                   >
                     <div className="flex items-center justify-end gap-1.5">
                       <span>{isBm ? 'Jumlah' : 'Total'}</span>
@@ -944,6 +983,13 @@ export function AdminTablesTab({
                   <th
                     className="py-3 px-4 min-w-[130px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
                     onClick={() => handleSort('status')}
+                    tabIndex={0}
+                    aria-sort={sortField === 'status' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      handleSort('status');
+                    }}
                   >
                     <div className="flex items-center gap-1.5">
                       <span>Status</span>
@@ -956,6 +1002,13 @@ export function AdminTablesTab({
                   <th
                     className="py-3 px-4 min-w-[150px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
                     onClick={() => handleSort('invoiceNo')}
+                    tabIndex={0}
+                    aria-sort={sortField === 'invoiceNo' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      handleSort('invoiceNo');
+                    }}
                   >
                     <div className="flex items-center gap-1.5">
                       <span>{isBm ? 'No. Invois / Ref' : 'Invoice / Ref'}</span>
@@ -968,6 +1021,13 @@ export function AdminTablesTab({
                   <th
                     className="py-3 px-4 min-w-[140px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
                     onClick={() => handleSort('createdAt')}
+                    tabIndex={0}
+                    aria-sort={sortField === 'createdAt' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      handleSort('createdAt');
+                    }}
                   >
                     <div className="flex items-center gap-1.5">
                       <span>{isBm ? 'Tarikh Hantar' : 'Submitted'}</span>
@@ -980,6 +1040,13 @@ export function AdminTablesTab({
                   <th
                     className="py-3 px-4 min-w-[200px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
                     onClick={() => handleSort('to')}
+                    tabIndex={0}
+                    aria-sort={sortField === 'to' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      handleSort('to');
+                    }}
                   >
                     <div className="flex items-center gap-1.5">
                       <span>{isBm ? 'Organisasi / Klien' : 'Organization'}</span>
@@ -992,6 +1059,13 @@ export function AdminTablesTab({
                   <th
                     className="py-3 px-4 min-w-[160px] whitespace-nowrap cursor-pointer hover:bg-stone/10"
                     onClick={() => handleSort('name')}
+                    tabIndex={0}
+                    aria-sort={sortField === 'name' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      handleSort('name');
+                    }}
                   >
                     <div className="flex items-center gap-1.5">
                       <span>{isBm ? 'Pemohon' : 'Contact Person'}</span>
@@ -1076,7 +1150,7 @@ export function AdminTablesTab({
                       <td className={`${densityCellPadding} text-center`}>
                         <input
                           type="checkbox"
-                          aria-label="Select order"
+                          aria-label={isBm ? 'Pilih tempahan' : 'Select order'}
                           checked={isSelected}
                           disabled={!order.id}
                           onChange={() => handleSelectRow(order.id)}
