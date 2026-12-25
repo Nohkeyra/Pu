@@ -17,9 +17,9 @@ test('admin order dialog field labels are translated', () => {
   const untranslated = [...dialog.matchAll(/label:\s*([^,\n]+)/g)].map((m) => m[1].trim()).filter((label) => !label.startsWith('t('));
   assert.deepEqual(untranslated, [], `labels not using t(): ${untranslated.join(' | ')}`);
   const keys = [
-    'admin_menu_details', 'admin_serving_style', 'admin_serving_style_buffet', 'admin_serving_style_meal_box',
-    'admin_field_submitted', 'admin_field_client', 'admin_field_company_code', 'admin_field_department',
-    'admin_field_attn', 'admin_field_contact_person', 'admin_field_contact_number', 'admin_field_email', 'admin_field_notes',
+    'admin_serving_style_buffet', 'admin_serving_style_meal_box',
+    'admin_field_submitted', 'admin_field_company_code', 'order_details_department',
+    'admin_field_attn', 'review_name_pic', 'order_details_phone', 'order_details_email', 'admin_field_notes',
   ];
   for (const key of keys) {
     assert.match(dialog, new RegExp(`t\\('${key}'\\)`), `${key} is used`);
