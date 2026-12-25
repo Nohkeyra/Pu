@@ -379,7 +379,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
   const [helpOpen, setHelpOpen] = useState(false);
   const helpPanelId = useId();
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
-  const [verificationBusy, setVerificationBusy] = useState(false);
+  const verificationBusyRef = useRef(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const signInWithGoogleHere = useCustomerGoogleSignIn();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -855,7 +855,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
       setAuthModalOpen(true);
       return;
     }
-    setVerificationBusy(true);
+    if (verificationBusyRef.current) return;
+    verificationBusyRef.current = true;
     try {
       await sendEmailVerification(user);
       toast({
@@ -873,7 +874,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         variant: 'error',
       });
     } finally {
-      setVerificationBusy(false);
+      verificationBusyRef.current = false;
     }
   };
 
@@ -946,14 +947,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         emailVerified: signedInUser.emailVerified,
       });
       if (!access.allowed) {
-        toast({
-          title: tText('Email verification required', 'Sahkan alamat e-mel'),
-          description: tText(
-            'Verify your email, then tap Submit again.',
-            'Sahkan e-mel anda, kemudian tekan Hantar sekali lagi.'
-          ),
-          variant: 'warning',
-        });
+        // Signed in, address not verified: the sheet sends a code straight away.
+        openEmailSignIn();
         return;
       }
     } catch (error) {
@@ -1446,6 +1441,8 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
         onClose={() => setAuthModalOpen(false)}
         initialMode={authMode}
         intro={t('auth_order_kept')}
+        verifyEmail={currentUser && !currentUser.emailVerified ? currentUser.email ?? undefined : undefined}
+        onVerifyByLink={() => { void resendVerificationEmail(); }}
         onSuccess={() => setCurrentUser(auth.currentUser)}
       />
       {/* Main Container with responsive layout: full width header, split 2-column view on desktop */}
@@ -1566,21 +1563,15 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
             role="status"
           >
             <p className="text-sm text-[var(--color-text)]">
-              {tText(
-                'You can prepare your order, but please verify your email before sending.',
-                'Anda boleh menyediakan tempahan, tetapi sila sahkan e-mel sebelum menghantarnya.'
-              )}
+              {t('order_verify_email_notice')}
             </p>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              disabled={verificationBusy}
-              onClick={resendVerificationEmail}
+              onClick={openEmailSignIn}
             >
-              {verificationBusy
-                ? tText('Sending…', 'Menghantar…')
-                : tText('Resend verification', 'Hantar semula pengesahan')}
+              {t('order_verify_email_action')}
             </Button>
           </div>
         )}

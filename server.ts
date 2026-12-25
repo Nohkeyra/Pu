@@ -15,6 +15,7 @@ import { createCachedReadinessCheck } from './server/services/readiness.js';
 import { getFirestore, reconcileAdminClaims } from './server/firebaseAdmin.js';
 
 import authRoutes from './server/routes/authRoutes.js';
+import emailCodeRoutes from './server/routes/emailCodeRoutes.js';
 import { mountBodyParsers } from './server/bodyParsers.js';
 import orderRoutes from './server/routes/orderRoutes.js';
 import inboxRoutes from './server/routes/inboxRoutes.js';
@@ -234,6 +235,7 @@ async function startServer() {
 
   // Route handlers (exact paths mapped inside routers)
   app.use('/api', authRoutes);
+  app.use('/api', emailCodeRoutes);
   app.use('/api', orderRoutes);
   app.use('/api', inboxRoutes);
   app.use('/api', menuRoutes);

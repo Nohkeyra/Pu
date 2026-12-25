@@ -51,6 +51,10 @@ async function startOrder(page: Page) {
 
 async function signInThroughModal(page: Page, email: string) {
   const dialog = page.getByRole('dialog');
+  // Customers start on the e-mail code; the admin form has only the password.
+  const usePassword = dialog.getByRole('button', { name: 'Use a password' });
+  await expect(usePassword.or(dialog.locator('#auth-email'))).toBeVisible();
+  if (await usePassword.isVisible()) await usePassword.click();
   await expect(dialog.locator('#auth-email')).toBeVisible();
   await dialog.locator('#auth-email').fill(email);
   await dialog.locator('#auth-password').fill(TEST_PASSWORD);
