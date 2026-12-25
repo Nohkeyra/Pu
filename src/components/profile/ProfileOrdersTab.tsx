@@ -32,7 +32,7 @@ import {
   Truck,
   MoreHorizontal,
   ChevronRight,
-  CalendarDays,
+  Clock,
   Users
 } from 'lucide-react';
 import { motion, useMotionValue, useTransform, useReducedMotion, animate, type Variants, type PanInfo } from 'motion/react';
@@ -44,6 +44,7 @@ import { orderGuestCount } from '@/lib/orderCharges';
 import { canRemindRestaurant } from '@/lib/orderStatus';
 import { cancelRequestBlock } from '@/lib/orderCancellation';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
+import { formatEventDay, formatEventTime } from '@/lib/dateUtils';
 import { getMalaysiaTodayISO } from '@/lib/adminKpiStats';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -115,9 +116,13 @@ function OrderItem({
 }: OrderItemProps) {
   const [actionsOpen, setActionsOpen] = useState(false);
   const { t: text } = useLanguage();
+  const lang = t('en', 'bm') === 'bm' ? 'bm' : 'en';
   const cancelBlock = cancelRequestBlock(order);
   // Nothing is left to cancel once the day of the event has passed.
-  const isUpcoming = (getOrderEventDate(order) ?? '') >= getMalaysiaTodayISO();
+  const eventDate = getOrderEventDate(order);
+  const eventDay = eventDate ? formatEventDay(eventDate, lang) : null;
+  const eventTime = formatEventTime(order.time);
+  const isUpcoming = (eventDate ?? '') >= getMalaysiaTodayISO();
   const cardRef = useRef<HTMLDivElement>(null);
   const x = useMotionValue(0);
   const swipeOpacity = useTransform(x, [-100, -50, 0], [1, 0, 0]);
@@ -191,14 +196,14 @@ function OrderItem({
             <p className="profile-order-meta break-all">{bookingReferenceLabel} {order.id}</p>
           )}
           <h4 className="profile-order-title">
-            {order.eventType === 'pejabat' ? t('Office Feast', 'Jamuan Pejabat') : t('Private Event', 'Majlis Katering')}
+            {eventDay ? <><span aria-hidden="true">{eventDay.short}</span><span className="sr-only">{eventDay.full}</span> <span className="profile-order-weekday">{eventDay.weekday}</span></> : t('No event date', 'Tiada tarikh majlis')}
           </h4>
-          <RejectionReasonNote order={order} language={t('en', 'bm') === 'bm' ? 'bm' : 'en'} />
+          <RejectionReasonNote order={order} language={lang} />
           {order.status === 'cancelled' && Boolean(order.cancellationCharge) && (
             <p className="text-sm font-semibold text-foreground">{text('customer_cancel_charge')}: RM {order.cancellationCharge!.toFixed(2)}</p>
           )}
           <div className="profile-order-meta">
-            <span><CalendarDays className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{formatDateDisplay(order.eventDate || order.dateTime || order.date || order.createdAt)}</span>
+            {eventTime && <span><Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{eventTime}</span>}
             <span><Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{orderGuestCount(order) ?? '–'} {t('guests', 'orang')}</span>
           </div>
           {menu && <p className="profile-order-dishes line-clamp-2">{menu}</p>}
