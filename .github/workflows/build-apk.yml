@@ -189,6 +189,9 @@ jobs:
           cat android/version.properties || true
 
   build:
+    # Dependabot PRs cannot access repository secrets; APK signing/Firebase config are intentionally unavailable.
+    # Keep dependency validation in CI, but defer the secret-backed Android packaging job to trusted runs.
+    if: github.event_name != 'pull_request' || github.actor != 'dependabot[bot]'
     needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 60
