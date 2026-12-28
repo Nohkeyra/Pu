@@ -10,6 +10,9 @@ on:
 
 jobs:
   analyze:
+    # Dependabot PRs do not receive repository secrets. Keep JS/Actions CodeQL active;
+    # defer only the Android compile analysis that requires private Firebase config.
+    if: matrix.language != 'java-kotlin' || github.actor != 'dependabot[bot]'
     name: Analyze (${{ matrix.language }})
     runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
     permissions:
