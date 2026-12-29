@@ -425,6 +425,7 @@ const translations: Translation = {
   verified_by_admin: { en: 'Marked by admin', bm: 'Ditanda oleh admin' },
   payment_marked_paid: { en: 'Order marked paid.', bm: 'Tempahan ditanda sudah dibayar.' },
   payment_marked_unpaid: { en: 'Order marked unpaid.', bm: 'Tempahan ditanda belum dibayar.' },
+  price_changed_elsewhere: { en: 'Someone else changed this price. Close the order, open it again and check.', bm: 'Harga ni dah ditukar orang lain. Tutup tempahan, buka semula dan semak.' },
   payment_update_failed: { en: 'Unable to update payment status.', bm: 'Tidak dapat mengemas kini status bayaran.' },
   delivery_stage_on_the_way: { en: 'Marked on the way. Billing status is unchanged.', bm: 'Ditanda dalam perjalanan. Status bil tidak berubah.' },
   delivery_stage_delivered: { en: 'Marked delivered. Billing status is unchanged.', bm: 'Ditanda telah dihantar. Status bil tidak berubah.' },

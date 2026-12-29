@@ -203,7 +203,8 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
     orderId: string,
     data: Partial<Order>,
     successMsg?: string,
-    onSuccess?: (saved: { invoiceNo?: string }) => void
+    onSuccess?: (saved: { invoiceNo?: string }) => void,
+    expectedTotalAmount?: number
   ) => {
     setIsApproving(true);
     try {
@@ -213,7 +214,8 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
         body: JSON.stringify({
           action: 'update',
           orderId,
-          data
+          data,
+          ...(expectedTotalAmount === undefined ? {} : { expectedTotalAmount })
         })
       });
 
@@ -233,6 +235,7 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
         return true;
       }
       const errData = await response.json().catch(() => ({}));
+      if (errData.code === 'PRICE_CHANGED') throw new Error(tRef.current('price_changed_elsewhere'));
       throw new Error(errData.error || 'Failed to update order');
     } catch (error) {
       console.error('Error updating order:', error);

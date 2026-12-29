@@ -505,6 +505,23 @@ describe('Full email preview and exact attachment', () => {
   });
 });
 
+it('refuses a price from a screen that is behind, and accepts the same price pressed again', async () => {
+  const ref = db.collection('orders').doc('two_admins');
+  await ref.set({ ...fixture(ref.id), status: 'approved', totalAmount: 0 });
+  const bill = (price: number, total: number, expectedTotalAmount?: number) =>
+    commitAdminOrderMutation(ref, { status: 'billed', prices: { lunch: price }, totalAmount: total }, { expectedTotalAmount });
+  expect(await bill(10, 250, 0)).not.toHaveProperty('error');
+  // The other admin still sees the unpriced order.
+  expect(await bill(12, 300, 0)).toMatchObject({ code: 'PRICE_CHANGED', httpStatus: 409 });
+  expect((await ref.get()).data()!.totalAmount).toBe(250);
+  // No answer came, so the first admin presses again.
+  expect(await bill(10, 250, 0)).not.toHaveProperty('error');
+  // A correction by someone who sees the current price, and one from an older app.
+  expect(await bill(11, 275, 250)).not.toHaveProperty('error');
+  expect(await bill(12, 300)).not.toHaveProperty('error');
+  expect((await ref.get()).data()!.totalAmount).toBe(300);
+}, 30_000);
+
 it('retains individual issued bytes across edits and keeps correction revisions', async () => {
   const ref = db.collection('orders').doc('evidence_individual');
   await ref.set({ ...fixture(ref.id), status: 'approved', invoiceNo: 'RW268765', officialInvoiceNo: 'RW268765' });

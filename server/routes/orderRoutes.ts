@@ -443,10 +443,13 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
     if (action === 'update' && orderId) {
       const validationError = validateAdminOrderUpdate(data);
       if (validationError) return res.status(400).json({ error: validationError });
+      const { expectedTotalAmount } = req.body;
+      if (expectedTotalAmount !== undefined && (typeof expectedTotalAmount !== 'number' || !Number.isFinite(expectedTotalAmount) || expectedTotalAmount < 0))
+        return res.status(400).json({ error: 'Invalid expected total' });
       const orderRef = db.collection('orders').doc(orderId);
-      const result = await commitAdminOrderMutation(orderRef, data, { autoQueueInvoice: true, actor: (req as typeof req & { user?: { uid?: string } }).user?.uid });
+      const result = await commitAdminOrderMutation(orderRef, data, { autoQueueInvoice: true, expectedTotalAmount, actor: (req as typeof req & { user?: { uid?: string } }).user?.uid });
       if ('error' in result)
-        return res.status(result.httpStatus || 400).json({ error: result.error });
+        return res.status(result.httpStatus || 400).json({ error: result.error, ...('code' in result ? { code: result.code } : {}) });
       const { oldData, updates } = result;
 
       await announceAdminStatusChange(orderId, oldData, updates);
