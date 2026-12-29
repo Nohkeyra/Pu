@@ -5,7 +5,7 @@ import type { MenuItem } from '@/constants/menu';
 import { getMenuCutoutImage } from '@/constants/menuImages';
 import { repairDishImage } from '@/lib/imageRepair';
 import { getAssetUrl } from '@/lib/utils';
-import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
+import { PlateArtwork } from '@/components/brand/PlateArtwork';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { DishPreview } from './DishPreview';
 import { DishStage } from './DishStage';
@@ -155,8 +155,9 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
     };
   }, [step]);
 
-  // The docked bar is lower than the full card. Keep the room it gives up, or the whole form
-  // jumps under the finger at the moment it docks and a tap lands beside its target.
+  // The docked bar and the full card differ in height (on a phone the card is the lower one).
+  // Keep the room the same, or the whole form jumps under the finger at the moment it docks
+  // and a tap lands beside its target.
   useLayoutEffect(() => {
     const nav = progress.current;
     if (!nav) return;
@@ -164,7 +165,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
     if (!mini) fullHeight.current = height;
     // Where the scene is not shown (APK, phone form steps) the bar is docked from the start.
     const scene = anchor.current?.getBoundingClientRect().height ?? 0;
-    const room = docked && scene > 0 ? Math.max(0, fullHeight.current - height) : 0;
+    const room = docked && scene > 0 && fullHeight.current ? fullHeight.current - height : 0;
     nav.style.marginBottom = room ? `${room}px` : '';
   }, [step, mini, docked, actionsOpen, isKeyboardVisible]);
 
@@ -204,7 +205,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
             <div className="lc-preview-mini-row">
               <div className="lc-preview-mini-art" aria-hidden="true">
                 {representative ? <PreviewDishImage key={representative.id} dish={representative} bm={bm} />
-                  : <KraftLunchboxArtwork servingStyle="buffet" />}
+                  : <PlateArtwork />}
               </div>
               <DialogTrigger asChild>
                 <button type="button" className="lc-preview-trigger">

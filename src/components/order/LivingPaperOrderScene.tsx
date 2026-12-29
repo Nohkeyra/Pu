@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ArrowDown } from 'lucide-react';
-import { KraftLunchboxArtwork } from '@/components/brand/KraftLunchboxArtwork';
+import { PlateArtwork } from '@/components/brand/PlateArtwork';
 
 interface LivingPaperOrderSceneProps {
   step: number;
@@ -48,7 +48,7 @@ export function LivingPaperOrderScene({ step, language, selectedNames, guests, p
           <p>{copy.text}</p>
         </div>
         <div className="lc-paper-art" data-dish-art={Boolean(dish)} aria-hidden="true">
-          {dish || <KraftLunchboxArtwork servingStyle="buffet" />}
+          {dish || <PlateArtwork />}
         </div>
         <div className="lc-paper-sprinkle" aria-hidden="true">✳</div>
         <span className="lc-paper-side" aria-hidden="true">FRESHLY CRAFTED · WAWASAN</span>

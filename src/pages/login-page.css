@@ -11,7 +11,7 @@
   .login-stage { max-width: 1020px; grid-template-columns: minmax(0, 1.15fr) minmax(380px, 440px); gap: 48px; align-items: center; }
   .login-art { display: grid; place-items: center; position: relative; isolation: isolate; }
   .login-art::before { content: ''; position: absolute; z-index: -1; inset: 10% 5%; background: var(--ui-yellow); border-radius: 46% 46% 18px 18px; transform: rotate(-5deg); box-shadow: 8px 10px 0 color-mix(in srgb, var(--ui-shadow-ink) 12%, transparent); }
-  .login-art > svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 20px color-mix(in srgb, var(--ui-shadow-ink) 18%, transparent)); }
+  .login-art > img { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 20px color-mix(in srgb, var(--ui-shadow-ink) 18%, transparent)); }
 }
 html.wawasan-native .wawasan-login-shell { padding: calc(56px + var(--sat, 0px)) max(15px, var(--sal, 0px)) calc(20px + var(--sab, 0px)); }
 html.wawasan-native .wawasan-login-shell > header .content-container { height: 56px; }

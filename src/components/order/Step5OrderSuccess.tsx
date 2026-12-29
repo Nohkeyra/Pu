@@ -82,7 +82,7 @@ export function Step5OrderSuccess({
         <div className="relative mx-auto max-w-md">
           <div className="relative mx-auto w-full max-w-[340px]">
             <img
-              src={getAssetUrl('/assets/illustrations/catering-lunchbox-success.webp')}
+              src={getAssetUrl('/assets/illustrations/catering-plates.webp')}
               alt=""
               aria-hidden="true"
               width={1200}
