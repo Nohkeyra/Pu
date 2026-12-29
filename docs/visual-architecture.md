@@ -117,6 +117,10 @@ permission or animation dependency is required. The order route uses
 `overflow-x: clip` on its outer shell so it does not create an intermediate
 scroll container that prevents the progress navigation from sticking.
 
+Below 1024px, step 1 of the order keeps the Living Paper banner but drops its second line and
+the pax count the form repeats, and the step card puts Share and Help on the step's own row
+(audit UI1, 2026-12-30: three tall boxes stood above the first field).
+
 The order preview shows the dish itself, with no container, table or room behind it
 (owner, 2026-12-30, replacing the kraft carton, paper bowl, batik table and the buffet-counter
 backdrop he asked for on 2026-12-16). `components/order/DishStage.tsx` draws one dish on a flat
