@@ -5,7 +5,9 @@ import {
 } from 'three';
 import { getAssetUrl } from '@/lib/utils';
 import { translate } from '@/context/LanguageContext';
+import { dishRiseLayout } from './dishRiseLayout';
 import { DISH_SOURCE_SIZE, explodedDishLayout } from './explodedDishLayout';
+import { RisingDish } from './RisingDish';
 
 /** Layout units per source pixel once the dish is apart, and the units that fill the view. */
 const APART_SCALE = 0.00455;
@@ -35,8 +37,14 @@ export interface ExplodedDishProps {
   name?: string;
 }
 
-/** A dish that bursts out of its container into pieces in front of the viewer, then goes back. */
-export function ExplodedDish({ image, exploded, fillHeight, fillWidth, foodRef, apartRef, isOpen, language, name }: ExplodedDishProps) {
+/** A dish taken apart in front of the viewer: its ingredients rise from it where it has that art, else it bursts into pieces. */
+export function ExplodedDish(props: ExplodedDishProps) {
+  const rise = useMemo(() => (props.image ? dishRiseLayout(props.image) : undefined), [props.image]);
+  return rise ? <RisingDish {...props} dish={rise} /> : <BurstDish {...props} />;
+}
+
+/** A dish that bursts out of its container into pieces, then goes back. */
+function BurstDish({ image, exploded, fillHeight, fillWidth, foodRef, apartRef, isOpen, language, name }: ExplodedDishProps) {
   const layout = useMemo(() => (image ? explodedDishLayout(image) : undefined), [image]);
   const root = useRef<Group>(null);
   const meshes = useRef<Array<Mesh | null>>([]);
