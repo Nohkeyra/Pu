@@ -90,3 +90,9 @@ test('activity delegates Back to Capacitor so overlays and wizard steps receive 
   assert.match(appPlugin, /notifyListeners\(EVENT_BACK_BUTTON, data, true\)/);
   assert.match(read('src/hooks/native/useNativeBackButton.ts'), /App\.addListener\('backButton'/);
 });
+
+test('rider sharing asks Android to keep running, and declares the permission for it', () => {
+  // Removed once as unused; without it the question never shows and battery saving ends rider sharing.
+  assert.match(read('android/app/src/main/AndroidManifest.xml'), /android\.permission\.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS/);
+  assert.match(read('android/app/src/main/java/com/wawasanpakusop/app/rider/RiderTrackingPlugin.java'), /askForBatteryExemptionOnce\(\);/);
+});

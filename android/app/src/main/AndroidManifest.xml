@@ -200,5 +200,7 @@
     <!-- Background & Reliability Optimizations -->
     <!-- F-10: RECEIVE_BOOT_COMPLETED removed; no BOOT_COMPLETED receiver registered. -->
     <!-- Rider location uses an explicitly started foreground service; no boot restart. -->
-    <!-- F-10: REQUEST_IGNORE_BATTERY_OPTIMIZATIONS removed; admin panel is on-demand. -->
+    <!-- Battery saving on some phones ends rider sharing; the rider is asked once, on the first share. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:ignore="BatteryLife" />
 </manifest>
