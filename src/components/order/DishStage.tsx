@@ -3,8 +3,7 @@ import { UtensilsCrossed } from 'lucide-react';
 import { translate } from '@/context/LanguageContext';
 import { getAssetUrl } from '@/lib/utils';
 import { dishRiseLayout } from './dishRiseLayout';
-import { explodedDishLayout } from './explodedDishLayout';
-import { burstScene, riseScene } from './dishScene';
+import { riseScene, wholeScene } from './dishScene';
 
 interface DishStageProps {
   image: string;
@@ -12,16 +11,16 @@ interface DishStageProps {
   exploded: boolean;
   /** Set where there is room to name the pieces. */
   language?: 'bm' | 'en';
-  name?: string;
   onReady?: () => void;
 }
 
-/** The dish itself, drawn as large as its place allows; its parts come out of it on request. */
-export function DishStage({ image, exploded, language, name, onReady }: DishStageProps) {
-  const rising = useMemo(() => dishRiseLayout(image), [image]);
-  const bursting = useMemo(() => (rising ? undefined : explodedDishLayout(image)), [image, rising]);
+/** The dish itself, drawn as large as its place allows; its parts rise out of it on request. */
+export function DishStage({ image, exploded, language, onReady }: DishStageProps) {
   // A new scene for a new picture: each one keeps its own movement.
-  const scene = useMemo(() => (rising ? riseScene(rising) : burstScene(bursting!)), [rising, bursting]);
+  const scene = useMemo(() => {
+    const rising = dishRiseLayout(image);
+    return rising ? riseScene(rising) : wholeScene(image);
+  }, [image]);
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const names = useRef<Array<HTMLSpanElement | null>>([]);
@@ -30,8 +29,7 @@ export function DishStage({ image, exploded, language, name, onReady }: DishStag
   const ready = useRef(onReady);
   const [failed, setFailed] = useState<string>();
 
-  const labels = useMemo(() => (language ? (bursting?.parts ?? []).map(part => (
-    part.label ? translate(part.label, language) : bursting?.whole ? name : undefined)) : []), [bursting, language, name]);
+  const labels = language ? scene.labels.map(label => translate(label, language)) : [];
 
   useEffect(() => { ready.current = onReady; }, [onReady]);
 
@@ -40,7 +38,7 @@ export function DishStage({ image, exploded, language, name, onReady }: DishStag
     const box = host.current;
     const context = surface?.getContext('2d');
     if (!surface || !box || !context) return;
-    const picture = new Image();
+    const pictures = new Map<string, HTMLImageElement>();
     let frame = 0;
     let last = 0;
     let loaded = false;
@@ -52,7 +50,7 @@ export function DishStage({ image, exploded, language, name, onReady }: DishStag
         surface.width = Math.round(width * ratio);
         surface.height = Math.round(height * ratio);
       }
-      scene.paint(context, picture, width, height, ratio, getComputedStyle(box).color).forEach((label, index) => {
+      scene.paint(context, pictures, width, height, ratio, getComputedStyle(box).color).forEach((label, index) => {
         const element = names.current[index];
         if (!element) return;
         element.style.opacity = String(label.opacity);
@@ -70,19 +68,26 @@ export function DishStage({ image, exploded, language, name, onReady }: DishStag
       if (moving) frame = requestAnimationFrame(tick);
     };
     wake.current = () => { if (loaded && !frame) frame = requestAnimationFrame(tick); };
-    picture.decoding = 'async';
-    picture.onload = () => {
-      loaded = true;
-      draw(false);
-      wake.current();
-      ready.current?.();
-    };
-    picture.onerror = () => setFailed(image);
-    picture.src = getAssetUrl(scene.image);
+    // Draw only once every picture is here, so no layer is ever missing from a frame.
+    let waiting = scene.images.length;
+    for (const src of scene.images) {
+      const picture = new Image();
+      picture.decoding = 'async';
+      picture.onload = () => {
+        if (--waiting) return;
+        loaded = true;
+        draw(false);
+        wake.current();
+        ready.current?.();
+      };
+      picture.onerror = () => setFailed(image);
+      pictures.set(src, picture);
+      picture.src = getAssetUrl(src);
+    }
     const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => draw(frame !== 0)) : undefined;
     resize?.observe(surface);
     return () => {
-      picture.onload = picture.onerror = null;
+      pictures.forEach(picture => { picture.onload = picture.onerror = null; });
       resize?.disconnect();
       if (frame) cancelAnimationFrame(frame);
       wake.current = () => {};
@@ -100,9 +105,9 @@ export function DishStage({ image, exploded, language, name, onReady }: DishStag
   return (
     <div ref={host} className="lc-dish-canvas" data-dish="packed" aria-hidden="true">
       <canvas ref={canvas} />
-      {labels.map((label, index) => (label
-        ? <span key={`${image}:${index}`} ref={element => { names.current[index] = element; }} className="lc-dish-part-label">{label}</span>
-        : null))}
+      {labels.map((label, index) => (
+        <span key={`${image}:${index}`} ref={element => { names.current[index] = element; }} className="lc-dish-part-label">{label}</span>
+      ))}
     </div>
   );
 }
