@@ -802,15 +802,21 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
   .customer-order-form[data-step="1"] .customer-order-preview-anchor .lc-paper-art { inset: -6px 8px auto auto; width: 66px; }
   .customer-order-form[data-step="1"] .customer-step-heading { padding-block: 4px; }
   /* The step card is one thin row: count, progress, Share and Help. Help opens under it.
-     The step's name and the saved note stay for screen readers; the heading names the step. */
+     The step's name, the saved note and the word "Help" stay for screen readers; the heading names
+     the step, and Help keeps its mark so the progress line has room to be read. */
   html .customer-page .customer-order-form .customer-order-progress:not([data-preview-docked="true"]) { padding-block: 2px; }
   .customer-order-progress:not([data-preview-docked="true"]) .lc-preview-progress-content { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
   .customer-order-progress:not([data-preview-docked="true"]) .customer-progress-extras { display: contents; }
   .customer-order-progress:not([data-preview-docked="true"]) .customer-progress-copy { grid-column: 1; grid-row: 1; flex-wrap: nowrap; white-space: nowrap; }
   html .customer-page .customer-order-progress:not([data-preview-docked="true"]) .customer-progress-track { grid-column: 2; grid-row: 1; margin: 0; gap: 4px; }
+  .customer-order-progress:not([data-preview-docked="true"]) .customer-progress-track span { height: 7px; }
   .customer-order-progress:not([data-preview-docked="true"]) .customer-order-tools { grid-column: 3; grid-row: 1; flex-wrap: nowrap; margin: 0; }
   .customer-order-progress:not([data-preview-docked="true"]) .customer-order-help-content { grid-column: 1 / -1; grid-row: 2; }
   .customer-order-progress:not([data-preview-docked="true"]) :is(.customer-progress-copy > span + span, .customer-progress-extras > span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* On a phone Help keeps only its mark, so the progress line has room to be read. */
+@media (max-width: 639px) {
+  .customer-order-progress:not([data-preview-docked="true"]) .customer-order-help-toggle > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* The narrowest phones have no room for the line between the count and the buttons. */
 @media (max-width: 350px) {
