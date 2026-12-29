@@ -16,7 +16,8 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { usePullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
-import { AlertTriangle, ArrowLeft, CalendarDays, ChevronRight, Ellipsis, FileText, House, Mail, RefreshCw, Share2, Utensils, X } from 'lucide-react';
+import ScheduleSwitch from './ScheduleSwitch';
+import { AlertTriangle, ArrowLeft, CalendarDays, ChevronRight, CirclePlus, Ellipsis, FileText, House, Mail, RefreshCw, Share2, Utensils, X } from 'lucide-react';
 import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import { useToast } from '@/components/ui/Toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -568,6 +569,7 @@ export default function AdminPanel({
             {activeTab === 'schedule' && <p>{t('admin_schedule_description')}</p>}
           </div>
         )}
+        {activeTab === 'schedule' && <ScheduleSwitch current="list" />}
         {activeTab !== 'menu' && activeTab !== 'more' && activeTab !== 'payment-advice' && loading && !showOrderData && (
           activeTab === 'orders'
             ? <OrderListSkeleton label={t('admin_loading')} count={4} compact className="admin-orders-skeleton" />
@@ -587,6 +589,11 @@ export default function AdminPanel({
         {activeTab === 'schedule' && showOrderData && <AdminOverview {...overviewProps} />}
         {activeTab === 'more' && (
           <div className="admin-rows">
+            <button type="button" className="admin-row-button" onClick={() => navigate('/order')}>
+              <CirclePlus aria-hidden="true" size={20} />
+              <strong>{t('admin_new_booking')}</strong>
+              <ChevronRight aria-hidden="true" size={18} />
+            </button>
             <button type="button" className="admin-row-button" onClick={() => goTo('menu')}>
               <Utensils aria-hidden="true" size={20} />
               <strong>{t('admin_menu')}</strong>

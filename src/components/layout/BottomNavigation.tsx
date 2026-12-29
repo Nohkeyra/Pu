@@ -34,7 +34,7 @@ export default function BottomNavigation() {
     };
   }, [isKeyboardVisible]);
 
-  const { items: tabs, currentId: currentTabId } = useCustomerNavigation();
+  const { items: tabs, currentId: currentTabId, isAdmin } = useCustomerNavigation();
 
   // The keyboard already occupies the lower viewport; do not cover form inputs.
   if (isKeyboardVisible) return null;
@@ -76,7 +76,8 @@ export default function BottomNavigation() {
               onTouchStart={() => prefetchCustomerRoute(tab.path)}
               onFocus={() => prefetchCustomerRoute(tab.path)}
               onClick={() => {
-                if (isActive) return;
+                // An admin's marked tab is often the section a page belongs to, not the page itself.
+                if (isActive && !isAdmin) return;
                 triggerLightImpact();
                 navigate(tab.path);
               }}

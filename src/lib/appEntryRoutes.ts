@@ -13,15 +13,21 @@ export function usesBottomNavigation(isNative: boolean): boolean {
   return isNative;
 }
 
-export type CustomerNavId = 'home' | 'order' | 'profile' | 'admin' | 'calendar' | 'settings';
+export type CustomerNavId = 'home' | 'order' | 'profile' | 'calendar' | 'settings';
+export type AdminNavId = 'today' | 'orders' | 'schedule' | 'more';
 
 /** Which primary destination a pathname belongs to. Shared by the APK tab bar and the web top navigation. */
-export function getCustomerNavId(pathname: string, isAdmin: boolean): CustomerNavId | null {
+export function getCustomerNavId(pathname: string, isAdmin: boolean): CustomerNavId | AdminNavId | null {
+  // The restaurant keeps its own four destinations on every page; the calendar is its Jadual.
+  if (isAdmin) {
+    if (pathname.startsWith('/calendar')) return 'schedule';
+    if (pathname.startsWith('/settings') || pathname.startsWith('/order')) return 'more';
+    return pathname.startsWith('/admin') ? 'today' : null;
+  }
   if (pathname === '/' || pathname === '/home' || pathname === '/main' || pathname === '/app') return 'home';
   if (pathname.startsWith('/order')) return 'order';
   if (pathname.startsWith('/calendar')) return 'calendar';
-  if (pathname.startsWith('/admin')) return isAdmin ? 'admin' : null;
-  if (pathname.startsWith('/profile')) return isAdmin ? null : 'profile';
+  if (pathname.startsWith('/profile')) return 'profile';
   if (pathname.startsWith('/settings')) return 'settings';
   return null;
 }

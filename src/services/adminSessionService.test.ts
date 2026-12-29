@@ -1,15 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { saveAdminToken } from '@/services/authService';
+import { getStoredAdminToken, saveAdminToken } from '@/services/authService';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
 import {
   verifyAndStoreAdminSession, signInWithPasswordAndVerifyAdmin, adminSessionAfterSignIn,
-  SIGN_IN_CHECK_WAIT_MS, SIGN_IN_CHECK_RETRY_MS,
-} from './adminSessionService';
+  SIGN_IN_CHECK_WAIT_MS, SIGN_IN_CHECK_RETRY_MS, restoreAdminToken } from './adminSessionService';
 
 vi.mock('firebase/auth', () => ({ signInWithEmailAndPassword: vi.fn() }));
 vi.mock('@/firebaseConfig', () => ({ auth: {} }));
-vi.mock('@/services/authService', () => ({ saveAdminToken: vi.fn() }));
+vi.mock('@/services/authService', () => ({ saveAdminToken: vi.fn(), getStoredAdminToken: vi.fn() }));
 vi.mock('@/lib/api', () => ({ getApiUrl: (path: string) => path }));
 
 const user = {
@@ -142,6 +141,40 @@ describe('sign-in while the role check cannot answer', () => {
     Object.assign(auth, { currentUser: null });
     await vi.advanceTimersByTimeAsync(SIGN_IN_CHECK_RETRY_MS.reduce((a, b) => a + b, 0));
     expect(fetch).toHaveBeenCalledTimes(1);
+    expect(saveAdminToken).not.toHaveBeenCalled();
+  });
+});
+
+describe('a signed-in admin whose saved token is gone', () => {
+  const account = (admin: boolean) => ({
+    uid: 'u1',
+    getIdTokenResult: vi.fn(async () => ({ claims: { admin } })),
+    getIdToken: vi.fn(async () => 'fresh-token'),
+  });
+
+  beforeEach(() => {
+    vi.mocked(saveAdminToken).mockClear();
+    vi.mocked(getStoredAdminToken).mockReset().mockResolvedValue(null);
+  });
+
+  async function restore(user: ReturnType<typeof account>, signedInUid = 'u1') {
+    const { auth } = await import('@/firebaseConfig');
+    Object.assign(auth, { currentUser: { uid: signedInUid } });
+    await restoreAdminToken(user as never);
+  }
+
+  it('gets the token back', async () => {
+    await restore(account(true));
+    expect(saveAdminToken).toHaveBeenCalledWith('fresh-token');
+  });
+
+  it.each([
+    ['a customer', account(false), 'u1', null],
+    ['an account that has signed out meanwhile', account(true), 'u2', null],
+    ['a session that still has its token', account(true), 'u1', 'saved-token'],
+  ] as const)('saves nothing for %s', async (_name, user, signedInUid, saved) => {
+    vi.mocked(getStoredAdminToken).mockResolvedValue(saved);
+    await restore(user, signedInUid);
     expect(saveAdminToken).not.toHaveBeenCalled();
   });
 });
