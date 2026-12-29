@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
 import { DEFAULT_MENU_ITEMS } from '../src/constants/menu';
-import { isRestrictedBookingDay } from '../src/lib/bookingPolicy';
 
 async function openOrder(page: Page, theme: string, native = true, entry?: { state: Record<string, unknown>; holdMenu?: Promise<void> }) {
   await page.route('**/*', async route => {
