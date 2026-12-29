@@ -33,6 +33,13 @@ UI typography improvements may apply to labels, forms, buttons and content
 without changing the protected brand styling. If fonts are self-hosted for
 offline reliability, preserve the original font, license and visual appearance.
 
+## APK welcome screen in daylight (owner request 2026-12-29)
+
+Light mode shows the owner's daylight sign on a cream wall with palm leaves
+(`wawasan-welcome-wall-cream.webp`, `wawasan-welcome-day-sign.webp`), matching the native
+app, with the plant from the old day wall kept in the bottom corner (`wawasan-welcome-plant.webp`). Dark mode keeps the neon board and night wall. Two plain icons at the top, no round
+ground: language on the left, theme on the right. The button reads "Mula" in Malay.
+
 ## Basmalah (owner request 2026-12-29)
 
 The welcome screen (and its loading splash) and the landing hero show the square Kufic Basmalah with
