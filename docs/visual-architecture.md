@@ -100,9 +100,10 @@ auto margins on the first and last link now centre the row when it fits and fall
 it overflows, so a narrow screen still scrolls from the first link → phones match desktop. Admin header controls are icon-only
 44px targets (`admin-panel.css`, K7).
 
-`components/brand/KraftLunchboxArtwork.tsx` owns the carton illustration shared
-by the landing hero, login and customer dashboard; the order flow uses only its open tray. Each rendered
-SVG uses unique definition IDs, so multiple scenes cannot share the wrong gradient.
+Food is shown plated, never in a box (owner, 2026-12-30). `components/brand/PlateArtwork.tsx`
+is the one plate for login, the order scene and its docked bar while no dish is chosen;
+`assets/illustrations/catering-plates.webp` (three of the menu's own plates) sits on the menu
+note and the sent screen.
 
 `components/order/OrderPreviewProgress.tsx` owns the shared preview state and
 derives its labels, pax and serving style from OrderForm. Its initial scene
@@ -116,6 +117,11 @@ preview sheet, focus trap, Escape handling and return focus. No extra native
 permission or animation dependency is required. The order route uses
 `overflow-x: clip` on its outer shell so it does not create an intermediate
 scroll container that prevents the progress navigation from sticking.
+
+Below 1024px, step 1 of the order keeps the Living Paper banner but drops its second line and
+the pax count the form repeats, and the web step card is one thin row: count, progress, Share and
+Help, with the step's name and the saved note kept for screen readers (audit UI1, 2026-12-30:
+three tall boxes stood above the first field). The APK shows its compact bar as before.
 
 The order preview shows the dish itself, with no container, table or room behind it
 (owner, 2026-12-30, replacing the kraft carton, paper bowl, batik table and the buffet-counter
