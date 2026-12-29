@@ -6,6 +6,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { getAssetUrl } from '@/lib/utils';
 import { useNeonFlowPaths } from '@/hooks/native/useNeonFlowPaths';
 import { WELCOME_INTRO_FALLBACK_MS, welcomeIntroDelay, welcomeIntroReady } from '@/lib/welcomeIntro';
+import Bismillah from './Bismillah';
 import NeonFlow from './NeonFlow';
 import './NativeWelcomeScreen.css';
 
@@ -193,9 +194,7 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
               <svg className="native-welcome__underline" aria-hidden="true" viewBox="0 0 188 14" fill="none">
                 <path d="M5 11C52 1 133 1 183 9" pathLength={1} stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
               </svg>
-              <p className="native-welcome__tagline">
-                {isMalay ? 'Dari Wawasan, dengan rasa.' : 'From Wawasan, with flavour.'}
-              </p>
+              <Bismillah isMalay={isMalay} className="native-welcome__tagline" />
             </div>
 
             <div className="native-welcome__actions">

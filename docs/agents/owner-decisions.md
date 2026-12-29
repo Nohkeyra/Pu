@@ -51,6 +51,7 @@ Record a new decision here with the date and his words.
 | The admin's order details follow the same rule; he disliked the long list of orange capitals ("Pu admin , butiran tempahan , awak ni memang suka design macam tu ke ?") | 2026-12-25 |
 | Mee Kari as he serves it: fried tofu and fishballs, topped with sliced red chilli, daun sup and fried shallots; no cockles ("Tak ada , tapi ada taburan hirisan cili merah , daun sup , bawang goreng") | 2026-12-25 |
 | The customer says how many pieces of kuih each person gets, inside the dish's own box ("Letakkan '-[pcs]+ per pax' dalam kotak menu kuih"). Kuih Muih Campur is RM 3.50 for 2 pieces ("2 pcs RM3.5 lah"), so it starts at 2. The number is written with the dish, "Kuih Muih Campur (4 pcs per pax)", on every screen and document; the admin still sets the price. The same in Pu and PakHub | 2026-12-25 |
+| Square Kufic Basmalah with its meaning replaces "Dari Wawasan, dengan rasa." on the welcome screen, and sits under the name on the landing page (both apps for the welcome screen). His words: "Ngamm masukkan haha" | 2026-12-29 |
 
 ## Unconfirmed
 

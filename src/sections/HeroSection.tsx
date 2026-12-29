@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Star } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { Batik3DMotion } from '@/components/brand/Batik3DMotion';
+import Bismillah from '@/components/brand/Bismillah';
 import { HERITAGE_BATIK_PATTERN_URL } from '@/lib/utils';
 
 const QUICK_LINKS = [
@@ -14,7 +15,7 @@ const QUICK_LINKS = [
 /** Centred hero from the AIDesigner reference: eyebrow pill, Uncial wordmark,
  *  two actions and three numbered quick-link cards over static batik. */
 const HeroSection = React.memo(() => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   return (
     <section
       className="landing-hero heritage-hero"
@@ -45,6 +46,7 @@ const HeroSection = React.memo(() => {
         <svg className="heritage-hero-underline" viewBox="0 0 240 14" aria-hidden="true">
           <path pathLength={1} d="M4 9 C 60 3, 150 2, 236 7" />
         </svg>
+        <Bismillah isMalay={language === 'bm'} className="heritage-hero-bismillah" />
         <p className="heritage-hero-description">{t('hero_description')}</p>
         <div className="heritage-hero-actions">
           {/* Ordering is the business action, so it is the one filled button (UI review 2026-12-18, item 3). */}
