@@ -101,7 +101,7 @@ it overflows, so a narrow screen still scrolls from the first link → phones ma
 44px targets (`admin-panel.css`, K7).
 
 `components/brand/KraftLunchboxArtwork.tsx` owns the carton illustration shared
-by the landing hero, order scene, login and customer dashboard. Each rendered
+by the landing hero, login and customer dashboard; the order flow uses only its open tray. Each rendered
 SVG uses unique definition IDs, so multiple scenes cannot share the wrong gradient.
 
 `components/order/OrderPreviewProgress.tsx` owns the shared preview state and
@@ -117,42 +117,15 @@ permission or animation dependency is required. The order route uses
 `overflow-x: clip` on its outer shell so it does not create an intermediate
 scroll container that prevents the progress navigation from sticking.
 
-Pre-Pack uses the same procedural `KraftLunchBox3D` model in the inline
-scene, compact thumbnail and preview sheet. Only one of them mounts a WebGL canvas
-at a time (see "Steady progress card"). The four doubled corner gussets form the carton body,
-while two dust flaps, the main lid and its tabs handle closing. The Order
-steps drive the poses and selections drive the cropped food texture. The
-sheet starts on the first selected dish and its dish cards switch the food
-preview without editing the draft. The gallery stays usable if WebGL is
-unavailable. Reduced motion snaps to the selected pose. Buffet retains its
-serving-tray artwork.
-
-The carton canvas follows device pixel density up to 2x, including the compact
-thumbnail. Both print decals use 2048 × 512 textures with linear filtering and
-no mipmaps; anisotropy is requested at 16 where the GPU/filter combination
-supports it. Food uses a 1.22x UV crop, high-quality image resampling and a mild
-contrast adjustment baked once per dish, retaining demand rendering and the
-existing animation timing. Browser regression checks the drawing buffer at a
-simulated 3x device pixel ratio; physical Android WebView performance still
-requires device verification.
-
-The full Pre-Pack Order Preview modal now uses a single scene with a walnut
-tabletop and the existing Wawasan batik pattern on a draped runner. The
-preview maps known dishes served with broth or gravy to lidded paper bowls.
-Other foods use the gusseted carton. The same packaging selection applies
-to the thumbnail. Compact menu rows leave more space for the scene. The
-camera fits the containers rather than the table perimeter. Paper bowls and
-kraft cartons share one tap on the preview area (see "Tap to see what is inside"), with keyboard
-activation and dragging kept distinct. Drink cutout images face the
-camera. Missing images retain a neutral placeholder. Wood, cloth and camera
-fit transition on layout changes, while reduced motion snaps to the new layout.
-The carton materials and print textures are shared in the modal; rendering
-remains on demand at a capped 2x DPR. Sets of up to six items keep GPU work
-bounded, with all selected menu items still listed and accessible via set
-navigation. The compact preview and inline scene remain single-carton; Buffet
-retains its separate presentation. No order state, quantities or pricing are
-changed by the modal. Browser checks do not measure physical Android GPU
-performance or visual fidelity.
+The order preview shows the dish itself, with no container, table or room behind it
+(owner, 2026-12-30, replacing the kraft carton, paper bowl, batik table and the buffet-counter
+backdrop he asked for on 2026-12-16). `components/order/DishStage.tsx` draws one dish on a flat
+2D canvas at up to 3x device pixels; `dishScene.ts` holds its movement. The inline web scene and
+the preview sheet share it, the compact progress card shows the dish's cutout, and the sheet's
+dish cards choose which dish is shown without editing the draft. There is no 3D engine, so no
+WebGL fallback is needed. In the sheet the dish opens by itself once, as PakHub's does, and a tap
+or Enter puts it together or takes it apart; Reduce Motion skips the opening and snaps between the
+two states. Buffet shows the same stage. Physical Android performance still needs a device check.
 
 Android configuration now follows the Capacitor 8 migration baseline: AGP
 8.13.0, Gradle 8.14.3, the corresponding AndroidX versions and the manifest
@@ -232,19 +205,18 @@ Motion runs only under `prefers-reduced-motion: no-preference`. Code: `src/hooks
 Owner request: the exploded view was tried on the landing for one release (#226), felt in the way
 there, and now replaces the open/close tap in the order preview.
 
-- Tap on the preview: closed or opened the box → the dish in focus comes out and apart in front of the viewer; a second tap puts it back as it was, closed again on step 4 → shows the food instead of the lid.
-- Only the dish chosen in the list comes apart; the other containers stay as they are.
-- Every dish illustration has its own pieces (owner: "Saya ingatkan ya ada motion explode"): one picture per dish in `public/assets/dishes/terurai/`, positions in `src/components/order/dishPieces.json`. They are cut from the dish's own cutout, with covered parts filled in. Only the three Nasi Lemak dishes name their pieces; an illustration does not prove a recipe, so the others stay unnamed. An uploaded photo comes out whole.
-- Motion: the box kicks, the pieces rise and spin out one after another on a loose spring, and return on a stiffer one without overshoot. Nothing moves once they are out.
-- The preview stage is taller (56vw → 78vw, at most 24rem), so the pieces and their names are readable.
-- Reduce Motion goes straight to either state. Code: `src/components/order/ExplodedDish.tsx`. Browser checks: `e2e/order-live-preview.spec.ts`.
+- One dish at a time: the one chosen in the list comes apart on its own plain surface.
+- Nasi Briyani rises (owner's sample clip, 2026-12-30): the plate tips from the top view to an angled one, rice vegetables and spices rise from the rice, cucumber and onion spiral out of the acar bowl, plate and curry stay, then all settle back. Art: `public/assets/dishes/terurai/nasi_briyani_naik.webp` (spices are PakHub's own, sharper pictures), placement: `src/components/order/dishRise.json`. Whether the real dish has potato, carrot and peas is not confirmed; they follow the sample clip.
+- Every other illustrated dish has its own pieces (owner: "Saya ingatkan ya ada motion explode"): one picture per dish in `public/assets/dishes/terurai/`, positions in `src/components/order/dishPieces.json`. They are cut from the dish's own cutout, with covered parts filled in. Only the three Nasi Lemak dishes name their pieces; an illustration does not prove a recipe, so the others stay unnamed. An uploaded photo comes out whole.
+- Motion: pieces rise and spin out one after another on a loose spring, and return on a stiffer one without overshoot. Nothing moves once they are out.
+- Browser checks: `e2e/order-live-preview.spec.ts`.
 
 ### Steady progress card (2026-12-25)
 
 Owner's screen recording: the red card flickered as it pinned itself under the header.
 
 - One limit for docking and undocking → it lets go only once 64px of the scene shows again → a phone's address bar shifts the measurement by up to 40px and flipped the card back and forth.
-- The compact card built its own 3D box at each docking (about half a second of nothing) → it copies the picture of the scene's box after every drawn frame → always there, and one 3D canvas instead of two. Where the scene is not shown (APK, phone form steps) the card still draws its own.
+- The compact card built its own 3D box at each docking (about half a second of nothing) → since 2026-12-30 it shows the dish's picture, so there is nothing to build or copy.
 - Instant swap → the card's colour and content fade in over 220 ms; none with Reduce Motion.
 
 ### Short booking cards, details one tap away (2026-12-25)
