@@ -146,7 +146,7 @@ export function riseScene(dish: DishRise): DishScene {
         const done = clamp01(risen);
         const [restX, restY] = piece.rest;
         // A swirl on the way up, so the pieces do not climb on straight lines.
-        const swirl = Math.sin(Math.PI * done) * (index % 2 ? 34 : -34);
+        const swirl = Math.sin(Math.PI * done) * (index % 2 ? 1 : -1) * (still ? 18 : 34);
         const x = restX + (piece.apart[0] - restX) * smooth(risen) + swirl;
         const y = restY + (piece.apart[1] - restY) * risen;
         const hidden = piece.group === 'veg' || piece.group === 'pickle';
