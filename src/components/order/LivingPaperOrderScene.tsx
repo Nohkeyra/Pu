@@ -10,7 +10,7 @@ interface LivingPaperOrderSceneProps {
   preparationType: 'meal_box' | 'buffet';
   previewClosed: boolean;
   isDemo: boolean;
-  carton?: ReactNode;
+  dish?: ReactNode;
 }
 
 /**
@@ -18,7 +18,7 @@ interface LivingPaperOrderSceneProps {
  * The visual reads the existing order wizard state; it never modifies or submits an order.
  * Only the confirmed stage receives a sent stamp.
  */
-export function LivingPaperOrderScene({ step, language, selectedNames, guests, preparationType, previewClosed, isDemo, carton }: LivingPaperOrderSceneProps) {
+export function LivingPaperOrderScene({ step, language, selectedNames, guests, preparationType, previewClosed, isDemo, dish }: LivingPaperOrderSceneProps) {
   const count = selectedNames.length;
   const confirmed = step === 5 && !isDemo;
   const stage = confirmed ? 'packed' : step <= 1 ? 'home' : step === 2 ? 'menu' : 'box';
@@ -47,8 +47,8 @@ export function LivingPaperOrderScene({ step, language, selectedNames, guests, p
           <h2>{copy.title}</h2>
           <p>{copy.text}</p>
         </div>
-        <div className="lc-paper-art" data-carton={Boolean(carton)} aria-hidden="true">
-          {carton || <KraftLunchboxArtwork closed={previewClosed} servingStyle={preparationType} />}
+        <div className="lc-paper-art" data-dish-art={Boolean(dish)} aria-hidden="true">
+          {dish || <KraftLunchboxArtwork servingStyle="buffet" />}
         </div>
         <div className="lc-paper-sprinkle" aria-hidden="true">✳</div>
         <span className="lc-paper-side" aria-hidden="true">FRESHLY CRAFTED · WAWASAN</span>

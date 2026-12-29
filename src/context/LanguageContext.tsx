@@ -66,7 +66,7 @@ const translations: Translation = {
   visit: { en: 'Visit', bm: 'Lawatan' },
   landing_sections_label: { en: 'On this page', bm: 'Di halaman ini' },
   order_preview_apart: { en: 'Tap to see what is inside', bm: 'Tekan untuk lihat isinya' },
-  order_preview_together: { en: 'Tap to put it back', bm: 'Tekan untuk masukkan semula' },
+  order_preview_together: { en: 'Tap to put it together', bm: 'Tekan untuk satukan semula' },
   dish_part_rice: { en: 'Coconut rice', bm: 'Nasi santan' },
   dish_part_sambal: { en: 'Sambal', bm: 'Sambal tumis' },
   dish_part_egg: { en: 'Boiled egg', bm: 'Telur rebus' },

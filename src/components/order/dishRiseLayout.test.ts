@@ -13,9 +13,9 @@ describe('dishRiseLayout', () => {
       expect(top + height).toBeLessThanOrEqual(sheetHeight);
     }
     const [x, y, width, height] = dish.frame;
-    for (const { apart: [apartX, apartY], rect } of dish.pieces) {
-      expect(Math.abs(apartX - x) + rect[2] / 2).toBeLessThanOrEqual(width / 2);
-      expect(Math.abs(apartY - y) + rect[3] / 2).toBeLessThanOrEqual(height / 2);
+    for (const { apart: [apartX, apartY], size } of dish.pieces) {
+      expect(Math.abs(apartX - x) + size[0] / 2).toBeLessThanOrEqual(width / 2);
+      expect(Math.abs(apartY - y) + size[1] / 2).toBeLessThanOrEqual(height / 2);
     }
   });
 

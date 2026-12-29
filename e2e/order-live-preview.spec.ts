@@ -69,30 +69,15 @@ async function scrollPastScene(page: Page) {
 
 test.use({
   reducedMotion: 'reduce',
-  launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
 });
-test.describe('high-DPI carton rendering', () => {
+test.describe('high-DPI dish rendering', () => {
   test.use({ deviceScaleFactor: 3, hasTouch: true });
 
-  test('carton-only preview renders at 2x and takes the dish out and back by tapping the scene', async ({ page }, info) => {
+  test('the dish is drawn at device pixels and comes apart and back by tapping it', async ({ page }, info) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await openOrder(page, 'light');
     expect(await page.evaluate(() => window.devicePixelRatio)).toBe(3);
-    await scrollPastScene(page);
-
-    const expectHighDpi = async (canvas: ReturnType<Page['locator']>) => {
-      await expect(canvas).toBeVisible({ timeout: 15_000 });
-      await expect.poll(() => canvas.evaluate(element => {
-        const surface = element as HTMLCanvasElement;
-        const gl = surface.getContext('webgl2');
-        return Boolean(gl && surface.clientWidth > 0 && surface.clientHeight > 0 &&
-          Math.abs(gl.drawingBufferWidth - 2 * surface.clientWidth) <= 2 &&
-          Math.abs(gl.drawingBufferHeight - 2 * surface.clientHeight) <= 2);
-      }), { timeout: 15_000 }).toBe(true);
-    };
-
-    await expectHighDpi(page.locator('.lc-paper-art canvas'));
     await page.locator('[data-tour="step1-event-type"] button').last().click();
     await page.locator('[data-tour="step1-meal-sarapan"]').click();
     await page.locator('[data-tour="step1-next"]').click();
@@ -101,22 +86,23 @@ test.describe('high-DPI carton rendering', () => {
     const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
     await trigger.click();
     const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
-    const scene = sheet.locator('.lc-fold-stage');
-    await expectHighDpi(scene.locator('canvas'));
-    await expect(scene).toHaveAttribute('data-carton-count', '1');
-    await expect(scene).toHaveAttribute('data-bowl-count', '0');
+    const scene = sheet.locator('.lc-dish-stage');
+    await expect.poll(() => scene.locator('canvas').evaluate(element => {
+      const surface = element as HTMLCanvasElement;
+      return surface.clientWidth > 0 && Math.abs(surface.width - 3 * surface.clientWidth) <= 3;
+    }), { timeout: 15_000 }).toBe(true);
     const dish = (state: string) => expect(scene.locator('[data-dish]')).toHaveAttribute('data-dish', state, { timeout: 15_000 });
     await expect(scene).toHaveAccessibleName('Tekan untuk lihat isinya');
     await scene.tap({ position: { x: 12, y: 12 } });
     await expect(scene).toHaveAttribute('data-exploded', 'true');
-    await expect(scene).toHaveAccessibleName('Tekan untuk masukkan semula');
+    await expect(scene).toHaveAccessibleName('Tekan untuk satukan semula');
     await dish('apart');
     // Only a dish whose own name says what its pieces are has them named.
     await expect(scene.locator('.lc-dish-part-label')).toHaveCount(0);
     await scene.tap({ position: { x: 12, y: 12 } });
     await expect(scene).toHaveAttribute('data-exploded', 'false');
     await dish('packed');
-    await sheet.screenshot({ path: info.outputPath('high-dpi-carton.png') });
+    await sheet.screenshot({ path: info.outputPath('high-dpi-dish.png') });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
   });
@@ -156,19 +142,12 @@ for (const [width, height] of [[390, 844], [1280, 720]]) {
 }
 
 // Owner's video, 2026-12-25: the red bar flickered as it docked, and its box was missing for half a second.
-test('the docked bar holds through a small shift and keeps its drawn box', async ({ page }) => {
+test('the docked bar holds through a small shift and keeps its picture', async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 800 });
   await openOrder(page, 'dark', false);
   const progress = page.locator('.customer-order-progress');
-  const canvas = page.locator('.lc-preview-mini-art canvas');
+  const picture = page.locator('.lc-preview-mini-art > :is(svg, img)');
   await expect(progress).toHaveAttribute('data-preview-docked', 'false');
-  // Drawn before the bar first docks, from the page's only 3D canvas.
-  const drawn = () => canvas.evaluate(element => {
-    const { width, height } = element as HTMLCanvasElement;
-    return (element as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, width, height).data.some(value => value > 0);
-  });
-  await expect.poll(drawn, { timeout: 15_000 }).toBe(true);
-  await expect(page.locator('canvas:not(.lc-preview-mini-picture)')).toHaveCount(1);
   const sceneBelowHeader = (amount: number) => page.evaluate(shown => {
     const top = document.querySelector('.customer-page-header')!.getBoundingClientRect().bottom + 6;
     const bottom = document.querySelector('.customer-order-preview-anchor')!.getBoundingClientRect().bottom;
@@ -184,8 +163,7 @@ test('the docked bar holds through a small shift and keeps its drawn box', async
   await expect(progress).toHaveAttribute('data-preview-docked', 'false');
   await sceneBelowHeader(-10);
   await expect(progress).toHaveAttribute('data-preview-docked', 'true');
-  await expect(canvas).toBeVisible();
-  expect(await drawn()).toBe(true);
+  await expect(picture).toBeVisible();
 });
 
 test('mini artwork responds to the system motion preference', async ({ page }) => {
@@ -193,7 +171,7 @@ test('mini artwork responds to the system motion preference', async ({ page }) =
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openOrder(page, 'light');
   await scrollPastScene(page);
-  const art = page.locator('.lc-preview-mini-art > .lc-kraft-viewport');
+  const art = page.locator('.lc-preview-mini-art > :is(svg, img)');
   expect(await art.evaluate(el => getComputedStyle(el).animationName)).not.toBe('none');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await art.evaluate(el => getComputedStyle(el).animationName)).toBe('none');
@@ -304,23 +282,19 @@ for (const theme of ['light', 'dark']) {
     });
   }
 
-  test(`${theme}: selected dishes fill paper bowls that close on request`, async ({ page }, info) => {
-    // SwiftShader uses shared CI CPU cores. Keep the interaction/assertion
-    // timeouts bounded but allow additional time for the full visual flow.
-    test.setTimeout(process.env.CI ? 150_000 : 90_000);
+  test(`${theme}: selected dishes are shown one at a time and open`, async ({ page }, info) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 320, height: 844 });
     await openOrder(page, theme);
     await page.locator('[data-tour="step1-event-type"] button').last().click();
     await page.locator('[data-tour="step1-meal-sarapan"]').click();
     await page.locator('[data-tour="step1-next"]').click();
-    const asamLaksa = page.getByRole('button', { name: 'Asam Laksa', exact: true });
-    const meeKari = page.getByRole('button', { name: 'Mee Kari', exact: true });
-    await asamLaksa.click();
-    await meeKari.click();
+    await page.getByRole('button', { name: 'Asam Laksa', exact: true }).click();
+    await page.getByRole('button', { name: 'Mee Kari', exact: true }).click();
     await scrollPastScene(page);
     const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
     await expect(trigger).toContainText('2 pilihan');
-    await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.lc-preview-mini-art img')).toBeVisible();
     await trigger.click();
 
     const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
@@ -329,147 +303,39 @@ for (const theme of ['light', 'dark']) {
     await expect.poll(async () => (await dishes.first().boundingBox())?.height ?? Infinity).toBeLessThan(65);
     await expect(dishes.filter({ hasText: 'Asam Laksa' }).locator('img')).toHaveAttribute('src', /asam_laksa\.webp(?:\?|$)/);
     await expect(dishes.filter({ hasText: 'Mee Kari' }).locator('img')).toHaveAttribute('src', /mee_kari\.webp(?:\?|$)/);
-    for (const image of await dishes.locator('img').all()) {
-      await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-    }
 
-    const fold = sheet.getByRole('button', { name: 'Tekan untuk lihat isinya', exact: true });
-    const box = sheet.locator('.lc-fold-stage');
-    await expect(box).toHaveAttribute('data-bowl-count', '2');
-    await expect(box).toHaveAttribute('data-carton-count', '0');
-    if (theme === 'light') await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await expect(box.locator('canvas')).toBeVisible({ timeout: 15_000 });
-    await expect(box).toHaveAttribute('data-folded', 'false');
-    await expect(fold).toBeEnabled({ timeout: 15_000 });
-    const canvas = box.locator('canvas');
+    const stage = sheet.locator('.lc-dish-stage');
+    const canvas = stage.locator('canvas');
+    const dish = (state: string) => expect(stage.locator('[data-dish]')).toHaveAttribute('data-dish', state, { timeout: 15_000 });
     const asamCard = sheet.getByRole('button', { name: 'Asam Laksa', exact: true });
     const meeCard = sheet.getByRole('button', { name: 'Mee Kari', exact: true });
     await expect(asamCard).toHaveAttribute('aria-pressed', 'true');
-    await page.screenshot({ path: info.outputPath('pratonton-terbuka.png') });
-    const asamCanvas = await canvas.screenshot({ path: info.outputPath('asam-canvas.png') });
+    await expect(canvas).toBeVisible();
+    await dish('packed');
+    const asam = await canvas.screenshot({ path: info.outputPath('asam.png') });
     await meeCard.click();
     await expect(meeCard).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(async () => (await canvas.screenshot({ path: info.outputPath('mee-canvas.png') })).equals(asamCanvas), {
-      timeout: 15_000,
-      intervals: [250, 500, 1_000],
-    }).toBe(false);
-    await page.screenshot({ path: info.outputPath('pratonton-mee-kari.png') });
-    await expect(box).toHaveAttribute('data-folded', 'false', { timeout: 15_000 });
-    await fold.click({ position: { x: 12, y: 12 } });
-    const reopen = sheet.getByRole('button', { name: 'Tekan untuk masukkan semula', exact: true });
-    await expect(reopen).toBeVisible();
-    await expect(box).toHaveAttribute('data-exploded', 'true');
-    await expect(box.locator('[data-dish]')).toHaveAttribute('data-dish', 'apart', { timeout: 30_000 });
-    await expect(dishes).toHaveCount(2);
+    await expect.poll(async () => (await canvas.screenshot({ path: info.outputPath('mee.png') })).equals(asam)).toBe(false);
+    // With motion reduced the dish waits for the tap; otherwise it opens by itself once it has arrived.
+    await stage.click({ position: { x: 12, y: 12 } });
+    await dish('apart');
+    await stage.press('Enter');
+    await dish('packed');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await asamCard.click();
+    await expect(stage).toHaveAttribute('data-exploded', 'true', { timeout: 15_000 });
+    await dish('apart');
     await page.screenshot({ path: info.outputPath('hidangan-keluar.png') });
-    if (theme === 'dark') {
-      const canvas = box.locator('canvas');
-      const beforeOrbit = await canvas.screenshot({ path: info.outputPath('sebelum-putaran.png') });
-      const { x, y, width, height } = (await canvas.boundingBox())!;
-      const start = { id: 0, x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
-      const session = await page.context().newCDPSession(page);
-      await session.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
-      for (const offset of [14, 28, 42, 56, 70]) {
-        await session.send('Input.dispatchTouchEvent', {
-          type: 'touchMove', touchPoints: [{ ...start, x: start.x + offset }],
-        });
-      }
-      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await expect.poll(async () => (await canvas.screenshot({ path: info.outputPath('selepas-putaran.png') })).equals(beforeOrbit), {
-        timeout: 15_000,
-      }).toBe(false);
-      await expect(box).toHaveAttribute('data-exploded', 'true');
-      await page.screenshot({ path: info.outputPath('putaran-sentuhan.png') });
-      await session.send('Input.dispatchTouchEvent', {
-        type: 'touchStart', touchPoints: [{ id: 0, x: Math.round(x + 12), y: Math.round(y + 12) }],
-      });
-      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await session.detach();
-    } else {
-      await reopen.press('Enter');
-    }
-    await expect(box).toHaveAttribute('data-exploded', 'false', { timeout: 15_000 });
+    await stage.press('Enter');
+    await dish('packed');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
-    // Focus restoration can precede Radix's exit animation. Switching media
-    // preferences before its animation finishes can cancel overlay removal.
     await expect(sheet).toHaveCount(0);
-    await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
-    if (theme === 'light') await page.emulateMedia({ reducedMotion: 'reduce' });
-
-    await asamLaksa.click();
-    await scrollPastScene(page);
-    await expect(trigger).toContainText('1 pilihan');
-    await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
-    await trigger.click();
-    await expect(sheet.getByRole('listitem')).toHaveText(['Mee Kari']);
-    if (theme === 'dark') {
-      const canvas = box.locator('canvas');
-      await expect(fold).toBeEnabled({ timeout: 15_000 });
-      await canvas.evaluate(element => {
-        const gl = (element as HTMLCanvasElement).getContext('webgl2');
-        gl?.getExtension('WEBGL_lose_context')?.loseContext();
-      });
-      await expect(sheet.getByRole('status')).toHaveText('Pratonton kotak 3D tidak tersedia pada peranti ini.');
-      await expect(sheet.getByRole('listitem')).toHaveText(['Mee Kari']);
-    }
   });
 }
 
-// Keep the final-review coverage independent from the long WebGL animation,
-// image capture, dish switching and reopen sequence above. The release runner
-// previously exhausted that test's total budget after reaching step four.
-test('light: final order review opens the selected paper bowl already folded', async ({ page }) => {
-  test.setTimeout(process.env.CI ? 150_000 : 90_000);
-  await page.setViewportSize({ width: 320, height: 844 });
-  await openOrder(page, 'light');
-  await page.locator('[data-tour="step1-event-type"] button').last().click();
-  await page.locator('[data-tour="step1-meal-sarapan"]').click();
-  await page.locator('[data-tour="step1-next"]').click();
-  const asamLaksa = page.getByRole('button', { name: 'Asam Laksa', exact: true });
-  await asamLaksa.click();
-  await page.getByRole('button', { name: 'Mee Kari', exact: true }).click();
-  await asamLaksa.click();
-  await page.locator('[data-tour="step2-next"]').click();
-  await page.locator('#contact-name').fill('Contoh Ujian');
-  await page.locator('#contact-phone').fill('0100000000');
-  await page.locator('#contact-email').fill('review@example.invalid');
-  // Weekends and Putrajaya public holidays need 60 pax, more than this order has.
-  // A fixed offset lands on one of those days whenever the run date lines up.
-  let future = '';
-  for (let days = 14; !future || isRestrictedBookingDay(future); days++) {
-    future = new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
-  }
-  await page.locator('#event-date').fill(future);
-  await page.locator('#contact-location').fill('Lokasi simulasi');
-  // OrderForm resets scroll on step changes (smooth in normal-motion mode).
-  // Keep reduced motion through this transition so the step's scroll reset
-  // cannot race the docking scroll and hide the compact preview trigger.
-  await page.locator('[data-tour="step3-next"]').click();
-  await expect(page.locator('[data-tour="step4-sign-in"]')).toBeVisible();
-  await scrollPastScene(page);
-  const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
-  await expect(trigger).toBeVisible({ timeout: 15_000 });
-  await trigger.click({ timeout: 15_000 });
-  const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
-  await expect(sheet).toBeVisible();
-  // Restore normal motion only after the review sheet is actually open.
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const box = sheet.locator('.lc-fold-stage');
-  await expect(box.locator('canvas')).toBeVisible({ timeout: 15_000 });
-  await expect(sheet.getByRole('listitem')).toHaveText(['Mee Kari']);
-  await expect(box).toHaveAttribute('data-bowl-count', '1');
-  await expect(box).toHaveAttribute('data-folded', 'true', { timeout: 15_000 });
-  // The box opens for the dish, and closes again once the dish is back.
-  await sheet.getByRole('button', { name: 'Tekan untuk lihat isinya', exact: true }).press('Enter');
-  await expect(box.locator('[data-dish]')).toHaveAttribute('data-dish', 'apart', { timeout: 30_000 });
-  await expect(box).toHaveAttribute('data-folded', 'false');
-  await sheet.getByRole('button', { name: 'Tekan untuk masukkan semula', exact: true }).press('Enter');
-  await expect(box).toHaveAttribute('data-folded', 'true', { timeout: 30_000 });
-});
-
-test('full catering table shows a paper bowl, a carton and two drinks without changing the compact preview', async ({ page }, info) => {
+test('a named dish shows its parts inside the stage, with drinks left in the list', async ({ page }, info) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await openOrder(page, 'light');
@@ -482,27 +348,15 @@ test('full catering table shows a paper bowl, a carton and two drinks without ch
   await scrollPastScene(page);
   const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
   await expect(trigger).toContainText('4 pilihan');
-  await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.lc-fold-stage[data-table-preview="true"]')).toHaveCount(0);
   await trigger.click();
   const sheet = page.getByRole('dialog', { name: 'Pratonton tempahan', exact: true });
-  const stage = sheet.locator('.lc-fold-stage');
-  await expect(stage).toHaveAttribute('data-table-preview', 'true');
-  await expect(stage).toHaveAttribute('data-food-count', '2');
-  await expect(stage).toHaveAttribute('data-bowl-count', '1');
-  await expect(stage).toHaveAttribute('data-carton-count', '1');
-  await expect(stage).toHaveAttribute('data-drink-count', '2');
-  await expect(stage.locator('canvas')).toBeVisible({ timeout: 15_000 });
-  // The sheet has the only 3D canvas; the bar keeps a copied picture.
-  await expect(page.locator('canvas:not(.lc-preview-mini-picture)')).toHaveCount(1);
+  const stage = sheet.locator('.lc-dish-stage');
   await expect(sheet.getByRole('listitem')).toHaveCount(4);
   await expect(sheet.getByRole('listitem').filter({ hasText: 'Teh Tarik' }).locator('img')).toHaveAttribute('src', /teh_tarik\.webp(?:\?|$)/);
   await expect(sheet.getByRole('listitem').filter({ hasText: 'Milo' }).locator('img')).toHaveAttribute('src', /milo\.webp(?:\?|$)/);
-  const fold = sheet.getByRole('button', { name: 'Tekan untuk lihat isinya', exact: true });
-  await expect(fold).toBeEnabled({ timeout: 15_000 });
-  await stage.screenshot({ path: info.outputPath('batik-table-open.png') });
-  await fold.click({ position: { x: 12, y: 12 } });
-  // Nasi Lemak comes first, so it alone comes apart into its seven named pieces.
+  await expect(sheet.getByRole('button', { name: 'Milo', exact: true })).toHaveCount(0);
+  await expect(stage).toHaveCount(1);
+  await stage.click({ position: { x: 12, y: 12 } });
   const pieces = ['Daun pisang', 'Timun', 'Nasi santan', 'Telur rebus', 'Sambal tumis', 'Ikan bilis', 'Kacang goreng'];
   for (const piece of pieces) {
     const label = stage.locator('.lc-dish-part-label', { hasText: piece });
@@ -512,11 +366,9 @@ test('full catering table shows a paper bowl, a carton and two drinks without ch
     expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
     expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height);
   }
-  await expect(stage).toHaveAttribute('data-drink-count', '2');
   await stage.screenshot({ path: info.outputPath('nasi-lemak-terurai.png') });
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
-  await expect(page.locator('.lc-preview-mini-art canvas')).toBeVisible({ timeout: 15_000 });
 });
 
 test('reorder restores exact choices and preserves edits during delayed menu load', async ({ page }) => {

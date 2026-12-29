@@ -5,7 +5,9 @@ export type Rect = readonly [left: number, top: number, width: number, height: n
 export type RiseGroup = 'pickle' | 'veg' | 'spice';
 
 export interface RisePiece {
+  /** Its art in the sheet, and how large it is drawn on the plate, in picture pixels. */
   rect: Rect;
+  size: readonly [width: number, height: number];
   /** Centre on the plate and at the top of the rise, in picture pixels. */
   rest: readonly [number, number];
   apart: readonly [number, number];
@@ -31,7 +33,8 @@ export interface DishRise {
   pieces: readonly RisePiece[];
 }
 
-type Row = [number, number, number, number, number, number, number, number, number, number, number, RiseGroup];
+/** Art in the sheet, rest, apart, start, seconds, turn, group and, where the art is finer than it is drawn, the drawn size. */
+type Row = [number, number, number, number, number, number, number, number, number, number, number, RiseGroup, number?, number?];
 type CutRise = Omit<DishRise, 'image' | 'pieces'> & { pieces: Row[] };
 const DISHES = new Map(Object.entries(dishRise as unknown as Record<string, CutRise>));
 
@@ -42,8 +45,8 @@ export function dishRiseLayout(image: string): DishRise | undefined {
   return {
     ...dish,
     image: `/assets/dishes/terurai/${file}_naik.webp`,
-    pieces: dish.pieces.map(([left, top, width, height, restX, restY, x, y, start, seconds, turn, group]) => ({
-      rect: [left, top, width, height], rest: [restX, restY], apart: [x, y], start, seconds, turn, group,
+    pieces: dish.pieces.map(([left, top, width, height, restX, restY, x, y, start, seconds, turn, group, drawWidth, drawHeight]) => ({
+      rect: [left, top, width, height], size: [drawWidth ?? width, drawHeight ?? height], rest: [restX, restY], apart: [x, y], start, seconds, turn, group,
     })),
   };
 }
