@@ -3,6 +3,7 @@ package com.wawasanpakusop.app.widget
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.util.Base64
 import android.util.Log
 import com.wawasanpakusop.app.BuildConfig
 import com.wawasanpakusop.app.security.SecureStorage
@@ -27,6 +28,7 @@ import java.util.concurrent.Executors
 object OfflinePricingQueue {
 
     private const val TAG = "OfflinePricingQueue"
+    private const val OWNER = "adminUid"
     private const val ENDPOINT = "/api/widget/set-pricing"
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -38,6 +40,41 @@ object OfflinePricingQueue {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
+    /** The account of a session token; read only to label queue entries, the server still verifies it. */
+    private fun accountOf(token: String?): String? {
+        val payload = token?.split('.')?.getOrNull(1) ?: return null
+        return try {
+            PriceQueueOwner.fromPayload(String(Base64.decode(payload, Base64.URL_SAFE), StandardCharsets.UTF_8))
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    /**
+     * Gives entries that have no owner to the admin signed in now. Call before the stored session
+     * changes, so prices queued by an older build are not sent under the next admin's name.
+     */
+    @JvmStatic
+    @Synchronized
+    fun claimUnowned(context: Context) {
+        try {
+            val account = accountOf(SecureStorage.getAdminToken(context)) ?: return
+            val array = JSONArray(SecureStorage.getString(context, SecureStorage.KEY_OFFLINE_PRICING_QUEUE, "[]"))
+            var changed = false
+            for (i in 0 until array.length()) {
+                val item = array.getJSONObject(i)
+                if (item.optString(OWNER).isEmpty()) {
+                    item.put(OWNER, account)
+                    changed = true
+                }
+            }
+            if (changed) SecureStorage.saveString(context, SecureStorage.KEY_OFFLINE_PRICING_QUEUE, array.toString())
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to label queued prices", e)
+            NativeCrashReporter.recordException(e, mapOf("action" to "claim_offline_pricing"))
+        }
+    }
+
     @JvmStatic
     @Synchronized
     fun enqueue(context: Context, orderId: String, prices: Map<String, Double>) {
@@ -46,7 +83,9 @@ object OfflinePricingQueue {
             val array = JSONArray(rawQueue)
 
             val nowMs = System.currentTimeMillis()
+            val account = accountOf(SecureStorage.getAdminToken(context)).orEmpty()
             val item = JSONObject().apply {
+                put(OWNER, account)
                 put("orderId", orderId)
                 put("prices", JSONObject(prices))
                 put("clientTimestamp", nowMs)
@@ -54,11 +93,11 @@ object OfflinePricingQueue {
                 put("status", "pending_sync")
             }
 
-            // Remove previous pending entry for same orderId if present
+            // Replace this admin's earlier entry for the order; another admin's stays.
             val newArray = JSONArray()
             for (i in 0 until array.length()) {
                 val existing = array.getJSONObject(i)
-                if (existing.optString("orderId") != orderId) {
+                if (existing.optString("orderId") != orderId || !PriceQueueOwner.maySend(existing.optString(OWNER), account)) {
                     newArray.put(existing)
                 }
             }
@@ -89,8 +128,10 @@ object OfflinePricingQueue {
         return try {
             val raw = SecureStorage.getString(context, SecureStorage.KEY_OFFLINE_PRICING_QUEUE, "[]")
             val arr = JSONArray(raw)
+            val account = accountOf(SecureStorage.getAdminToken(context))
             for (i in 0 until arr.length()) {
-                if (arr.getJSONObject(i).optString("orderId") == orderId) return true
+                val item = arr.getJSONObject(i)
+                if (item.optString("orderId") == orderId && PriceQueueOwner.maySend(item.optString(OWNER), account)) return true
             }
             false
         } catch (e: Exception) {
@@ -125,6 +166,7 @@ object OfflinePricingQueue {
                     return@execute
                 }
 
+                val account = accountOf(adminToken)
                 for (i in 0 until queue.length()) {
                     val item = queue.getJSONObject(i)
                     val orderId = item.optString("orderId")
@@ -132,6 +174,12 @@ object OfflinePricingQueue {
                     val clientTimestamp = item.optLong("clientTimestamp", item.optLong("timestamp", System.currentTimeMillis()))
 
                     if (orderId.isNullOrEmpty() || prices == null) continue
+
+                    // Another admin's price waits for them.
+                    if (!PriceQueueOwner.maySend(item.optString(OWNER), account)) {
+                        remaining.put(item)
+                        continue
+                    }
 
                     if (authExpired) {
                         failedCount++

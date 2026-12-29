@@ -19,6 +19,7 @@ public class AdminTokenBridgePlugin extends Plugin {
             return;
         }
         try {
+            com.wawasanpakusop.app.widget.OfflinePricingQueue.claimUnowned(getContext());
             SecureStorage.saveAdminToken(getContext(), token);
             SecureStorage.setWidgetAuthExpired(getContext(), false);
             WidgetTokenRefreshWorker.schedulePeriodic(getContext());
@@ -40,6 +41,7 @@ public class AdminTokenBridgePlugin extends Plugin {
         try {
             com.wawasanpakusop.app.rider.RiderLocationService.stopSharing(getContext());
             WidgetTokenRefreshWorker.cancel(getContext());
+            com.wawasanpakusop.app.widget.OfflinePricingQueue.claimUnowned(getContext());
             SecureStorage.saveAdminToken(getContext(), null);
             SecureStorage.setWidgetAuthExpired(getContext(), false);
             SecureStorage.saveString(getContext(), SecureStorage.KEY_CACHED_PRICING_ORDERS, null);
