@@ -10,9 +10,6 @@ on:
 
 jobs:
   analyze:
-    # Dependabot PRs do not receive repository secrets. Keep JS/Actions CodeQL active;
-    # defer only the Android compile analysis that requires private Firebase config.
-    if: matrix.language != 'java-kotlin' || github.actor != 'dependabot[bot]'
     name: Analyze (${{ matrix.language }})
     runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
     permissions:
@@ -24,13 +21,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - language: actions
-            build-mode: none
-          - language: java-kotlin
-            build-mode: manual
-          - language: javascript-typescript
-            build-mode: none
+        # Dependabot PRs do not receive repository secrets, so the Android compile analysis
+        # (it needs the Firebase config) is left out for them. A job `if` cannot read
+        # `matrix`: that made the whole workflow invalid and no analysis ran at all.
+        include: >-
+          ${{ fromJSON(github.actor == 'dependabot[bot]'
+          && '[{"language":"actions","build-mode":"none"},{"language":"javascript-typescript","build-mode":"none"}]'
+          || '[{"language":"actions","build-mode":"none"},{"language":"java-kotlin","build-mode":"manual"},{"language":"javascript-typescript","build-mode":"none"}]') }}
 
     steps:
       - name: Checkout repository

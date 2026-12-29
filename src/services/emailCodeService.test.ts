@@ -9,7 +9,7 @@ const fixture = vi.hoisted(() => ({
 vi.mock('@/firebaseConfig', () => ({ auth: fixture.auth, db: {} }));
 vi.mock('firebase/auth', () => ({ signInWithCustomToken: fixture.signInWithCustomToken }));
 vi.mock('@/services/customerProfile', () => ({ createCustomerProfileIfMissing: fixture.createProfile }));
-vi.mock('@/services/adminSessionService', () => ({ verifyAndStoreAdminSession: fixture.verifyAdminSession }));
+vi.mock('@/services/adminSessionService', () => ({ adminSessionAfterSignIn: fixture.verifyAdminSession }));
 
 import { pendingEmailCodeRequest, requestEmailCode, signInWithEmailCode } from './emailCodeService';
 

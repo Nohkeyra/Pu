@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveAdminToken } from '@/services/authService';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
-import { verifyAndStoreAdminSession, signInWithPasswordAndVerifyAdmin } from './adminSessionService';
+import {
+  verifyAndStoreAdminSession, signInWithPasswordAndVerifyAdmin, adminSessionAfterSignIn,
+  SIGN_IN_CHECK_WAIT_MS, SIGN_IN_CHECK_RETRY_MS,
+} from './adminSessionService';
 
 vi.mock('firebase/auth', () => ({ signInWithEmailAndPassword: vi.fn() }));
 vi.mock('@/firebaseConfig', () => ({ auth: {} }));
@@ -71,6 +74,74 @@ describe('verifyAndStoreAdminSession', () => {
   it('preserves the distinction between offline errors and a confirmed non-admin', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
     await expect(verifyAndStoreAdminSession(user as never)).rejects.toThrow('Failed to fetch');
+    expect(saveAdminToken).not.toHaveBeenCalled();
+  });
+});
+
+describe('sign-in while the role check cannot answer', () => {
+  const account = (claims: Record<string, unknown> = {}) => ({
+    uid: 'u1',
+    getIdToken: vi.fn().mockResolvedValue('firebase-id-token'),
+    getIdTokenResult: vi.fn().mockResolvedValue({ claims }),
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn());
+    Object.assign(auth, { currentUser: { uid: 'u1' } });
+  });
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    Object.assign(auth, { currentUser: undefined });
+  });
+
+  it.each([429, 500, 503])('signs a customer in with a password when the check returns %i', async (status) => {
+    const customer = account();
+    vi.mocked(signInWithEmailAndPassword).mockResolvedValue({ user: customer } as never);
+    vi.mocked(fetch).mockResolvedValue(response(status));
+
+    await expect(signInWithPasswordAndVerifyAdmin('c@example.com', 'secret'))
+      .resolves.toEqual({ isAdmin: false, user: customer });
+    expect(saveAdminToken).not.toHaveBeenCalled();
+  });
+
+  it('signs a customer in while offline', async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+    await expect(adminSessionAfterSignIn(account() as never)).resolves.toEqual({ isAdmin: false });
+    expect(saveAdminToken).not.toHaveBeenCalled();
+  });
+
+  it('stops waiting for a server that does not answer', async () => {
+    vi.mocked(fetch).mockReturnValue(new Promise(() => {}) as never);
+    const result = adminSessionAfterSignIn(account() as never);
+    await vi.advanceTimersByTimeAsync(SIGN_IN_CHECK_WAIT_MS);
+    await expect(result).resolves.toEqual({ isAdmin: false });
+  });
+
+  it('keeps an account with the server admin claim on its way to the admin screens', async () => {
+    vi.mocked(fetch).mockResolvedValue(response(503));
+    await expect(adminSessionAfterSignIn(account({ admin: true }) as never))
+      .resolves.toEqual({ isAdmin: true, token: 'firebase-id-token' });
+    expect(saveAdminToken).toHaveBeenCalledWith('firebase-id-token');
+  });
+
+  it('saves the admin session when a later try gets an answer', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(response(503)).mockResolvedValueOnce(response(200));
+    await adminSessionAfterSignIn(account() as never);
+    expect(saveAdminToken).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(SIGN_IN_CHECK_RETRY_MS[0]);
+    expect(saveAdminToken).toHaveBeenCalledWith('firebase-id-token');
+  });
+
+  it('does not try again after the account signed out', async () => {
+    vi.mocked(fetch).mockResolvedValue(response(503));
+    await adminSessionAfterSignIn(account() as never);
+    Object.assign(auth, { currentUser: null });
+    await vi.advanceTimersByTimeAsync(SIGN_IN_CHECK_RETRY_MS.reduce((a, b) => a + b, 0));
+    expect(fetch).toHaveBeenCalledTimes(1);
     expect(saveAdminToken).not.toHaveBeenCalled();
   });
 });
