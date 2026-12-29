@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../firebaseConfig';
+import { getNativeStartRoute } from '../lib/appEntryRoutes';
 import AuthModal from '../components/auth/AuthModal';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
@@ -58,6 +60,20 @@ export default function LoginPage() {
       active = false;
     };
   }, []);
+
+  // Back from the first page after signing in lands here again: someone already signed in goes on
+  // to their own page. Only the first answer counts, so a sign-in made here is left to the form.
+  useEffect(() => {
+    let answered = false;
+    return onAuthStateChanged(auth, (user) => {
+      if (answered) return;
+      answered = true;
+      if (!user) return;
+      let hasAdminSession = false;
+      try { hasAdminSession = Boolean(localStorage.getItem('wawasan_admin_token')); } catch { /* no storage */ }
+      navigate(getNativeStartRoute(true, hasAdminSession), { replace: true });
+    });
+  }, [navigate]);
 
   // Opening the modal is all that is needed: AuthModal shows the fingerprint / Face ID
   // prompt by itself when member biometrics are enabled.

@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Capacitor } from '@capacitor/core';
-import { Calendar, Home, Settings, Shield, User, Utensils, type LucideIcon } from 'lucide-react';
+import { Calendar, CalendarDays, Ellipsis, FileText, Home, House, Settings, User, Utensils, type LucideIcon } from 'lucide-react';
 import { auth } from '@/firebaseConfig';
 import { useLanguage } from '@/context/LanguageContext';
-import { getCustomerHomePath, getCustomerNavId, type CustomerNavId } from '@/lib/appEntryRoutes';
+import { getCustomerHomePath, getCustomerNavId, type AdminNavId, type CustomerNavId } from '@/lib/appEntryRoutes';
 
-export interface CustomerNavItem { id: CustomerNavId; icon: LucideIcon; label: string; path: string }
+export interface CustomerNavItem { id: CustomerNavId | AdminNavId; icon: LucideIcon; label: string; path: string }
 
 function hasAdminSession() {
   try {
@@ -18,8 +18,9 @@ function hasAdminSession() {
 }
 
 /**
- * The single list of primary customer destinations. The APK bottom tab bar and the
- * web top navigation both render it, so the two never disagree.
+ * The single list of primary destinations on pages outside the admin panel. The APK bottom tab bar
+ * and the web top navigation both render it, so the two never disagree. An admin gets the panel's
+ * own four destinations, so no page turns them into a customer.
  */
 export function useCustomerNavigation() {
   const { t } = useLanguage();
@@ -43,28 +44,31 @@ export function useCustomerNavigation() {
     };
   }, []);
 
-  const items = useMemo<CustomerNavItem[]>(() => [
+  const items = useMemo<CustomerNavItem[]>(() => isAdmin ? [
+    { id: 'today', icon: House, label: t('admin_today'), path: '/admin' },
+    { id: 'orders', icon: FileText, label: t('admin_orders'), path: '/admin?view=orders' },
+    { id: 'schedule', icon: CalendarDays, label: t('admin_schedule'), path: '/admin?view=schedule' },
+    { id: 'more', icon: Ellipsis, label: t('admin_more'), path: '/admin?view=more' },
+  ] : [
     { id: 'home', icon: Home, label: t('nav_home'), path: getCustomerHomePath(Capacitor.isNativePlatform(), signedIn) },
     { id: 'order', icon: Utensils, label: t('nav_order'), path: '/order' },
-    isAdmin
-      ? { id: 'admin', icon: Shield, label: t('nav_admin'), path: '/admin' }
-      : { id: 'profile', icon: User, label: t('nav_profile'), path: '/profile' },
+    { id: 'profile', icon: User, label: t('nav_profile'), path: '/profile' },
     { id: 'calendar', icon: Calendar, label: t('nav_calendar'), path: '/calendar' },
     { id: 'settings', icon: Settings, label: t('nav_settings'), path: '/settings' },
   ], [isAdmin, signedIn, t]);
 
   const currentId = useMemo(() => getCustomerNavId(location.pathname, isAdmin), [location.pathname, isAdmin]);
-  return { items, currentId };
+  return { items, currentId, isAdmin };
 }
 
 /** Warm a destination's route chunk on hover, focus or touch. */
 export function prefetchCustomerRoute(path: string) {
   try {
-    if (path.includes('order')) void import('../../pages/OrderPage').catch(() => {});
+    if (path.startsWith('/admin')) void import('../../pages/AdminPage').catch(() => {});
+    else if (path.includes('order')) void import('../../pages/OrderPage').catch(() => {});
     else if (path.includes('calendar')) void import('../../pages/CalendarPage').catch(() => {});
     else if (path.includes('profile')) void import('../../pages/ProfilePage').catch(() => {});
     else if (path.includes('settings')) void import('../../pages/SettingsPage').catch(() => {});
-    else if (path.includes('admin')) void import('../../pages/AdminPage').catch(() => {});
     else if (path === '/app') void import('../../pages/CustomerDashboard').catch(() => {});
   } catch {
     // Best-effort prefetch.

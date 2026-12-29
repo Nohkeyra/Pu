@@ -1,0 +1,25 @@
+.schedule-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .25rem;
+  max-width: 22rem;
+  margin-bottom: 1rem;
+  padding: .25rem;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+}
+.schedule-switch a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--ui-muted);
+}
+.schedule-switch a[aria-current='page'] {
+  background: var(--ui-action);
+  color: var(--ui-on-action);
+}
+.schedule-switch a:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }

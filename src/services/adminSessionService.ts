@@ -1,7 +1,7 @@
 import { signInWithEmailAndPassword, type User } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
 import { getApiUrl } from '@/lib/api';
-import { saveAdminToken } from '@/services/authService';
+import { getStoredAdminToken, saveAdminToken } from '@/services/authService';
 import { readAdminClaim } from '@/lib/adminClaim';
 
 /** How long a sign-in waits for the role check before it goes on without the answer. */
@@ -96,4 +96,17 @@ export async function signInWithPasswordAndVerifyAdmin(email: string, password: 
   const { user } = await signInWithEmailAndPassword(auth, email, password);
   const session = await adminSessionAfterSignIn(user);
   return { ...session, user };
+}
+
+/**
+ * A signed-in admin whose saved token is gone would be a customer on some screens and an admin
+ * on others. The account's own claim decides; the token is only its saved copy. The server still
+ * checks every request made with it.
+ */
+export async function restoreAdminToken(user: User | null): Promise<void> {
+  if (!user || (await getStoredAdminToken())) return;
+  if (!(await readAdminClaim(user))) return;
+  const token = await user.getIdToken();
+  if (auth.currentUser?.uid !== user.uid) return;
+  await saveAdminToken(token);
 }

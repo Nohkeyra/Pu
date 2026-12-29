@@ -78,6 +78,7 @@ import { orderBillingMode } from '@/lib/billingMode';
 import { getOrderStatus } from '@/lib/orderStatus';
 import { showConfirm } from '@/lib/nativeService';
 import type { Order } from '@/types';
+import ScheduleSwitch from '@/components/admin/ScheduleSwitch';
 
 const cateringBanner = '/assets/ui/catering_banner.jpg';
 
@@ -811,6 +812,7 @@ export default function CalendarPage() {
           ]}
         />
         <div className="customer-content customer-calendar-content space-y-5">
+          {isAdmin && <ScheduleSwitch current="month" />}
 
           <div className={cn('customer-calendar-range', !isAdmin && 'customer-calendar-range--customer')}>
             {/* 1. CALENDAR CONTROLS & HEADER */}

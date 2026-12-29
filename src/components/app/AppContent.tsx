@@ -3,6 +3,7 @@ import { useLocation, Routes, Route, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/firebaseConfig';
+import { restoreAdminToken } from '@/services/adminSessionService';
 import { Capacitor } from '@capacitor/core';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
@@ -284,6 +285,7 @@ export default function AppContent() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      void restoreAdminToken(user).catch((error) => console.warn('Admin session could not be restored:', error));
       void setAnalyticsUserId(user?.uid ?? null);
       void setCrashlyticsUserId(user?.uid ?? '');
     });

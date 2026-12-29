@@ -24,9 +24,10 @@ describe('primary navigation per platform', () => {
     expect(usesBottomNavigation(false)).toBe(false);
   });
   it.each([
-    ['/', false, 'home'], ['/app', false, 'home'], ['/order', false, 'order'], ['/calendar', true, 'calendar'],
+    ['/', false, 'home'], ['/app', false, 'home'], ['/order', false, 'order'], ['/calendar', false, 'calendar'],
+    ['/calendar', true, 'schedule'], ['/settings', true, 'more'], ['/order', true, 'more'],
     ['/settings', false, 'settings'], ['/profile', false, 'profile'], ['/profile', true, null],
-    ['/admin', true, 'admin'], ['/admin', false, null], ['/login', false, null],
+    ['/admin', true, 'today'], ['/admin', false, null], ['/login', false, null],
   ] as const)('marks %s (admin=%s) as %s in both navigations', (path, admin, expected) => {
     expect(getCustomerNavId(path, admin)).toBe(expected);
   });
