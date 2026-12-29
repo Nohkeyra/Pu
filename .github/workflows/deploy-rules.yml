@@ -1,14 +1,15 @@
-name: Deploy Firebase rules
+name: Deploy Firebase rules and indexes
 
 # Rules are tested on the emulator first, then deployed to the live project.
-# Runs only when rule files change on main, or by hand from the Actions tab.
-# Only Firestore rules are deployed: Firebase Storage is not enabled in the project and the
+# Runs only when rule or index files change on main, or by hand from the Actions tab.
+# Only Firestore rules and indexes are deployed: Firebase Storage is not enabled in the project and the
 # app does not use it (storage.rules is kept for if Storage is ever turned on).
 on:
   push:
     branches: [main]
     paths:
       - firestore.rules
+      - firestore.indexes.json
       - firebase.json
       - .github/workflows/deploy-rules.yml
   workflow_dispatch:
@@ -22,7 +23,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Test and deploy rules
+    name: Test and deploy rules and indexes
     runs-on: ubuntu-latest
     env:
       FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
@@ -56,5 +57,17 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$key"
           export GOOGLE_APPLICATION_CREDENTIALS="$key"
           npx -y firebase-tools@15.38.1 deploy --only firestore:rules \
+            --project restoran-wawasan --non-interactive
+          rm -f "$key"
+
+      # Its own step, after the rules: an account that may not manage indexes still gets the rules out.
+      # Without --force an index that only exists in the console is kept, never deleted.
+      - name: Deploy Firestore indexes
+        if: steps.credential.outputs.ready == 'true'
+        run: |
+          key="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$key"
+          export GOOGLE_APPLICATION_CREDENTIALS="$key"
+          npx -y firebase-tools@15.38.1 deploy --only firestore:indexes \
             --project restoran-wawasan --non-interactive
           rm -f "$key"
