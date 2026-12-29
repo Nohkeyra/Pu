@@ -1389,7 +1389,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
           {effectiveState.preparationType === 'meal_box' && (
             <img
               className="customer-order-note-art"
-              src={getAssetUrl('/assets/illustrations/catering-plates.webp')}
+              src={getAssetUrl('/assets/illustrations/catering-lunchbox-success.webp')}
               alt=""
               width={120}
               height={60}
