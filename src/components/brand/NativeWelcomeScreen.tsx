@@ -194,7 +194,7 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
               <svg className="native-welcome__underline" aria-hidden="true" viewBox="0 0 188 14" fill="none">
                 <path d="M5 11C52 1 133 1 183 9" pathLength={1} stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
               </svg>
-              <Bismillah isMalay={isMalay} className="native-welcome__tagline" />
+              <Bismillah className="native-welcome__tagline" />
             </div>
 
             <div className="native-welcome__actions">
