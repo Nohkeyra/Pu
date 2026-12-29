@@ -112,14 +112,27 @@ describe('Google authentication and manual linking', () => {
     expect(googleAuthErrorMessage({ code: 'auth/not-admin' }, 'bm', 'admin')).toContain('tiada akses admin');
   });
 
-  it('does not silently downgrade a Google login when admin verification returns 503', async () => {
+  it('signs a customer in with Google while the admin check returns 503', async () => {
+    vi.mocked(signInWithPopup).mockResolvedValue({ user: existingUser } as never);
+    vi.mocked(getDoc).mockResolvedValue({ exists: () => true } as never);
+    vi.mocked(fetch).mockResolvedValue({ ok: false, status: 503 } as Response);
+
+    await expect(signInWithGoogle()).resolves.toMatchObject({ isAdmin: false, profileReady: true });
+    expect(signOut).not.toHaveBeenCalled();
+    const { saveAdminToken } = await import('@/services/authService');
+    expect(saveAdminToken).not.toHaveBeenCalled();
+  });
+
+  it('admin gate: a failed check signs out, saves nothing and can be tried again', async () => {
     vi.mocked(signInWithPopup).mockResolvedValue({ user: existingUser } as never);
     vi.mocked(fetch).mockResolvedValue({ ok: false, status: 503 } as Response);
 
-    await expect(signInWithGoogle()).rejects.toMatchObject({ name: 'AdminVerificationError', status: 503 });
+    await expect(signInWithGoogle({ requireAdmin: true })).rejects.toMatchObject({ code: 'auth/admin-check-unavailable' });
+    expect(signOut).toHaveBeenCalledWith(auth);
     expect(setDoc).not.toHaveBeenCalled();
     const { saveAdminToken } = await import('@/services/authService');
     expect(saveAdminToken).not.toHaveBeenCalled();
+    expect(googleAuthErrorMessage({ code: 'auth/admin-check-unavailable' }, 'bm', 'admin')).toContain('cuba lagi');
   });
 
   it('admin gate: keeps a server-verified admin signed in', async () => {

@@ -9,7 +9,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth, isNative } from '@/firebaseConfig';
-import { verifyAndStoreAdminSession } from '@/services/adminSessionService';
+import { adminSessionAfterSignIn, verifyAndStoreAdminSession } from '@/services/adminSessionService';
 import { createCustomerProfileIfMissing } from '@/services/customerProfile';
 
 type Language = 'bm' | 'en';
@@ -56,9 +56,20 @@ export async function getNativeGoogleCredential(): Promise<AuthCredential> {
  * The server copies the role onto this same account as the `admin` claim; when it has
  * just done so, a fresh ID token carries it. No custom token or second session is used.
  */
-async function establishGoogleAdminSession(user: User): Promise<{ user: User; isAdmin: boolean }> {
-  const session = await verifyAndStoreAdminSession(user);
-  return { user, isAdmin: session.isAdmin };
+async function establishGoogleAdminSession(user: User, requireAdmin: boolean): Promise<{ user: User; isAdmin: boolean }> {
+  if (!requireAdmin) {
+    const session = await adminSessionAfterSignIn(user);
+    return { user, isAdmin: session.isAdmin };
+  }
+  // The admin door needs a real answer. Without one, sign out so the button works again.
+  try {
+    const session = await verifyAndStoreAdminSession(user);
+    return { user, isAdmin: session.isAdmin };
+  } catch (error) {
+    console.warn('[Google Auth] Could not check the admin role:', error);
+    await signOut(auth).catch((failed) => console.warn('[Google Auth] Sign-out after a failed admin check failed:', failed));
+    throw authError('auth/admin-check-unavailable', 'The administrator check could not be reached.');
+  }
 }
 
 export interface GoogleSignInOptions {
@@ -93,7 +104,7 @@ export async function signInWithGoogle(
     user = (await signInWithPopup(auth, googleProvider())).user;
   }
 
-  const adminSession = await establishGoogleAdminSession(user);
+  const adminSession = await establishGoogleAdminSession(user, options.requireAdmin === true);
   user = adminSession.user;
 
   if (options.requireAdmin && !adminSession.isAdmin) {
@@ -167,6 +178,10 @@ export function googleAuthErrorMessage(error: unknown, language: Language, actio
       return bm
         ? 'Akaun Google ini tiada akses admin. Pilih akaun Google admin, atau log masuk dengan e-mel admin.'
         : 'This Google account has no administrator access. Choose the admin Google account, or sign in with the admin email.';
+    case 'auth/admin-check-unavailable':
+      return bm
+        ? 'Pelayan pengesahan admin tidak dapat dihubungi. Sila cuba lagi.'
+        : 'The admin check could not be reached. Please try again.';
     case 'auth/already-authenticated':
       if (action === 'admin') {
         return bm
