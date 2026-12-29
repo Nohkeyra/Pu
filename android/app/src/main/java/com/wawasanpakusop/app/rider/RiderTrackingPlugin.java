@@ -1,11 +1,16 @@
 package com.wawasanpakusop.app.rider;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
+import android.provider.Settings;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -66,7 +71,26 @@ public class RiderTrackingPlugin extends Plugin {
             com.getcapacitor.JSObject result = new com.getcapacitor.JSObject();
             result.put("active", true); result.put("orderId", orderId); result.put("sessionId", sessionId); result.put("phase", "acquiring");
             call.resolve(result);
-        } catch (Exception error) { call.reject("Could not start location sharing.", "START_FAILED"); }
+        } catch (Exception error) { call.reject("Could not start location sharing.", "START_FAILED"); return; }
+        askForBatteryExemptionOnce();
+    }
+
+    /**
+     * Battery saving on some phones ends the sharing. Android asks the rider once, on the first share,
+     * whatever the brand. The sharing goes on whatever the answer.
+     */
+    @SuppressLint("BatteryLife")
+    private void askForBatteryExemptionOnce() {
+        Context context = getContext();
+        SharedPreferences preferences = context.getSharedPreferences("wawasan_rider", Context.MODE_PRIVATE);
+        if (preferences.getBoolean("asked_battery", false)) return;
+        PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        if (power == null || power.isIgnoringBatteryOptimizations(context.getPackageName())) return;
+        try {
+            getActivity().startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.parse("package:" + context.getPackageName())));
+            preferences.edit().putBoolean("asked_battery", true).apply();
+        } catch (RuntimeException ignored) { /* A phone without this question keeps sharing as before. */ }
     }
 
     @PluginMethod public void getState(PluginCall call) { call.resolve(RiderLocationService.getState()); }
