@@ -42,9 +42,18 @@
   -webkit-user-drag: none;
 }
 /* The palm leaves stay in the top left corner on every screen shape. */
-.native-welcome__wall-image--day { object-position: left top; }
+.native-welcome__wall-image--day { object-position: left top; transform: scale(1.7); transform-origin: left top; }
+/* Daylight comes from the top left (owner, 2026-12-29): every shadow falls
+   down and to the right, about 3 across for 4 down. */
 /* The plant in the bottom corner, whatever the screen's shape. */
-.native-welcome__plant { position: absolute; right: 0; bottom: 0; width: min(44vw, 30dvh, 300px); height: auto; }
+.native-welcome__plant {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(36vw, 23dvh, 240px);
+  height: auto;
+  filter: drop-shadow(12px 16px 12px rgba(96, 66, 36, .30));
+}
 /* Keep the day wall under the crossfade until the night wall is opaque. */
 .native-welcome__wall-image--night {
   opacity: 0;
@@ -110,14 +119,15 @@
   margin-inline: auto;
   overflow-x: clip;
   padding-block-start: calc(66px + var(--welcome-safe-top));
-  padding-block-end: calc(clamp(20px, calc(38dvh - 180px), 132px) + var(--welcome-safe-bottom));
+  /* A tall screen sits a little low of centre, so the sign is not crowded by the icons. */
+  padding-block-end: calc(max(20px, clamp(20px, calc(38dvh - 180px), 132px) - 8dvh) + var(--welcome-safe-bottom));
   padding-inline-start: calc(16px + var(--welcome-safe-left));
   padding-inline-end: calc(16px + var(--welcome-safe-right));
 }
 .native-welcome__sign-stage {
   position: relative;
   flex: none;
-  width: min(100%, 44vw, 34dvh, 260px);
+  width: min(100%, 60vw, 40dvh, 340px);
   aspect-ratio: 1;
   user-select: none;
   pointer-events: none;
@@ -131,7 +141,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(10px 13px 10px rgba(96, 66, 36, .28)) drop-shadow(3px 4px 3px rgba(80, 50, 24, .32));
+  filter: drop-shadow(12px 16px 11px rgba(96, 66, 36, .30)) drop-shadow(3px 4px 2px rgba(80, 50, 24, .34));
   -webkit-user-drag: none;
 }
 .native-welcome[data-theme='dark'] .native-welcome__day-sign,
@@ -175,6 +185,16 @@
   opacity: 0;
   pointer-events: none;
 }
+/* The sign's light on the room (RoomLight.tsx): night only, on the lettering's circuit. */
+.native-welcome__room-light {
+  display: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.native-welcome__room-light--dodge { mix-blend-mode: color-dodge; }
+.native-welcome__room-light--spill { mix-blend-mode: screen; }
 .native-welcome__neon-power { z-index: 2; }
 .native-welcome__neon-tubes {
   display: block;
@@ -206,10 +226,10 @@
      the plate's own geometry so it never reads as a second outline. */
   filter: brightness(1.3) saturate(1.15);
 }
-.native-welcome[data-theme='dark'] :is(.native-welcome__neon-power, .native-welcome__neon-spill) {
+.native-welcome[data-theme='dark'] :is(.native-welcome__neon-power, .native-welcome__neon-spill, .native-welcome__room-light) {
   display: block;
 }
-.native-welcome[data-theme='dark'][data-ready='true'][data-sign-ready='true'] :is(.native-welcome__neon-power, .native-welcome__neon-spill) {
+.native-welcome[data-theme='dark'][data-ready='true'][data-sign-ready='true'] :is(.native-welcome__neon-power, .native-welcome__neon-spill, .native-welcome__room-light) {
   opacity: 1;
 }
 
@@ -222,7 +242,7 @@
   .native-welcome[data-theme='dark'][data-ready='true'][data-sign-ready='true'] .native-welcome__neon-tubes--leaves {
     animation: native-wawasan-neon-leaves 900ms step-end both;
   }
-  .native-welcome[data-theme='dark'][data-ready='true'][data-sign-ready='true'] :is(.native-welcome__neon-tubes--lettering, .native-welcome__neon-spill) {
+  .native-welcome[data-theme='dark'][data-ready='true'][data-sign-ready='true'] :is(.native-welcome__neon-tubes--lettering, .native-welcome__neon-spill, .native-welcome__room-light) {
     animation: native-wawasan-neon-lettering 900ms step-end both;
   }
 }
@@ -245,7 +265,7 @@
   animation: native-wawasan-flow-draw var(--flow-duration, 300ms) cubic-bezier(.45, 0, .25, 1) var(--flow-delay, 0ms) forwards;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .native-welcome[data-flow='on'][data-theme='dark'][data-ready='true'][data-sign-ready='true'] :is(.native-welcome__neon-tubes--leaves, .native-welcome__neon-tubes--lettering, .native-welcome__neon-spill) {
+  .native-welcome[data-flow='on'][data-theme='dark'][data-ready='true'][data-sign-ready='true'] :is(.native-welcome__neon-tubes--leaves, .native-welcome__neon-tubes--lettering, .native-welcome__neon-spill, .native-welcome__room-light) {
     animation-delay: 1700ms;
   }
 }
@@ -283,7 +303,7 @@
   font-weight: 400;
   letter-spacing: -.02em;
   color: #4c250d;
-  text-shadow: 0 2px 3px rgba(76, 34, 8, .10);
+  text-shadow: 1.5px 2px 2px rgba(96, 66, 36, .24);
   overflow-wrap: anywhere;
 }
 .native-welcome__underline {
@@ -322,7 +342,7 @@
   font-size: 1rem;
   line-height: 1.2;
   font-weight: 750;
-  box-shadow: 0 5px 9px rgba(80,39,11,.21), inset 0 1px 0 rgba(255,255,255,.5);
+  box-shadow: 4px 5px 9px rgba(96,66,36,.30), 1px 2px 2px rgba(80,50,24,.25), inset 0 1px 0 rgba(255,255,255,.5);
   cursor: pointer;
   touch-action: manipulation;
   transition: transform .16s ease, scale .15s ease-out, filter .18s ease;
@@ -334,7 +354,8 @@
   color: #ffe7c1;
   background: linear-gradient(145deg, #54301b 0%, #321a10 100%);
   border-color: #f4aa55;
-  box-shadow: 0 4px 10px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,200,135,.14);
+  /* Lit from the sign above: a warm top edge, shade below. */
+  box-shadow: 0 7px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,170,80,.60), inset 0 10px 14px -10px rgba(255,140,50,.45);
 }
 .native-welcome__status {
   position: absolute;

@@ -55,6 +55,7 @@ Record a new decision here with the date and his words.
 | No meaning line under the Basmalah, in both apps; it replaces "with its meaning" above. His words: "Maksud tak perlu la kot" | 2026-12-29 |
 | APK welcome screen: daylight is the cream wall with palm leaves and the owner's daylight sign (replaces the tan wall and unlit board); Malay button "Mula"; language icon left, theme icon right, no circles. Night unchanged. His words: "Ikut la mana yang awak syorkan" | 2026-12-29 |
 | APK welcome and splash: the sign is much smaller, like the native app (44% of the width, at most 34% of the height and 260px). His words: "Besarnya logo" | 2026-12-29 |
+| APK welcome and splash: one light (day from the top left with matching shadows; night, the sign lights the room) and the sign at 60% of the width, at most 340px. Picture shown; his words: "Pasang" | 2026-12-29 |
 
 ## Unconfirmed
 
