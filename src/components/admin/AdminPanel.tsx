@@ -427,7 +427,9 @@ export default function AdminPanel({
         : language === 'bm' ? 'Harga ditetapkan & invois dihasilkan' : 'Pricing set & order billed',
       (saved) => {
         if (saved.invoiceNo) allocatedInvoiceNo = saved.invoiceNo;
-      }
+      },
+      // What the price boxes were filled from: the order as it was opened, not the live copy.
+      Number((selectedOrder?.id === orderId ? selectedOrder : order).totalAmount ?? 0)
     );
 
     if (success && heldForConsolidation) {

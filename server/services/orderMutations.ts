@@ -93,6 +93,8 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
   queueInvoice?: boolean;
   autoQueueInvoice?: boolean;
   actor?: string;
+  /** The total the admin's screen showed when pricing began (0 when unpriced). Older apps send none. */
+  expectedTotalAmount?: number;
 } = {}) {
   data = { ...data, ...(typeof data.status === 'string' ? { status: data.status.trim().toLowerCase() } : {}) };
   const validation = validateAdminOrderUpdate(data);
@@ -109,6 +111,18 @@ export async function commitAdminOrderMutation(orderRef: FirebaseFirestore.Docum
     if ((options.expectedQuantity !== undefined && Number(oldData.quantity || oldData.guests || oldData.pax || 0) !== options.expectedQuantity)
       || (options.expectedMeals !== undefined && JSON.stringify(oldData.meals || []) !== JSON.stringify(options.expectedMeals))) {
       return { error: 'Order changed; reload before confirming pricing', httpStatus: 409 } as const;
+    }
+    // Two admins can have the same order open. The one whose screen is behind must not replace the
+    // other's price unseen. Pressing again with the price already saved is not a conflict.
+    if (options.expectedTotalAmount !== undefined && data.prices !== undefined) {
+      const stored = Math.round(Number(oldData.totalAmount ?? 0) * 100);
+      if (Math.round(options.expectedTotalAmount * 100) !== stored && Math.round(Number(data.totalAmount) * 100) !== stored) {
+        return {
+          error: 'Someone else changed this price. Close the order, open it again and check.',
+          code: 'PRICE_CHANGED',
+          httpStatus: 409,
+        } as const;
+      }
     }
     if (data.status !== undefined &&
         (typeof data.status !== 'string' ||
