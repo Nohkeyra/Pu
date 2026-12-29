@@ -111,7 +111,9 @@ service cloud.firestore {
         && (!('companyCode' in changed) || !('companyCode' in data)
             || (data.companyCode is string && data.companyCode.matches('^([0-9]{4})?$')))
         && (!('savedLocations' in changed) || !('savedLocations' in data)
-            || data.savedLocations is list)
+            || (data.savedLocations is list
+                && data.savedLocations.size() <= 30
+                && (data.savedLocations.size() == 0 || data.savedLocations[0] is map)))
         && validProfileFlag(data, changed, 'notifyOrderStatus')
         && validProfileFlag(data, changed, 'notifyBilledUpdates')
         && validProfileFlag(data, changed, 'notifyCancelApproval');
@@ -131,6 +133,7 @@ service cloud.firestore {
                   && request.auth.token.email is string
                   && request.resource.data.email.lower() == request.auth.token.email.lower()))
           && request.resource.data.name is string
+          && request.resource.data.name.size() <= 256
           && validProfileFields(request.resource.data, request.resource.data.keys().toSet().difference(['uid', 'email'].toSet()));
       allow update: if isSelf(userId)
           && validProfileFields(request.resource.data, request.resource.data.diff(resource.data).affectedKeys());
@@ -174,6 +177,27 @@ service cloud.firestore {
 
     match /meta/{docId} {
       allow read, write: if false; // Admin SDK only
+    }
+
+    // Server-only collections accessed exclusively via authenticated /api/* endpoints (Admin SDK).
+    match /customer_inbox/{uid} {
+      allow read, write: if false;
+    }
+
+    match /order_messages/{msgId} {
+      allow read, write: if false;
+    }
+
+    match /finance_email_requests/{requestId} {
+      allow read, write: if false;
+    }
+
+    match /email_sign_in_codes/{codeId} {
+      allow read, write: if false;
+    }
+
+    match /migrations/{migrationId} {
+      allow read, write: if false;
     }
 
     match /{document=**} {

@@ -18,7 +18,10 @@ const customerProfile = `users/${customerUid}`;
 const accountRecord = `admin_revocations/admin_${uid}`;
 const note = 'calendar_notes/session-rules-forged-note';
 const preset = 'company_presets/session-rules-forged-preset';
-const paths = [record, order, settings, profile, ownOrder, customerProfile, accountRecord, note, preset];
+// Server-only collections: customers and administrators reach them through /api/* only.
+const serverOnly = ['customer_inbox', 'order_messages', 'finance_email_requests', 'email_sign_in_codes', 'migrations']
+  .map(collection => `${collection}/${customerUid}`);
+const paths = [record, order, settings, profile, ownOrder, customerProfile, accountRecord, note, preset, ...serverOnly];
 let checks = 0;
 
 function token(userId, admin = null, session = authTime, claims = {}) {
@@ -115,6 +118,29 @@ async function main() {
     await expectStatus(customerProfile, token('session-rules-other'), 403, 'PATCH', {
       ...legacy, billingAddress: { stringValue: 'Not my profile' },
     });
+
+    // savedLocations: up to 30 saved places, stored as maps (the shape the profile screen writes).
+    const savedLocations = count => ({ arrayValue: { values: Array.from({ length: count }, (_, i) => ({
+      mapValue: { fields: {
+        id: { stringValue: `loc_${i}` }, label: { stringValue: 'Office' },
+        address: { stringValue: 'Synthetic address' }, details: { stringValue: 'Level 1' },
+        isDefault: { booleanValue: i === 0 },
+      } },
+    })) } });
+    for (const [value, expected] of [
+      [savedLocations(0), 200], [savedLocations(1), 200], [savedLocations(30), 200], [savedLocations(31), 403],
+      [{ stringValue: 'not a list' }, 403], [{ arrayValue: { values: [{ stringValue: 'not a map' }] } }, 403],
+    ]) {
+      await expectStatus(customerProfile, customer, expected, 'PATCH', { ...legacy, savedLocations: value });
+    }
+
+    for (const path of serverOnly) {
+      await expectStatus(path, 'owner', 200, 'PATCH', { userId: { stringValue: customerUid } });
+      for (const credential of [null, customer, token(uid, true)]) {
+        await expectStatus(path, credential, 403);
+        await expectStatus(path, credential, 403, 'PATCH', { userId: { stringValue: customerUid } });
+      }
+    }
 
     await expectStatus(record, 'owner', 200, 'PATCH', { uid: { stringValue: uid } });
     await expectStatus(order, token(uid, true), 403);
