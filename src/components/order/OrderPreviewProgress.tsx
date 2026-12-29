@@ -188,7 +188,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
           <LivingPaperOrderScene {...sceneProps} dish={step <= 4 && menuDish?.image && (
             // The same dish opens in the sheet, where the keyboard and screen readers reach it.
             <div className="lc-dish-inline" data-exploded={exploded && !previewOpen} onClick={toggleExploded}>
-              <DishStage image={menuDish.image} name={menuDish.name} exploded={exploded && !previewOpen} />
+              <DishStage image={menuDish.image} exploded={exploded && !previewOpen} />
             </div>
           )} />
         </div>
@@ -257,7 +257,6 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
                 key={sheetDish.id}
                 bm={bm}
                 image={sheetDish.image}
-                name={sheetDish.name}
                 exploded={exploded}
                 onChange={setExploded}
                 onToggle={toggleExploded}

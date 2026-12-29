@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { translate } from '@/context/LanguageContext';
+import { dishRiseLayout } from './dishRiseLayout';
 import { DishStage } from './DishStage';
 
 /** Long enough to see the plate whole before it opens. */
@@ -8,7 +9,6 @@ const ARRIVAL_MS = 450;
 interface DishPreviewProps {
   bm: boolean;
   image: string;
-  name?: string;
   exploded: boolean;
   onChange: (exploded: boolean) => void;
   onToggle: () => void;
@@ -18,11 +18,13 @@ interface DishPreviewProps {
  * One dish, large, on a plain surface. It opens by itself once it has arrived, as PakHub's does;
  * a tap puts it together or takes it apart.
  */
-export function DishPreview({ bm, image, name, exploded, onChange, onToggle }: DishPreviewProps) {
+export function DishPreview({ bm, image, exploded, onChange, onToggle }: DishPreviewProps) {
   const [loaded, setLoaded] = useState<string>();
   const touched = useRef<string | undefined>(undefined);
   const change = useRef(onChange);
   const language = bm ? 'bm' : 'en';
+  // An uploaded photo has no parts to take out, so it offers no tap.
+  const hasParts = Boolean(dishRiseLayout(image));
   const action = translate(exploded ? 'order_preview_together' : 'order_preview_apart', language);
 
   useEffect(() => { change.current = onChange; }, [onChange]);
@@ -40,16 +42,16 @@ export function DishPreview({ bm, image, name, exploded, onChange, onToggle }: D
 
   return (
     <section className="lc-dish-preview" aria-label={bm ? 'Pratonton hidangan' : 'Dish preview'}>
-      <div className="lc-dish-stage" data-exploded={exploded} role="button" tabIndex={0} aria-label={action}
-        onClick={toggle}
-        onKeyDown={event => {
+      <div className="lc-dish-stage" data-exploded={hasParts && exploded}
+        {...(hasParts && { role: 'button', tabIndex: 0, 'aria-label': action, onClick: toggle })}
+        onKeyDown={!hasParts ? undefined : event => {
           if (event.key !== 'Enter' && event.key !== ' ') return;
           event.preventDefault();
           if (!event.repeat) toggle();
         }}>
-        <DishStage image={image} name={name} exploded={exploded} language={language} onReady={() => setLoaded(image)} />
+        <DishStage image={image} exploded={exploded} language={language} onReady={() => setLoaded(image)} />
       </div>
-      <p className="lc-dish-hint" aria-hidden="true">{action}</p>
+      {hasParts && <p className="lc-dish-hint" aria-hidden="true">{action}</p>}
     </section>
   );
 }
