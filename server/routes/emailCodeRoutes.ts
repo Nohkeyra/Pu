@@ -42,6 +42,11 @@ const quiet = { standardHeaders: false, legacyHeaders: false } as const;
 const requestIpLimiter = createDistributedRateLimiter({
   prefix: 'email_code_ip', windowMs: 15 * MINUTE, limit: 10, handler: tooMany('TOO_MANY_REQUESTS'),
 });
+// Without a daily limit one connection could use up everyone's codes for the day. A whole office
+// often shares one connection, so this is well above what its people need.
+const requestIpDayLimiter = createDistributedRateLimiter({
+  prefix: 'email_code_ip_day', windowMs: DAY, limit: 30, handler: tooMany('TOO_MANY_REQUESTS'),
+});
 const emailHourLimiter = createDistributedRateLimiter({
   prefix: 'email_code_hour', windowMs: HOUR, limit: 5, keyGenerator: emailKey, handler: tooMany('TOO_MANY_REQUESTS'), ...quiet,
 });
@@ -66,6 +71,7 @@ const unavailable = (res: Response) =>
 router.post(
   '/auth/email-code',
   requestIpLimiter,
+  requestIpDayLimiter,
   (req, res, next) => {
     const email = normalizeSignInEmail(req.body?.email);
     if (!email) return res.status(400).json({ success: false, code: 'INVALID_EMAIL', error: 'Enter a valid email address.' });

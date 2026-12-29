@@ -340,6 +340,16 @@ describe('sign-in with an e-mailed code', () => {
     expect(last).toBe(429);
   });
 
+  it('limits one connection for the day, so it cannot use up everyone\'s codes', async () => {
+    for (let round = 0; round < 3; round++) {
+      for (let i = 0; i < 10; i++) await askForCode(freshEmail());
+      // The fifteen minutes pass; the day does not.
+      await cleanupExpiredRateLimits(Date.now() + 16 * 60 * 1000, { gracePeriodMs: 0 });
+    }
+    expect(await post('email-code', { email: freshEmail() })).toMatchObject({ status: 429, body: { code: 'TOO_MANY_REQUESTS' } });
+    expect(h.sent).toHaveLength(30);
+  });
+
   it('leaves nothing behind when the mail cannot be sent, and says so', async () => {
     h.failMail = true;
     const before = (await db().collection(EMAIL_CODE_COLLECTION).get()).size;
