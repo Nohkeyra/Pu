@@ -793,6 +793,23 @@ html.wawasan-native .customer-page .customer-order-summary { padding: 10px 14px;
   .customer-order-form[data-step="2"] .customer-step-content { padding: 12px; }
 }
 @media (max-width: 1023px) {
+  /* Step 1 on a phone: three tall boxes stood above the first field (audit UI1). The banner keeps
+     its name and title but drops the line and the pax count that the form below already shows. */
+  .customer-order-form[data-step="1"] .customer-order-preview-anchor .lc-paper-scene { min-height: 0; padding: 10px 12px; }
+  .customer-order-form[data-step="1"] .customer-order-preview-anchor .lc-paper-copy { max-width: calc(100% - 92px); }
+  .customer-order-form[data-step="1"] .customer-order-preview-anchor .lc-paper-copy h2 { font-size: 1rem; margin: 4px 0 0; }
+  .customer-order-form[data-step="1"] .customer-order-preview-anchor :is(.lc-paper-copy p, .lc-paper-footer) { display: none; }
+  .customer-order-form[data-step="1"] .customer-order-preview-anchor .lc-paper-art { inset: -4px 6px auto auto; width: 82px; }
+  .customer-order-form[data-step="1"] .customer-step-heading { padding-block: 4px; }
+  /* Share and Help sit on the step's own row instead of a third one. */
+  .customer-order-progress:not([data-preview-docked="true"]) .lc-preview-progress-content { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+  .customer-order-progress:not([data-preview-docked="true"]) .customer-progress-extras { display: contents; }
+  .customer-order-progress:not([data-preview-docked="true"]) .customer-order-tools { grid-column: 2; grid-row: 1; margin: 0; }
+  .customer-order-progress:not([data-preview-docked="true"]) .customer-progress-track { grid-column: 1 / -1; grid-row: 2; margin-top: 2px; }
+  .customer-order-progress:not([data-preview-docked="true"]) .customer-progress-extras > span { grid-column: 1 / -1; grid-row: 3; font-size: .75rem; color: var(--customer-muted); }
+  .customer-order-progress:not([data-preview-docked="true"]) .customer-order-help-content { grid-column: 1 / -1; grid-row: 4; }
+}
+@media (max-width: 1023px) {
   /* Steps 3-4 are forms: the docked progress bar already shows the step, pax, selections and
      opens the full preview, so the scene above it only pushed the first field down (audit M27).
      Same single strip the APK uses (OrderPreviewProgress nativeCompact). */
