@@ -8,6 +8,7 @@ import { useNeonFlowPaths } from '@/hooks/native/useNeonFlowPaths';
 import { WELCOME_INTRO_FALLBACK_MS, welcomeIntroDelay, welcomeIntroReady } from '@/lib/welcomeIntro';
 import Bismillah from './Bismillah';
 import NeonFlow from './NeonFlow';
+import RoomLight from './RoomLight';
 import './NativeWelcomeScreen.css';
 
 interface NativeWelcomeScreenProps {
@@ -27,6 +28,7 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
   const [exiting, setExiting] = useState(false);
   const [loadedImages, setLoadedImages] = useState(0);
   const signImages = useRef<Array<HTMLImageElement | null>>([]);
+  const signStage = useRef<HTMLDivElement>(null);
   const signReady = loadedImages === 0b1111111;
   const imageLoaded = (index: number) => setLoadedImages(value => value | (1 << index));
   const exitTimer = useRef<number | null>(null);
@@ -95,6 +97,7 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
         <img className="native-welcome__plant" src={getAssetUrl('/assets/illustrations/wawasan-welcome-plant.webp')} alt="" draggable={false} />
         <img className="native-welcome__wall-image native-welcome__wall-image--night" src={getAssetUrl('/assets/illustrations/wawasan-native-wall-night.webp')} alt="" draggable={false} />
       </div>
+      <RoomLight sign={signStage} className="native-welcome__room-light" />
 
       <button
         type="button"
@@ -119,7 +122,7 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
 
       <div className="native-welcome__scroll">
         <div className="native-welcome__layout">
-          <div className="native-welcome__sign-stage" role="img" aria-label={isMalay ? 'Papan tanda tiga dimensi Restoran Wawasan' : 'Three-dimensional Restoran Wawasan wall sign'}>
+          <div ref={signStage} className="native-welcome__sign-stage" role="img" aria-label={isMalay ? 'Papan tanda tiga dimensi Restoran Wawasan' : 'Three-dimensional Restoran Wawasan wall sign'}>
             <img
               ref={image => { signImages.current[3] = image; }}
               src={nightMask}

@@ -39,8 +39,17 @@ Light mode shows the owner's daylight sign on a cream wall with palm leaves
 (`wawasan-welcome-wall-cream.webp`, `wawasan-welcome-day-sign.webp`), matching the native
 app, with the plant from the old day wall kept in the bottom corner (`wawasan-welcome-plant.webp`). Dark mode keeps the neon board and night wall. Two plain icons at the top, no round
 ground: language on the left, theme on the right. The button reads "Mula" in Malay.
-The sign is small, as if seen from a distance, about the same share of the screen as in the native
-app (owner, 2026-12-29: "Besarnya logo"): 44% of the width, at most 34% of the height and 260px.
+The sign is 60% of the width, at most 40% of the height and 340px (owner approved the picture,
+2026-12-29; landscape: at most 38% of the height and 220px).
+
+One light rule, on the welcome screen and its loading splash (owner, 2026-12-29):
+
+- Daylight comes from the top left. The sign, plant, heading and button cast their shadows down
+  and to the right, about 3 across for 4 down, and the palm leaves' own shadow is in the wall
+  artwork. Do not add a shadow that falls another way.
+- At night the lit sign is the only lamp. `src/components/brand/RoomLight.tsx` draws its light on
+  the wall, centred on the sign and fading roughly with the square of the distance
+  (`src/lib/roomLight.ts`), on the lettering's ignition circuit; the button is lit on its top edge.
 
 ## Basmalah (owner request 2026-12-29)
 

@@ -205,9 +205,17 @@ test('Reduced Motion gives steady night light and still keeps daylight off', asy
   await page.evaluate(() => (window as unknown as { __welcomeReady: () => void }).__welcomeReady());
   await expect(page.locator('.native-welcome__neon-power')).toHaveCSS('opacity', '1');
   await expect(page.locator('.native-welcome__neon-spill')).toHaveCSS('opacity', '1');
+  // The sign's light on the room is centred on the sign and goes out with the night.
+  const room = page.locator('.native-welcome__room-light');
+  await expect(room).toHaveCount(2);
+  await expect(room.first()).toHaveCSS('opacity', '1');
+  const stage = (await page.locator('.native-welcome__sign-stage').boundingBox())!;
+  const centre = `circle at ${Math.round(stage.x + stage.width / 2)}px ${Math.round(stage.y + stage.height * .55)}px`;
+  for (const layer of await room.all()) expect(await layer.evaluate(el => (el as HTMLElement).style.background)).toContain(centre);
   expect(await page.locator('.native-welcome').evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length)).toBe(0);
   await page.getByRole('button', { name: 'Switch to light mode' }).click();
   await expect(page.locator('.native-welcome__neon-power')).toBeHidden();
+  await expect(room.first()).toBeHidden();
   await page.getByRole('button', { name: 'Get Started' }).click();
   await expect(page.locator('[data-completed]')).toHaveAttribute('data-completed', '1');
 });
