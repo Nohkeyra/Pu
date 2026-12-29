@@ -9,7 +9,7 @@ import { useTheme } from '../context/ThemeContext';
 import { LogIn, Compass, ShoppingBag, Shield, Sun, Moon, ArrowDown, Sparkles, Fingerprint } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Batik3DMotion } from '../components/brand/Batik3DMotion';
-import { KraftLunchboxArtwork } from '../components/brand/KraftLunchboxArtwork';
+import { PlateArtwork } from '../components/brand/PlateArtwork';
 import { HERITAGE_BATIK_PATTERN_URL } from '../lib/utils';
 import { Button } from '../components/ui/button';
 import { checkBiometricAvailability, isCustomerBiometricsEnabledOnDevice } from '../services/authService';
@@ -125,7 +125,7 @@ export default function LoginPage() {
           className="login-stage relative z-10 w-full"
         >
           <div className="login-art" aria-hidden="true">
-            <KraftLunchboxArtwork />
+            <PlateArtwork />
           </div>
           <div className="login-card panel-surface overflow-hidden px-6 py-8 sm:px-8 sm:py-10">
             <div className="absolute inset-0 pattern-dots opacity-20 pointer-events-none" />

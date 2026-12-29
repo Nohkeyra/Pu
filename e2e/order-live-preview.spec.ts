@@ -271,7 +271,7 @@ for (const theme of ['light', 'dark']) {
       await page.getByRole('radio', { name: /Bufet/ }).click();
       await scrollPastScene(page);
       await expect(trigger).toContainText('Bufet');
-      await expect(page.locator('.lc-preview-mini-art svg[data-serving-style]')).toHaveAttribute('data-serving-style', 'buffet');
+      await expect(page.locator('.lc-preview-mini-art img[data-plate]')).toBeVisible();
       await trigger.click();
       await expect(sheet).toContainText('75 pax · Bufet');
       await expect(sheet.getByRole('button', { name: 'Tekan untuk lihat isinya', exact: true })).toHaveCount(0);

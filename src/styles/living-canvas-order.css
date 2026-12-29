@@ -67,17 +67,11 @@
 }
 .lc-paper-scene[data-mode] .lc-paper-art[data-dish-art="true"] { transform: none; }
 .lc-dish-inline { width: 100%; height: 100%; cursor: pointer; }
-.lc-paper-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+.lc-paper-art > img { display: block; width: min(100%, 190px); height: auto; margin-inline-start: auto; }
 .lc-paper-scene[data-mode="home"] .lc-paper-art { transform: rotate(-4deg); }
 .lc-paper-scene[data-mode="menu"] .lc-paper-art { transform: rotate(-8deg) translate(-12px, 15px) scale(.89); }
 .lc-paper-scene[data-mode="box"] .lc-paper-art { transform: rotate(1deg) translate(-7px, 8px) scale(.94); }
 .lc-paper-scene[data-mode="packed"] .lc-paper-art { transform: translate(8px, 11px) rotate(3deg) scale(.85); }
-.lc-paper-art .box-lid, .lc-paper-art .food, .lc-paper-art .closed-top { transition: opacity .65s ease, transform .75s cubic-bezier(.2,.8,.2,1); transform-origin: 50% 55%; }
-.lc-paper-art .closed-top { opacity: 0; transform: translateY(-19px); }
-/* Ingredients stay seated in the carton during every wizard stage. */
-.lc-paper-scene[data-mode="packed"] .lc-paper-art .closed-top { opacity: 1; transform: translateY(0); }
-.lc-paper-scene[data-mode="packed"] .lc-paper-art .box-lid { opacity: 0; }
-.lc-paper-scene[data-mode="packed"] .lc-paper-art .food { opacity: 0; }
 .lc-paper-sprinkle { position: absolute; z-index: 2; top: 115px; right: 12px; color: var(--ui-yellow); font-size: 25px; pointer-events: none; display: none; }
 .lc-paper-side { position: absolute; right: 12px; bottom: 15px; writing-mode: vertical-rl; font-size: 9px; font-weight: 850; letter-spacing: .14em; color: color-mix(in srgb, var(--ui-yellow) 78.8%, transparent); pointer-events: none; display: none; }
 .lc-paper-action { position: relative; z-index: 5; bottom: auto; left: auto; display: inline-flex; gap: 8px; align-items: center; min-height: 44px; padding: 10px 13px; border: none; border-radius: 10px; color: var(--ui-on-yellow); background: var(--lc-sun); font-size: .79rem; font-weight: 850; text-decoration: none; box-shadow: none; cursor: pointer; margin-top: 14px; max-width: 66%; }
@@ -140,8 +134,7 @@ html.wawasan-native .lc-order-experience button.lc-paper-action { margin-top: 8p
 .lc-preview-trigger { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 48px; color: var(--customer-ink); background: transparent; text-align: left; padding: 2px 4px; border-radius: 10px; cursor: pointer; }
 .lc-preview-mini-art { position: absolute; left: 4px; display: grid; place-items: center; width: 54px; pointer-events: none; }
 .lc-preview-trigger { padding-inline-start: 68px; }
-.lc-preview-mini-art > :is(svg, img) { width: 100%; height: 48px; display: block; transform-origin: 50% 75%; animation: lc-preview-settle .32s ease-out; }
-.lc-preview-mini-art :is(.box-lid, .food, .closed-top) { transition: opacity .3s ease; }
+.lc-preview-mini-art > img { width: 100%; height: 48px; display: block; transform-origin: 50% 75%; animation: lc-preview-settle .32s ease-out; }
 .lc-preview-mini-copy { display: flex; flex-direction: column; min-width: 0; gap: 2px; font-size: .75rem; line-height: 1.4; overflow-wrap: anywhere; }
 .lc-preview-mini-copy strong { font-weight: 750; }
 .lc-preview-mini-copy strong span { font-weight: 500; color: var(--customer-muted); }
@@ -279,7 +272,7 @@ html .customer-page .customer-order-progress[data-preview-docked="true"] .custom
 @keyframes lc-preview-count { from { opacity: .6; } to { opacity: 1; } }
 @keyframes lc-preview-settle { from { transform: rotate(-5deg) scale(.94); } to { transform: rotate(0) scale(1); } }
 @media (max-width: 350px) { .lc-preview-mini-art { width: 44px; } .lc-preview-trigger { gap: 5px; padding-inline-start: 55px; } }
-@media (prefers-reduced-motion: reduce) { .lc-preview-live-count, .lc-preview-mini-art > :is(svg, img) { animation: none; } .lc-preview-mini-art :is(.box-lid, .food, .closed-top) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lc-preview-live-count, .lc-preview-mini-art > img { animation: none; } }
 /* Focused Flow frame: a fine full border around the docked bar, in the bar's own ink.
    Dark: the paper-white of its text over the feature orange. Light: the gold already
    used for its bottom edge, carried all the way round the forest green. */
