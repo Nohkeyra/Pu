@@ -39,6 +39,8 @@ Light mode shows the owner's daylight sign on a cream wall with palm leaves
 (`wawasan-welcome-wall-cream.webp`, `wawasan-welcome-day-sign.webp`), matching the native
 app, with the plant from the old day wall kept in the bottom corner (`wawasan-welcome-plant.webp`). Dark mode keeps the neon board and night wall. Two plain icons at the top, no round
 ground: language on the left, theme on the right. The button reads "Mula" in Malay.
+The sign is small, as if seen from a distance, about the same share of the screen as in the native
+app (owner, 2026-12-29: "Besarnya logo"): 44% of the width, at most 34% of the height and 260px.
 
 ## Basmalah (owner request 2026-12-29)
 

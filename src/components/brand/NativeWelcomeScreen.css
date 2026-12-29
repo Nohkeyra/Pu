@@ -117,7 +117,7 @@
 .native-welcome__sign-stage {
   position: relative;
   flex: none;
-  width: min(100%, 83vw, clamp(160px, calc(64dvh - 98px), 490px));
+  width: min(100%, 44vw, 34dvh, 260px);
   aspect-ratio: 1;
   user-select: none;
   pointer-events: none;
@@ -131,7 +131,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(18px 24px 18px rgba(96, 66, 36, .28)) drop-shadow(5px 7px 4px rgba(80, 50, 24, .32));
+  filter: drop-shadow(10px 13px 10px rgba(96, 66, 36, .28)) drop-shadow(3px 4px 3px rgba(80, 50, 24, .32));
   -webkit-user-drag: none;
 }
 .native-welcome[data-theme='dark'] .native-welcome__day-sign,
@@ -363,7 +363,7 @@
     max-width: 900px;
     padding-block-end: calc(20px + var(--welcome-safe-bottom));
   }
-  .native-welcome__sign-stage { width: min(100%, 62dvh, 360px); }
+  .native-welcome__sign-stage { width: min(100%, 38dvh, 220px); }
   .native-welcome__content { gap: clamp(14px, 5dvh, 32px); }
   .native-welcome__heading { font-size: clamp(1.65rem, min(5vw, 7.7dvh), 3rem); }
 }

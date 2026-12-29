@@ -54,6 +54,7 @@ Record a new decision here with the date and his words.
 | Square Kufic Basmalah with its meaning replaces "Dari Wawasan, dengan rasa." on the welcome screen, and sits under the name on the landing page (both apps for the welcome screen). His words: "Ngamm masukkan haha" | 2026-12-29 |
 | No meaning line under the Basmalah, in both apps; it replaces "with its meaning" above. His words: "Maksud tak perlu la kot" | 2026-12-29 |
 | APK welcome screen: daylight is the cream wall with palm leaves and the owner's daylight sign (replaces the tan wall and unlit board); Malay button "Mula"; language icon left, theme icon right, no circles. Night unchanged. His words: "Ikut la mana yang awak syorkan" | 2026-12-29 |
+| APK welcome and splash: the sign is much smaller, like the native app (44% of the width, at most 34% of the height and 260px). His words: "Besarnya logo" | 2026-12-29 |
 
 ## Unconfirmed
 
