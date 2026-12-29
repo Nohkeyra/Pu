@@ -56,8 +56,8 @@ export default function SplashScreen({ isLoading, onLeave, onComplete }: SplashS
   }, [complete, minimumElapsed, isLoading, reduceMotion]);
 
   const bm = language === 'bm';
-  const signReady = loadedImages >= 6;
-  const imageLoaded = () => setLoadedImages(value => Math.min(6, value + 1));
+  const signReady = loadedImages >= 7;
+  const imageLoaded = () => setLoadedImages(value => Math.min(7, value + 1));
 
   return (
     <motion.main
@@ -71,9 +71,11 @@ export default function SplashScreen({ isLoading, onLeave, onComplete }: SplashS
     >
       <style>{`
         @font-face{font-family:'WawasanSplash';src:url('${getAssetUrl('/assets/fonts/Pacifico-Regular.woff2')}') format('woff2');font-display:swap}
-        .splash-welcome{--splash-safe-top:env(safe-area-inset-top,0px);--splash-safe-bottom:env(safe-area-inset-bottom,0px);position:fixed;inset:0;z-index:9999;isolation:isolate;overflow:hidden;background:#efd0a8;color:#43250f;-webkit-tap-highlight-color:transparent}
+        .splash-welcome{--splash-safe-top:env(safe-area-inset-top,0px);--splash-safe-bottom:env(safe-area-inset-bottom,0px);position:fixed;inset:0;z-index:9999;isolation:isolate;overflow:hidden;background:#fbf1e1;color:#43250f;-webkit-tap-highlight-color:transparent}
         .splash-welcome--dark{background:#1d120d;color:#ffe1b0}
         .splash-welcome__wall{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
+        .splash-welcome__wall--day{object-position:left top}
+        .splash-welcome__plant{position:absolute;right:0;bottom:0;width:min(44vw,30dvh,300px);height:auto;pointer-events:none}
         .splash-welcome__wall--night{opacity:0;transition:opacity .42s ease}
         .splash-welcome--dark .splash-welcome__wall--day{visibility:hidden}
         .splash-welcome--dark .splash-welcome__wall--night{opacity:1}
@@ -83,6 +85,8 @@ export default function SplashScreen({ isLoading, onLeave, onComplete }: SplashS
         .splash-welcome__board img{display:block;width:100%;height:100%;object-fit:contain;mask-image:var(--splash-mask);mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-image:var(--splash-mask);-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
         .splash-welcome--dark .splash-welcome__board{filter:drop-shadow(0 0 2px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(0,0,0,.3))}
         .splash-welcome--dark .splash-welcome__board img{filter:brightness(.18)}
+        .splash-welcome__day-sign{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;filter:drop-shadow(18px 24px 18px rgba(96,66,36,.28)) drop-shadow(5px 7px 4px rgba(80,50,24,.32))}
+        .splash-welcome--dark .splash-welcome__day-sign,.splash-welcome:not(.splash-welcome--dark) .splash-welcome__board{visibility:hidden}
         .splash-welcome__glow,.splash-welcome__tubes{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
         .splash-welcome__glow{z-index:0;mix-blend-mode:screen;filter:brightness(1.3) saturate(1.15)}
         .splash-welcome__tubes{z-index:2;mask-image:var(--splash-tubes-mask);mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-image:var(--splash-tubes-mask);-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
@@ -108,7 +112,8 @@ export default function SplashScreen({ isLoading, onLeave, onComplete }: SplashS
         @media (prefers-reduced-motion:reduce){.splash-welcome__wall--night{transition:none}.splash-welcome__progress:after{animation:none;transform:translateX(50%)}.splash-welcome[data-loading=false] .splash-welcome__progress:after{transform:none}}
       `}</style>
 
-      <img className="splash-welcome__wall splash-welcome__wall--day" src={getAssetUrl('/assets/illustrations/wawasan-native-wall-day.webp')} alt="" aria-hidden="true" />
+      <img className="splash-welcome__wall splash-welcome__wall--day" src={getAssetUrl('/assets/illustrations/wawasan-welcome-wall-cream.webp')} alt="" aria-hidden="true" />
+      <img className="splash-welcome__plant" src={getAssetUrl('/assets/illustrations/wawasan-welcome-plant.webp')} alt="" aria-hidden="true" />
       <img className="splash-welcome__wall splash-welcome__wall--night" src={getAssetUrl('/assets/illustrations/wawasan-native-wall-night.webp')} alt="" aria-hidden="true" />
 
       <div className="splash-welcome__layout" data-sign-ready={signReady}>
@@ -122,6 +127,7 @@ export default function SplashScreen({ isLoading, onLeave, onComplete }: SplashS
           </div>
           <img className="splash-welcome__tubes" src={getAssetUrl('/assets/illustrations/wawasan-native-neon.webp')} style={{ '--splash-tubes-mask': `url("${getAssetUrl('/assets/illustrations/wawasan-native-neon-mask.webp')}")` } as CSSProperties} onLoad={imageLoaded} alt="" />
           <img hidden src={getAssetUrl('/assets/illustrations/wawasan-native-neon.webp')} onLoad={imageLoaded} alt="" />
+          <img className="splash-welcome__day-sign" src={getAssetUrl('/assets/illustrations/wawasan-welcome-day-sign.webp')} onLoad={imageLoaded} alt="" />
         </div>
 
         <div className="splash-welcome__content">

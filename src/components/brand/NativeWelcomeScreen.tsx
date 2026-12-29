@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowRight, Moon, Sun } from 'lucide-react';
+import { ArrowRight, Globe, Moon, Sun } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
@@ -17,17 +17,17 @@ interface NativeWelcomeScreenProps {
 
 /**
  * APK-only, single-screen onboarding. Stays open until Get Started is pressed.
- * The unpowered sign, wall and emitted light are separate layers. The owner
- * supplied both plates; daylight uses their approved unpowered artwork.
+ * Dark: the unpowered board, wall and emitted light are separate layers.
+ * Light: the owner's daylight sign hung on a cream wall with palm leaves.
  */
 export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWelcomeScreenProps) {
-  const { language } = useLanguage();
+  const { language, setLanguage } = useLanguage();
   const { theme, setThemeFromWelcome } = useTheme();
   const reducedMotion = Boolean(useReducedMotion());
   const [exiting, setExiting] = useState(false);
   const [loadedImages, setLoadedImages] = useState(0);
   const signImages = useRef<Array<HTMLImageElement | null>>([]);
-  const signReady = loadedImages === 0b111111;
+  const signReady = loadedImages === 0b1111111;
   const imageLoaded = (index: number) => setLoadedImages(value => value | (1 << index));
   const exitTimer = useRef<number | null>(null);
   const completion = useRef(onComplete);
@@ -90,9 +90,21 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
       aria-label={isMalay ? 'Selamat datang ke Restoran Wawasan' : 'Welcome to Restoran Wawasan'}
     >
       <div className="native-welcome__wall" aria-hidden="true">
-        <img className="native-welcome__wall-image native-welcome__wall-image--day" src={getAssetUrl('/assets/illustrations/wawasan-native-wall-day.webp')} alt="" draggable={false} />
+        <img className="native-welcome__wall-image native-welcome__wall-image--day" src={getAssetUrl('/assets/illustrations/wawasan-welcome-wall-cream.webp')} alt="" draggable={false} />
+        {/* Under the night wall, so it goes with the daylight. */}
+        <img className="native-welcome__plant" src={getAssetUrl('/assets/illustrations/wawasan-welcome-plant.webp')} alt="" draggable={false} />
         <img className="native-welcome__wall-image native-welcome__wall-image--night" src={getAssetUrl('/assets/illustrations/wawasan-native-wall-night.webp')} alt="" draggable={false} />
       </div>
+
+      <button
+        type="button"
+        className="native-welcome__language-icon"
+        aria-label={isMalay ? 'Tukar bahasa ke Inggeris' : 'Switch language to Malay'}
+        onClick={() => setLanguage(isMalay ? 'en' : 'bm')}
+        disabled={exiting}
+      >
+        <Globe size={25} strokeWidth={1.9} aria-hidden="true" />
+      </button>
 
       <button
         type="button"
@@ -184,6 +196,17 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
               />
             </div>
             {flowOn && <NeonFlow paths={flowPaths} />}
+            <img
+              ref={image => { signImages.current[6] = image; }}
+              src={getAssetUrl('/assets/illustrations/wawasan-welcome-day-sign.webp')}
+              className="native-welcome__day-sign"
+              alt=""
+              aria-hidden="true"
+              width={960}
+              height={960}
+              draggable={false}
+              onLoad={() => imageLoaded(6)}
+            />
           </div>
 
           <div className="native-welcome__content">
@@ -201,11 +224,11 @@ export default function NativeWelcomeScreen({ isLoading, onComplete }: NativeWel
               <button
                 type="button"
                 className="native-welcome__button"
-                lang="en"
+                lang={isMalay ? 'ms' : 'en'}
                 onClick={start}
                 disabled={isLoading || exiting}
               >
-                <span>Get Started</span>
+                <span>{isMalay ? 'Mula' : 'Get Started'}</span>
                 <ArrowRight size={21} strokeWidth={2.2} aria-hidden="true" />
               </button>
               {isLoading && (
