@@ -80,12 +80,12 @@ export default function SplashScreen({ isLoading, onLeave, onComplete }: SplashS
         .splash-welcome--dark .splash-welcome__wall--day{visibility:hidden}
         .splash-welcome--dark .splash-welcome__wall--night{opacity:1}
         .splash-welcome__layout{position:relative;z-index:1;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,calc(5dvh - 11px),30px);width:100%;height:100%;min-height:100%;max-width:640px;margin-inline:auto;padding:calc(24px + var(--splash-safe-top)) 18px calc(22px + var(--splash-safe-bottom));overflow-y:auto;overscroll-behavior:contain}
-        .splash-welcome__stage{position:relative;flex:none;width:min(83vw,clamp(160px,calc(64dvh - 98px),490px));max-width:100%;aspect-ratio:1;pointer-events:none}
+        .splash-welcome__stage{position:relative;flex:none;width:min(44vw,34dvh,260px);max-width:100%;aspect-ratio:1;pointer-events:none}
         .splash-welcome__board{position:absolute;inset:0;z-index:1;filter:drop-shadow(8px 12px 6px rgba(50,27,13,.27))}
         .splash-welcome__board img{display:block;width:100%;height:100%;object-fit:contain;mask-image:var(--splash-mask);mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-image:var(--splash-mask);-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
         .splash-welcome--dark .splash-welcome__board{filter:drop-shadow(0 0 2px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(0,0,0,.3))}
         .splash-welcome--dark .splash-welcome__board img{filter:brightness(.18)}
-        .splash-welcome__day-sign{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;filter:drop-shadow(18px 24px 18px rgba(96,66,36,.28)) drop-shadow(5px 7px 4px rgba(80,50,24,.32))}
+        .splash-welcome__day-sign{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;filter:drop-shadow(10px 13px 10px rgba(96,66,36,.28)) drop-shadow(3px 4px 3px rgba(80,50,24,.32))}
         .splash-welcome--dark .splash-welcome__day-sign,.splash-welcome:not(.splash-welcome--dark) .splash-welcome__board{visibility:hidden}
         .splash-welcome__glow,.splash-welcome__tubes{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
         .splash-welcome__glow{z-index:0;mix-blend-mode:screen;filter:brightness(1.3) saturate(1.15)}
@@ -106,9 +106,9 @@ export default function SplashScreen({ isLoading, onLeave, onComplete }: SplashS
         .splash-welcome--dark .splash-welcome__progress:after{background:#ffd18a}
         .splash-welcome[data-loading=false] .splash-welcome__progress:after{width:100%;animation:none}
         @keyframes splash-progress{from{transform:translateX(-110%)}to{transform:translateX(210%)}}
-        @media (orientation:landscape) and (min-width:480px){.splash-welcome__layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:clamp(16px,5vw,40px);max-width:1000px;padding-block:20px}.splash-welcome__stage{width:min(100%,62dvh,420px)}.splash-welcome__content{gap:clamp(12px,4dvh,28px)}.splash-welcome__heading{font-size:clamp(1.65rem,min(5vw,7.7dvh),3rem)}}
-        @media (min-width:768px) and (orientation:portrait){.splash-welcome__layout{max-width:820px;gap:clamp(24px,5vh,42px)}.splash-welcome__stage{width:min(58vw, min(48vh,520px))}.splash-welcome__heading{font-size:clamp(2.5rem,5vw,3.8rem)}.splash-welcome__tagline{font-size:1.1rem}}
-        @media (max-height:560px) and (orientation:portrait){.splash-welcome__layout{gap:8px;padding-top:calc(12px + var(--splash-safe-top));padding-bottom:calc(48px + var(--splash-safe-bottom))}.splash-welcome__stage{width:min(54vw,38dvh,260px)}.splash-welcome__content{gap:8px}.splash-welcome__heading{font-size:clamp(1.4rem,7vw,2rem)}}
+        @media (orientation:landscape) and (min-width:480px){.splash-welcome__layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:clamp(16px,5vw,40px);max-width:1000px;padding-block:20px}.splash-welcome__stage{width:min(100%,38dvh,220px)}.splash-welcome__content{gap:clamp(12px,4dvh,28px)}.splash-welcome__heading{font-size:clamp(1.65rem,min(5vw,7.7dvh),3rem)}}
+        @media (min-width:768px) and (orientation:portrait){.splash-welcome__layout{max-width:820px;gap:clamp(24px,5vh,42px)}.splash-welcome__heading{font-size:clamp(2.5rem,5vw,3.8rem)}.splash-welcome__tagline{font-size:1.1rem}}
+        @media (max-height:560px) and (orientation:portrait){.splash-welcome__layout{gap:8px;padding-top:calc(12px + var(--splash-safe-top));padding-bottom:calc(48px + var(--splash-safe-bottom))}.splash-welcome__content{gap:8px}.splash-welcome__heading{font-size:clamp(1.4rem,7vw,2rem)}}
         @media (prefers-reduced-motion:reduce){.splash-welcome__wall--night{transition:none}.splash-welcome__progress:after{animation:none;transform:translateX(50%)}.splash-welcome[data-loading=false] .splash-welcome__progress:after{transform:none}}
       `}</style>
 
