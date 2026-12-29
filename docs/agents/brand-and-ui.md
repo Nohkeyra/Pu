@@ -33,6 +33,12 @@ UI typography improvements may apply to labels, forms, buttons and content
 without changing the protected brand styling. If fonts are self-hosted for
 offline reliability, preserve the original font, license and visual appearance.
 
+## Basmalah (owner request 2026-12-29)
+
+The welcome screen (and its loading splash) and the landing hero show the square Kufic Basmalah with
+its meaning below, through `src/components/brand/Bismillah.tsx`. The lettering is the owner's
+supplied artwork as vector paths; do not retype it in a font. The word Allah keeps its own colour.
+
 ## Design System — AIDesigner reference (owner-approved 2026-12-15)
 
 The owner's AIDesigner redesign of the landing page is the single visual reference

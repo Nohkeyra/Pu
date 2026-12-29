@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { getAssetUrl } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
+import Bismillah from './Bismillah';
 
 export interface SplashScreenProps {
   isLoading: boolean;
@@ -129,7 +130,7 @@ export default function SplashScreen({ isLoading, onLeave, onComplete }: SplashS
             <svg className="splash-welcome__underline" aria-hidden="true" viewBox="0 0 188 14" fill="none">
               <path d="M5 11C52 1 133 1 183 9" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
             </svg>
-            <p className="splash-welcome__tagline">{bm ? 'Dari Wawasan, dengan rasa.' : 'From Wawasan, with flavour.'}</p>
+            <Bismillah isMalay={bm} className="splash-welcome__tagline" />
           </div>
         </div>
       </div>

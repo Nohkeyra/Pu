@@ -1,0 +1,33 @@
+/* Basmalah (owner request 2026-12-29). Day colours by default; each dark screen sets its own two. */
+.bismillah {
+  --bismillah-ink: #4c250d;
+  --bismillah-allah: #b85a08;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  text-align: center;
+}
+.bismillah__art { display: block; width: min(19rem, 80vw); height: auto; }
+.bismillah__ink { fill: var(--bismillah-ink); }
+.bismillah__allah { fill: var(--bismillah-allah); }
+.bismillah__meaning { max-width: 19rem; font-size: clamp(.75rem, 3.2vw, .875rem); font-weight: 500; line-height: 1.45; text-wrap: balance; }
+
+/* A little air under the orange underline on the welcome screen. */
+.native-welcome .bismillah,
+.splash-welcome .bismillah { margin-top: 14px; }
+
+.native-welcome[data-theme='dark'] .bismillah,
+.splash-welcome--dark .bismillah { --bismillah-ink: #ffe1b0; --bismillah-allah: #ed7d13; }
+.dark .landing-page .bismillah { --bismillah-ink: #fff8ec; --bismillah-allah: #ffb02e; }
+
+/* Short screens keep Get Started on the first view. */
+@media (max-height: 700px) {
+  .native-welcome .bismillah,
+  .splash-welcome .bismillah { gap: 5px; margin-top: 4px; }
+  .native-welcome .bismillah__art,
+  .splash-welcome .bismillah__art { width: min(14.5rem, 68vw); }
+  .native-welcome .bismillah__meaning,
+  .splash-welcome .bismillah__meaning { max-width: 17rem; font-size: .7rem; line-height: 1.35; }
+}
