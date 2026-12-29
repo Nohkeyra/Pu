@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getOrderDocumentNo } from '../lib/utils';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { ArrowRight, CalendarDays, LogIn, ShieldCheck, Utensils, UserRound } from 'lucide-react';
@@ -128,10 +129,12 @@ export default function CustomerDashboard() {
                         {formatDay(getOrderEventDate(booking), language, t('customer_date_unavailable'))}
                       </dd>
                     </div>
-                    <div>
-                      <dt>{t('customer_booking_ref')}</dt>
-                      <dd>{booking.id}</dd>
-                    </div>
+                    {getOrderDocumentNo(booking) && (
+                      <div>
+                        <dt>{t('customer_booking_ref')}</dt>
+                        <dd>{getOrderDocumentNo(booking)}</dd>
+                      </div>
+                    )}
                   </dl>
                   <p className="customer-dashboard-booking-message">
                     {t(status === 'billed' && isAwaitingConsolidation(booking) ? 'customer_booking_billed_held' : `customer_booking_${status}`)}

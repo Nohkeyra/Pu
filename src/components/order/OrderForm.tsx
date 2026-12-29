@@ -1484,7 +1484,7 @@ export default function OrderForm({ initialData, bookingDate }: OrderFormProps) 
                 className="customer-whatsapp-inquiry w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
                 <Phone className="w-3.5 h-3.5" />
-                <span>{tText('Direct WhatsApp inquiry', 'Tanya direct WhatsApp')}</span>
+                <span>{tText('Direct WhatsApp inquiry', 'Tanya terus di WhatsApp')}</span>
               </a>
             </div>
           </div>

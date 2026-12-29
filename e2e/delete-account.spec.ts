@@ -1438,7 +1438,7 @@ for (const [language, theme, width] of [['bm', 'dark', 320], ['en', 'light', 128
       recoverProfileHistory: true,
       customerOrders: [
         { id: 'older-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-23', date: '2026-12-30', status: 'pending' },
-        { id: 'latest-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-21', date: '2026-12-15', status: 'approved' },
+        { id: 'latest-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-21', date: '2026-12-15', status: 'approved', quoteNo: 'QT 2026-00041' },
         { id: 'hidden-audit-booking', userId: 'cust_e2e_1', createdAt: '2026-11-23', deletedByUser: true },
         { id: 'other-account-booking', userId: 'other-fixture-user', createdAt: '2026-11-24' },
       ],
@@ -1449,7 +1449,9 @@ for (const [language, theme, width] of [['bm', 'dark', 320], ['en', 'light', 128
     const card = page.getByRole('region', { name: bm ? 'Tempahan anda' : 'Your booking' });
     await expect(card.getByRole('alert')).toBeVisible();
     await card.getByRole('button', { name: bm ? 'Cuba lagi' : 'Try again' }).click();
-    await expect(card.getByText('latest-audit-booking', { exact: true })).toBeVisible();
+    // The customer reads the document number, never the database id.
+    await expect(card.getByText('QT 2026-00041', { exact: true })).toBeVisible();
+    await expect(card.getByText('latest-audit-booking', { exact: true })).toHaveCount(0);
     await expect(card.getByText(bm ? '15 Dis 26' : '15 Dec 26', { exact: true })).toBeVisible();
     await expect(card.getByText(bm ? 'Diluluskan' : 'Approved', { exact: true })).toBeVisible();
     await expect(card.getByRole('alert')).toHaveCount(0);

@@ -75,8 +75,7 @@ export default function MenuSection() {
   };
   const categories = [
     { id: 'all', label: bm ? 'Semua sajian' : 'All dishes', icon: UtensilsCrossed },
-    { id: 'mains', label: bm ? 'Hidangan utama' : 'Mains', icon: Flame },
-    { id: 'breakfast', label: bm ? 'Makanan' : 'Foods', icon: Sparkles },
+    { id: 'food', label: bm ? 'Makanan' : 'Foods', icon: Flame },
     { id: 'drinks', label: bm ? 'Minuman' : 'Drinks', icon: Coffee },
   ];
   const items = useMemo(
@@ -84,11 +83,7 @@ export default function MenuSection() {
       MENU_ITEMS.filter((item) => {
         const categoryMatches =
           activeCategory === 'all' ||
-          (activeCategory === 'mains' &&
-            (item.category === 'lunch' || ['asam-pedas', 'nasi-campur'].includes(item.id))) ||
-          (activeCategory === 'breakfast' &&
-            item.category === 'breakfast' &&
-            item.id !== 'nasi-campur') ||
+          (activeCategory === 'food' && item.category !== 'drinks') ||
           (activeCategory === 'drinks' && item.category === 'drinks');
         const query = searchQuery.trim().toLowerCase();
         return (
