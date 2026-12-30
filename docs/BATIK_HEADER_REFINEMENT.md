@@ -8,7 +8,7 @@ No files need deletion. No dependency or environment changes are required.
 ## Visual scope
 
 - Admin section headings; the order progress widget and four wizard headings.
-- Calendar month controls and the selected-date agenda heading.
+- Calendar month controls and the selected date above the grid.
 - Member dashboard welcome widget, profile summary and all four profile tabs.
 - Profile sign-in introduction and Settings section headings.
 

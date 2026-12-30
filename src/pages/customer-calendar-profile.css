@@ -38,7 +38,7 @@
 /* Weekends are red in both themes (dark uses rose-400 from the component); rose-600 keeps 4.5:1 on light cells. */
 :root:not(.dark) .customer-calendar-day[data-weekend] .customer-calendar-day-number { color: var(--color-rose-600); }
 :root:not(.dark) .customer-calendar-day:is([aria-pressed="true"], [data-holiday]) .customer-calendar-day-number,
-:root:not(.dark) :is(.customer-calendar-holiday-label, .customer-calendar-agenda-holiday) { color: var(--ui-action-text); }
+:root:not(.dark) .customer-calendar-holiday-label { color: var(--ui-action-text); }
 :root:not(.dark) .customer-calendar-today-number {
   background-color: var(--ui-action);
   color: var(--ui-on-action);
@@ -47,11 +47,7 @@
 .customer-calendar-page .customer-calendar-day[data-past]:not([aria-pressed="true"]) .customer-calendar-day-number {color:var(--customer-muted);font-weight:500}
 .customer-calendar-outside {background:var(--customer-soft);background-image:none;color:var(--customer-muted)}
 .customer-calendar-outside>span {color:var(--customer-muted);opacity:.7}
-.customer-calendar-agenda-heading {background:var(--customer-soft);border-color:var(--customer-line)}
 .customer-calendar-agenda-title {scroll-margin-top:calc(var(--customer-header-height) + 16px)}
-.customer-calendar-agenda-heading>div:first-child {min-width:0;align-items:flex-start}
-.customer-calendar-agenda-heading>div:first-child>div:last-child {min-width:0}
-.customer-calendar-agenda-heading>div:first-child>div:last-child>div {flex-wrap:wrap}
 .customer-calendar-empty {background:var(--customer-soft);border:1px solid var(--customer-line);border-radius:var(--ui-radius-card)}
 /* Keep the corner ornament outside document width without creating a scroll container. */
 .customer-calendar-page,
