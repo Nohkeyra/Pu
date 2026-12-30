@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
-import { translate } from '@/context/LanguageContext';
 import { getAssetUrl } from '@/lib/utils';
-import { dishRiseLayout } from './dishRiseLayout';
+import { dishRiseLayout, PART_NAMES } from './dishRiseLayout';
 import { riseScene, wholeScene } from './dishScene';
 
 interface DishStageProps {
@@ -29,7 +28,7 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
   const ready = useRef(onReady);
   const [failed, setFailed] = useState<string>();
 
-  const labels = language ? scene.labels.map(label => translate(label, language)) : [];
+  const labels = language ? scene.labels : [];
 
   useEffect(() => { ready.current = onReady; }, [onReady]);
 
@@ -53,8 +52,11 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
       scene.paint(context, pictures, width, height, ratio, getComputedStyle(box).color).forEach((label, index) => {
         const element = names.current[index];
         if (!element) return;
+        // A name keeps to the room between its part and the edge, and wraps if it must.
+        const left = scene.labels[index].side < 0;
         element.style.opacity = String(label.opacity);
-        element.style.transform = `translate(${label.x}px, ${label.y}px) translate(-50%, -50%)`;
+        element.style.maxWidth = `${Math.max(64, left ? label.x : width - label.x)}px`;
+        element.style.transform = `translate(${label.x}px, ${label.y}px) translate(${left ? '-100%' : '0'}, -50%)`;
       });
       box.dataset.dish = moving ? 'moving' : scene.isWhole() ? 'packed' : 'apart';
     };
@@ -105,8 +107,13 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
   return (
     <div ref={host} className="lc-dish-canvas" data-dish="packed" aria-hidden="true">
       <canvas ref={canvas} />
-      {labels.map((label, index) => (
-        <span key={`${image}:${index}`} ref={element => { names.current[index] = element; }} className="lc-dish-part-label">{label}</span>
+      {labels.map(({ name, side }, index) => (
+        <span
+          key={`${image}:${index}`} ref={element => { names.current[index] = element; }}
+          className="lc-dish-part-label" data-side={side < 0 ? 'left' : 'right'}
+        >
+          <span>{PART_NAMES[name][language!]}</span>
+        </span>
       ))}
     </div>
   );
