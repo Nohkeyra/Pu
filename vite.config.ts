@@ -118,12 +118,9 @@ export default defineConfig(({ mode }) => {
             if (id.includes('firebase') || id.includes('@capacitor-firebase')) {
               return 'vendor-firebase-core';
             }
-            // Motion engine separated from auxiliary FX
+            // Motion engine
             if (id.includes('motion')) {
               return 'vendor-motion';
-            }
-            if (id.includes('gsap') || id.includes('canvas-confetti')) {
-              return 'vendor-fx';
             }
             // Date engine separated from root primitives
             if (id.includes('date-fns')) {
