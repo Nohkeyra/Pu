@@ -159,5 +159,8 @@
   "main_dish": {"en": "Main dish", "bm": "Lauk"},
   "vegetables": {"en": "Vegetables", "bm": "Sayur"},
   "chinese_fried_rice": {"en": "Chinese fried rice", "bm": "Nasi goreng cina"},
-  "kampung_fried_rice": {"en": "Village fried rice", "bm": "Nasi goreng kampung"}
+  "kampung_fried_rice": {"en": "Village fried rice", "bm": "Nasi goreng kampung"},
+  "oyster_sauce": {"en": "Oyster sauce", "bm": "Sos tiram"},
+  "egg_coating": {"en": "Egg coating", "bm": "Salutan telur"},
+  "ghee": {"en": "Ghee", "bm": "Minyak sapi"}
 }
