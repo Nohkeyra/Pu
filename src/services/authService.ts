@@ -584,8 +584,13 @@ export async function getStoredAdminToken(): Promise<string | null> {
  */
 export async function saveAdminToken(token: string): Promise<void> {
   try {
+    const before = await getSecureItem(ADMIN_TOKEN_KEY).catch(() => null);
     await setSecureItem(ADMIN_TOKEN_KEY, token);
     await syncAdminTokenToNative(token);
+    // A screen that hears of a sign-in checks the account again and saves a fresh token, so
+    // announcing every save would never stop. News is another person, or a saved token that
+    // had run out.
+    if (before && !hasRunOut(before) && (jwtSubject(before) ?? before) === (jwtSubject(token) ?? token)) return;
     try {
       window.dispatchEvent(new CustomEvent('admin:login-state-change'));
     } catch {
@@ -596,18 +601,26 @@ export async function saveAdminToken(token: string): Promise<void> {
   }
 }
 
-/** Reads the subject (uid) from a JWT without verifying it. Used only to match tokens to a user. */
-function jwtSubject(token: string | null): string | null {
+/** Reads a JWT's payload without verifying it. The server is what checks a token. */
+function jwtPayload(token: string | null): { user_id?: string; sub?: string; uid?: string; exp?: number } | null {
   try {
-    if (!token) return null;
-    const part = token.split('.')[1];
+    const part = token?.split('.')[1];
     if (!part) return null;
-    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
-    const payload = JSON.parse(json) as { user_id?: string; sub?: string; uid?: string };
-    return payload.user_id || payload.sub || payload.uid || null;
+    return JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
   } catch {
     return null;
   }
+}
+
+/** The subject (uid) of a token. Used only to match tokens to a user. */
+function jwtSubject(token: string | null): string | null {
+  const payload = jwtPayload(token);
+  return payload?.user_id || payload?.sub || payload?.uid || null;
+}
+
+function hasRunOut(token: string): boolean {
+  const exp = jwtPayload(token)?.exp;
+  return typeof exp === 'number' && exp * 1000 <= Date.now();
 }
 
 /**
@@ -746,6 +759,9 @@ export async function clearAdminSession(options: { forgetBiometrics?: boolean } 
       // Storage cleanup errors
     }
 
+    // With no session there is nothing to tell, and a screen that hears this for a signed-in
+    // customer checks them, clears again and would set the next screen off.
+    if (!token) return;
     try {
       window.dispatchEvent(new CustomEvent('admin:login-state-change'));
     } catch {

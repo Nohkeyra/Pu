@@ -328,4 +328,33 @@ describe('authService', () => {
       expect(await isAdminAuthenticated()).toBe(false);
     });
   });
+
+  describe('telling screens the admin sign-in changed', () => {
+    const jwt = (sub: string, expiresInSeconds: number) =>
+      `h.${btoa(JSON.stringify({ sub, exp: Math.floor(Date.now() / 1000) + expiresInSeconds }))}.s`;
+    const announced = vi.fn();
+    beforeEach(() => {
+      vi.mocked(fetch).mockResolvedValue({ ok: true } as Response);
+      vi.stubGlobal('window', { dispatchEvent: announced });
+    });
+
+    it.each([
+      ['a first sign-in', null, jwt('noh', 3600), 1],
+      // Every screen that hears this checks the account again and saves a new token.
+      ['a fresh token for the same person', jwt('noh', 1800), jwt('noh', 3600), 0],
+      ['another person', jwt('other', 3600), jwt('noh', 3600), 1],
+      // The app opens with yesterday's token: alerts and settings could not use it.
+      ['a new token after the saved one ran out', jwt('noh', -60), jwt('noh', 3600), 1],
+    ])('saving %s', async (_case, stored, next, times) => {
+      vi.mocked(preferences.getSecureItem).mockResolvedValue(stored);
+      await saveAdminToken(next);
+      expect(announced).toHaveBeenCalledTimes(times);
+    });
+
+    it('says nothing when there was no admin session to clear', async () => {
+      vi.mocked(preferences.getSecureItem).mockResolvedValue(null);
+      await clearAdminSession();
+      expect(announced).not.toHaveBeenCalled();
+    });
+  });
 });

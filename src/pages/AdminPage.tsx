@@ -159,7 +159,7 @@ export default function AdminPage() {
         <AuthModal
           isOpen={authOpen}
           onClose={() => setAuthOpen(false)}
-          onSuccess={() => setAuthOpen(false)}
+          onSuccess={() => { setAuthOpen(false); void rehydrateSession(); }}
           isAdminAuth={true}
           autoPromptBiometric={false}
         />
@@ -169,17 +169,17 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-cream dark:bg-background">
-      {error && (
-        <div role="status" className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 text-sm text-[var(--ui-delete-text)]">
-          <span>{error}</span>
-          <Button type="button" variant="outline" onClick={() => { void rehydrateSession(); }}>
-            {t('Try again', 'Cuba lagi')}
-          </Button>
-        </div>
-      )}
       <ErrorBoundary>
         <AdminPanel
           adminToken={adminToken}
+          notice={error && (
+            <div role="status" className="flex items-center justify-between gap-3 text-sm text-[var(--ui-delete-text)]">
+              <span>{error}</span>
+              <Button type="button" variant="outline" onClick={() => { void rehydrateSession(); }}>
+                {t('Try again', 'Cuba lagi')}
+              </Button>
+            </div>
+          )}
           onLogout={async () => {
             await logout();
             navigate('/login');
