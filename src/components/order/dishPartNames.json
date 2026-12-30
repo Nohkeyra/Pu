@@ -163,5 +163,11 @@
   "oyster_sauce": {"en": "Oyster sauce", "bm": "Sos tiram"},
   "egg_coating": {"en": "Egg coating", "bm": "Salutan telur"},
   "belacan": {"en": "Shrimp paste (belacan)", "bm": "Belacan"},
-  "ghee": {"en": "Ghee", "bm": "Minyak sapi"}
+  "ghee": {"en": "Ghee", "bm": "Minyak sapi"},
+  "hot_water": {"en": "Hot water", "bm": "Air panas"},
+  "brewed_tea": {"en": "Strong tea", "bm": "Teh pekat"},
+  "evaporated_milk": {"en": "Evaporated milk", "bm": "Susu sejat"},
+  "foam": {"en": "Foam", "bm": "Buih"},
+  "ground_coffee": {"en": "Ground coffee", "bm": "Serbuk kopi"},
+  "brewed_coffee": {"en": "Strong coffee", "bm": "Kopi pekat"}
 }

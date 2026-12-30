@@ -73,16 +73,15 @@ export function fitName(element: HTMLElement, room: number): LabelSize {
 }
 
 /** The lines and the dot each ends in, drawn over the dish. */
-export function drawLeaders(context: CanvasRenderingContext2D, places: readonly LabelPlace[], colour: string, opacity: number, ratio: number) {
-  if (opacity <= 0.004) return;
+export function drawLeaders(context: CanvasRenderingContext2D, places: readonly LabelPlace[], colour: string, opacities: readonly number[], ratio: number) {
   context.save();
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  context.globalAlpha = opacity * 0.55;
   context.strokeStyle = context.fillStyle = colour;
   context.lineWidth = 1;
   context.lineJoin = 'round';
-  for (const { line } of places) {
-    if (!line.length) continue;
+  for (const [index, { line }] of places.entries()) {
+    if (!line.length || opacities[index] <= 0.004) continue;
+    context.globalAlpha = opacities[index] * 0.55;
     context.beginPath();
     line.forEach(([x, y], index) => (index ? context.lineTo(x, y) : context.moveTo(x, y)));
     context.stroke();

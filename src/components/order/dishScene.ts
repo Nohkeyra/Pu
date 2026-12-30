@@ -3,6 +3,7 @@
  * over the plate. Everything is measured in layout units; the canvas is scaled per frame.
  */
 import { CENTRE, PICTURE, type DishRise, type EggCrack, type PartName, type Rect } from './dishRiseLayout';
+import type { DishFlow } from './dishFlow';
 
 export interface DishLabel {
   /** Centre of the part to be named and half its width, in canvas CSS pixels. */
@@ -17,6 +18,8 @@ export interface DishScene {
   images: readonly string[];
   /** Names of the parts, in the order `paint` places them. */
   labels: readonly PartName[];
+  /** The plain colour behind the picture, when it brings its own. */
+  ground?: string;
   /** Moves time on by `seconds` towards apart or whole; true while something still moves. */
   advance: (seconds: number, apart: boolean, instant: boolean) => boolean;
   /** True once every part is back in its place. */
@@ -261,6 +264,87 @@ export function riseScene(dish: DishRise): DishScene {
         ...dish.stays.map(({ at: [x, y], half }) => ({ ...toCanvas(x, y), half: half * zoom, opacity })),
         ...dish.pieces.map(({ apart: [x, y], size: [partWidth], labelHalf }) => ({ ...toCanvas(x, y), half: (labelHalf ?? partWidth * 0.4) * zoom, opacity })),
       ];
+    },
+  };
+}
+
+/* ---- A drink shown being made, from one full picture ---- */
+
+/** Seconds from the tap to the full glass. */
+const MADE = 5.2;
+/** Seconds in which the glass empties and the view draws back, before the first drop falls. */
+const EMPTY = 0.6;
+/** How long one spot takes to appear, as a share of the whole. */
+const EDGE = 0.045;
+
+export function flowScene(flow: DishFlow): DishScene {
+  let now = 0;
+  let times: Uint8ClampedArray | undefined;
+  let cover: HTMLCanvasElement | undefined;
+  let layer: HTMLCanvasElement | undefined;
+  const [pictureWidth, pictureHeight] = flow.size;
+  const [glassLeft, glassTop, glassRight, glassBottom] = flow.glass;
+  const glassWidth = (glassRight - glassLeft) * 1.16;
+  const glassHeight = (glassBottom - glassTop) * 1.16;
+
+  /** What has appeared by now, laid over the picture. */
+  const reveal = (picture: CanvasImageSource, map: CanvasImageSource) => {
+    if (!cover || !layer || !times) {
+      const { naturalWidth, naturalHeight } = map as HTMLImageElement;
+      cover = Object.assign(document.createElement('canvas'), { width: naturalWidth, height: naturalHeight });
+      layer = Object.assign(document.createElement('canvas'), { width: pictureWidth, height: pictureHeight });
+      const reader = cover.getContext('2d', { willReadFrequently: true })!;
+      reader.drawImage(map, 0, 0);
+      times = reader.getImageData(0, 0, naturalWidth, naturalHeight).data;
+    }
+    const mask = cover.getContext('2d', { willReadFrequently: true })!;
+    const data = mask.createImageData(cover.width, cover.height);
+    const share = (now - EMPTY) / (MADE - EMPTY);
+    // One look-up for each of the map's 256 moments.
+    const shown = Uint8ClampedArray.from({ length: 256 }, (_, at) => at === 0 ? 255 : 255 * smooth((share * (1 + EDGE) - at / 250) / EDGE));
+    for (let spot = 0; spot < times.length; spot += 4) data.data[spot + 3] = shown[times[spot]];
+    mask.putImageData(data, 0, 0);
+    const paper = layer.getContext('2d')!;
+    paper.globalCompositeOperation = 'copy';
+    paper.drawImage(picture, 0, 0);
+    paper.globalCompositeOperation = 'destination-in';
+    paper.imageSmoothingQuality = 'high';
+    paper.drawImage(cover, 0, 0, pictureWidth, pictureHeight);
+    return layer;
+  };
+
+  return {
+    images: [flow.picture, flow.map, flow.emptied, flow.whole],
+    labels: flow.names.map(({ label }) => label),
+    ground: flow.ground,
+    advance(seconds, apart, instant) {
+      // Putting it together again is quick: nobody waits for a drink to be unmade.
+      now = instant ? (apart ? MADE : 0) : Math.min(MADE, Math.max(0, now + (apart ? seconds : -seconds * 6)));
+      return apart ? now < MADE : now > 0;
+    },
+    isWhole: () => now === 0,
+    paint(context, pictures, width, height, ratio) {
+      const back = glide(now / (EMPTY * 1.6));
+      const camera = {
+        x: mix((glassLeft + glassRight) / 2, pictureWidth / 2, back), y: mix((glassTop + glassBottom) / 2, pictureHeight / 2, back),
+        width: mix(glassWidth, pictureWidth, back), height: mix(glassHeight, pictureHeight, back),
+      };
+      const toCanvas = view(context, camera, width, height, ratio);
+      const picture = pictures.get(flow.picture)!;
+      // The menu picture gives way to the glass it was poured from; neither is ever half gone.
+      const emptied = smooth(now / EMPTY);
+      context.globalAlpha = Math.min(1, emptied * 2);
+      if (emptied > 0 && now < MADE) {
+        const [left, top, right, bottom] = flow.empty;
+        context.drawImage(pictures.get(flow.emptied)!, left, top, right - left, bottom - top);
+      }
+      if (emptied > 0) context.drawImage(now < MADE ? reveal(picture, pictures.get(flow.map)!) : picture, 0, 0, pictureWidth, pictureHeight);
+      context.globalAlpha = Math.min(1, (1 - emptied) * 2);
+      const [left, top, side] = flow.served;
+      if (emptied < 1) context.drawImage(pictures.get(flow.whole)!, left, top, side, side);
+      context.globalAlpha = 1;
+      const share = (now - EMPTY) / (MADE - EMPTY);
+      return flow.names.map(({ x, y, at }) => ({ ...toCanvas(x, y), half: 0, opacity: smooth((share - at) / 0.05) }));
     },
   };
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { translate } from '@/context/LanguageContext';
+import { dishFlow } from './dishFlow';
 import { dishRiseLayout } from './dishRiseLayout';
 import { DishStage } from './DishStage';
 
@@ -24,7 +25,8 @@ export function DishPreview({ bm, image, exploded, onChange, onToggle }: DishPre
   const change = useRef(onChange);
   const language = bm ? 'bm' : 'en';
   // An uploaded photo has no parts to take out, so it offers no tap.
-  const hasParts = Boolean(dishRiseLayout(image));
+  const tall = Boolean(dishFlow(image));
+  const hasParts = tall || Boolean(dishRiseLayout(image));
   const action = translate(exploded ? 'order_preview_together' : 'order_preview_apart', language);
 
   useEffect(() => { change.current = onChange; }, [onChange]);
@@ -42,7 +44,7 @@ export function DishPreview({ bm, image, exploded, onChange, onToggle }: DishPre
 
   return (
     <section className="lc-dish-preview" aria-label={bm ? 'Pratonton hidangan' : 'Dish preview'}>
-      <div className="lc-dish-stage" data-exploded={hasParts && exploded}
+      <div className="lc-dish-stage" data-exploded={hasParts && exploded} data-tall={tall}
         {...(hasParts && { role: 'button', tabIndex: 0, 'aria-label': action, onClick: toggle })}
         onKeyDown={!hasParts ? undefined : event => {
           if (event.key !== 'Enter' && event.key !== ' ') return;
