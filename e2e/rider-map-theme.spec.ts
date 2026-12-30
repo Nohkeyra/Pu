@@ -63,4 +63,23 @@ test.describe('rider map follows the theme', () => {
     await page.evaluate(() => { document.documentElement.classList.replace('dark', 'light'); });
     await expect.poll(() => ground(page)).toEqual([246, 239, 227]);
   });
+
+  test('says the map is missing only when nothing of it arrives', async ({ page }) => {
+    const notice = page.getByText('Peta tidak dapat dimuatkan');
+    let tiles = 0;
+    await page.route(/openfreemap\.org\/t\//, route => {
+      tiles++;
+      // The first tile arrives, every other one is lost on a weak line.
+      return tiles === 1 ? route.fulfill({ body: '' }) : new Promise(resolve => setTimeout(resolve, 300)).then(() => route.abort());
+    });
+    await page.goto('/__rider-map-theme?theme=light');
+    await expect.poll(() => tiles).toBeGreaterThan(1);
+    await page.waitForTimeout(900);
+    await expect(notice).toHaveCount(0);
+
+    await page.unroute(/openfreemap\.org\/t\//);
+    await page.route(/openfreemap\.org\/t\//, route => route.abort());
+    await page.reload();
+    await expect(notice).toBeVisible();
+  });
 });

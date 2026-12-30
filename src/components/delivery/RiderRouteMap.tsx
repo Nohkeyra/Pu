@@ -61,7 +61,7 @@ export function RiderRouteMap({ address, rider, live, finished = false, bm, onDe
     if (!element.current) return;
     let created: WawasanMap;
     try {
-      created = createWawasanMap(element.current, { center: RESTORAN_COORDS, zoom: 13, onError: () => setTilesFailed(true) });
+      created = createWawasanMap(element.current, { center: RESTORAN_COORDS, zoom: 13, onTiles: arrived => setTilesFailed(!arrived) });
     } catch {
       setMapFailed(true);
       return;

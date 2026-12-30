@@ -1,3 +1,4 @@
+import { RESTORAN_COORDS } from '../src/lib/riderTracking';
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 const pickerFixture = `<!doctype html><meta charset="utf-8">
@@ -125,4 +126,36 @@ test('a response for an earlier address or pin cannot overwrite a later selectio
     address: 'New pin, Presint 2',
     coordinates: { lat: Number(latest.searchParams.get('lat')), lng: Number(latest.searchParams.get('lon')) },
   }));
+});
+
+test('a mouse wheel zooms the picker and leaves the pin on its place', async ({ page }) => {
+  const lookups: URL[] = [];
+  const zooms: number[] = [];
+  page.on('request', request => {
+    const tile = /\/t\/(\d+)\/\d+\/\d+\.pbf$/.exec(request.url());
+    if (tile) zooms.push(Number(tile[1]));
+  });
+  await openPicker(page, route => route.abort(), route => {
+    lookups.push(new URL(route.request().url()));
+    return route.fulfill({ json: { displayName: 'Under the pin' } });
+  });
+  await page.getByRole('button', { name: 'Choose on the map' }).click();
+  const picker = page.getByRole('dialog');
+  const map = picker.locator('.wawasan-picker-map canvas');
+  await expect(map).toBeVisible();
+  await expect.poll(() => zooms.length).toBeGreaterThan(0);
+  expect(Math.min(...zooms)).toBe(14);
+
+  // Away from the middle: the map zooms around the pin, not around the pointer.
+  const box = (await map.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 4, box.y + box.height * 0.7);
+  for (let turn = 0; turn < 12; turn++) {
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(60);
+  }
+  await expect.poll(() => Math.min(...zooms)).toBeLessThan(14);
+  await expect(picker).toContainText('Under the pin');
+  const { lat, lng } = RESTORAN_COORDS;
+  expect(Number(lookups.at(-1)!.searchParams.get('lat'))).toBeCloseTo(lat, 3);
+  expect(Number(lookups.at(-1)!.searchParams.get('lon'))).toBeCloseTo(lng, 3);
 });
