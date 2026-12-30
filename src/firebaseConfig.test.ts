@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -66,12 +65,20 @@ describe('client Firebase target', () => {
     connected.emulators = [];
     connected.native = false;
     connected.cleared = 0;
-    localStorage.clear();
+    const stored = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+      removeItem: (key: string) => void stored.delete(key),
+    });
     for (const key of PREVIEW_KEYS) vi.stubEnv(key, '');
     vi.stubEnv('VITE_FIREBASE_PREVIEW', '');
     vi.stubEnv('DEV', true);
   });
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
 
   it('keeps the dev server on the local emulators', async () => {
     expect(await load()).toEqual({ projectId: 'demo-wawasan', emulators: ['firestore', 'auth'] });

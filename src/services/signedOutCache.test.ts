@@ -1,9 +1,16 @@
-// @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cacheWiped, isCacheWipeDue, noteCacheOwner } from './signedOutCache';
 
 describe('cached data after sign-out', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+      removeItem: (key: string) => void stored.delete(key),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it('keeps the cache for a guest and a returning account', () => {
     noteCacheOwner(null);
