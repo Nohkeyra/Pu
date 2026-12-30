@@ -68,7 +68,10 @@ if (Capacitor.isNativePlatform()) {
 const financeLink = readFinanceLink(window.location.hash);
 if (financeLink.isFinanceLink) {
   try {
-    if (!localStorage.getItem('wawasan_language')) localStorage.setItem('wawasan_language', financeLink.lang);
+    // Without a choice of their own, the page speaks the language of the mail that linked to it.
+    if (!localStorage.getItem('wawasan_language_choice') && localStorage.getItem('wawasan_language') !== 'bm') {
+      localStorage.setItem('wawasan_language_choice', financeLink.lang);
+    }
   } catch { /* The page still opens, in the default language. */ }
 }
 

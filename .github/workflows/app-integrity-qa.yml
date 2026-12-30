@@ -14,6 +14,11 @@ jobs:
     name: Full app browser regression
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # Each machine runs its own part of the suite; together they run every test once.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -62,23 +67,27 @@ jobs:
             fi
           done < "$changed"
           echo 'Draft browser coverage only; full regression runs when ready for review.' >> "$GITHUB_STEP_SUMMARY"
-          npx playwright test "${specs[@]}" --project=chromium --workers=2 --retries=0 --reporter=line
+          npx playwright test "${specs[@]}" --project=chromium --workers=2 --retries=0 --reporter=line --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       # Full suite includes the draft core flows and all remaining browser tests.
       - name: Full browser regression
         if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         run: |
           echo 'Full browser regression (not draft mode).' >> "$GITHUB_STEP_SUMMARY"
-          npx playwright test --project=chromium --workers=2 --retries=0 --reporter=line
+          npx playwright test --project=chromium --workers=2 --retries=0 --reporter=line --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: jawi-fade-proof
-          path: test-results/**/jawi-*.png
+          name: browser-proof-${{ matrix.shard }}
+          path: |
+            test-results/**/jawi-*.png
+            test-results/welcome-sign-light-*/
+            test-results/rider-map-reveal-*/
+          if-no-files-found: ignore
           retention-days: 7
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
-          name: app-integrity-browser-failure
+          name: app-integrity-browser-failure-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
 

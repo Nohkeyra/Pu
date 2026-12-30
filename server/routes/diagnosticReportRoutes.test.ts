@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import express from 'express';
 import type { Server } from 'http';
@@ -139,6 +140,9 @@ describe('telling the admin', () => {
     expect(await alertNewFailure(bad, 10_000_000, messages)).toBe(true);
     expect(await alertNewFailure(bad, 10_000_000 + 60_000, messages)).toBe(false);
     expect(await alertNewFailure(bad, 10_000_000 + 3_600_000, messages)).toBe(true);
+    // A person without internet is not the admin's to fix; the report is still stored.
+    const offline = parseDiagnosticReport(report('report-000000000010', { checks: [{ id: 'network', status: 'fail' }, { id: 'backend', status: 'fail' }] }))!;
+    expect(await alertNewFailure(offline, 20_000_000, messages)).toBe(false);
     expect(messages).toHaveBeenCalledTimes(2);
     delete process.env.OPERATIONS_OWNER_UID;
   });
@@ -148,6 +152,9 @@ describe('telling the admin', () => {
     expect(await checkOwnPush('token', async () => 'ok')).toBe('ok');
     expect(await checkOwnPush('token', async () => { throw Object.assign(new Error(), { code: 'messaging/registration-token-not-registered' }); })).toBe('invalid');
     expect(await checkOwnPush('token', async () => { throw new Error('down'); })).toBe('unavailable');
+    const own = createHash('sha256').update('token').digest('hex');
+    expect(await checkOwnPush('token', async () => 'ok', own)).toBe('ok');
+    expect(await checkOwnPush('token', async () => 'ok', 'a'.repeat(64))).toBe('other');
     expect(summariseReports([])).toMatchObject({ total: 0, failures: [] });
   });
 });

@@ -28,7 +28,7 @@ beforeEach(() => {
     '/api/menu': () => json({ items: [{}] }),
     '/api/app-version': () => json({ latestVersion: '1.0.0' }),
   };
-  vi.stubGlobal('fetch', vi.fn(async (path: string) => answers[path]()));
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => answers[path.split('?')[0]]()));
   const kept = new Map([['wawasan_fcm_token', 'x']]);
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => kept.get(key) ?? null,
@@ -79,5 +79,21 @@ describe('the self-test', () => {
     expect(errorCode(Object.assign(new Error('ali@example.com'), { code: 'permission-denied' }))).toBe('permission-denied');
     expect(errorCode(new DOMException('x', 'TimeoutError'))).toBe('timeout');
     expect(errorCode(new TypeError('secret'))).toBe('TypeError');
+  });
+
+  it('calls a lost connection offline, not by the name of the error', () => {
+    expect(errorCode(new TypeError('Failed to fetch'))).toBe('offline');
+    expect(errorCode(new TypeError('Load failed'))).toBe('offline');
+    expect(errorCode({ code: 'unavailable' })).toBe('offline');
+    expect(errorCode({ code: 'auth/network-request-failed' })).toBe('offline');
+  });
+
+  it('does not pass notifications that go to another app or phone', async () => {
+    answers['/api/diagnostics/self'] = () => json({ session: 'ok', database: 'ok', push: 'other' });
+    expect(byId(await runSelfTest(user, true)).notifications).toBe('warning other-device');
+    // Only a hash of this phone's address leaves it.
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/diagnostics/self?device=2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881', expect.anything(),
+    );
   });
 });

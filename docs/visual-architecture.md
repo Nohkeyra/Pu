@@ -314,3 +314,8 @@ Owner: "Cari juga yang tak sekata". Measured over 42 scenes first; each line is 
 - Words (bm): emel → e-mel, kemaskini → kemas kini, pesanan → tempahan, acara → majlis, pentadbir → admin, pemberitahuan → notifikasi, tetamu/orang → pax. Legal texts are unchanged.
 - **Never respell a stored or parsed word**: "Majlis Persendirian", "Tengahari: " in menu text, and "Tengahari" in `/api/widget/pending-orders`, which the price widget on installed phones looks for.
 - `npm run lint:visual` stops a new corner on a shared button or field, and any other font weight.
+
+## Short landing menu and "Ikut sistem" (2026-12-30)
+
+- Signature dishes: all eight cards → four and a "Lihat semua" button, because the page was too long (owner). Wide screens: the first dish takes a row, three sit under it; tablets two by two.
+- Settings language and colour choices: two options → three, "Ikut sistem" first (owner).
