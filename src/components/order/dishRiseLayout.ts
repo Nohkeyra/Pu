@@ -26,6 +26,27 @@ export interface StayingPart {
   label: PartName;
 }
 
+/** A shell half or the yolk: its art and size, and where its centre is in the closed and the cracked egg. */
+export interface EggPart {
+  rect: Rect;
+  size: readonly [width: number, height: number];
+  closed: readonly [number, number];
+  open: readonly [number, number];
+  /** How far a half leans while the shell is still closed, in radians. */
+  turn: number;
+}
+
+/** A raw egg that appears over the fried one, cracks and opens. Nothing is taken out of the dish. */
+export interface EggCrack {
+  /** The whole shell, before and after the crack line shows. */
+  whole: Rect;
+  cracked: Rect;
+  size: readonly [width: number, height: number];
+  at: readonly [number, number];
+  halves: readonly EggPart[];
+  yolk: EggPart;
+}
+
 export interface DishRise {
   /** The ingredients' sheet, the empty plate or bowl they stand over and the menu picture. */
   image: string;
@@ -37,8 +58,9 @@ export interface DishRise {
   /** Back to front. */
   pieces: readonly RisePiece[];
   stays: readonly StayingPart[];
-  /** How the dish opens goes by its shape: rice bursts in two columns, roti stacks, kuih lie out, gravy pours. */
-  style: 'layered' | 'burst' | 'stack' | 'flat' | 'pour';
+  /** How the dish opens goes by its shape: rice bursts in two columns, roti stacks, kuih lie out, gravy pours, an egg cracks. */
+  style: 'layered' | 'burst' | 'stack' | 'flat' | 'pour' | 'crack';
+  crack?: EggCrack;
   /** A stream of the gravy falling into the bowl: its art, the middle of its foot and its size. */
   pour?: { rect: Rect; foot: readonly [number, number]; size: readonly [number, number] };
   /** Loose bits that fly out as the dish bursts open. */
@@ -59,6 +81,24 @@ interface Stack {
   crumbs?: [left: number, top: number, width: number, height: number, drawWidth: number, drawHeight: number][];
   style?: DishRise['style'];
   pour?: [left: number, top: number, width: number, height: number, x: number, y: number, drawWidth: number, drawHeight: number];
+  crack?: {
+    whole: number[]; cracked: number[]; size: number[]; at: number[];
+    /** Art (4), size (2), closed centre (2), open centre (2) and lean. */
+    halves: number[][];
+    yolk: number[];
+  };
+}
+
+const eggPart = ([left, top, width, height, drawWidth, drawHeight, closedX, closedY, openX, openY, turn = 0]: number[]): EggPart => ({
+  rect: [left, top, width, height], size: [drawWidth, drawHeight], closed: [closedX, closedY], open: [openX, openY], turn,
+});
+
+function eggCrack({ whole, cracked, size, at, halves, yolk }: NonNullable<Stack['crack']>): EggCrack {
+  return {
+    whole: whole as unknown as Rect, cracked: cracked as unknown as Rect,
+    size: [size[0], size[1]], at: [at[0], at[1]],
+    halves: halves.map(eggPart), yolk: eggPart(yolk),
+  };
 }
 
 const STACKS = new Map(Object.entries(stacks as unknown as Record<string, Stack>));
@@ -81,6 +121,7 @@ export function dishRiseLayout(picture: string): DishRise | undefined {
     })),
     stays: (dish.stays ?? []).map(([x, y, half, label]) => ({ at: [x, y], half, label })),
     style: dish.style ?? 'layered',
+    ...(dish.crack && { crack: eggCrack(dish.crack) }),
     ...(dish.pour && { pour: { rect: [dish.pour[0], dish.pour[1], dish.pour[2], dish.pour[3]] as const, foot: [dish.pour[4], dish.pour[5]] as const, size: [dish.pour[6], dish.pour[7]] as const } }),
     crumbs: (dish.crumbs ?? []).map(([left, top, width, height, drawWidth, drawHeight]) => ({ rect: [left, top, width, height], size: [drawWidth, drawHeight] })),
   };
