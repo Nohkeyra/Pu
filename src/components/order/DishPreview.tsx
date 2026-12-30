@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { translate } from '@/context/LanguageContext';
-import { dishFlow } from './dishFlow';
+import { dishBurst } from './dishBurst';
 import { dishRiseLayout } from './dishRiseLayout';
 import { DishStage } from './DishStage';
 
@@ -25,7 +25,7 @@ export function DishPreview({ bm, image, exploded, onChange, onToggle }: DishPre
   const change = useRef(onChange);
   const language = bm ? 'bm' : 'en';
   // An uploaded photo has no parts to take out, so it offers no tap.
-  const tall = Boolean(dishFlow(image));
+  const tall = Boolean(dishBurst(image));
   const hasParts = tall || Boolean(dishRiseLayout(image));
   const action = translate(exploded ? 'order_preview_together' : 'order_preview_apart', language);
 

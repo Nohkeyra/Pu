@@ -3,8 +3,8 @@ import { UtensilsCrossed } from 'lucide-react';
 import { getAssetUrl } from '@/lib/utils';
 import { drawLeaders, fitName, placeLabels } from './dishLabels';
 import { dishRiseLayout, PART_NAMES } from './dishRiseLayout';
-import { dishFlow } from './dishFlow';
-import { flowScene, riseScene, wholeScene } from './dishScene';
+import { dishBurst } from './dishBurst';
+import { burstScene, riseScene, wholeScene } from './dishScene';
 
 interface DishStageProps {
   image: string;
@@ -19,8 +19,8 @@ interface DishStageProps {
 export function DishStage({ image, exploded, language, onReady }: DishStageProps) {
   // A new scene for a new picture: each one keeps its own movement.
   const scene = useMemo(() => {
-    const made = dishFlow(image);
-    if (made) return flowScene(made);
+    const bursting = dishBurst(image);
+    if (bursting) return burstScene(bursting);
     const rising = dishRiseLayout(image);
     return rising ? riseScene(rising) : wholeScene(image);
   }, [image]);

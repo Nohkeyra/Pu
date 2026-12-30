@@ -221,6 +221,16 @@ there, and now replaces the open/close tap in the order preview.
 - Art: `public/assets/dishes/pieces/` (`{name}.webp` each dish's or drink's cut-outs, crumbs and pour; `{name}_asas.webp` the menu photo without the items that lift, so nothing shows twice (2026-12-30); where a dish is nothing but what lifts — the two rojak, sayur campur, kuih, soto, lontong — a clean bare plate or bowl of broth stays under the parts, never a blurred or smeared one; the fried egg does not come apart: a whole egg appears above it, cracks, and floats open with the yolk hanging until the dish is closed (owner, 2026-12-30, from the owner's own cracked-egg picture; `crack` in `dishStack.json`, no names)), placement `src/components/order/dishStack.json`, names `src/components/order/dishPartNames.json`. The cut-outs are from the owner's own ingredient pictures.
 - Browser checks: `e2e/order-live-preview.spec.ts`.
 
+### A drink bursts open into one full picture (2026-12-31)
+
+Owner: made two full pictures himself (Teh Tarik, Kopi O). He turned down ingredients that fade in along the pour: "mana exploded nya?"
+
+- Cut-outs floating beside the glass → the full glass dips, then everything bursts out of its rim, each piece with its own true edge, thrown wide and a little past its place, and lands where the picture has it; the picture then takes over, with its steam and pours → it explodes, and ends as one photograph with one light. It stays until it is closed; closing pulls everything back into the glass. With Reduce Motion the picture is simply there.
+- The stage takes the picture's own dark ground in both themes → steam and clear glass vanish on cream.
+- The stage is upright (60% of the screen's height at most) for these drinks only. The names stand in the app's own type; nothing is written in the picture, and tins carry no label.
+- Drinks open from the sheet's list; the order's main picture stays a food dish. Bottled and packet drinks do not open.
+- Art: `public/assets/drinks/burst/` (`{name}.webp` the picture on a flat ground, `{name}-letup.webp` its own glass, pieces and drops cut out), placement `src/components/order/dishBurst.json`, scene `burstScene` in `dishScene.ts`. Dishes without such a picture keep the older opening until theirs is made.
+
 ### Steady progress card (2026-12-25)
 
 Owner's screen recording: the red card flickered as it pinned itself under the header.

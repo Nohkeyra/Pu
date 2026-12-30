@@ -249,7 +249,7 @@ html .customer-page .customer-order-progress[data-preview-docked="true"] .custom
   background: linear-gradient(to bottom, var(--ui-dish-surface), var(--ui-dish-surface-low));
   cursor: pointer;
 }
-/* A drink being made is an upright picture on its own dark ground, in both themes. */
+/* A drink that bursts open is an upright picture on its own dark ground, in both themes. */
 .lc-dish-stage[data-tall='true'] { height: min(150vw, 60dvh, 36rem); background: none; }
 .lc-dish-stage:focus-visible { outline: 2px solid var(--ui-action); outline-offset: -2px; }
 .lc-preview-sheet:has(.lc-dish-preview) .lc-preview-selected {

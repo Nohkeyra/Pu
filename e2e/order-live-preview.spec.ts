@@ -356,9 +356,11 @@ test('a named dish shows its parts inside the stage, and a made drink opens too'
   await openOrder(page, 'light');
   await page.locator('[data-tour="step1-event-type"] button').last().click();
   await page.locator('[data-tour="step1-meal-sarapan"]').click();
+  // Packet drinks are on the lunch menu only.
+  await page.locator('[data-tour="step1-meal-tengahari"]').click();
   await page.locator('[data-tour="step1-next"]').click();
   for (const name of ['Nasi Lemak Biasa', 'Asam Laksa', 'Teh Tarik', 'Tetra Pak Mineral Water']) {
-    await page.getByRole('button', { name, exact: true }).click();
+    await page.getByRole('button', { name, exact: true }).first().click();
   }
   await scrollPastScene(page);
   const trigger = page.getByRole('button', { name: /^Buka pratonton tempahan:/ });
@@ -391,7 +393,9 @@ test('a named dish shows its parts inside the stage, and a made drink opens too'
   await expect(stage).toHaveAttribute('data-exploded', 'false');
   await stage.click({ position: { x: 12, y: 12 } });
   await expect(stage.locator('[data-dish]')).toHaveAttribute('data-dish', 'apart', { timeout: 15_000 });
-  await namedInside(['Daun teh', 'Susu pekat']);
+  // It bursts open into one picture on its own dark ground.
+  await expect(stage.locator('[data-dish]')).toHaveAttribute('data-ground', 'dark');
+  await namedInside(['Air panas', 'Daun teh', 'Teh pekat', 'Susu sejat', 'Susu pekat', 'Buih']);
   await stage.screenshot({ path: info.outputPath('teh-tarik-terurai.png') });
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
