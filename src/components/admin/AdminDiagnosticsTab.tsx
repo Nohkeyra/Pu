@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
 import { runPhoneChecks, type HealthRow } from '@/lib/phoneChecks';
+import { UserReports } from './UserReports';
 
 interface AdminDiagnosticsTabProps {
   authHeaders: () => HeadersInit;
@@ -316,6 +317,7 @@ export function AdminDiagnosticsTab({ authHeaders, onUnauthorized, erudaEnabled,
       <div className="border-b border-[var(--ui-border)]">
         <QueueDiagnostics authHeaders={authHeaders} onUnauthorized={onUnauthorized} />
         <AppErrors authHeaders={authHeaders} onUnauthorized={onUnauthorized} bm={bm} />
+        <UserReports authHeaders={authHeaders} onUnauthorized={onUnauthorized} />
         <label htmlFor="eruda-switch" className="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-t border-[var(--ui-border)] text-sm font-semibold">
           {text('Developer console (Eruda)', 'Konsol pembangun (Eruda)')}
           <Switch id="eruda-switch" size="lg" checked={erudaEnabled} onCheckedChange={toggleEruda} />

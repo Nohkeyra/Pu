@@ -2,10 +2,13 @@ import { Router } from 'express';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getFirestore } from '../firebaseAdmin.js';
 import { verifyAdminToken } from '../adminAuth.js';
+import { isFirebaseAdminIdentity, verifyFirebaseIdToken } from '../firebaseAdmin.js';
+import { accountOrIpRateLimitKey } from '../accountRateLimitKey.js';
+import { alertNewFailure, checkOwnPush, listDiagnosticReports, parseDiagnosticReport, saveDiagnosticReport } from '../services/diagnosticReports.js';
 import { createBrevoTransporter } from '../emailService.js';
 import { retryFailedBookingEffect } from '../services/bookingOutbox.js';
 import rateLimit from 'express-rate-limit';
-import { rateLimitKeyGenerator } from '../distributedRateLimit.js';
+import { createDistributedRateLimiter, rateLimitKeyGenerator } from '../distributedRateLimit.js';
 import { runHealthChecks, sampleInvoicePdf } from '../services/healthChecks.js';
 import { listClientErrors, parseClientErrorReport, recordClientError } from '../services/clientErrors.js';
 
@@ -89,6 +92,58 @@ router.post('/diagnostics/email', verifyAdminToken, limiter(5, 10 * 60_000), asy
   } catch (error) {
     console.error('[Diagnostics] Test email failed:', error);
     return res.status(502).json({ error: 'The mail server did not accept the test email.' });
+  }
+});
+
+/** The signed-in person behind a self-test, or null. A revoked session is not signed in. */
+async function signedIn(req: { headers: { authorization?: string } }) {
+  const header = req.headers.authorization;
+  return header?.startsWith('Bearer ') ? verifyFirebaseIdToken(header.slice(7).trim()) : null;
+}
+
+const selfLimiter = createDistributedRateLimiter({ prefix: 'diag_self', windowMs: 10 * 60_000, limit: 20, keyGenerator: accountOrIpRateLimitKey });
+const reportLimiter = createDistributedRateLimiter({ prefix: 'diag_report', windowMs: 10 * 60_000, limit: 12, keyGenerator: accountOrIpRateLimitKey });
+
+/** What only the server can answer for one account. Reads only; nothing of anyone else's. */
+router.get('/diagnostics/self', selfLimiter, async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  const identity = await signedIn(req);
+  if (!identity) return res.status(401).json({ error: 'Sign in again to run the test.' });
+  try {
+    const user = (await getFirestore().collection('users').doc(identity.uid).get()).data();
+    return res.json({ session: 'ok', database: 'ok', push: await checkOwnPush(user?.fcmToken) });
+  } catch (error) {
+    console.error('[Diagnostics] Self check failed:', error);
+    return res.json({ session: 'ok', database: 'fail', push: 'unavailable' });
+  }
+});
+
+router.post('/diagnostics/reports', reportLimiter, async (req, res) => {
+  const identity = await signedIn(req);
+  if (!identity) return res.status(401).json({ error: 'Sign in again to send the report.' });
+  const report = parseDiagnosticReport(req.body);
+  if (!report) return res.status(400).json({ error: 'Invalid diagnostic report.' });
+  const role = isFirebaseAdminIdentity(identity) ? 'admin' : 'customer';
+  try {
+    const saved = await saveDiagnosticReport(identity.uid, role, report);
+    // The admin who ran the test is looking at the result already.
+    if (!saved.duplicate && role === 'customer') {
+      void alertNewFailure(report).catch(error => console.error('[Diagnostics] Alert failed:', error));
+    }
+    return res.status(saved.duplicate ? 200 : 201).json({ status: 'received', ...saved });
+  } catch (error) {
+    console.error('[Diagnostics] Report not saved:', error);
+    return res.status(503).json({ error: 'Unable to keep the report.' });
+  }
+});
+
+router.get('/diagnostics/reports', verifyAdminToken, async (_req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  try {
+    return res.json(await listDiagnosticReports());
+  } catch (error) {
+    console.error('[Diagnostics] Reports not read:', error);
+    return res.status(503).json({ error: 'Unable to list reports.' });
   }
 });
 

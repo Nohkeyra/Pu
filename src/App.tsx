@@ -21,6 +21,7 @@ import { BatikMotionProvider } from './components/brand/BatikMotionProvider';
 import { useBackgroundSync } from './hooks/native/useBackgroundSync';
 import { useNativeWelcome } from './hooks/native/useNativeWelcome';
 import { purgeLegacyPlaintextCredentials, syncRefreshedAdminToken } from './services/authService';
+import { watchPendingReports } from './services/diagnosticReportService';
 import { onIdTokenChanged } from 'firebase/auth';
 import { auth } from './firebaseConfig';
 
@@ -38,6 +39,7 @@ function VercelSpeedInsights() {
 
 function App() {
   useBackgroundSync();
+  useEffect(() => watchPendingReports(), []);
 
   const [isAppLoading, setIsAppLoading] = useState(true);
   const [isWebSplashFinished, setIsWebSplashFinished] = useState(false);
