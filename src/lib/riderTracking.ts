@@ -4,6 +4,9 @@ export const RIDER_MAX_ACCURACY_M = 100;
 export const RIDER_SESSION_MS = 4 * 60 * 60 * 1000;
 export const RESTORAN_COORDS = { lat: 2.92841, lng: 101.68728 };
 
+/** Minutes to tell the customer: the road time with room for traffic, as in PakHub. */
+export const etaMinutes = (roadSeconds: number) => Math.max(1, Math.ceil((roadSeconds * 1.3) / 60));
+
 export interface RiderSession {
   id: string;
   active: boolean;

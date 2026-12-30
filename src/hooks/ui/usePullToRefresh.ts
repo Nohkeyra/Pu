@@ -105,7 +105,7 @@ export function canStartPullFromTarget(target: EventTarget | null): boolean {
       node.getAttribute?.('role') === 'dialog' ||
       node.getAttribute?.('aria-modal') === 'true' ||
       node.hasAttribute?.('data-pull-refresh-ignore') ||
-      node.classList?.contains('leaflet-container')
+      node.classList?.contains('maplibregl-map')
     ) {
       return false;
     }
