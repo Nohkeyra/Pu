@@ -11,6 +11,9 @@ const PER_RUN = 5;
 const NOISE = /ResizeObserver loop|^Error: Script error|dynamically imported module|Loading chunk|Importing a module script failed/i;
 const sent = new Set<string>();
 
+/** The app's pages live behind the #; what follows a ? may name an order, so it stays on the phone. */
+export const currentScreen = () => window.location.hash.replace(/^#/, '').split('?')[0] || window.location.pathname;
+
 export async function reportClientError(error: Error): Promise<void> {
   const message = `${error.name}: ${error.message}`;
   if (sent.size >= PER_RUN || sent.has(message) || NOISE.test(message)) return;
@@ -24,7 +27,7 @@ export async function reportClientError(error: Error): Promise<void> {
         app: 'pu',
         version: CURRENT_APP_VERSION,
         device: `${Capacitor.getPlatform()} ${/Android [^;)]+; ([^;)]+)/.exec(navigator.userAgent)?.[1] || ''}`.trim(),
-        screen: window.location.pathname,
+        screen: currentScreen(),
         message,
         stack: error.stack || '',
       }),
