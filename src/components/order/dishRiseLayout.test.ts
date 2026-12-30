@@ -85,6 +85,41 @@ describe('dishRiseLayout', () => {
       ['Bawang goreng', 'Cili merah', 'Daun sup', 'Fishball', 'Kuah kari', 'Mi kuning', 'Tauhu goreng', 'Taugeh', 'Telur rebus'].sort());
   });
 
+  // What a guest with an allergy looks for. PakHub's DishPiecesTest keeps the same list. The owner confirmed the first six
+  // on 31 Dec 2026; the others stand in the menu text, in the name of the dish, were already named in one of
+  // the two apps, or are in most published recipes: ghee, belacan in Asam Pedas, dried shrimp in Lontong, Mee Siam and Mee Rebus.
+  it.each<[string, string[]]>([
+    ['nasi_goreng_cina', ['Udang', 'Telur']],
+    ['nasi_goreng_kampung', ['Sambal belacan', 'Ikan bilis', 'Telur']],
+    ['bihun_goreng', ['Telur']],
+    ['rojak_singapore', ['Telur rebus', 'Tauhu goreng', 'Sos petis', 'Kacang', 'Cakoi']],
+    ['lontong_singapore', ['Telur rebus', 'Tauhu goreng', 'Udang kering']],
+    ['mee_siam', ['Telur rebus', 'Tauhu goreng', 'Udang kering']],
+    ['mee_rebus', ['Telur rebus', 'Tauhu goreng', 'Udang kering']],
+    ['asam_pedas', ['Ikan', 'Belacan']],
+    ['nasi_lemak_sambal_sotong', ['Ikan bilis', 'Sambal sotong', 'Telur rebus', 'Kacang']],
+    ['pucuk_paku_masak_lemak', ['Udang kering']],
+    ['kerabu', ['Sambal belacan', 'Ikan bilis']],
+    ['kangkung_belacan', ['Sambal belacan', 'Udang kering']],
+    ['asam_laksa', ['Kuah ikan', 'Petis udang']],
+    ['laksa_johor', ['Kuah ikan', 'Sambal belacan']],
+    ['sayur_campur', ['Sos tiram']],
+    ['taugeh_goreng', ['Ikan masin', 'Tauhu goreng']],
+    ['roti_telur', ['Telur']],
+    ['roti_canai', ['Marjerin']],
+    ['roti_boom', ['Marjerin']],
+    ['bergedil', ['Salutan telur', 'Isi daging', 'Sambal kicap']],
+    ['mee_soto', ['Bergedil', 'Sambal kicap']],
+    ['bubur_ayam', ['Cakoi']],
+    ['pisang_goreng_crisp', ['Salutan tepung', 'Sambal kicap']],
+    ['udang_goreng_tepung', ['Udang', 'Salutan tepung']],
+    ['nasi_tomato', ['Minyak sapi']],
+    ['nasi_minyak', ['Minyak sapi']],
+    ['nasi_briyani', ['Minyak sapi']],
+  ])('names in %s what a guest may not be able to eat', (file, parts) => {
+    expect(names(file)).toEqual(expect.arrayContaining(parts));
+  });
+
   it('puts apple in Rojak Buah', () => {
     expect(names('rojak_buah')).toContain('Epal');
     expect(names('rojak_buah')).not.toContain('Jambu air');
@@ -117,7 +152,7 @@ describe('dishRiseLayout', () => {
 
   // The owner's new picture of 25 December, which PakHub already had.
   it('shows Asam Pedas without tomato', () => {
-    expect(names('asam_pedas')).toEqual(['Ikan', 'Kuah asam pedas', 'Bendi', 'Bunga kantan', 'Daun kesum']);
+    expect(names('asam_pedas')).toEqual(['Ikan', 'Kuah asam pedas', 'Belacan', 'Bendi', 'Bunga kantan', 'Daun kesum']);
   });
 
   it.each(['https://example.com/photo.webp', '/assets/dishes/cutouts/constructor.webp'])('has nothing to take out of %s', picture => {
