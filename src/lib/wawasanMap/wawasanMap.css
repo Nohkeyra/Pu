@@ -1,0 +1,8 @@
+/* The map credit in the app's own colours. Left to MapLibre, its plain words take the theme's
+   text colour while the strip stays white, so "Data from" vanished in the dark theme. */
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  font-size: 12px;
+  background-color: color-mix(in srgb, var(--ui-surface) 93.3%, transparent);
+  color: var(--ui-ink);
+}
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib a { color: var(--ui-action-text); }
