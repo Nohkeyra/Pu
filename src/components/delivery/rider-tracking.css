@@ -11,8 +11,6 @@
 .rider-layout { min-height:0; overflow-anchor:none; display:grid; grid-template-columns:minmax(0,1fr) 370px; max-height:calc(94dvh - 85px); }
 .rider-map-wrap { position:relative; min-height:480px; background:var(--ui-surface); isolation:isolate; }
 .rider-map { height:100%; min-height:inherit; z-index:0; background:var(--ui-surface); }
-.rider-map .maplibregl-ctrl-attrib { font-size:12px; background:color-mix(in srgb, var(--ui-surface) 93.3%, transparent); color:var(--ui-ink); }
-.rider-map .maplibregl-ctrl-attrib a { color:var(--ui-action-text); }
 .rider-map-credit { position:absolute; left:8px; bottom:8px; z-index:1; font-size:12px; padding:2px 6px; border-radius:6px; background:color-mix(in srgb, var(--ui-surface) 93.3%, transparent); color:var(--ui-ink); }
 .dark .rider-map-locate { color:var(--ui-ink); }
 

@@ -89,6 +89,18 @@ test('a response for an earlier address or pin cannot overwrite a later selectio
   await expect(map).toBeVisible();
   // The picker covers the whole screen: no strip kept free for a scrollbar beside it.
   await expect(picker).toHaveCSS('scrollbar-gutter', 'auto');
+  // The map credit is in the app's colours in the dark theme too, not light words on a white strip.
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  const credit = picker.locator('.maplibregl-ctrl-attrib');
+  const ink = await picker.evaluate(element => {
+    const probe = element.appendChild(document.createElement('span'));
+    probe.style.color = 'var(--ui-ink)';
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  });
+  await expect(credit).toHaveCSS('color', ink);
+  await expect(credit).not.toHaveCSS('background-color', 'rgba(255, 255, 255, 0.5)');
   const drag = async (dx: number) => {
     const box = (await map.boundingBox())!;
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
