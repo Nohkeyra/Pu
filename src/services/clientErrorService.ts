@@ -7,11 +7,13 @@ import { getApiUrl } from '@/lib/api';
 import { CURRENT_APP_VERSION } from './updateService';
 
 const PER_RUN = 5;
+/** Browser noise, and pages left open across an update: nothing the admin can act on. */
+const NOISE = /ResizeObserver loop|^Error: Script error|dynamically imported module|Loading chunk|Importing a module script failed/i;
 const sent = new Set<string>();
 
 export async function reportClientError(error: Error): Promise<void> {
   const message = `${error.name}: ${error.message}`;
-  if (sent.size >= PER_RUN || sent.has(message)) return;
+  if (sent.size >= PER_RUN || sent.has(message) || NOISE.test(message)) return;
   sent.add(message);
   try {
     await fetch(getApiUrl('/api/client-errors'), {
