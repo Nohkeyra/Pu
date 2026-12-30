@@ -14,7 +14,6 @@ import { mergeCalendarOrders } from '@/lib/calendarOrderVisibility';
 import { triggerLightImpact, triggerMediumImpact } from '@/lib/haptics';
 import { useRegisterPullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { 
-  Calendar as CalendarIcon, 
   ChevronLeft, 
   ChevronRight, 
   Clock, 
@@ -1127,65 +1126,40 @@ export default function CalendarPage() {
               transition={reduceMotion ? { duration: 0 } : { duration: .18, ease: [0.22, 1, 0.36, 1] }}
             >
               
-              {/* Day Header */}
-              <div className="customer-calendar-agenda-heading batik-header p-4 sm:p-5 border-b border-card dark:border-secondary/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card/50 dark:bg-background/40">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-card dark:bg-secondary flex items-center justify-center text-foreground shrink-0">
-                    <CalendarIcon className="w-4 h-4 text-crisp-carrot" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 ref={agendaHeading} tabIndex={-1} className="customer-calendar-agenda-title font-display font-semibold text-base sm:text-lg text-foreground leading-tight">
-                        {formatDay(selectedDay, language)} <span className="event-weekday">{formatEventDay(format(selectedDay, 'yyyy-MM-dd'), language).weekday}</span>
-                      </h3>
-                      {isToday(selectedDay) && (
-                        <span className="px-2 py-0.5 rounded-full bg-crisp-carrot/10 text-crisp-carrot text-xs font-bold">
-                          {tl('Today', 'Hari ini')}
-                        </span>
-                      )}
-                    </div>
-                    {/* Audit C1: the full holiday name; narrow day cells show only the ✦ marker. */}
-                    {selectedHoliday && (
-                      <p className="customer-calendar-agenda-holiday mt-1 text-xs font-bold text-amber-600 dark:text-amber-400">
-                        {language === 'bm' ? selectedHoliday.nameBm : selectedHoliday.nameEn}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                  {/* Meal Breakdown Pills */}
-                  {selectedDaySessions && selectedDayTotalPax > 0 && (
-                    <p className="text-sm text-[color:var(--ui-muted)]">
-                      {([
-                        [tl('Breakfast', 'Sarapan'), selectedDaySessions.breakfast.pax],
-                        [tl('Lunch', 'Tengah hari'), selectedDaySessions.lunch.pax],
-                        ['Hi-Tea', selectedDaySessions.hi_tea.pax],
-                      ] as const).filter(([, pax]) => pax > 0).map(([label, pax], index) => (
-                        <span key={label}>
-                          {index > 0 && ' · '}
-                          {label} <strong className="tabular-nums text-foreground">{pax}</strong>
-                        </span>
-                      ))}
-                      {' '}pax
-                    </p>
-                  )}
-                </div>
-
-                {/* Day Body: Orders & Notes */}
+              {/* The date, holiday and booking summary stay once, in the toolbar above the grid. */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 sm:p-5">
-                  
+
                   {/* Left: Orders (7 cols) */}
+                  {selectedDayHasBookings && (
                   <div className={cn("space-y-3", isAdmin ? "lg:col-span-7" : "lg:col-span-12")}>
-                    <div className="flex items-center justify-between pb-1">
-                      <span className="text-sm font-bold text-foreground">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pb-1">
+                      <h3 ref={agendaHeading} tabIndex={-1} className="customer-calendar-agenda-title text-sm font-bold text-foreground">
                         {isAdmin ? tl('Bookings for this date', 'Tempahan pada tarikh ini') : tl('Your bookings for this date', 'Tempahan anda pada tarikh ini')} ({calendarDataLoading || calendarDataError ? '—' : selectedDayOrders.length})
-                      </span>
+                      </h3>
+                      {/* Meal Breakdown */}
+                      {selectedDaySessions && selectedDayTotalPax > 0 && (
+                        <p className="text-sm text-[color:var(--ui-muted)]">
+                          {([
+                            [tl('Breakfast', 'Sarapan'), selectedDaySessions.breakfast.pax],
+                            [tl('Lunch', 'Tengah hari'), selectedDaySessions.lunch.pax],
+                            ['Hi-Tea', selectedDaySessions.hi_tea.pax],
+                          ] as const).filter(([, pax]) => pax > 0).map(([label, pax], index) => (
+                            <span key={label}>
+                              {index > 0 && ' · '}
+                              {label} <strong className="tabular-nums text-foreground">{pax}</strong>
+                            </span>
+                          ))}
+                          {' '}pax
+                        </p>
+                      )}
                     </div>
 
                     {selectedDayOrders.length === 0 ? (
-                      <div className="customer-calendar-empty p-4 text-center">
-                        <p className="text-xs font-medium text-[var(--customer-muted)]">{!isAdmin && selectedDayHasBookings ? tl('Other bookings are shown as session totals only.', 'Tempahan lain dipaparkan sebagai jumlah sesi sahaja.') : selectedDaySummary}</p>
-                      </div>
+                      !isAdmin && (
+                        <div className="customer-calendar-empty p-4 text-center">
+                          <p className="text-xs font-medium text-[var(--customer-muted)]">{tl('Other bookings are shown as session totals only.', 'Tempahan lain dipaparkan sebagai jumlah sesi sahaja.')}</p>
+                        </div>
+                      )
                     ) : (
                       <div>
                         {selectedDayOrders.map((ord) => {
@@ -1215,10 +1189,11 @@ export default function CalendarPage() {
                       </div>
                     )}
                   </div>
+                  )}
 
                   {/* Internal notes stay in the admin calendar. */}
                   {isAdmin && (
-                  <div className="customer-calendar-internal-notes lg:col-span-5 space-y-3">
+                  <div className={cn("customer-calendar-internal-notes space-y-3", selectedDayHasBookings ? "lg:col-span-5" : "lg:col-span-12")}>
                     <div className="flex items-center justify-between pb-1">
                       <span className="text-xs font-bold text-muted-foreground">
                         {tl('Operational notes', 'Nota operasi')}
