@@ -7,10 +7,19 @@ import { db } from '@/firebaseConfig';
 import { Sun, Moon, Sparkles } from 'lucide-react';
 
 type Theme = 'light' | 'dark';
+/** What the person chose. 'system' follows the phone's light or dark mode. */
+export type ThemeChoice = 'system' | Theme;
+
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+const phoneTheme = (): Theme => (window.matchMedia?.(DARK_QUERY).matches === false ? 'light' : 'dark');
+const isChoice = (value: string | null): value is ThemeChoice =>
+  value === 'light' || value === 'dark' || value === 'system';
 export type AccentColor = 'sunshine' | 'kiwi';
 
 interface ThemeContextType {
   theme: Theme;
+  themeChoice: ThemeChoice;
+  setThemeChoice: (choice: ThemeChoice) => void;
   toggleTheme: () => void;
   setTheme: (theme: Theme) => void;
   // Change theme on APK welcome without the app-wide transition dialog.
@@ -22,14 +31,28 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
+  const [themeChoice, setChoice] = useState<ThemeChoice>(() => {
     try {
       const stored = localStorage.getItem('app_theme');
-      return stored === 'light' ? 'light' : 'dark';
+      return isChoice(stored) ? stored : 'dark';
     } catch {
       return 'dark';
     }
   });
+  const [systemTheme, setSystemTheme] = useState<Theme>(phoneTheme);
+  const theme: Theme = themeChoice === 'system' ? systemTheme : themeChoice;
+
+  // A change of the phone's light or dark mode reaches an open app; returning to it is checked too.
+  useEffect(() => {
+    const read = () => setSystemTheme(phoneTheme());
+    const query = window.matchMedia?.(DARK_QUERY);
+    query?.addEventListener?.('change', read);
+    document.addEventListener('visibilitychange', read);
+    return () => {
+      query?.removeEventListener?.('change', read);
+      document.removeEventListener('visibilitychange', read);
+    };
+  }, []);
 
   const [accent, setAccentState] = useState<AccentColor>(() => {
     try {
@@ -74,8 +97,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const loadDurableTheme = async () => {
       try {
         const savedTheme = await getSecureItem('app_theme');
-        if (active && !themeChangedRef.current && (savedTheme === 'light' || savedTheme === 'dark')) {
-          setTheme(savedTheme);
+        if (active && !themeChangedRef.current && isChoice(savedTheme)) {
+          setChoice(savedTheme);
         }
         const savedAccent = await getSecureItem('app_accent');
         if (active && !accentChangedRef.current && (savedAccent === 'kiwi' || savedAccent === 'sunshine')) {
@@ -93,8 +116,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // Sync to localStorage / secure storage
-    if (preferencesLoaded) void setSecureItem('app_theme', theme);
-    
+    if (preferencesLoaded) void setSecureItem('app_theme', themeChoice);
+  }, [themeChoice, preferencesLoaded]);
+
+  useEffect(() => {
     // Apply class to document.documentElement
     if (theme === 'dark') {
       document.documentElement.classList.add('dark');
@@ -111,7 +136,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         style: theme === 'dark' ? Style.Dark : Style.Light,
       }).catch(() => {});
     }
-  }, [theme, preferencesLoaded]);
+  }, [theme]);
 
   useEffect(() => {
     // Sync accent to localStorage / secure storage
@@ -164,7 +189,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const triggerThemeTransition = (nextTheme: Theme) => {
+  const triggerThemeTransition = (nextTheme: Theme, choice: ThemeChoice = nextTheme) => {
     // Clear any active transition timers to handle rapid toggles gracefully
     if (transitionTimerRef.current.fade) clearTimeout(transitionTimerRef.current.fade);
     if (transitionTimerRef.current.end) clearTimeout(transitionTimerRef.current.end);
@@ -175,7 +200,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       themeChangedRef.current = true;
       setTransitionState({ active: false, fadingOut: false, targetTheme: null });
       document.documentElement.classList.remove('theme-transitioning');
-      setTheme(nextTheme);
+      setChoice(choice);
       return;
     }
 
@@ -192,7 +217,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     });
 
     themeChangedRef.current = true;
-    setTheme(nextTheme);
+    setChoice(choice);
 
     // Phase 1: Hold heavy blur backdrop overlay over viewport while colors switch, then start fading out
     transitionTimerRef.current.fade = setTimeout(() => {
@@ -221,7 +246,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (transitionTimerRef.current.end) clearTimeout(transitionTimerRef.current.end);
     setTransitionState({ active: false, fadingOut: false, targetTheme: null });
     document.documentElement.classList.remove('theme-transitioning');
-    setTheme(newTheme);
+    setChoice(newTheme);
   };
 
   const toggleTheme = () => {
@@ -230,8 +255,24 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const handleSetTheme = (newTheme: Theme) => {
-    if (newTheme === theme) return;
+    if (newTheme === themeChoice) return;
+    // Picking the colour already on screen only fixes the choice, with nothing to animate.
+    if (newTheme === theme) {
+      themeChangedRef.current = true;
+      setChoice(newTheme);
+      return;
+    }
     triggerThemeTransition(newTheme);
+  };
+
+  const setThemeChoice = (choice: ThemeChoice) => {
+    if (choice !== 'system') return handleSetTheme(choice);
+    if (themeChoice === 'system') return;
+    const next = phoneTheme();
+    setSystemTheme(next);
+    themeChangedRef.current = true;
+    if (next === theme) setChoice('system');
+    else triggerThemeTransition(next, 'system');
   };
 
   const setAccent = (newAccent: AccentColor) => {
@@ -240,7 +281,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme: handleSetTheme, setThemeFromWelcome, accent, setAccent }}>
+    <ThemeContext.Provider value={{ theme, themeChoice, setThemeChoice, toggleTheme, setTheme: handleSetTheme, setThemeFromWelcome, accent, setAccent }}>
       {children}
 
       {/* Deliberate, Creative & Premium Theme Switch Backdrop-Filter Blur Transition Overlay */}

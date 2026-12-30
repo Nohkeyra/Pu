@@ -1,8 +1,8 @@
 import { WAWASAN_TERMS, WAWASAN_FAQ } from '@/constants/wawasanPolicies';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage, type LanguageChoice } from '@/context/LanguageContext';
 import { useSettings } from '@/context/SettingsContext';
-import { useTheme } from '@/context/ThemeContext';
+import { useTheme, type ThemeChoice } from '@/context/ThemeContext';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
@@ -110,8 +110,8 @@ function SettingsSection({
 }
 
 export default function SettingsPage() {
-  const { language, setLanguage, t } = useLanguage();
-  const { theme, setTheme } = useTheme();
+  const { languageChoice, language, setLanguage, t } = useLanguage();
+  const { themeChoice, setThemeChoice } = useTheme();
   const {
     developerMode,
     setDeveloperMode,
@@ -477,7 +477,7 @@ export default function SettingsPage() {
     }));
   };
 
-  const handleLanguageChange = async (lang: 'en' | 'bm') => {
+  const handleLanguageChange = async (lang: LanguageChoice) => {
     await triggerLightImpact();
     setLanguage(lang);
   };
@@ -806,9 +806,12 @@ export default function SettingsPage() {
               action={
                 <SegmentedControl
                   aria-label={language === 'bm' ? 'Bahasa' : 'Language'}
-                  value={language}
-                  onValueChange={(val) => handleLanguageChange(val as 'en' | 'bm')}
+                  value={languageChoice}
+                  onValueChange={(val) => handleLanguageChange(val as LanguageChoice)}
                 >
+                  <SegmentedControlItem value="system">
+                    {t('pref_follow_system')}
+                  </SegmentedControlItem>
                   <SegmentedControlItem value="en">
                     English
                   </SegmentedControlItem>
@@ -828,12 +831,15 @@ export default function SettingsPage() {
               action={
                 <SegmentedControl
                   aria-label={language === 'bm' ? 'Tema warna' : 'Appearance'}
-                  value={theme}
+                  value={themeChoice}
                   onValueChange={async (val) => {
                     await triggerLightImpact();
-                    setTheme(val as 'light' | 'dark');
+                    setThemeChoice(val as ThemeChoice);
                   }}
                 >
+                  <SegmentedControlItem value="system">
+                    {t('pref_follow_system')}
+                  </SegmentedControlItem>
                   <SegmentedControlItem
                     value="light"
                     className="flex items-center gap-1.5"

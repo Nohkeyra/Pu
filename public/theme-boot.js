@@ -8,7 +8,11 @@
   var mode = 'dark';
   // The finance office's page is paper white, like the mail it comes from (src/main.tsx).
   var isFinancePage = /^#\/kewangan(\?|$)/.test(location.hash);
-  try { if (localStorage.getItem('app_theme') === 'light') mode = 'light'; } catch (_) {}
+  try {
+    var choice = localStorage.getItem('app_theme');
+    var followsPhone = choice === 'system' && window.matchMedia && !window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (choice === 'light' || followsPhone) mode = 'light';
+  } catch (_) {}
   if (isFinancePage) mode = 'light';
   document.documentElement.classList.add(mode);
   var themeMeta = document.querySelector('meta[name="theme-color"]');

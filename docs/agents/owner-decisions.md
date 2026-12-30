@@ -77,6 +77,7 @@ Record a new decision here with the date and his words.
 | An invoice unpaid for 30 days gets a prepared reminder; the admin presses send, nothing goes out by itself | 2026-12-25 | invoices-and-petronas |
 | Simple screens: "Takkan semua tempat nak display semua maklumat ... make it simple , click to view more"; "Yang tak penting tak perlu la sumbat masuk dalam kad" | 2026-12-25 | brand-and-ui |
 | Maps: "Baiki semua" after seeing old beside proposed: MapLibre like PakHub in warm brown shades (replaces the dark orange tile filter of 2026-12-17), arrival minutes, picker on the whole screen with a fixed pin | 2026-12-30 | brand-and-ui |
+| Landing shows four signature dishes, the rest behind "Lihat semua"; the language follows the phone, and both language and colours offer "Ikut sistem" ("Boleh je ikut cadangan awak tu", "tambah kan option use system default"), in Pu and PakHub | 2026-12-30 | brand-and-ui |
 
 ## Claude's own choices, not a standard and not an owner decision
 

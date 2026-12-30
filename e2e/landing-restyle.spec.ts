@@ -59,7 +59,12 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       categories.getByRole('button', { name: 'Semua sajian', exact: true })
     ).toHaveAttribute('aria-pressed', 'true');
+    // Four dishes until the person asks for the rest (owner, 2026-12-30).
+    await expect(page.locator('.landing-menu-card')).toHaveCount(4);
+    await page.getByRole('button', { name: 'Lihat semua (8)', exact: true }).click();
     await expect(page.locator('.landing-menu-card')).toHaveCount(8);
+    await page.getByRole('button', { name: 'Tunjuk kurang', exact: true }).click();
+    await expect(page.locator('.landing-menu-card')).toHaveCount(4);
     await search.fill('teh');
     await page.getByRole('button', { name: 'Kosongkan carian' }).click();
     await expect(search).toHaveValue('');
