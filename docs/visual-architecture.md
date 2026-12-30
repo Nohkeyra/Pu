@@ -218,7 +218,7 @@ there, and now replaces the open/close tap in the order preview.
 - The names stand in one column down each side on the bare surface, each tied to its part by a thin line, with no box behind it (`dishLabels.ts`). The rice, noodles, gravy, side bowls and the main food are named where they lie. Only Nasi Lemak dishes call their rice "Nasi lemak"; white rice is "Nasi putih".
 - Ingredients (owner: "Gambar bahan tak sama sangat takpe, tapi bahan perlu sama"): the pictures may differ from the menu photo, the list may not. The restaurant's menu text comes first, then the menu photo, then Malaysian home-cook recipes for what neither settles. The owner's correction wins.
 - At rest the menu picture is shown as it is. An uploaded photo comes out whole.
-- Art: `public/assets/dishes/pieces/` (`{name}.webp` each dish's or drink's cut-outs, crumbs and pour; `{name}_asas.webp` where the lifted items are painted off the menu photo), placement `src/components/order/dishStack.json`, names `src/components/order/dishPartNames.json`. The cut-outs are from the owner's own ingredient pictures.
+- Art: `public/assets/dishes/pieces/` (`{name}.webp` each dish's or drink's cut-outs, crumbs and pour; `{name}_asas.webp` the menu photo without the items that lift, so nothing shows twice (2026-12-30); where a dish is nothing but what lifts — the two rojak, sayur campur, soto, lontong — the photo itself falls out of focus instead of inventing what lies under it), placement `src/components/order/dishStack.json`, names `src/components/order/dishPartNames.json`. The cut-outs are from the owner's own ingredient pictures.
 - Browser checks: `e2e/order-live-preview.spec.ts`.
 
 ### Steady progress card (2026-12-25)

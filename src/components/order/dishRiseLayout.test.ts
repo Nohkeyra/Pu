@@ -30,6 +30,18 @@ describe('dishRiseLayout', () => {
     }
   });
 
+  // What rises must not also lie on the plate under it: the same thing would show twice.
+  it('stands the parts over a plate that no longer holds them', () => {
+    const filled = ['bergedil', 'cucur_goreng_pisang', 'ikan_keli_sambal', 'pisang_goreng_crisp', 'popia', 'roti_boom',
+      'roti_canai', 'roti_sardin', 'roti_telur', 'samosa_kentang', 'udang_goreng_tepung'];
+    for (const file of cutouts.map(file => file.replace('.webp', ''))) {
+      const dish = layout(file);
+      // These are filled or coated: what lifts is inside the food, which stays whole.
+      if (!dish || filled.includes(file)) continue;
+      expect(dish.plate, file).not.toBe(dish.whole);
+    }
+  });
+
   // Bottled and packet drinks have nothing to take apart.
   it('opens the drinks that are made here and no bottled one', () => {
     const opened = drinks.filter(file => dishRiseLayout(`/assets/drinks/cutouts/${file}`)).map(file => file.replace('.webp', ''));
