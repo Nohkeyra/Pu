@@ -37,7 +37,7 @@ export function CustomerTopNavLinks() {
 }
 
 export function CustomerNavMenu() {
-  const { t, language, setLanguage } = useLanguage();
+  const { t, languageChoice, setLanguage } = useLanguage();
   const { items, currentId } = useCustomerNavigation();
   const [open, setOpen] = useState(false);
 
@@ -77,14 +77,14 @@ export function CustomerNavMenu() {
           <div className="customer-nav-sheet-pref">
             <span className="customer-nav-sheet-pref-label" id="customer-nav-language">{t('nav_language')}</span>
             <div role="group" aria-labelledby="customer-nav-language" className="customer-nav-segments">
-              {(['bm', 'en'] as const).map(code => (
+              {(['system', 'bm', 'en'] as const).map(code => (
                 <button
                   key={code} type="button"
-                  aria-pressed={language === code}
-                  className={cn('customer-nav-segment', language === code && 'is-active')}
+                  aria-pressed={languageChoice === code}
+                  className={cn('customer-nav-segment', languageChoice === code && 'is-active')}
                   onClick={() => { void triggerLightImpact(); setLanguage(code); }}
                 >
-                  {code.toUpperCase()}
+                  {code === 'system' ? t('pref_follow_system') : code.toUpperCase()}
                 </button>
               ))}
             </div>
