@@ -231,10 +231,11 @@ router.get('/payments/advice', verifyAdminToken, async (_req, res) => {
     const snapshot = await getFirestore()
       .collection('payment_advice_inbox')
       .orderBy('receivedAt', 'desc')
-      .limit(50)
+      .limit(200)
       .get();
 
-    const messages = snapshot.docs.map((doc) => {
+    // A deleted email stays stored so the same Gmail message is never read, or paid, again.
+    const messages = snapshot.docs.filter((doc) => !doc.data().deletedByAdmin).slice(0, 50).map((doc) => {
       const row = doc.data();
       return {
         id: doc.id,
@@ -274,6 +275,30 @@ router.post('/payments/advice/:id/review', verifyAdminToken, async (req, res) =>
     return res.json({ success: true, id, changed: outcome === 'reviewed' });
   } catch {
     return res.status(503).json({ success: false, error: 'Unable to update payment advice.' });
+  }
+});
+
+// Takes an email off the list. Orders it marked paid stay paid.
+router.delete('/payments/advice/:id', verifyAdminToken, async (req, res) => {
+  const id = String(req.params.id || '');
+  if (!ADVICE_ID.test(id)) return res.status(400).json({ success: false, error: 'Invalid payment advice id.' });
+
+  try {
+    const db = getFirestore();
+    const ref = db.collection('payment_advice_inbox').doc(id);
+    const found = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return false;
+      if (snap.data()?.deletedByAdmin) return true;
+      const nowIso = new Date().toISOString();
+      tx.update(ref, { deletedByAdmin: true, deletedAt: nowIso, deletedBy: adminActor(req) });
+      tx.create(db.collection('audit_logs').doc(), { action: 'payment_advice_deleted', paymentAdviceId: id, actor: adminActor(req), createdAt: nowIso });
+      return true;
+    });
+    if (!found) return res.status(404).json({ success: false, error: 'Payment advice not found.' });
+    return res.json({ success: true, id });
+  } catch {
+    return res.status(503).json({ success: false, error: 'Unable to delete payment advice.' });
   }
 });
 
