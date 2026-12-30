@@ -645,7 +645,7 @@ export function Step3ContactDetails({
             value={orderState.notes}
             onChange={(e) => setOrderState((prev) => ({ ...prev, notes: e.target.value }))}
             placeholder={tText(
-              'e.g. Vegetarian attendees, buffer tables needed, etc.',
+              'e.g. Vegetarian attendees, buffet tables needed, etc.',
               'Contoh: Ada tetamu yang vegetarian, perlu meja buffet, dll.'
             )}
             className="min-h-[70px] font-sans"

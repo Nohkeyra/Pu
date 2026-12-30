@@ -25,17 +25,16 @@
   .customer-page::before { animation: none; transition: none; }
 }
 
-/* Heritage florals — reuse the exact six-petal / two-leaf artwork language from
-   OrderPage on the other customer pages.  These layers do not participate in
-   layout, focus order, navigation or application state. */
+/* Heritage floral: the same six-petal / two-leaf artwork as OrderPage, in the free
+   corner under the page content. It does not take part in layout, focus order or state.
+   The former top-corner copy is gone: the first card or tab bar always covered it, so
+   only a sliver showed, at phone and desktop widths alike. */
 .customer-page:is(.customer-calendar-page, .customer-profile-page, .customer-settings-page)
   > .customer-content {
   position: relative;
   isolation: isolate;
 }
 
-.customer-page:is(.customer-calendar-page, .customer-profile-page, .customer-settings-page)
-  > .customer-content::before,
 .customer-page:is(.customer-calendar-page, .customer-profile-page, .customer-settings-page)
   > .customer-content::after {
   content: "";
@@ -49,21 +48,8 @@
   user-select: none;
   opacity: .86;
   z-index: -1;
-}
-
-/* The first ornament echoes the approved small flower on Order. */
-.customer-page:is(.customer-calendar-page, .customer-profile-page, .customer-settings-page)
-  > .customer-content::before {
-  top: calc(var(--customer-header-height, 68px) + 40px);
-  left: 0;
-  width: clamp(80px, 11vw, 122px);
-  opacity: .74;
-}
-
-/* Second ornament occupies the existing lower content padding, just above the
-   shared footer (or bottom navigation on Settings); it cannot cover a form. */
-.customer-page:is(.customer-calendar-page, .customer-profile-page, .customer-settings-page)
-  > .customer-content::after {
+  /* It occupies the existing lower content padding, just above the shared footer
+     (or bottom navigation on Settings); it cannot cover a form. */
   bottom: 10px;
   right: 0;
   transform: scaleX(-1);
@@ -75,13 +61,6 @@
 
 @media (max-width: 767px) {
   .customer-page:is(.customer-calendar-page, .customer-profile-page, .customer-settings-page)
-    > .customer-content::before {
-    top: calc(var(--customer-header-height, 68px) + 38px);
-    left: 2px;
-    width: 80px;
-    opacity: .76;
-  }
-  .customer-page:is(.customer-calendar-page, .customer-profile-page, .customer-settings-page)
     > .customer-content::after {
     width: clamp(116px, 31vw, 145px);
     right: -10px;
@@ -91,8 +70,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .customer-page:is(.customer-calendar-page, .customer-profile-page, .customer-settings-page)
-    > .customer-content::before,
   .customer-page:is(.customer-calendar-page, .customer-profile-page, .customer-settings-page)
     > .customer-content::after {
     animation: none;

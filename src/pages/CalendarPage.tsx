@@ -1043,7 +1043,7 @@ export default function CalendarPage() {
                           {/* Holiday / Note Indicators */}
                           <div className="flex items-center gap-0.5 sm:gap-1">
                             {holiday && (
-                              <span title={holiday.nameBm}>
+                              <span title={language === 'bm' ? holiday.nameBm : holiday.nameEn}>
                                 <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" aria-hidden="true" />
                               </span>
                             )}
@@ -1055,8 +1055,8 @@ export default function CalendarPage() {
 
                         {/* Holiday Micro-label */}
                         {holiday && (
-                          <div className="customer-calendar-holiday-label hidden sm:block text-xs font-extrabold text-amber-600 dark:text-amber-400 truncate max-w-full my-0.5" title={holiday.nameBm}>
-                            {holiday.nameBm}
+                          <div className="customer-calendar-holiday-label hidden sm:block text-xs font-extrabold text-amber-600 dark:text-amber-400 truncate max-w-full my-0.5" title={language === 'bm' ? holiday.nameBm : holiday.nameEn}>
+                            {language === 'bm' ? holiday.nameBm : holiday.nameEn}
                           </div>
                         )}
 
