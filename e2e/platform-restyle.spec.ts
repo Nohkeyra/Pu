@@ -141,7 +141,7 @@ for (const theme of ['light', 'dark']) {
     await page.setViewportSize({ width: 320, height: 640 });
     await openScreen(page, '/order', theme, true);
     await page.evaluate(() => {
-      localStorage.setItem('wawasan_language', 'en');
+      localStorage.setItem('wawasan_language_choice', 'en');
       localStorage.setItem('app_custom_font_size_px', '22');
       localStorage.setItem('CapacitorStorage.app_custom_font_size_px', '22');
     });
@@ -185,7 +185,7 @@ for (const theme of ['light', 'dark']) {
       await openScreen(page, '/order', theme, true);
       for (const language of ['bm', 'en']) {
         await page.evaluate(value => {
-          localStorage.setItem('wawasan_language', value);
+          localStorage.setItem('wawasan_language_choice', value);
           localStorage.removeItem('wawasan_order_tip_dismissed_v1');
         }, language);
         await page.reload();

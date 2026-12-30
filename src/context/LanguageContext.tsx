@@ -205,6 +205,8 @@ const translations: Translation = {
   // Menu Section
   signature_dishes: { en: 'Signature dishes', bm: 'Hidangan istimewa' },
   menu_title: { en: 'Signature dishes', bm: 'Hidangan istimewa' },
+  menu_show_all: { en: 'See all', bm: 'Lihat semua' },
+  menu_show_less: { en: 'Show less', bm: 'Tunjuk kurang' },
   menu_subtitle: {
     en: 'From our legendary Asam Pedas to our famous Friday Rojak Singapore — each dish is crafted with fresh, locally sourced ingredients and decades of culinary expertise.',
     bm: 'Daripada Asam Pedas legenda kami kepada Rojak Singapore hari Jumaat yang terkenal — setiap hidangan disediakan dengan bahan-bahan tempatan yang segar dan kepakaran kulinari berdekad-dekad lamanya.'
@@ -801,6 +803,7 @@ const translations: Translation = {
   nav_menu_title: { en: 'Menu', bm: 'Menu' },
   nav_menu_description: { en: 'Go to another page, or change the language and theme.', bm: 'Pergi ke halaman lain, atau tukar bahasa dan tema.' },
   nav_language: { en: 'Language', bm: 'Bahasa' },
+  pref_follow_system: { en: 'System', bm: 'Ikut sistem' },
   customer_home_title: { en: 'Customer dashboard', bm: 'Ruang pelanggan' },
   customer_home_subtitle: { en: 'Your catering workspace', bm: 'Tempahan katering anda' },
   customer_account_details: { en: 'Account details', bm: 'Maklumat akaun' },
@@ -989,33 +992,64 @@ export function translate(key: string, language: Language): string {
   return translations[key]?.[language] ?? key;
 }
 
+/** What the person chose. 'system' follows the phone's own language and is the default. */
+export type LanguageChoice = 'system' | Language;
+
+const CHOICE_KEY = 'wawasan_language_choice';
+
+const phoneLanguage = (): Language => {
+  const first = navigator.languages?.[0] ?? navigator.language ?? '';
+  return first.toLowerCase().startsWith('ms') ? 'bm' : 'en';
+};
+
+const savedChoice = (): LanguageChoice => {
+  try {
+    const choice = localStorage.getItem(CHOICE_KEY);
+    if (choice === 'bm' || choice === 'en' || choice === 'system') return choice;
+    // Before the choice had its own key, 'en' was saved for everyone by default, so only 'bm' shows a choice.
+    return localStorage.getItem('wawasan_language') === 'bm' ? 'bm' : 'system';
+  } catch {
+    return 'system';
+  }
+};
+
 interface LanguageContextType {
   language: Language;
-  setLanguage: (lang: Language) => void;
+  languageChoice: LanguageChoice;
+  /** Picks a language, or 'system' to follow the phone again. */
+  setLanguage: (choice: LanguageChoice) => void;
   t: (keyOrBm: string | number, fallbackEnOrBm?: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
-  const [language, setLanguage] = useState<Language>(() => {
-    try {
-      const saved = localStorage.getItem('wawasan_language');
-      return saved === 'bm' || saved === 'en' ? saved : 'en';
-    } catch {
-      return 'en';
-    }
-  });
+  const [languageChoice, setLanguage] = useState<LanguageChoice>(savedChoice);
+  const [systemLanguage, setSystemLanguage] = useState<Language>(phoneLanguage);
+  const language = languageChoice === 'system' ? systemLanguage : languageChoice;
+
+  // A change of the phone's language reaches an open app; returning to it is checked too,
+  // because an Android WebView does not always announce the change.
+  useEffect(() => {
+    const read = () => setSystemLanguage(phoneLanguage());
+    window.addEventListener('languagechange', read);
+    document.addEventListener('visibilitychange', read);
+    return () => {
+      window.removeEventListener('languagechange', read);
+      document.removeEventListener('visibilitychange', read);
+    };
+  }, []);
 
   // Sync <html lang> attribute for a11y and SEO
   useEffect(() => {
     document.documentElement.lang = language === 'bm' ? 'ms-MY' : 'en';
     try {
+      localStorage.setItem(CHOICE_KEY, languageChoice);
       localStorage.setItem('wawasan_language', language);
     } catch {
       // The selected language still works for this session.
     }
-  }, [language]);
+  }, [language, languageChoice]);
 
   const t = (keyOrBm: string | number, fallbackEnOrBm?: string): string => {
     const keyStr = String(keyOrBm);
@@ -1044,7 +1078,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, languageChoice, setLanguage, t }}>
       {children}
     </LanguageContext.Provider>
   );
