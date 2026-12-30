@@ -9,10 +9,30 @@ const labels = (file: string) => [...layout(file).stays, ...layout(file).pieces]
 const names = (file: string) => labels(file).map(label => PART_NAMES[label].bm);
 
 describe('dishRiseLayout', () => {
-  // The owner's words: a fried egg is not taken into yolk, white and edge. It waits for a motion of an egg cracking.
+  // The owner's words: a fried egg is not taken into yolk, white and edge. An egg cracks over it instead.
   const still = ['telur_mata_sapi.webp'];
-  it('leaves the fried egg whole', () => {
-    expect(dishRiseLayout('/assets/dishes/cutouts/telur_mata_sapi.webp')).toBeUndefined();
+  it('cracks an egg over the fried egg, which stays whole', () => {
+    const dish = layout('telur_mata_sapi');
+    expect(dish.style).toBe('crack');
+    expect(dish.pieces).toEqual([]);
+    expect(dish.stays).toEqual([]);
+    expect(dish.plate).toBe(dish.whole);
+    expect(existsSync(`public${dish.image}`)).toBe(true);
+    const egg = dish.crack!;
+    const [sheetWidth, sheetHeight] = dish.sheet;
+    for (const [left, top, width, height] of [egg.whole, egg.cracked, egg.yolk.rect, ...egg.halves.map(half => half.rect)]) {
+      expect(left + width).toBeLessThanOrEqual(sheetWidth);
+      expect(top + height).toBeLessThanOrEqual(sheetHeight);
+    }
+    const [x, y, width, height] = dish.frame;
+    for (const part of [...egg.halves, egg.yolk]) {
+      expect(Math.abs(part.open[0] - x) + part.size[0] / 2).toBeLessThanOrEqual(width / 2);
+      expect(Math.abs(part.open[1] - y) + part.size[1] / 2).toBeLessThanOrEqual(height / 2);
+    }
+    // The halves end up apart, one on each side of the yolk.
+    const [first, second] = egg.halves;
+    expect(first.open[0]).toBeLessThan(first.closed[0]);
+    expect(second.open[0]).toBeGreaterThan(second.closed[0]);
   });
 
   it.each(cutouts.filter(file => !still.includes(file)))('opens %s inside the frame, from art that exists, with every part named', file => {
@@ -43,7 +63,7 @@ describe('dishRiseLayout', () => {
     for (const file of cutouts.map(file => file.replace('.webp', ''))) {
       const dish = layout(file);
       // These are filled or coated: what lifts is inside the food, which stays whole.
-      if (!dish || filled.includes(file)) continue;
+      if (!dish || dish.style === 'crack' || filled.includes(file)) continue;
       expect(dish.plate, file).not.toBe(dish.whole);
     }
   });

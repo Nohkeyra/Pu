@@ -2,7 +2,7 @@
  * Draws one dish on a flat canvas: whole on its plate, or opened, its ingredients hovering low
  * over the plate. Everything is measured in layout units; the canvas is scaled per frame.
  */
-import { CENTRE, PICTURE, type DishRise, type PartName, type Rect } from './dishRiseLayout';
+import { CENTRE, PICTURE, type DishRise, type EggCrack, type PartName, type Rect } from './dishRiseLayout';
 
 export interface DishLabel {
   /** Centre of the part to be named and half its width, in canvas CSS pixels. */
@@ -127,7 +127,85 @@ const FLIGHT = 0.9;
 const SPREAD = 2.39996;
 const WHOLE: Rect = [0, 0, PICTURE, PICTURE];
 
+/* ---- A fried egg: the raw one above it cracks open ---- */
+
+/** Seconds from the tap to the cracked egg at rest. */
+const CRACKED = 1.65;
+
+function drawEgg(context: CanvasRenderingContext2D, sheet: CanvasImageSource, egg: EggCrack, now: number) {
+  const [x, y] = egg.at;
+  const [width, height] = egg.size;
+  // The halves fly apart and settle; the yolk falls with a little weight and stretches on the way.
+  const split = burst((now - 0.7) / 0.55);
+  const halves = smooth((now - 0.69) / 0.06);
+  for (const half of egg.halves) {
+    drawPart(context, sheet, half.rect,
+      mix(half.closed[0], half.open[0], split), mix(half.closed[1], half.open[1], split),
+      half.size[0], half.size[1], halves, half.turn * (1 - split));
+  }
+  const fall = clamp01((now - 0.74) / 0.45);
+  const drop = fall * fall;
+  const settle = clamp01((now - 1.19) / 0.2);
+  const bounce = Math.sin(settle * Math.PI) * -7;
+  const grown = mix(0.6, 1, glide(fall));
+  const stretch = 1 + 0.12 * Math.sin(Math.PI * fall);
+  const { yolk } = egg;
+  // The white below the yolk runs down after it.
+  const run = mix(0.7, 1, glide((now - 1.05) / 0.6));
+  const [left, top, sourceWidth, sourceHeight] = yolk.rect;
+  const wide = yolk.size[0] * grown;
+  const tall = yolk.size[1] * grown * stretch;
+  const yolkAlpha = smooth((now - 0.72) / 0.08);
+  if (yolkAlpha > 0.004) {
+    context.save();
+    context.globalAlpha = yolkAlpha;
+    context.drawImage(sheet, left, top, sourceWidth, sourceHeight * run,
+      mix(yolk.closed[0], yolk.open[0], drop) - wide / 2,
+      mix(yolk.closed[1], yolk.open[1], drop) + bounce - tall / 2,
+      wide, tall * run);
+    context.restore();
+  }
+  // The closed egg: it comes up from the fried one, shakes, shows its crack and gives way to the halves.
+  const rise = glide(now / 0.4);
+  const closed = smooth(now / 0.18) * (1 - smooth((now - 0.7) / 0.08));
+  const shake = now > 0.4 && now < 0.68 ? Math.sin(((now - 0.4) / 0.28) * Math.PI * 4) * 0.08 : 0;
+  const size = mix(0.7, 1, rise);
+  const lifted = y + (1 - rise) * 110;
+  drawPart(context, sheet, egg.whole, x, lifted, width * size, height * size, closed, shake);
+  drawPart(context, sheet, egg.cracked, x, lifted, width * size, height * size, closed * smooth((now - 0.52) / 0.06), shake);
+}
+
+function crackScene(dish: DishRise, egg: EggCrack): DishScene {
+  let now = 0;
+  return {
+    images: [dish.image, dish.whole],
+    labels: [],
+    advance(seconds, apart, instant) {
+      now = instant ? (apart ? CRACKED : 0) : Math.min(CRACKED, Math.max(0, now + (apart ? seconds : -seconds)));
+      return apart ? now < CRACKED : now > 0;
+    },
+    isWhole: () => now === 0,
+    paint(context, pictures, width, height, ratio, shadow) {
+      const back = glide(now / ROOM);
+      const [frameX, frameY, frameWidth, frameHeight] = dish.frame;
+      const rest = PICTURE * 1.04;
+      view(context, {
+        x: mix(CENTRE, frameX, back), y: mix(CENTRE, frameY, back),
+        width: mix(rest, frameWidth, back), height: mix(rest, frameHeight, back),
+      }, width, height, ratio);
+      softShadow(context, CENTRE, CENTRE + PICTURE * 0.3, PICTURE * 0.5, PICTURE * 0.3, 0.24, shadow);
+      // The fried egg stays on its plate the whole time.
+      drawPart(context, pictures.get(dish.whole)!, WHOLE, CENTRE, CENTRE, PICTURE, PICTURE);
+      // Faint and high on the white, so it never dirties the fried yolk.
+      softShadow(context, CENTRE, CENTRE - PICTURE * 0.2, egg.size[0] * 0.42, egg.size[0] * 0.13, 0.16 * smooth(now / 0.5), shadow);
+      if (now > 0) drawEgg(context, pictures.get(dish.image)!, egg, now);
+      return [];
+    },
+  };
+}
+
 export function riseScene(dish: DishRise): DishScene {
+  if (dish.crack) return crackScene(dish, dish.crack);
   const end = Math.max(ROOM, dish.pour ? 1.1 : 0, ...dish.pieces.map(piece => piece.start + TRAVEL * 1.4));
   let now = 0;
   let opening = false;
