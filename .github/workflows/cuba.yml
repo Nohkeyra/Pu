@@ -97,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       # Only check out trusted release branches. Never use a job output as a checkout ref.
       - name: Checkout main release branch
