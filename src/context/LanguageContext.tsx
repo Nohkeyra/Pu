@@ -621,7 +621,7 @@ const translations: Translation = {
   finance_email_waiting: { en: 'Waiting', bm: 'Menunggu' },
   finance_email_unanswered: { en: 'Not confirmed', bm: 'Belum disahkan' },
   finance_email_declined: { en: 'Declined', bm: 'Ditolak' },
-  finance_email_hint_none: { en: 'We e-mail them once to ask for their yes.', bm: 'Kami e-mel mereka sekali untuk minta pengesahan.' },
+  finance_email_hint_none: { en: 'We’ll email them once to ask them to confirm.', bm: 'Kami e-mel mereka sekali untuk minta pengesahan.' },
   finance_email_hint_waiting: { en: 'They have not confirmed yet. Until then, invoices go to you.', bm: 'Belum disahkan oleh mereka. Sementara itu, invois dihantar kepada anda.' },
   finance_email_hint_declined: { en: 'Invoices go to you. Use another finance email in your profile.', bm: 'Invois dihantar kepada anda. Guna e-mel kewangan lain dalam profil.' },
   finance_email_resend: { en: 'Send again', bm: 'Hantar semula' },
