@@ -1,5 +1,5 @@
 /**
- * The self-test any signed-in person can run. Every check does the real thing it names, reads only,
+ * The self-test anyone can run, a guest too. Every check does the real thing it names, reads only,
  * and answers with a short code, never a message that could carry something private.
  */
 import { Capacitor } from '@capacitor/core';
@@ -8,7 +8,7 @@ import { Network } from '@capacitor/network';
 import { PushNotifications } from '@capacitor/push-notifications';
 import type { User } from 'firebase/auth';
 import { doc, getDocFromServer } from 'firebase/firestore';
-import { db } from '@/firebaseConfig';
+import { app, db } from '@/firebaseConfig';
 import { getApiUrl } from '@/lib/api';
 import { readAdminClaim } from '@/lib/adminClaim';
 import { compareVersions, CURRENT_APP_VERSION } from '@/services/updateService';
@@ -17,7 +17,14 @@ export const SELF_TEST_IDS = [
   'network', 'backend', 'authentication', 'session', 'firebase', 'firestore',
   'notifications', 'location', 'menu', 'storage', 'version',
 ] as const;
-export type SelfTestId = (typeof SELF_TEST_IDS)[number];
+/** What a check says that cannot run without an account. */
+export const NEEDS_SIGN_IN = 'needs-sign-in';
+/** A guest's list: one check more, for whoever cannot get in, and the three that need an account last. */
+export const GUEST_TEST_IDS = [
+  'network', 'backend', 'signin_service', 'firebase', 'notifications', 'location', 'menu', 'storage', 'version',
+  'authentication', 'session', 'firestore',
+] as const;
+export type SelfTestId = (typeof GUEST_TEST_IDS)[number];
 export type SelfTestStatus = 'pass' | 'fail' | 'warning' | 'not_tested';
 export interface SelfTestResult { id: SelfTestId; status: SelfTestStatus; error: string }
 
@@ -67,6 +74,15 @@ async function backend(): Promise<Outcome> {
   return Date.now() - started > SLOW_MS ? ['warning', 'slow'] : ['pass'];
 }
 
+/** Asks Firebase's sign-in service for this app's public settings: no account, no e-mail, nothing kept. */
+async function signInService(): Promise<Outcome> {
+  const response = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/projects?key=${encodeURIComponent(app.options.apiKey ?? '')}`,
+    { cache: 'no-store', signal: AbortSignal.timeout(CHECK_TIMEOUT_MS - 5_000) },
+  );
+  return response.ok ? ['pass'] : ['fail', `HTTP ${response.status}`];
+}
+
 async function authentication(user: User): Promise<Outcome> {
   // A new token from Firebase, so an old cached one cannot pass for a working sign-in.
   return (await user.getIdToken(true)) ? ['pass'] : ['fail', 'no-token'];
@@ -102,6 +118,12 @@ async function notifications(enabled: boolean, server: ReturnType<typeof askServ
   if (push === 'ok') return ['pass'];
   if (push === 'other') return ['warning', 'other-device'];
   return push === 'none' || push === 'invalid' ? ['fail', `server-${push}`] : ['warning', 'not-confirmed'];
+}
+
+/** A guest has no notifications yet, so only whether the phone would let them in, and a no is not a fault. */
+async function guestNotifications(): Promise<Outcome> {
+  if (!Capacitor.isNativePlatform()) return ['not_tested', 'web'];
+  return (await PushNotifications.checkPermissions()).receive === 'granted' ? ['pass'] : ['not_tested', 'not-allowed'];
 }
 
 /** Never asks for permission, and the position stays on the phone. */
@@ -157,27 +179,36 @@ async function settle(id: SelfTestId, work: () => Promise<Outcome>): Promise<Sel
   }
 }
 
+type Checks = Record<SelfTestId, () => Promise<Outcome>>;
+type AccountChecks = Pick<Checks, 'authentication' | 'session' | 'firestore' | 'notifications'>;
+
+function accountChecks(user: User, notificationsOn: boolean): AccountChecks {
+  const server = askServer(user);
+  server.catch(() => undefined);
+  return {
+    authentication: () => authentication(user),
+    session: () => session(user, server),
+    firestore: () => firestore(user, server),
+    notifications: () => notifications(notificationsOn, server),
+  };
+}
+
+function guestChecks(): AccountChecks {
+  const needsSignIn = async (): Promise<Outcome> => ['not_tested', NEEDS_SIGN_IN];
+  return { authentication: needsSignIn, session: needsSignIn, firestore: needsSignIn, notifications: guestNotifications };
+}
+
+/** Without a user it is the guest's list, and nothing is asked in anyone's name. */
 export function runSelfTest(
-  user: User,
+  user: User | null,
   notificationsOn: boolean,
   onResult: (result: SelfTestResult) => void = () => {},
 ): Promise<SelfTestResult[]> {
-  const server = askServer(user);
-  server.catch(() => undefined);
-  const checks: Record<SelfTestId, () => Promise<Outcome>> = {
-    network,
-    backend,
-    authentication: () => authentication(user),
-    session: () => session(user, server),
-    firebase,
-    firestore: () => firestore(user, server),
-    notifications: () => notifications(notificationsOn, server),
-    location,
-    menu,
-    storage,
-    version,
+  const checks: Checks = {
+    network, backend, signin_service: signInService, firebase, location, menu, storage, version,
+    ...(user ? accountChecks(user, notificationsOn) : guestChecks()),
   };
-  return Promise.all(SELF_TEST_IDS.map(async id => {
+  return Promise.all((user ? SELF_TEST_IDS : GUEST_TEST_IDS).map(async id => {
     const result = await settle(id, checks[id]);
     onResult(result);
     return result;

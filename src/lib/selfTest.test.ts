@@ -1,3 +1,4 @@
+import { getDocFromServer } from 'firebase/firestore';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const phone = vi.hoisted(() => ({
@@ -8,12 +9,12 @@ vi.mock('@capacitor/network', () => ({ Network: { getStatus: async () => ({ conn
 vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: { checkPermissions: async () => ({ receive: phone.push }) } }));
 vi.mock('@capacitor/geolocation', () => ({ Geolocation: { checkPermissions: async () => ({ location: phone.location }), getCurrentPosition: phone.position } }));
 vi.mock('firebase/firestore', () => ({ doc: (_db: unknown, ...path: string[]) => path.join('/'), getDocFromServer: vi.fn(async () => ({})) }));
-vi.mock('@/firebaseConfig', () => ({ db: {} }));
+vi.mock('@/firebaseConfig', () => ({ db: {}, app: { options: { apiKey: 'key' } } }));
 vi.mock('@/lib/api', () => ({ getApiUrl: (path: string) => path }));
 vi.mock('@/lib/adminClaim', () => ({ readAdminClaim: async () => phone.admin }));
 vi.mock('@/services/updateService', () => ({ CURRENT_APP_VERSION: '1.0.0', compareVersions: (a: string, b: string) => a.localeCompare(b) }));
 
-import { errorCode, runSelfTest, SELF_TEST_IDS, type SelfTestResult } from './selfTest';
+import { errorCode, GUEST_TEST_IDS, runSelfTest, SELF_TEST_IDS, type SelfTestResult } from './selfTest';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 let answers: Record<string, () => Response>;
@@ -22,7 +23,9 @@ const byId = (results: SelfTestResult[]) => Object.fromEntries(results.map(resul
 
 beforeEach(() => {
   Object.assign(phone, { native: true, connected: true, push: 'granted', location: 'granted', admin: false });
+  vi.mocked(getDocFromServer).mockClear();
   answers = {
+    'https://identitytoolkit.googleapis.com/v1/projects': () => json({}),
     '/readyz': () => json({}),
     '/api/diagnostics/self': () => json({ session: 'ok', database: 'ok', push: 'ok' }),
     '/api/menu': () => json({ items: [{}] }),
@@ -95,5 +98,37 @@ describe('the self-test', () => {
     expect(fetch).toHaveBeenCalledWith(
       '/api/diagnostics/self?device=2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881', expect.anything(),
     );
+  });
+
+  it('gives a guest every check that needs no account, and names the rest without calling them broken', async () => {
+    const results = await runSelfTest(null, true);
+    expect(results.map(result => result.id)).toEqual([...GUEST_TEST_IDS]);
+    expect(byId(results)).toEqual({
+      network: 'pass', backend: 'pass', signin_service: 'pass', firebase: 'pass', notifications: 'pass',
+      location: 'pass', menu: 'pass', storage: 'pass', version: 'pass',
+      authentication: 'not_tested needs-sign-in', session: 'not_tested needs-sign-in', firestore: 'not_tested needs-sign-in',
+    });
+    // Reads only, in nobody's name: no token, no account document, no self-check of the server.
+    for (const [path, options] of vi.mocked(fetch).mock.calls) {
+      expect(path).not.toContain('/api/diagnostics');
+      expect(options).not.toMatchObject({ method: expect.anything() });
+      expect(options?.headers).toBeUndefined();
+    }
+    expect(vi.mocked(getDocFromServer).mock.calls).toEqual([['app_config/version']]);
+  });
+
+  it('does not alarm a guest whose phone was never asked about notifications', async () => {
+    phone.push = 'prompt';
+    answers['https://identitytoolkit.googleapis.com/v1/projects'] = () => json({}, 503);
+    expect(byId(await runSelfTest(null, true))).toMatchObject({
+      notifications: 'not_tested not-allowed', signin_service: 'fail HTTP 503',
+    });
+  });
+
+  it('keeps the list of someone signed in as the server knows it', () => {
+    expect(SELF_TEST_IDS).toEqual([
+      'network', 'backend', 'authentication', 'session', 'firebase', 'firestore',
+      'notifications', 'location', 'menu', 'storage', 'version',
+    ]);
   });
 });

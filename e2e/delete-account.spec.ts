@@ -43,7 +43,7 @@ async function setupCommonRoutes(
             };
             export const isNative = false;
             export const isWorkspace = true;
-            export const app = {};
+            export const app = { options: { apiKey: 'e2e-key' } };
             export const db = {};
             export const analytics = null;
             export const auth = {
@@ -136,6 +136,7 @@ async function setupCommonRoutes(
             export function collection(_db, col) { return { col }; }
             export function where(field, op, val) { return { field, op, val }; }
             export function query(col, clause) { return { col, clause }; }
+            export async function getDocFromServer() { return { exists: () => true, data: () => ({}) }; }
             export async function getDoc() { return { exists: () => false, data: () => ({}) }; }
             export async function getDocs(q) {
               const colName = q?.col?.col || '';
@@ -381,6 +382,54 @@ test('delete account button is not shown to guest accounts', async ({ page }) =>
   await expect(page.getByText('Semuanya dalam satu akaun')).toBeVisible();
   await expect(page.getByRole('button', { name: /Padam akaun|Delete account/i })).toHaveCount(0);
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`${theme}: a guest runs App diagnostics and copies the result; an account gets its own test`, async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width: 412, height: 915 });
+    await setupCommonRoutes(page, { simulateCustomer: true, startSignedOut: true });
+    const asked: string[] = [];
+    page.on('request', request => asked.push(new URL(request.url()).pathname));
+    await page.route('**/readyz', route => route.fulfill({ status: 503, json: {} }));
+    await page.route('https://identitytoolkit.googleapis.com/**', route => {
+      expect(route.request().method()).toBe('GET');
+      return route.fulfill({ json: {}, headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await page.route('**/api/menu', route => route.fulfill({ json: { items: [{}] } }));
+    await seedAppStorage(page, { language: 'bm', theme });
+    await page.goto('/#/settings');
+    await page.getByRole('button', { name: 'Diagnostik app' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Jalankan diagnostik' }).click();
+    await expect(dialog.getByRole('listitem').filter({ hasText: 'Server restoran' })).toContainText('Gagal');
+    await expect(dialog.getByRole('listitem').filter({ hasText: 'Servis log masuk' })).toContainText('Lulus');
+    // What needs an account is one line, and never a failure.
+    await expect(dialog.getByRole('listitem').filter({ hasText: 'Log masuk, Sesi, Data akaun anda' })).toContainText('Tak diujiPerlu log masuk');
+    await expect(dialog.getByRole('status')).toContainText('1 Gagal');
+    await dialog.getByRole('button', { name: 'Salin keputusan' }).click();
+    await expect(dialog.getByRole('button', { name: 'Disalin' })).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain('Diagnostik app: Wawasan Hub ');
+    expect(copied).toContain('Server restoran: Gagal (HTTP 503)');
+    expect(asked.filter(path => path.startsWith('/api/diagnostics'))).toEqual([]);
+
+    // Signing in, or out, while it is open: nobody sees the other one's result.
+    const setUser = (signedIn: boolean) => page.evaluate(async value => {
+      const { auth } = await import(/* @vite-ignore */ String('/src/firebaseConfig.ts')) as { auth: { __mockUser: unknown; __setUser: (user: unknown) => void } };
+      auth.__setUser(value ? auth.__mockUser : null);
+    }, signedIn);
+    await setUser(true);
+    await expect(dialog.getByText('menghantar keputusan kepada admin')).toBeVisible();
+    await expect(dialog.getByRole('listitem')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Jalankan diagnostik' }).click();
+    await expect(dialog.getByText('Laporan sudah sampai kepada admin.')).toBeVisible();
+    await expect(dialog.getByRole('listitem')).toHaveCount(11);
+    await expect(dialog.getByText('Salin keputusan')).toHaveCount(0);
+    await setUser(false);
+    await expect(dialog.getByText('Menyemak app ini tanpa akaun.')).toBeVisible();
+    await expect(dialog.getByRole('listitem')).toHaveCount(0);
+  });
+}
 
 test('delete account button is not shown to admin accounts', async ({ page }) => {
   await setupCommonRoutes(page, { adminVerified: true });
