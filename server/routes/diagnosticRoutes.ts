@@ -111,7 +111,9 @@ router.get('/diagnostics/self', selfLimiter, async (req, res) => {
   if (!identity) return res.status(401).json({ error: 'Sign in again to run the test.' });
   try {
     const user = (await getFirestore().collection('users').doc(identity.uid).get()).data();
-    return res.json({ session: 'ok', database: 'ok', push: await checkOwnPush(user?.fcmToken) });
+    // A hash of the asking phone's own notification address, to tell it from another one's.
+    const device = typeof req.query.device === 'string' ? req.query.device : '';
+    return res.json({ session: 'ok', database: 'ok', push: await checkOwnPush(user?.fcmToken, undefined, device) });
   } catch (error) {
     console.error('[Diagnostics] Self check failed:', error);
     return res.json({ session: 'ok', database: 'fail', push: 'unavailable' });

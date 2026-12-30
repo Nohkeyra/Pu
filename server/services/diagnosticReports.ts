@@ -152,7 +152,8 @@ export async function alertNewFailure(
   send: typeof notifyOwner = notifyOwner,
 ): Promise<boolean> {
   const failed = report.checks.filter(check => check.status === 'fail').length;
-  if (!failed) return false;
+  // Without internet the other failures are the person's connection, not something for the admin to fix.
+  if (!failed || report.checks.some(check => check.id === 'network' && check.status === 'fail')) return false;
   const db = getFirestore();
   const ref = db.collection('meta').doc('diagnostic_alert');
   const due = await db.runTransaction(async tx => {
@@ -180,8 +181,11 @@ export async function alertNewFailure(
 export async function checkOwnPush(
   token: unknown,
   send = (address: string) => getMessaging(getAdminApp()).send({ token: address, data: { type: 'health_check' } }, true),
-): Promise<'ok' | 'none' | 'invalid' | 'unavailable'> {
+  device = '',
+): Promise<'ok' | 'none' | 'other' | 'invalid' | 'unavailable'> {
   if (typeof token !== 'string' || !token.trim()) return 'none';
+  // One address is kept per account. A working one of another app or phone says nothing about this one.
+  if (/^[a-f0-9]{64}$/.test(device) && createHash('sha256').update(token.trim()).digest('hex') !== device) return 'other';
   try {
     await send(token.trim());
     return 'ok';

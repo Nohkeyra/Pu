@@ -24,6 +24,7 @@ const translations: Translation = {
   diag_code_turned_off: { en: 'Turned off in Settings', bm: 'Ditutup dalam Tetapan' },
   diag_code_no_device_address: { en: 'Turn notifications off, then on', bm: 'Tutup notifikasi, kemudian buka semula' },
   diag_code_server_none: { en: 'Turn notifications off, then on', bm: 'Tutup notifikasi, kemudian buka semula' },
+  diag_code_other_device: { en: 'This account’s notifications go to another app or phone', bm: 'Notifikasi akaun ini pergi ke app atau telefon lain' },
   diag_code_server_invalid: { en: 'Turn notifications off, then on', bm: 'Tutup notifikasi, kemudian buka semula' },
   diag_code_not_confirmed: { en: 'Could not confirm', bm: 'Tak dapat disahkan' },
   diag_code_empty: { en: 'The menu is empty', bm: 'Menu kosong' },
