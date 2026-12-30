@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
 import { getAssetUrl } from '@/lib/utils';
+import { drawLeaders, fitName, placeLabels } from './dishLabels';
 import { dishRiseLayout, PART_NAMES } from './dishRiseLayout';
 import { riseScene, wholeScene } from './dishScene';
 
@@ -49,15 +50,21 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
         surface.width = Math.round(width * ratio);
         surface.height = Math.round(height * ratio);
       }
-      scene.paint(context, pictures, width, height, ratio, getComputedStyle(box).color).forEach((label, index) => {
-        const element = names.current[index];
-        if (!element) return;
-        // A name keeps to the room between its part and the edge, and wraps if it must.
-        const left = scene.labels[index].side < 0;
-        element.style.opacity = String(label.opacity);
-        element.style.maxWidth = `${Math.max(64, left ? label.x : width - label.x)}px`;
-        element.style.transform = `translate(${label.x}px, ${label.y}px) translate(${left ? '-100%' : '0'}, -50%)`;
-      });
+      const anchors = scene.paint(context, pictures, width, height, ratio, getComputedStyle(box).color);
+      const elements = names.current.slice(0, anchors.length);
+      // A stage without names (the small one above the form) has none to place.
+      if (anchors.length && elements.length === anchors.length && elements.every(Boolean)) {
+        // The names share the sides; a long one wraps rather than reach the dish.
+        const sizes = elements.map(element => fitName(element!, Math.round(width * 0.25)));
+        const places = placeLabels(anchors, sizes, width, height);
+        places.forEach(({ left, top, side }, index) => {
+          const element = elements[index]!;
+          element.style.opacity = String(anchors[index].opacity);
+          element.style.textAlign = side < 0 ? 'left' : 'right';
+          element.style.transform = `translate(${left}px, ${top}px)`;
+        });
+        drawLeaders(context, places, getComputedStyle(elements[0]!).color, anchors[0].opacity, ratio);
+      }
       box.dataset.dish = moving ? 'moving' : scene.isWhole() ? 'packed' : 'apart';
     };
     const tick = (now: number) => {
@@ -107,12 +114,9 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
   return (
     <div ref={host} className="lc-dish-canvas" data-dish="packed" aria-hidden="true">
       <canvas ref={canvas} />
-      {labels.map(({ name, side }, index) => (
-        <span
-          key={`${image}:${index}`} ref={element => { names.current[index] = element; }}
-          className="lc-dish-part-label" data-side={side < 0 ? 'left' : 'right'}
-        >
-          <span>{PART_NAMES[name][language!]}</span>
+      {labels.map((name, index) => (
+        <span key={`${image}:${index}`} ref={element => { names.current[index] = element; }} className="lc-dish-part-label">
+          {PART_NAMES[name][language!]}
         </span>
       ))}
     </div>

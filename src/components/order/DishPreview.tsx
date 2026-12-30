@@ -4,7 +4,7 @@ import { dishRiseLayout } from './dishRiseLayout';
 import { DishStage } from './DishStage';
 
 /** Long enough to see the plate whole before it opens. */
-const ARRIVAL_MS = 450;
+const ARRIVAL_MS = 700;
 
 interface DishPreviewProps {
   bm: boolean;

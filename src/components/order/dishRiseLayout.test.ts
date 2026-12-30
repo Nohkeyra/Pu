@@ -1,10 +1,12 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CENTRE, dishRiseLayout, PART_NAMES, TILT } from './dishRiseLayout';
+import { dishRiseLayout, PART_NAMES } from './dishRiseLayout';
 
 const cutouts = readdirSync('public/assets/dishes/cutouts').filter(file => file.endsWith('.webp'));
 const layout = (file: string) => dishRiseLayout(`/assets/dishes/cutouts/${file}.webp`)!;
-const names = (file: string) => layout(file).pieces.map(({ label }) => PART_NAMES[label].bm);
+const drinks = readdirSync('public/assets/drinks/cutouts').filter(file => file.endsWith('.webp'));
+const labels = (file: string) => [...layout(file).stays, ...layout(file).pieces].map(({ label }) => label);
+const names = (file: string) => labels(file).map(label => PART_NAMES[label].bm);
 
 describe('dishRiseLayout', () => {
   it.each(cutouts)('opens %s inside the frame, from art that exists, with every part named', file => {
@@ -12,16 +14,30 @@ describe('dishRiseLayout', () => {
     for (const src of [dish.image, dish.plate, dish.whole]) expect(existsSync(`public${src}`), src).toBe(true);
     const [sheetWidth, sheetHeight] = dish.sheet;
     const [x, y, width, height] = dish.frame;
-    expect(dish.pieces.length).toBeGreaterThanOrEqual(2);
-    for (const { rect: [left, top, w, h], size, apart, label } of dish.pieces) {
+    expect(dish.pieces.length).toBeGreaterThanOrEqual(1);
+    const art = [...dish.pieces, ...dish.crumbs, ...(dish.pour ? [dish.pour] : [])];
+    for (const { rect: [left, top, w, h] } of art) {
       expect(left + w).toBeLessThanOrEqual(sheetWidth);
       expect(top + h).toBeLessThanOrEqual(sheetHeight);
+    }
+    for (const { label } of [...dish.stays, ...dish.pieces]) {
       expect(PART_NAMES[label]?.en, label).toBeTruthy();
       expect(PART_NAMES[label]?.bm, label).toBeTruthy();
+    }
+    for (const { size, apart } of dish.pieces) {
       expect(Math.abs(apart[0] - x) + size[0] / 2).toBeLessThanOrEqual(width / 2 + 1);
-      // The plate flattens about its middle, taking the places with it.
-      const risen = CENTRE + (apart[1] - CENTRE) * TILT;
-      expect(Math.abs(risen - y) + size[1] / 2).toBeLessThanOrEqual(height / 2 + 1);
+      expect(Math.abs(apart[1] - y) + size[1] / 2).toBeLessThanOrEqual(height / 2 + 1);
+    }
+  });
+
+  // Bottled and packet drinks have nothing to take apart.
+  it('opens the drinks that are made here and no bottled one', () => {
+    const opened = drinks.filter(file => dishRiseLayout(`/assets/drinks/cutouts/${file}`)).map(file => file.replace('.webp', ''));
+    expect(opened.sort()).toEqual(
+      ['air_kordial', 'kopi', 'kopi_o', 'milo', 'milo_o', 'nescafe', 'nescafe_o', 'sirap_bandung', 'teh_o', 'teh_tarik']);
+    for (const file of opened) {
+      const dish = dishRiseLayout(`/assets/drinks/cutouts/${file}.webp`)!;
+      for (const src of [dish.image, dish.plate, dish.whole]) expect(existsSync(`public${src}`), src).toBe(true);
     }
   });
 
@@ -38,9 +54,27 @@ describe('dishRiseLayout', () => {
 
   it('keeps the menu text in every Nasi Lemak', () => {
     for (const file of ['nasi_lemak_biasa', 'nasi_lemak_ayam_goreng', 'nasi_lemak_sambal_sotong']) {
-      expect(names(file)).toEqual(expect.arrayContaining(['Nasi santan', 'Timun', 'Kacang', 'Daun pisang']));
+      expect(names(file)).toEqual(expect.arrayContaining(['Nasi lemak', 'Timun', 'Kacang']));
+      expect(labels(file).map(label => PART_NAMES[label].en)).toContain('Nasi lemak');
     }
-    expect(names('nasi_lemak_ayam_goreng')).toContain('Sambal tumis');
+    expect(names('nasi_lemak_ayam_goreng')).toContain('Sambal');
+  });
+
+  // The owner's words: a white-rice dish and a nasi lemak are not the same menu.
+  it('calls the rice of Nasi Campur white rice, and only nasi lemak dishes nasi lemak', () => {
+    expect(names('nasi_campur')).toContain('Nasi putih');
+    for (const file of cutouts.map(file => file.replace('.webp', '')).filter(file => !file.startsWith('nasi_lemak'))) {
+      if (layout(file)) expect(names(file), file).not.toContain('Nasi lemak');
+    }
+  });
+
+  // The owner's words: the gravy stays in its bowl, with its name; a soup's gravy also pours into it.
+  it('names a bowl dish\'s gravy where it lies and pours it for a soup', () => {
+    const dish = layout('mee_kari');
+    expect(dish.pour).toBeDefined();
+    expect(dish.stays.map(({ label }) => PART_NAMES[label].bm)).toContain('Kuah kari');
+    expect(dish.pieces.map(({ label }) => PART_NAMES[label].bm)).not.toContain('Kuah kari');
+    expect(layout('nasi_briyani').pour).toBeUndefined();
   });
 
   it.each(['https://example.com/photo.webp', '/assets/dishes/cutouts/constructor.webp'])('has nothing to take out of %s', picture => {

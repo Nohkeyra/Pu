@@ -212,10 +212,13 @@ Owner request: the exploded view was tried on the landing for one release (#226)
 there, and now replaces the open/close tap in the order preview.
 
 - One dish at a time: the one chosen in the list comes apart on its own plain surface.
-- Every illustrated dish opens into its ingredients as an orderly stack (owner, 2026-12-30, "Nombor 1"): the empty plate, bowl or leaf at the bottom, the gravy and the rice or noodles above it, then the other ingredients in two columns, each with its name beside it. This replaces the parts cut out of the menu picture, and the briyani clip.
-- Ingredients (owner: "Gambar bahan tak sama sangat takpe, tapi bahan perlu sama"): the pictures may differ from the menu photo, the list may not. The restaurant's menu text comes first, then the menu photo, then Malaysian home-cook recipes for what neither settles. A dish gets a new ingredient only from those sources, and the owner's correction wins.
-- At rest the menu picture is shown as it is; on a tap it gives way to the plate while the ingredients travel straight to their places with a slight settle, and return the same way, a little faster. Nothing moves once they are out. An uploaded photo comes out whole.
-- Art: `public/assets/dishes/pieces/` (`{name}.webp` each dish's ingredients, `pinggan.webp`, `mangkuk.webp` and `daun.webp` under them), placement `src/components/order/dishStack.json`, names `src/components/order/dishPartNames.json`. The pictures are PakHub's ingredient art and cuts from the menu photos.
+- The food stays; what goes into it lifts out and floats low above it until the owner or customer closes it (owner, 2026-12-30). The plate never tips or turns; the view only draws back to make room.
+- How it opens goes by the dish's shape (owner, 2026-12-30: "pilah la jenis exploded view untuk menu tersebut"): rice, thick lauk and porridge rise in two columns; fried dishes, vegetables and kerabu burst; roti, tosai, egg and bergedil stack; kuih lie out; soups, lontong, asam pedas, masak lemak and milky drinks pour their gravy or milk into the bowl or cup. Made drinks open too; bottled and packet drinks do not.
+- Motion (owner: "Kata exploded, so kaboom lahh"): the burst goes off fast, a little past its place and back, with crumbs flying; roti, egg, kuih and the things beside a pour rise calmly. Closing is a quiet settling back. This replaces the earlier rule of no bounce.
+- The names stand in one column down each side on the bare surface, each tied to its part by a thin line, with no box behind it (`dishLabels.ts`). The rice, noodles, gravy, side bowls and the main food are named where they lie. Only Nasi Lemak dishes call their rice "Nasi lemak"; white rice is "Nasi putih".
+- Ingredients (owner: "Gambar bahan tak sama sangat takpe, tapi bahan perlu sama"): the pictures may differ from the menu photo, the list may not. The restaurant's menu text comes first, then the menu photo, then Malaysian home-cook recipes for what neither settles. The owner's correction wins.
+- At rest the menu picture is shown as it is. An uploaded photo comes out whole.
+- Art: `public/assets/dishes/pieces/` (`{name}.webp` each dish's or drink's cut-outs, crumbs and pour; `{name}_asas.webp` where the lifted items are painted off the menu photo), placement `src/components/order/dishStack.json`, names `src/components/order/dishPartNames.json`. The cut-outs are from the owner's own ingredient pictures.
 - Browser checks: `e2e/order-live-preview.spec.ts`.
 
 ### Steady progress card (2026-12-25)
