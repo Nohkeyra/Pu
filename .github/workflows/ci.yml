@@ -29,6 +29,7 @@ jobs:
       - run: npm run lint --if-present
       - run: npm run typecheck --if-present
       - run: npm run lint:structure
+      - run: npm run lint:visual
 
   test:
     name: Unit Tests (Vitest)

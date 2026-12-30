@@ -159,17 +159,23 @@ export function riseScene(dish: DishRise): DishScene {
       drawPart(context, pictures.get(dish.plate)!, WHOLE, CENTRE, CENTRE, PICTURE, PICTURE, shown * 2);
 
       const sheet = pictures.get(dish.image)!;
-      if (dish.pour) drawPour(context, sheet, dish.pour, now);
-      // Bits fly only on the way out; closing is a quiet settling back.
-      if (opening) drawCrumbs(context, sheet, dish, now);
       // Roti, egg and kuih rise calmly, and so do the things beside a pour; the rest burst.
       const lively = dish.style === 'layered' || dish.style === 'burst';
-      dish.pieces.forEach((piece, index) => {
+      const placed = dish.pieces.map(piece => {
         const done = lively ? burst((now - piece.start) / TRAVEL) : glide((now - piece.start) / (TRAVEL * 1.4));
         const [restX, restY] = piece.rest;
         const grown = mix(piece.restScale, 1, done);
-        drawPart(context, sheet, piece.rect, mix(restX, piece.apart[0], done), mix(restY, piece.apart[1], done),
-          piece.size[0] * grown, piece.size[1] * grown, there, lively ? (index % 2 ? -0.5 : 0.5) * (1 - done) : 0);
+        return { piece, done, x: mix(restX, piece.apart[0], done), y: mix(restY, piece.apart[1], done), width: piece.size[0] * grown, height: piece.size[1] * grown };
+      });
+      // Each lifted part throws a soft shadow just under itself, so it reads as hovering, not lying.
+      for (const { done, x, y, width: wide, height: tall } of placed) {
+        softShadow(context, x, y + tall * 0.5, wide * 0.42, wide * 0.14, 0.3 * clamp01(done), shadow);
+      }
+      if (dish.pour) drawPour(context, sheet, dish.pour, now);
+      // Bits fly only on the way out; closing is a quiet settling back.
+      if (opening) drawCrumbs(context, sheet, dish, now);
+      placed.forEach(({ piece, done, x, y, width: wide, height: tall }, index) => {
+        drawPart(context, sheet, piece.rect, x, y, wide, tall, there, lively ? (index % 2 ? -0.5 : 0.5) * (1 - done) : 0);
       });
       const opacity = smooth((now / end - 0.85) / 0.15);
       const zoom = zoomFor({ x: frameX, y: frameY, width: frameWidth, height: frameHeight }, width, height);
