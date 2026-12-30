@@ -1,10 +1,10 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 const pickerFixture = `<!doctype html><meta charset="utf-8">
-<style>.leaflet-container { height:260px; width:450px }</style>
 <div id="root"></div><script type="module">
 import React from '/node_modules/.vite/deps/react.js';
 import ReactDOM from '/node_modules/.vite/deps/react-dom_client.js';
+import '/src/index.css';
 import LocationAutocompletePicker from '/src/components/order/LocationAutocompletePicker.tsx';
 function Fixture() {
   const [venue, setVenue] = React.useState({ address: '' });
@@ -27,6 +27,10 @@ async function openPicker(page: Page, search: (route: Route) => unknown, reverse
     const url = new URL(route.request().url());
     if (url.pathname === '/api/locations/search') { void search(route); return; }
     if (url.pathname === '/api/locations/reverse') { void reverse(route); return; }
+    // The map library draws an empty ground without its tiles.
+    if (url.hostname === 'tiles.openfreemap.org') return route.fulfill(url.pathname.endsWith('.pbf')
+      ? { body: '' }
+      : { json: { tilejson: '3.0.0', tiles: ['https://tiles.openfreemap.org/t/{z}/{x}/{y}.pbf'], maxzoom: 14 } });
     if (url.hostname !== 'localhost') return route.abort();
     if (url.pathname === '/__venue-picker') return route.fulfill({ contentType: 'text/html', body: pickerFixture });
     return route.continue();
@@ -61,7 +65,6 @@ test('Android searches through the configured API on demand and clears a pin aft
 
   await address.fill('Different Hall B');
   await expect(page.locator('#saved-venue')).toHaveText(JSON.stringify({ address: 'Different Hall B' }));
-  await expect(page.locator('.wawasan-venue-marker')).toHaveCount(0);
 });
 
 test('a response for an earlier address or pin cannot overwrite a later selection', async ({ page }) => {
@@ -79,18 +82,33 @@ test('a response for an earlier address or pin cannot overwrite a later selectio
   }] } }).catch(() => undefined);
   await expect(page.getByRole('listbox')).toHaveCount(0);
 
-  const map = page.locator('.leaflet-container');
-  await map.click({ position: { x: 50, y: 80 } });
+  // A move of the map asks for the address under the pin; a later move wins.
+  await page.getByRole('button', { name: 'Choose on the map' }).click();
+  const picker = page.getByRole('dialog');
+  const map = picker.locator('.wawasan-picker-map canvas');
+  await expect(map).toBeVisible();
+  const drag = async (dx: number) => {
+    const box = (await map.boundingBox())!;
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + 40, { steps: 8 });
+    await page.mouse.up();
+  };
+  await drag(90);
   await expect.poll(() => lookups.length).toBe(1);
-  await map.click({ position: { x: 330, y: 140 } });
+  await drag(-160);
   await expect.poll(() => lookups.length).toBe(2);
-  await expect(address).toHaveValue(/^-?\d+\.\d+, -?\d+\.\d+$/);
-  await lookups[1].fulfill({ json: { displayName: 'New pin' } });
-  await expect(address).toHaveValue('New pin');
+  await lookups[1].fulfill({ json: { displayName: 'New pin, Presint 2' } });
+  await expect(picker).toContainText('New pin');
   await lookups[0].fulfill({ json: { displayName: 'Old pin' } }).catch(() => undefined);
+  await expect(picker).not.toContainText('Old pin');
+  await picker.getByRole('button', { name: 'Deliver here' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(address).toHaveValue('New pin, Presint 2');
   const latest = new URL(lookups[1].request().url());
   await expect(page.locator('#saved-venue')).toHaveText(JSON.stringify({
-    address: 'New pin',
+    address: 'New pin, Presint 2',
     coordinates: { lat: Number(latest.searchParams.get('lat')), lng: Number(latest.searchParams.get('lon')) },
   }));
 });

@@ -76,6 +76,7 @@ Record a new decision here with the date and his words.
 | Customers type their finance office's email once ("isi sekali sahaja"), one value in Pu and PakHub; the office must accept before any invoice goes there, then the tick beside it lights up fluorescent green, the box stays as it was ("restore container , kekalkan icon menyala sahaja"); not tied to sign-in, not on the invoice | 2026-12-25 | invoices-and-petronas |
 | An invoice unpaid for 30 days gets a prepared reminder; the admin presses send, nothing goes out by itself | 2026-12-25 | invoices-and-petronas |
 | Simple screens: "Takkan semua tempat nak display semua maklumat ... make it simple , click to view more"; "Yang tak penting tak perlu la sumbat masuk dalam kad" | 2026-12-25 | brand-and-ui |
+| Maps: "Baiki semua" after seeing old beside proposed: MapLibre like PakHub in warm brown shades (replaces the dark orange tile filter of 2026-12-17), arrival minutes, picker on the whole screen with a fixed pin | 2026-12-30 | brand-and-ui |
 
 ## Claude's own choices, not a standard and not an owner decision
 

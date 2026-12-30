@@ -67,19 +67,24 @@ test('a typed billing address survives picking a company and is shown for review
   await page.getByRole('option').nth(1).click();
   await expect(billing).toHaveValue('Aras 5, Menara Contoh, Putrajaya');
 
-  for (const name of ['Pusatkan pin', 'Besarkan peta', 'Kesan lokasi GPS', 'Zoom in', 'Zoom out']) {
+  for (const name of ['Kesan lokasi GPS', 'Pilih pada peta']) {
     const box = (await page.getByRole('button', { name }).boundingBox())!;
+    expect(box.height, name).toBeGreaterThanOrEqual(44);
+  }
+
+  // The map takes the whole screen; every control on it is a full touch target.
+  await page.getByRole('button', { name: 'Pilih pada peta' }).click();
+  const picker = page.getByRole('dialog');
+  for (const name of ['Kembali', 'Cari alamat', 'Guna lokasi saya', 'Hantar ke sini']) {
+    const box = (await picker.getByRole('button', { name }).boundingBox())!;
     expect(box.height, name).toBeGreaterThanOrEqual(44);
     expect(box.width, name).toBeGreaterThanOrEqual(44);
   }
-
-  // The dark theme's cream + sat on Leaflet's white button and could not be read.
-  await page.evaluate(() => document.documentElement.classList.replace('light', 'dark') || document.documentElement.classList.add('dark'));
-  const zoom = await page.getByRole('button', { name: 'Zoom in' }).evaluate((el) => {
-    const style = getComputedStyle(el);
-    return { ink: style.color, surface: style.backgroundColor };
-  });
-  expect(zoom).toEqual({ ink: 'rgb(255, 248, 236)', surface: 'rgb(46, 39, 38)' });
+  // Nothing is chosen yet, and the screen says what to do.
+  await expect(picker.getByRole('button', { name: 'Hantar ke sini' })).toBeDisabled();
+  await expect(picker).toContainText('Gerakkan peta supaya pin berada di lokasi majlis.');
+  await picker.getByRole('button', { name: 'Kembali' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.locator('#contact-name').fill('Ahmad bin Abdullah');
   await page.locator('#contact-phone').fill('0123456789');

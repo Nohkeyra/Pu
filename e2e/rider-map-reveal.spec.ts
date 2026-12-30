@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-// Real order cards, dialog, Leaflet and reveal animation. Only GPS/service data,
-// routing and map tile images are simulated. This is browser proof, not APK footage.
+// Real order cards, dialog, map and reveal animation. Only GPS/service data,
+// routing and map tiles are simulated. This is browser proof, not APK footage.
 const fixture = `
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <div id="root"></div><script type="module">
@@ -60,8 +60,10 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         await page.addInitScript(() => localStorage.setItem('wawasan_language', 'en'));
         await page.route('**/*', route => {
           const url = new URL(route.request().url());
-          if (url.hostname === 'router.project-osrm.org') return route.fulfill({ json: { routes: [{ geometry: { coordinates: [[101.6781, 2.9301], [101.6788, 2.9305]] } }] } });
-          if (url.hostname === 'tile.openstreetmap.org') return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVYQAAAAASUVORK5CYII=', 'base64') });
+          if (url.pathname === '/api/locations/route') return route.fulfill({ json: { routes: [{ geometry: { coordinates: [[101.6781, 2.9301], [101.6788, 2.9305]] }, duration: 300, distance: 900 }] } });
+          if (url.hostname === 'tiles.openfreemap.org') return route.fulfill(url.pathname.endsWith('.pbf')
+            ? { body: '' }
+            : { json: { tilejson: '3.0.0', tiles: ['https://tiles.openfreemap.org/t/{z}/{x}/{y}.pbf'], maxzoom: 14 } });
           if (!['localhost', '127.0.0.1'].includes(url.hostname)) return route.abort();
           if (url.pathname === '/__rider-reveal') return route.fulfill({ contentType: 'text/html', body: fixture });
           if (url.pathname === '/src/hooks/delivery/useRiderTracking.ts') return route.fulfill({ contentType: 'application/javascript', body: `
@@ -84,10 +86,10 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         const stage = page.locator('.rider-map-reveal');
         await expect(stage).toHaveAttribute('data-phase', 'open');
         await expect(page.getByRole('dialog')).toHaveCount(1);
-        await expect(page.locator('.leaflet-container')).toHaveCount(1);
+        await expect(page.locator('.rider-map .maplibregl-canvas')).toHaveCount(1);
         await expect(page.locator('.rider-pin--live')).toHaveCount(1);
-        await expect(page.locator('.rider-sheet .rider-metrics')).toHaveCount(1);
-        await expect(page.locator('.rider-map .rider-metrics')).toHaveCount(0);
+        await expect(page.locator('.rider-sheet h2')).toHaveText('Arriving in 7 min');
+        await expect(page.locator('.rider-sheet').getByRole('link', { name: 'WhatsApp the restaurant' })).toHaveCount(1);
         const geometry = await page.evaluate(() => {
           const map = document.querySelector('.rider-map')!.getBoundingClientRect();
           const pin = document.querySelector('.rider-pin--live')!.getBoundingClientRect();

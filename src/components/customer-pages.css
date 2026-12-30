@@ -1232,17 +1232,6 @@ html.wawasan-native .settings-app-info :is(.settings-app-info-brand, .settings-a
 @media (max-width: 1023px) {
   .customer-order-form:is([data-step="3"], [data-step="4"]) .customer-order-preview-anchor .lc-paper-copy p { display: none; }
 }
-/* Map zoom buttons: Leaflet draws them at 30px; touch targets here are at least 44px (K3).
-   Its white button also hid the dark theme's cream + and −, so both colours come from tokens. */
-.customer-page .leaflet-touch .leaflet-bar a,
-.customer-page .leaflet-bar a {
-  width: 44px;
-  height: 44px;
-  line-height: 44px;
-  background-color: var(--ui-surface);
-  color: var(--ui-ink);
-}
-
 /* The round "back to top" button floats over the last 48px above the app's tab bar.
    Room at the end lets the last row scroll clear of it. The order wizard has no such button. */
 html.wawasan-native .customer-page:not(.customer-order-page) .customer-content > :last-child { margin-bottom: 3.5rem; }

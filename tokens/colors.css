@@ -226,24 +226,44 @@
   --color-success-soft: color-mix(in srgb, var(--ui-green) 30%, var(--ui-canvas));
   --color-warning-soft: color-mix(in srgb, var(--ui-yellow) 16%, var(--ui-canvas));
   --color-danger-soft: color-mix(in srgb, var(--ui-orange) 26%, var(--ui-canvas));
-  /* Rider map, dark orange (owner request 2026-12-17): OpenStreetMap tiles are
-     tone-mapped into these colours by an SVG filter; see src/lib/riderMapTone.ts. */
-  --ui-map-ground: var(--ui-canvas);
-  --ui-map-block: color-mix(in srgb, var(--ui-orange) 10%, var(--ui-surface));
-  --ui-map-street: color-mix(in srgb, var(--ui-orange) 30%, var(--ui-surface));
-  --ui-map-major: var(--ui-orange);
-  --ui-map-label: var(--ui-paper);
 }
 
-/* Legacy white alias, still used by components and CSS; rider map route line
-   (light theme keeps standard map tiles, dark tone-maps them). */
+/* Legacy white alias, still used by components and CSS; map colours of the light theme. */
 :root {
   --ui-legacy-white: var(--ui-surface);
   --ui-map-route: var(--ui-action);
+  /* Daylight map, the same warm set as PakHub. */
+  --ui-map-land: #F6EFE3;
+  --ui-map-green: #DFE5CB;
+  --ui-map-water: #B7D2DC;
+  --ui-map-path: #E5DBCA;
+  --ui-map-small: #FFFFFF;
+  --ui-map-mid: #FFFFFF;
+  --ui-map-big: #FFFFFF;
+  --ui-map-low: #E6DAC8;
+  --ui-map-high: #CDBDA7;
+  --ui-map-text: #3A2C22;
+  --ui-map-halo: #FFFDF8;
+  --ui-map-hall: #7A3600;
 }
 .dark {
   --ui-legacy-white: var(--ui-ink);
   --ui-map-route: var(--ui-yellow);
+  /* These must stay after the daylight set above: both selectors weigh the same.
+     Map (MapLibre, owner request 2026-12-30): warm shades of the espresso canvas, so that only
+     the road to follow and the rider stand out. Read by src/lib/wawasanMap. */
+  --ui-map-land: var(--ui-espresso);
+  --ui-map-green: #263023;
+  --ui-map-water: #17333F;
+  --ui-map-path: color-mix(in srgb, var(--ui-paper) 14%, var(--ui-espresso));
+  --ui-map-small: color-mix(in srgb, var(--ui-paper) 26%, var(--ui-espresso));
+  --ui-map-mid: color-mix(in srgb, var(--ui-paper) 44%, var(--ui-espresso));
+  --ui-map-big: color-mix(in srgb, var(--ui-paper) 64%, var(--ui-espresso));
+  --ui-map-low: color-mix(in srgb, var(--ui-paper) 10%, var(--ui-espresso));
+  --ui-map-high: color-mix(in srgb, var(--ui-paper) 28%, var(--ui-espresso));
+  --ui-map-text: var(--ui-paper);
+  --ui-map-halo: var(--ui-espresso);
+  --ui-map-hall: color-mix(in srgb, var(--ui-yellow) 45%, var(--ui-paper));
 }
 
 /* Controlled accent customizer: only colours derived from active four-colour mode. */

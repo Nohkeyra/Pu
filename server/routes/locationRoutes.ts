@@ -95,13 +95,13 @@ function getFromCache<T>(cache: Map<string, CachedEntry<T>>, key: string): T | n
   return entry.data;
 }
 
-function setInCache<T>(cache: Map<string, CachedEntry<T>>, key: string, data: T): void {
+function setInCache<T>(cache: Map<string, CachedEntry<T>>, key: string, data: T, ttlMs = CACHE_TTL_MS): void {
   // Prune older entries if cache grows past 200 items
   if (cache.size > 200) {
     const oldestKey = cache.keys().next().value;
     if (oldestKey) cache.delete(oldestKey);
   }
-  cache.set(key, { data, expiresAt: Date.now() + CACHE_TTL_MS });
+  cache.set(key, { data, expiresAt: Date.now() + ttlMs });
 }
 
 export interface LocationSuggestion {
@@ -300,6 +300,136 @@ router.get('/locations/reverse', async (req: Request, res: Response) => {
       error: outcome.error,
     });
   }
+  return res.json({ success: true, ...outcome.data, cached: false });
+});
+
+/** One road in the shape both apps already read (the OSRM one): points are [longitude, latitude]. */
+export interface RoadRoute {
+  geometry: { type: 'LineString'; coordinates: [number, number][] };
+  duration: number | null;
+  distance: number | null;
+}
+
+type RoadProvider = 'openrouteservice' | 'osrm';
+interface RoadAnswer {
+  routes: RoadRoute[];
+  provider: RoadProvider;
+}
+
+const ROUTE_CACHE_TTL_MS = 30 * 1000;
+const routeCache = new Map<string, CachedEntry<RoadAnswer>>();
+const inFlightRoute = new Map<string, Promise<UpstreamOutcome<RoadAnswer>>>();
+
+// A tracking map asks twice a minute. This also keeps one caller from spending the day's quota quickly.
+const routeLimiter = createLocalRateLimiter({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: 'Too many route lookups. Please try again later.' },
+});
+
+/** "lat,lng" inside Malaysia, where the deliveries are; anything else is refused. */
+function parsePoint(value: unknown): { lat: number; lng: number } | null {
+  if (typeof value !== 'string') return null;
+  const match = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(value);
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lng = Number(match[2]);
+  return lat >= 0.8 && lat <= 7.5 && lng >= 99.5 && lng <= 119.5 ? { lat, lng } : null;
+}
+
+function toRoad(coordinates: unknown, duration: unknown, distance: unknown): RoadRoute | null {
+  if (!Array.isArray(coordinates)) return null;
+  const points = coordinates.filter(
+    (point): point is [number, number] => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]),
+  ).map(point => [point[0], point[1]] as [number, number]);
+  if (points.length < 2) return null;
+  return {
+    geometry: { type: 'LineString', coordinates: points },
+    duration: typeof duration === 'number' && Number.isFinite(duration) ? duration : null,
+    distance: typeof distance === 'number' && Number.isFinite(distance) ? distance : null,
+  };
+}
+
+/**
+ * openrouteservice when ORS_API_KEY is set on the server. Until then the OSRM demo server, as the
+ * apps used directly before; its terms allow non-commercial use only, so the key ends that.
+ */
+async function lookUpRoad(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+  signal: AbortSignal,
+): Promise<UpstreamOutcome<RoadAnswer>> {
+  const key = process.env.ORS_API_KEY?.trim();
+  const start = `${from.lng},${from.lat}`;
+  const end = `${to.lng},${to.lat}`;
+  const response = key
+    ? await fetch(`https://api.heigit.org/openrouteservice/v2/directions/driving-car?start=${start}&end=${end}`, {
+        signal,
+        headers: { Authorization: key, Accept: 'application/geo+json, application/json' },
+      })
+    : await fetch(`https://router.project-osrm.org/route/v1/driving/${start};${end}?overview=full&geometries=geojson`, {
+        signal,
+        headers: { 'User-Agent': 'RestoranWawasan/1.3' },
+      });
+
+  if (!response.ok) return { ok: false, status: 502, error: 'Route service unavailable.' };
+
+  const body = (await response.json()) as any;
+  const road = key
+    ? toRoad(
+        body?.features?.[0]?.geometry?.coordinates,
+        body?.features?.[0]?.properties?.summary?.duration,
+        body?.features?.[0]?.properties?.summary?.distance,
+      )
+    : toRoad(body?.routes?.[0]?.geometry?.coordinates, body?.routes?.[0]?.duration, body?.routes?.[0]?.distance);
+  return { ok: true, data: { routes: road ? [road] : [], provider: key ? 'openrouteservice' : 'osrm' } };
+}
+
+/**
+ * GET /api/locations/route?from=lat,lng&to=lat,lng
+ * The road between the rider and the venue, for the delivery maps of Pu and PakHub.
+ */
+router.get('/locations/route', async (req: Request, res: Response) => {
+  const from = parsePoint(req.query.from);
+  const to = parsePoint(req.query.to);
+  if (!from || !to) {
+    return res.status(400).json({ success: false, error: 'from and to must be "lat,lng" points in Malaysia.', routes: [] });
+  }
+
+  // About 11 m: the customer and the admin looking at one delivery share the answer.
+  const cacheKey = [from.lat, from.lng, to.lat, to.lng].map(value => value.toFixed(4)).join(',');
+  const cached = getFromCache<RoadAnswer>(routeCache, cacheKey);
+  if (cached) return res.json({ success: true, ...cached, cached: true });
+
+  let flight = inFlightRoute.get(cacheKey);
+  if (!flight) {
+    if (!(await applyRateLimiter(routeLimiter, req, res))) return;
+    flight = (async (): Promise<UpstreamOutcome<RoadAnswer>> => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 6000);
+      try {
+        const outcome = await lookUpRoad(from, to, controller.signal);
+        if (outcome.ok) setInCache(routeCache, cacheKey, outcome.data, ROUTE_CACHE_TTL_MS);
+        return outcome;
+      } catch (err: unknown) {
+        const isAbort = err instanceof Error && err.name === 'AbortError';
+        return {
+          ok: false,
+          status: isAbort ? 504 : 502,
+          error: isAbort ? 'Route lookup timed out.' : 'Failed to look up the route.',
+        };
+      } finally {
+        clearTimeout(timeout);
+        inFlightRoute.delete(cacheKey);
+      }
+    })();
+    inFlightRoute.set(cacheKey, flight);
+  }
+
+  const outcome = await flight;
+  if (!outcome.ok) return res.status(outcome.status).json({ success: false, error: outcome.error, routes: [] });
   return res.json({ success: true, ...outcome.data, cached: false });
 });
 

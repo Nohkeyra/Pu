@@ -24,7 +24,9 @@ Web menggunakan `watchPosition` hanya selepas Mula. Henti, tutup peta atau pageh
 
 ## Peta
 
-OpenStreetMap, Nominatim dan OSRM yang sudah digunakan projek dikekalkan. URL jubin dibetulkan kepada endpoint rasmi tunggal dan atribusi dipaparkan. WebView mengenalkan app dalam User-Agent. Tiada muat turun kawasan luar talian. Destinasi hasil carian alamat dilabel sebagai anggaran; alamat gagal tidak diganti dengan koordinat rekaan. Jarak yang dipaparkan ialah jarak terus, bukan jarak jalan. Jika jubin/laluan/carian alamat gagal, status GPS masih boleh digunakan dan terdapat kawalan cuba semula. Provider awam ini mempunyai ketersediaan best-effort; tiada jaminan perkhidmatan produksi khusus. Alamat carian dan koordinat laluan dihantar kepada provider peta berkenaan seperti aliran peta yang sedia ada.
+Peta guna MapLibre GL dengan jubin vektor OpenFreeMap (percuma, tanpa kunci), sama seperti PakHub: `src/lib/wawasanMap/` (bentuk dalam `style.json`, warna dalam `tokens/colors.css` sebagai `--ui-map-*`). Bangunan 3D dilukis ikut ketinggian dan bahagian sebenar dalam data OpenStreetMap. Pekerja MapLibre dibina sebagai fail `.js` sendiri supaya CSP `worker-src 'self'` kekal.
+
+Laluan jalan raya diminta daripada server (`GET /api/locations/route`). Server guna openrouteservice bila `ORS_API_KEY` dipasang pada Render; sebelum itu ia guna server demo OSRM, yang hanya untuk kegunaan bukan komersial. Masa sampai = masa jalan campur 30% untuk trafik, hanya bila lokasi rider langsung. Carian alamat kekal Nominatim melalui server. Tiada muat turun kawasan luar talian. Destinasi hasil carian alamat dilabel sebagai anggaran; alamat gagal tidak diganti dengan koordinat rekaan. Jika peta, laluan atau carian alamat gagal, status GPS masih boleh digunakan dan ada kawalan cuba semula. Provider awam ini best-effort, tiada jaminan perkhidmatan. Alamat carian dan koordinat laluan dihantar kepada provider berkenaan.
 
 ## Memasang patch
 

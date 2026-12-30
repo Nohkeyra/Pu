@@ -78,26 +78,27 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await page.clock.install();
       await page.route('**/*', route => {
         const url = new URL(route.request().url());
-        if (url.hostname === 'router.project-osrm.org') {
+        if (url.pathname === '/api/locations/route') {
           requests++;
           if (requests > 1) { pending = route; return; }
           return route.fulfill({ json: { routes: [{ geometry: { coordinates: [[101.6781, 2.9301], [101.6788, 2.9305]] } }] } });
         }
-        if (url.hostname === 'tile.openstreetmap.org') return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVYQAAAAASUVORK5CYII=', 'base64') });
+        if (url.hostname === 'tiles.openfreemap.org') return route.fulfill(url.pathname.endsWith('.pbf')
+          ? { body: '' }
+          : { json: { tilejson: '3.0.0', tiles: ['https://tiles.openfreemap.org/t/{z}/{x}/{y}.pbf'], maxzoom: 14 } });
         if (!['localhost', '127.0.0.1'].includes(url.hostname)) return route.abort();
         if (url.pathname === '/__motion-foundation') return route.fulfill({ contentType: 'text/html', body: fixture });
         return route.continue();
       });
       await page.goto('/__motion-foundation?screen=map');
-      const line = page.locator('.rider-route-line');
-      await expect(line).toHaveCount(1);
+      const map = page.locator('.rider-map-wrap');
+      await expect(map).toHaveAttribute('data-route', 'shown');
       await page.clock.fastForward(30_000);
       await expect.poll(() => Boolean(pending)).toBe(true);
       await page.getByRole('button', { name: 'Complete', exact: true }).click();
       await pending!.fulfill({ status: 503, body: 'Simulated route refresh failure' });
       await expect(page.locator('.rider-map--completed')).toHaveCount(1);
-      await expect(line).toHaveCount(1);
-      await expect(line).toHaveCSS('stroke-opacity', '0');
+      await expect(map).toHaveAttribute('data-route', 'faded');
       await expect(page.getByText('Route unavailable. Location markers remain visible.')).toHaveCount(0);
       await page.clock.fastForward(31_000);
       expect(requests).toBe(2);

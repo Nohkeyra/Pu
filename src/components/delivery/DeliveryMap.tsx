@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Check, CircleStop, Crosshair, MapPin, MessageCircle, Navigation, Phone, Radio, ShieldCheck, Truck, WifiOff } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Check, CircleStop, MapPin, MessageCircle, Navigation, Phone, ShieldCheck, Truck, WifiOff } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useLanguage } from '@/context/LanguageContext';
 import { useRiderTracking } from '@/hooks/delivery/useRiderTracking';
+import { RESTORAN_CONTACT } from '@/constants/contact';
 import { canTrackRiderForOrder, distanceMetres, getDeliveryStage, formatRiderDistance, isFreshRiderLocation, validCoordinates } from '@/lib/riderTracking';
 import { launchMaps, launchWhatsApp } from '@/lib/nativeService';
 import { extendRiderSharing, isNativeRider, RiderTrackingError, startOtwGroup, startRiderSharing, stopRiderSharing } from '@/services/riderTrackingService';
 import type { Order } from '@/types';
-import { RiderRouteMap, type MapPoint } from './RiderRouteMap';
+import { RiderRouteMap, type MapPoint, type RoadAhead } from './RiderRouteMap';
 import { RiderMapReveal, type TrackingMapOrigin } from './RiderMapReveal';
 import './rider-tracking.css';
 
@@ -26,6 +27,7 @@ export function DeliveryMap({ order, onClose, onMarkDelivered, isAdmin = false, 
   const text = (ms: string, en: string) => bm ? ms : en;
   const { snapshot, connection, device, now, refresh } = useRiderTracking(order.id, isAdmin);
   const [destination, setDestination] = useState<MapPoint | null>(null);
+  const [road, setRoad] = useState<RoadAhead | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmFinish, setConfirmFinish] = useState(false);
@@ -54,7 +56,7 @@ export function DeliveryMap({ order, onClose, onMarkDelivered, isAdmin = false, 
   const finished = stage === 'delivered' || status === 'completed';
   const trackable = canTrackRiderForOrder({ status, deliveryStage: stage });
   const live = !finished && connection === 'connected' && !(isAdmin && device.orderId === order.id && device.phase === 'offline') && isFreshRiderLocation(location, session, now);
-  const point = connection !== 'forbidden' && location?.source === 'gps' && validCoordinates(location.lat, location.lng) ? { lat: location.lat, lng: location.lng } : null;
+  const point = connection !== 'forbidden' && location?.source === 'gps' && validCoordinates(location.lat, location.lng) ? { lat: location.lat, lng: location.lng, heading: location.heading } : null;
   const sharingThisOrder = device.active && device.orderId === order.id;
   const anotherOrder = device.active && device.orderId !== order.id;
   const uploadOffline = sharingThisOrder && device.phase === 'offline';
@@ -67,6 +69,12 @@ export function DeliveryMap({ order, onClose, onMarkDelivered, isAdmin = false, 
   const badge = connection === 'loading' ? text('Menyemak lokasi…', 'Checking location…') : connection === 'forbidden' ? text('Akses tidak tersedia', 'Access unavailable') : finished ? text('Selesai', 'Completed') : connection === 'offline' || uploadOffline ? text('Tiada sambungan', 'Offline') : live ? text('Langsung', 'Live') : point ? text('Lokasi terakhir', 'Last location') : sharingThisOrder ? text('Mencari GPS', 'Finding GPS') : text('Belum bersiaran', 'Not sharing yet');
   const title = finished ? text('Pesanan telah dihantar', 'Your order has arrived') : live ? text('Rider anda dalam perjalanan', 'Your rider is on the way') : sharingThisOrder ? text('Menyambungkan lokasi anda', 'Connecting your location') : point ? text('Menunggu kemas kini rider', 'Waiting for a rider update') : text('Ikuti perjalanan pesanan anda', 'Follow your order’s journey');
   const detail = connection === 'forbidden' ? text('Log masuk dengan akaun pemilik pesanan atau akaun admin.', 'Sign in as the order owner or an administrator.') : live ? text('Lokasi dikemas kini daripada GPS telefon rider.', 'Location updated from your rider’s phone GPS.') : point ? text('Penanda menunjukkan lokasi terakhir. Ia bukan lokasi langsung.', 'The marker shows the last known location. It is not live.') : text('Lokasi akan muncul selepas rider mula berkongsi dan GPS diterima.', 'Location appears after the rider starts sharing and a GPS fix is received.');
+
+  const eta = live && road ? road : null;
+  const headline = eta ? text(`Sampai dalam ${eta.minutes} minit`, `Arriving in ${eta.minutes} min`) : title;
+  const subline = eta
+    ? text('Rider anda dalam perjalanan', 'Your rider is on the way') + (eta.metres === null ? '' : ` · ${formatRiderDistance(eta.metres)}`)
+    : !live && point ? `${detail} ${text('Kemas kini', 'Updated')} ${lastSeen}.` : detail;
 
   const action = async (task: () => Promise<unknown>) => {
     setBusy(true); setError('');
@@ -101,22 +109,19 @@ export function DeliveryMap({ order, onClose, onMarkDelivered, isAdmin = false, 
         <DialogDescription className="sr-only">{text('Peta GPS rider dan status perkongsian lokasi pesanan.', 'Rider GPS map and order location-sharing status.')}</DialogDescription>
       </header>
       <div className="rider-layout">
-        <RiderRouteMap address={order.location} rider={point} live={live} finished={finished} bm={bm} onDestination={setDestination} initialCoordinates={order.locationCoordinates} bottomInset={mapBottomInset} />
+        <RiderRouteMap address={order.location} rider={point} live={live} finished={finished} bm={bm} onDestination={setDestination} onRoad={setRoad} initialCoordinates={order.locationCoordinates} bottomInset={mapBottomInset} />
         <section ref={sheetRef} className="rider-sheet" aria-label={text('Butiran penjejakan', 'Tracking details')}>
           <div className="rider-sheet-body">
           <div className="rider-sheet-handle" aria-hidden="true" />
-          <div className="rider-status-row"><span className={`rider-status ${live ? 'is-live' : ''}`} role="status"><span className="rider-dot" />{badge}</span><span className="rider-order-ref">#{(order.invoiceNo || order.id || '').slice(-14)}</span></div>
-          <h2>{title}</h2><p className="rider-description">{detail}</p>
-          <div className="rider-metrics">
-            <div><Crosshair size={18} /><span>{text('Ketepatan GPS', 'GPS accuracy')}<strong>{point && location ? `±${Math.round(location.accuracy)} m` : '—'}</strong></span></div>
-            <div><Radio size={18} /><span>{text('Kemas kini', 'Last update')}<strong>{point ? lastSeen : '—'}</strong></span></div>
-          </div>
+          <div className="rider-status-row"><span className={`rider-status ${live ? 'is-live' : ''}`} role="status"><span className="rider-dot" />{badge}</span>{isAdmin && <span className="rider-order-ref">#{(order.invoiceNo || order.id || '').slice(-14)}</span>}</div>
+          <h2>{headline}</h2><p className="rider-description">{subline}</p>
           <ol className="rider-progress" aria-label={text('Perjalanan pesanan', 'Order journey')}>
             <li className="is-done"><span><Check size={15} /></span>{text('Disahkan', 'Confirmed')}</li>
             <li className={stage === 'on_the_way' || finished ? 'is-done' : ''}><span><Truck size={15} /></span>{text('Perjalanan', 'On the way')}</li>
             <li className={finished ? 'is-done' : ''}><span><MapPin size={15} /></span>{text('Dihantar', 'Delivered')}</li>
           </ol>
-          <div className="rider-destination"><span className="rider-destination-icon"><MapPin size={20} /></span><div><small>{text('DESTINASI', 'DESTINATION')}</small><strong>{order.name}</strong><p>{order.location}</p>{isAdmin && order.locationDetails?.trim() && <p>{order.locationDetails.trim()}</p>}{destination && <small>{text('Pin anggaran berdasarkan alamat', 'Approximate pin based on address')}</small>}{live && point && destination && <em>{text('Jarak terus', 'Straight-line distance')}: {formatRiderDistance(distanceMetres(point, destination))}</em>}</div></div>
+          <div className="rider-destination"><span className="rider-destination-icon"><MapPin size={20} /></span><div><small>{text('DESTINASI', 'DESTINATION')}</small><strong>{order.name}</strong><p>{order.location}</p>{isAdmin && order.locationDetails?.trim() && <p>{order.locationDetails.trim()}</p>}{destination && !order.locationCoordinates && <small>{text('Pin anggaran berdasarkan alamat', 'Approximate pin based on address')}</small>}</div></div>
+          {!isAdmin && <a className="rider-contact" href={`https://wa.me/${RESTORAN_CONTACT.whatsappRaw}`} target="_blank" rel="noopener noreferrer" onClick={event => { event.preventDefault(); void action(() => launchWhatsApp({ phone: RESTORAN_CONTACT.whatsappRaw, message: text('Salam, saya nak bertanya tentang penghantaran pesanan saya.', 'Hello, I have a question about my delivery.') })); }}><MessageCircle size={18} />{text('WhatsApp restoran', 'WhatsApp the restaurant')}</a>}
           {isAdmin && <div className="rider-controls">
             {anotherOrder && <p className="rider-warning">{text('Perkongsian pesanan lain akan dihentikan jika anda mula untuk pesanan ini.', 'Starting this order will stop sharing for your other order.')}</p>}
             {device.phase === 'auth_required' && <p className="rider-warning">{text('Perkongsian dihentikan. Log masuk semula.', 'Sharing stopped. Sign in again.')}</p>}

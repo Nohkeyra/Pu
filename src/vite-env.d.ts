@@ -5,8 +5,6 @@ interface ImportMetaEnv {
   readonly VITE_BUILT_ON_VERCEL?: string;
 }
 
-declare module 'leaflet';
-
 declare module 'semver' {
   const semver: any;
   export default semver;
