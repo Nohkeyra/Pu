@@ -9,7 +9,13 @@ const labels = (file: string) => [...layout(file).stays, ...layout(file).pieces]
 const names = (file: string) => labels(file).map(label => PART_NAMES[label].bm);
 
 describe('dishRiseLayout', () => {
-  it.each(cutouts)('opens %s inside the frame, from art that exists, with every part named', file => {
+  // The owner's words: a fried egg is not taken into yolk, white and edge. It waits for a motion of an egg cracking.
+  const still = ['telur_mata_sapi.webp'];
+  it('leaves the fried egg whole', () => {
+    expect(dishRiseLayout('/assets/dishes/cutouts/telur_mata_sapi.webp')).toBeUndefined();
+  });
+
+  it.each(cutouts.filter(file => !still.includes(file)))('opens %s inside the frame, from art that exists, with every part named', file => {
     const dish = dishRiseLayout(`/assets/dishes/cutouts/${file}?v=2`)!;
     for (const src of [dish.image, dish.plate, dish.whole]) expect(existsSync(`public${src}`), src).toBe(true);
     const [sheetWidth, sheetHeight] = dish.sheet;
