@@ -2,7 +2,7 @@
  * Draws one dish on a flat canvas: whole on its plate, or opened, its ingredients hovering low
  * over the plate. Everything is measured in layout units; the canvas is scaled per frame.
  */
-import { CENTRE, PICTURE, TILT, type DishRise, type PartName, type Rect } from './dishRiseLayout';
+import { CENTRE, PICTURE, type DishRise, type PartName, type Rect } from './dishRiseLayout';
 
 export interface DishLabel {
   /** Centre of the part to be named and half its width, in canvas CSS pixels. */
@@ -27,7 +27,7 @@ export interface DishScene {
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (value: number) => { const t = clamp01(value); return t * t * (3 - 2 * t); };
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
-/** Leaves gently and arrives gently, with no bounce: the owner asked for it unhurried. */
+/** Leaves gently and arrives gently: the view drawing back, and nothing that should bounce. */
 const glide = (value: number) => {
   const t = clamp01(value);
   return t * t * t * (t * (t * 6 - 15) + 10);
@@ -64,67 +64,119 @@ function softShadow(context: CanvasRenderingContext2D, x: number, y: number, rad
 
 function drawPart(
   context: CanvasRenderingContext2D, sheet: CanvasImageSource, [left, top, sourceWidth, sourceHeight]: Rect,
-  x: number, y: number, width: number, height: number, alpha = 1,
+  x: number, y: number, width: number, height: number, alpha = 1, turn = 0,
 ) {
   if (alpha <= 0.004) return;
   context.save();
   context.globalAlpha = Math.min(1, alpha);
-  context.drawImage(sheet, left, top, sourceWidth, sourceHeight, x - width / 2, y - height / 2, width, height);
+  context.translate(x, y);
+  if (turn) context.rotate(turn);
+  context.drawImage(sheet, left, top, sourceWidth, sourceHeight, -width / 2, -height / 2, width, height);
+  context.restore();
+}
+
+/** The loose bits thrown out from where the parts lift: they arc, spin, fall a little and go. */
+function drawCrumbs(context: CanvasRenderingContext2D, sheet: CanvasImageSource, dish: DishRise, now: number) {
+  // Each bit is thrown twice, along two paths, so a small sheet still fills the burst.
+  for (let index = 0; index < dish.crumbs.length * 2; index += 1) {
+    const crumb = dish.crumbs[index % dish.crumbs.length];
+    const t = (now - 0.2 - 0.03 * (index % 4)) / FLIGHT;
+    if (t <= 0 || t >= 1) continue;
+    const [fromX, fromY] = dish.pieces[index % dish.pieces.length].rest;
+    const angle = index * SPREAD;
+    const out = 1 - (1 - t) ** 3;
+    const reach = 70 + (index * 37) % 90;
+    drawPart(context, sheet, crumb.rect,
+      fromX + Math.cos(angle) * reach * out,
+      // Mostly upwards, then a little weight.
+      fromY + (Math.sin(angle) * 0.6 - 0.9) * reach * out + 90 * t * t,
+      crumb.size[0] * 1.4, crumb.size[1] * 1.4, (1 - t) / 0.35, angle + t * (index % 2 ? 5 : -5));
+  }
+}
+
+/** The burst: off fast, a little past its place, then back to rest. */
+const burst = (value: number) => {
+  const t = clamp01(value) - 1;
+  return 1 + 2.2 * t * t * t + 1.2 * t * t;
+};
+
+/** The gravy falling into its bowl: the stream comes down from the top, then stands. */
+function drawPour(context: CanvasRenderingContext2D, sheet: CanvasImageSource, pour: NonNullable<DishRise['pour']>, now: number) {
+  const fallen = glide((now - 0.25) / 0.8);
+  if (fallen <= 0) return;
+  const [left, top, sourceWidth, sourceHeight] = pour.rect;
+  const [x, foot] = pour.foot;
+  const [width, height] = pour.size;
+  context.save();
+  context.globalAlpha = Math.min(1, fallen * 3);
+  context.drawImage(sheet, left, top, sourceWidth, sourceHeight * fallen, x - width / 2, foot - height, width, height * fallen);
   context.restore();
 }
 
 /* ---- A dish that opens into its ingredients ---- */
 
-/** Seconds for the plate to tip and the view to open. */
-const LIFT = 0.9;
-/** Seconds for the menu picture to give way to the empty plate and its parts. */
-const SWAP = 0.4;
-/** Seconds one part takes to reach its place. */
-const TRAVEL = 1.2;
+/** Seconds for the view to draw back and make room above the dish. The plate never tips or turns. */
+const ROOM = 0.6;
+/** Seconds for the menu picture to give way to what stays and what lifts. */
+const SWAP = 0.35;
+/** Seconds one part takes to burst to its place. */
+const TRAVEL = 0.85;
+/** Seconds a loose bit flies before it is gone. */
+const FLIGHT = 0.9;
+/** Turns the golden angle: neighbours in the list fly well apart. */
+const SPREAD = 2.39996;
 const WHOLE: Rect = [0, 0, PICTURE, PICTURE];
 
 export function riseScene(dish: DishRise): DishScene {
-  const end = Math.max(LIFT, ...dish.pieces.map(piece => piece.start + TRAVEL));
+  const end = Math.max(ROOM, dish.pour ? 1.1 : 0, ...dish.pieces.map(piece => piece.start + TRAVEL * 1.4));
   let now = 0;
+  let opening = false;
 
   return {
     images: [dish.image, dish.plate, dish.whole],
-    labels: dish.pieces.map(({ label }) => label),
+    labels: [...dish.stays.map(({ label }) => label), ...dish.pieces.map(({ label }) => label)],
     advance(seconds, apart, instant) {
+      opening = apart && !instant;
       now = instant ? (apart ? end : 0) : Math.min(end, Math.max(0, now + (apart ? seconds : -seconds)));
       return apart ? now < end : now > 0;
     },
     isWhole: () => now === 0,
     paint(context, pictures, width, height, ratio, shadow) {
-      const up = glide(now / LIFT);
+      const back = glide(now / ROOM);
       const [frameX, frameY, frameWidth, frameHeight] = dish.frame;
       const rest = PICTURE * 1.04;
       const toCanvas = view(context, {
-        x: mix(CENTRE, frameX, up), y: mix(CENTRE, frameY, up),
-        width: mix(rest, frameWidth, up), height: mix(rest, frameHeight, up),
+        x: mix(CENTRE, frameX, back), y: mix(CENTRE, frameY, back),
+        width: mix(rest, frameWidth, back), height: mix(rest, frameHeight, back),
       }, width, height, ratio);
-      // The parts lie flat with the plate, so every height and place flattens with it.
-      const flat = mix(1, TILT, up);
-      const onPlate = (y: number) => CENTRE + (y - CENTRE) * flat;
       const shown = smooth(now / SWAP);
+      // What lifts is solid over its place before the picture under it has changed.
+      const there = smooth(now / (SWAP * 0.45));
 
-      softShadow(context, CENTRE, onPlate(CENTRE + PICTURE * 0.3), PICTURE * 0.5, mix(PICTURE * 0.34, 90, up), mix(0.26, 0.22, up), shadow);
+      softShadow(context, CENTRE, CENTRE + PICTURE * 0.3, PICTURE * 0.5, PICTURE * 0.3, 0.24, shadow);
       // Both halves of the change stay near solid, so the plate never looks see-through.
-      drawPart(context, pictures.get(dish.whole)!, WHOLE, CENTRE, CENTRE, PICTURE, PICTURE * flat, (1 - shown) * 2);
-      drawPart(context, pictures.get(dish.plate)!, WHOLE, CENTRE, CENTRE, PICTURE, PICTURE * flat, shown * 2);
+      drawPart(context, pictures.get(dish.whole)!, WHOLE, CENTRE, CENTRE, PICTURE, PICTURE, (1 - shown) * 2);
+      drawPart(context, pictures.get(dish.plate)!, WHOLE, CENTRE, CENTRE, PICTURE, PICTURE, shown * 2);
 
       const sheet = pictures.get(dish.image)!;
-      for (const piece of dish.pieces) {
-        const done = glide((now - piece.start) / TRAVEL);
+      if (dish.pour) drawPour(context, sheet, dish.pour, now);
+      // Bits fly only on the way out; closing is a quiet settling back.
+      if (opening) drawCrumbs(context, sheet, dish, now);
+      // Roti, egg and kuih rise calmly, and so do the things beside a pour; the rest burst.
+      const lively = dish.style === 'layered' || dish.style === 'burst';
+      dish.pieces.forEach((piece, index) => {
+        const done = lively ? burst((now - piece.start) / TRAVEL) : glide((now - piece.start) / (TRAVEL * 1.4));
         const [restX, restY] = piece.rest;
-        const x = mix(restX, piece.apart[0], done);
-        const y = mix(restY, piece.apart[1], done);
-        const grown = mix(0.72, 1, done);
-        drawPart(context, sheet, piece.rect, x, onPlate(y), piece.size[0] * grown, piece.size[1] * grown * mix(flat, 1, done), shown);
-      }
+        const grown = mix(piece.restScale, 1, done);
+        drawPart(context, sheet, piece.rect, mix(restX, piece.apart[0], done), mix(restY, piece.apart[1], done),
+          piece.size[0] * grown, piece.size[1] * grown, there, lively ? (index % 2 ? -0.5 : 0.5) * (1 - done) : 0);
+      });
       const opacity = smooth((now / end - 0.85) / 0.15);
       const zoom = zoomFor({ x: frameX, y: frameY, width: frameWidth, height: frameHeight }, width, height);
-      return dish.pieces.map(({ apart: [x, y], size: [partWidth] }) => ({ ...toCanvas(x, onPlate(y)), half: partWidth * zoom / 2, opacity }));
+      return [
+        ...dish.stays.map(({ at: [x, y], half }) => ({ ...toCanvas(x, y), half: half * zoom, opacity })),
+        ...dish.pieces.map(({ apart: [x, y], size: [partWidth] }) => ({ ...toCanvas(x, y), half: partWidth * zoom * 0.4, opacity })),
+      ];
     },
   };
 }

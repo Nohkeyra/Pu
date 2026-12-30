@@ -96,7 +96,7 @@ test.describe('high-DPI dish rendering', () => {
     await expect(scene).toHaveAttribute('data-exploded', 'true');
     await expect(scene).toHaveAccessibleName('Tekan untuk satukan semula');
     await dish('apart');
-    await expect(scene.locator('.lc-dish-part-label')).toHaveText(['Roti canai', 'Kuah dhal'], { useInnerText: true });
+    await expect(scene.locator('.lc-dish-part-label')).toHaveText(['Roti canai', 'Kuah dhal', 'Marjerin'], { useInnerText: true });
     await scene.tap({ position: { x: 12, y: 12 } });
     await expect(scene).toHaveAttribute('data-exploded', 'false');
     await dish('packed');
@@ -372,7 +372,7 @@ test('a named dish shows its parts inside the stage, with drinks left in the lis
   await expect(sheet.getByRole('button', { name: 'Milo', exact: true })).toHaveCount(0);
   await expect(stage).toHaveCount(1);
   await stage.click({ position: { x: 12, y: 12 } });
-  const pieces = ['Timun', 'Nasi lemak', 'Telur rebus', 'Sambal tumis', 'Ikan bilis', 'Kacang', 'Daun pisang'];
+  const pieces = ['Timun', 'Nasi lemak', 'Telur rebus', 'Sambal tumis', 'Ikan bilis', 'Kacang'];
   for (const piece of pieces) {
     const label = stage.locator('.lc-dish-part-label', { hasText: piece });
     await expect(label).toHaveCSS('opacity', '1', { timeout: 15_000 });
