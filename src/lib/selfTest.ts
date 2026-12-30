@@ -1,0 +1,173 @@
+/**
+ * The self-test any signed-in person can run. Every check does the real thing it names, reads only,
+ * and answers with a short code, never a message that could carry something private.
+ */
+import { Capacitor } from '@capacitor/core';
+import { Geolocation } from '@capacitor/geolocation';
+import { Network } from '@capacitor/network';
+import { PushNotifications } from '@capacitor/push-notifications';
+import type { User } from 'firebase/auth';
+import { doc, getDocFromServer } from 'firebase/firestore';
+import { db } from '@/firebaseConfig';
+import { getApiUrl } from '@/lib/api';
+import { readAdminClaim } from '@/lib/adminClaim';
+import { compareVersions, CURRENT_APP_VERSION } from '@/services/updateService';
+
+export const SELF_TEST_IDS = [
+  'network', 'backend', 'authentication', 'session', 'firebase', 'firestore',
+  'notifications', 'location', 'menu', 'storage', 'version',
+] as const;
+export type SelfTestId = (typeof SELF_TEST_IDS)[number];
+export type SelfTestStatus = 'pass' | 'fail' | 'warning' | 'not_tested';
+export interface SelfTestResult { id: SelfTestId; status: SelfTestStatus; error: string }
+
+type Outcome = [SelfTestStatus, string?];
+const CHECK_TIMEOUT_MS = 20_000;
+const SLOW_MS = 5_000;
+
+/** "auth/network-request-failed", "permission-denied", "timeout"; never the message. */
+export function errorCode(error: unknown): string {
+  const known = error as { code?: unknown; name?: unknown } | null;
+  if (typeof known?.code === 'string' && known.code) return known.code.slice(0, 60);
+  const name = typeof known?.name === 'string' ? known.name : '';
+  return name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : name.slice(0, 60) || 'error';
+}
+
+const get = (path: string, headers?: HeadersInit) =>
+  fetch(getApiUrl(path), { cache: 'no-store', headers, signal: AbortSignal.timeout(CHECK_TIMEOUT_MS - 5_000) });
+
+interface SelfAnswer { session: string; database: string; push: 'ok' | 'none' | 'invalid' | 'unavailable' }
+
+/** Asked once and shared by the three checks that need the server's side. */
+async function askServer(user: User): Promise<{ status: number; answer: SelfAnswer | null }> {
+  const response = await get('/api/diagnostics/self', { Authorization: `Bearer ${await user.getIdToken()}` });
+  return { status: response.status, answer: response.ok ? await response.json() as SelfAnswer : null };
+}
+
+async function network(): Promise<Outcome> {
+  if (!Capacitor.isNativePlatform()) return navigator.onLine ? ['pass'] : ['fail', 'offline'];
+  return (await Network.getStatus()).connected ? ['pass'] : ['fail', 'offline'];
+}
+
+async function backend(): Promise<Outcome> {
+  const started = Date.now();
+  const response = await get('/readyz');
+  if (!response.ok) return ['fail', `HTTP ${response.status}`];
+  return Date.now() - started > SLOW_MS ? ['warning', 'slow'] : ['pass'];
+}
+
+async function authentication(user: User): Promise<Outcome> {
+  // A new token from Firebase, so an old cached one cannot pass for a working sign-in.
+  return (await user.getIdToken(true)) ? ['pass'] : ['fail', 'no-token'];
+}
+
+async function session(user: User, server: ReturnType<typeof askServer>): Promise<Outcome> {
+  const { status } = await server;
+  if (status !== 200) return [status === 401 ? 'fail' : 'warning', `HTTP ${status}`];
+  // An admin's panel needs its own server session besides the Firebase sign-in.
+  if (await readAdminClaim(user) && !localStorage.getItem('wawasan_admin_token')) return ['warning', 'admin-session-missing'];
+  return ['pass'];
+}
+
+async function firebase(): Promise<Outcome> {
+  // A public document read from Google's servers, not from the phone's cache.
+  await getDocFromServer(doc(db, 'app_config', 'version'));
+  return ['pass'];
+}
+
+async function firestore(user: User, server: ReturnType<typeof askServer>): Promise<Outcome> {
+  await getDocFromServer(doc(db, 'users', user.uid));
+  const answer = await server.then(value => value.answer, () => null);
+  return answer?.database === 'fail' ? ['fail', 'server-database'] : ['pass'];
+}
+
+async function notifications(enabled: boolean, server: ReturnType<typeof askServer>): Promise<Outcome> {
+  if (!Capacitor.isNativePlatform()) return ['not_tested', 'web'];
+  const allowed = (await PushNotifications.checkPermissions()).receive === 'granted';
+  if (!allowed) return ['warning', 'not-allowed'];
+  if (!enabled) return ['warning', 'turned-off'];
+  if (!localStorage.getItem('wawasan_fcm_token')) return ['fail', 'no-device-address'];
+  const push = (await server).answer?.push;
+  if (push === 'ok') return ['pass'];
+  return push === 'none' || push === 'invalid' ? ['fail', `server-${push}`] : ['warning', 'not-confirmed'];
+}
+
+/** Never asks for permission, and the position stays on the phone. */
+async function location(): Promise<Outcome> {
+  const allowed = Capacitor.isNativePlatform()
+    ? (await Geolocation.checkPermissions()).location === 'granted'
+    : (await navigator.permissions?.query({ name: 'geolocation' }))?.state === 'granted';
+  if (!allowed) return ['not_tested', 'no-permission'];
+  try {
+    await Geolocation.getCurrentPosition({ timeout: 10_000, maximumAge: 60_000 });
+    return ['pass'];
+  } catch (error) {
+    return ['warning', errorCode(error) === '3' ? 'timeout' : 'no-position'];
+  }
+}
+
+async function menu(): Promise<Outcome> {
+  const response = await get('/api/menu');
+  if (!response.ok) return ['fail', `HTTP ${response.status}`];
+  const data = await response.json() as { items?: unknown[]; isDefault?: boolean };
+  if (!data.items?.length) return ['fail', 'empty'];
+  return data.isDefault ? ['warning', 'built-in-list'] : ['pass'];
+}
+
+async function storage(): Promise<Outcome> {
+  const key = 'wawasan_self_test';
+  const value = String(Date.now());
+  localStorage.setItem(key, value);
+  const kept = localStorage.getItem(key) === value;
+  localStorage.removeItem(key);
+  return kept ? ['pass'] : ['fail', 'not-kept'];
+}
+
+async function version(): Promise<Outcome> {
+  const response = await get('/api/app-version');
+  const latest = response.ok ? String((await response.json()).latestVersion || '') : '';
+  if (!latest) return ['not_tested', 'unknown'];
+  return compareVersions(latest, CURRENT_APP_VERSION) > 0 ? ['warning', `latest ${latest}`] : ['pass'];
+}
+
+async function settle(id: SelfTestId, work: () => Promise<Outcome>): Promise<SelfTestResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const [status, error = ''] = await Promise.race([
+      work(),
+      new Promise<Outcome>(resolve => { timer = setTimeout(() => resolve(['fail', 'timeout']), CHECK_TIMEOUT_MS); }),
+    ]);
+    return { id, status, error };
+  } catch (error) {
+    return { id, status: 'fail', error: errorCode(error) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function runSelfTest(
+  user: User,
+  notificationsOn: boolean,
+  onResult: (result: SelfTestResult) => void = () => {},
+): Promise<SelfTestResult[]> {
+  const server = askServer(user);
+  server.catch(() => undefined);
+  const checks: Record<SelfTestId, () => Promise<Outcome>> = {
+    network,
+    backend,
+    authentication: () => authentication(user),
+    session: () => session(user, server),
+    firebase,
+    firestore: () => firestore(user, server),
+    notifications: () => notifications(notificationsOn, server),
+    location,
+    menu,
+    storage,
+    version,
+  };
+  return Promise.all(SELF_TEST_IDS.map(async id => {
+    const result = await settle(id, checks[id]);
+    onResult(result);
+    return result;
+  }));
+}

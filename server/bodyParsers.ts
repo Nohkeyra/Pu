@@ -19,6 +19,8 @@ export function mountBodyParsers(app: express.Express): void {
   app.post('/api/payments/inbound-advice', requirePaymentWebhookSecret, express.json({ limit: '5mb' }));
   // Booking metadata carries text and meal selections only.
   app.post('/api/orders', express.json({ limit: '128kb' }));
+  // A self-test report is a short list of results.
+  app.post('/api/diagnostics/reports', express.json({ limit: '16kb' }));
   app.use(express.json({ limit: DEFAULT_JSON_LIMIT }));
   // OAuth token requests from MCP clients use application/x-www-form-urlencoded.
   app.use(express.urlencoded({ extended: false, limit: '50kb' }));

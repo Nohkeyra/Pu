@@ -34,6 +34,7 @@ import {
   ShieldCheck,
   Code2,
   Trash2,
+  Stethoscope,
   Cloud,
   CheckCircle2,
   AlertTriangle,
@@ -53,7 +54,7 @@ import { triggerLightImpact, triggerMediumImpact, playClickSound } from '@/lib/h
 import { Capacitor } from '@capacitor/core';
 import { getCustomerHomePath } from '@/lib/appEntryRoutes';
 import { useToast } from '@/components/ui/Toast';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { CURRENT_APP_VERSION, getInstalledAppInfo, type AppVersionConfig } from '@/services/updateService';
 import { AdminDiagnosticsTab } from '@/components/admin/AdminDiagnosticsTab';
 import { AdminUpdatesTab } from '@/components/admin/AdminUpdatesTab';
@@ -85,6 +86,9 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
+
+// Loaded only when opened: the checks pull in device and server code Settings itself does not need.
+const SelfTestDialog = lazy(() => import('@/components/system/SelfTestDialog').then(m => ({ default: m.SelfTestDialog })));
 
 function SettingsSection({
   id,
@@ -173,6 +177,7 @@ export default function SettingsPage() {
   useEffect(() => { if (opensHealth) setAdminSubTab('diagnostics'); }, [opensHealth]);
   const [previewUpdateConfig, setPreviewUpdateConfig] = useState<AppVersionConfig | null>(null);
   const [diagnosticOpen, setDiagnosticOpen] = useState(false);
+  const [selfTestOpen, setSelfTestOpen] = useState(false);
   const [activeSettingsSection, setActiveSettingsSection] = useState('settings-account');
 
   const jumpToSettings = (id: string) => {
@@ -934,6 +939,19 @@ export default function SettingsPage() {
 
           {/* SECTION 3: SUPPORT */}
           <SettingsSection id="settings-support" title={language === 'bm' ? 'Sokongan' : 'Support'}>
+            {currentUser && (
+              <SettingsRow
+                icon={Stethoscope}
+                iconBg="bg-blue-500/10"
+                iconColor="text-blue-600 dark:text-blue-400"
+                title={t('diag_title')}
+                action={
+                  <Button variant="ghost" size="sm" className="h-8 text-foreground" aria-label={t('diag_title')} onClick={() => setSelfTestOpen(true)}>
+                    {t('diag_open')}
+                  </Button>
+                }
+              />
+            )}
             <SettingsRow
               icon={HelpCircle}
               iconBg="bg-amber-500/10"
@@ -1418,6 +1436,12 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {currentUser && selfTestOpen && (
+          <Suspense fallback={null}>
+            <SelfTestDialog user={currentUser} open={selfTestOpen} onOpenChange={setSelfTestOpen} />
+          </Suspense>
+        )}
+
         {/* DIALOG 1: PRIVACY POLICY */}
         <Dialog open={privacyModalOpen} onOpenChange={setPrivacyModalOpen}>
           <DialogContent className="max-h-[85vh] flex flex-col overflow-hidden sm:max-w-lg">
@@ -1484,8 +1508,8 @@ export default function SettingsPage() {
                 </h4>
                 <p>
                   {language === 'bm'
-                    ? 'Untuk menambah baik aplikasi, kami menggunakan Google Firebase Analytics bagi merekod cara aplikasi digunakan, seperti skrin yang dibuka, langkah borang tempahan yang dilalui, serta nombor rujukan dan jumlah tempahan yang dihantar, bersama maklumat asas peranti. Rekod ini dikaitkan dengan ID akaun anda, tetapi tidak mengandungi nama, nombor telefon atau alamat anda. Anda boleh mematikannya pada bila-bila masa melalui Tetapan → Analitik Penggunaan. Selepas dimatikan, tiada lagi data penggunaan dihantar dari peranti tersebut. Laporan ralat teknikal (Firebase Crashlytics dan server kami sendiri) dihantar apabila aplikasi mengalami masalah, supaya kami dapat membaikinya.'
-                    : 'To improve the app, we use Google Firebase Analytics to record how the app is used, such as screens opened, booking-form steps completed, and the reference number and total of submitted bookings, together with basic device information. These records are linked to your account ID but do not contain your name, phone number or address. You can switch this off at any time in Settings → Usage Analytics. Once it is off, no further usage data is sent from that device. Technical error reports (Firebase Crashlytics and our own server) are sent when the app runs into a problem, so we can fix it.'}
+                    ? 'Untuk menambah baik aplikasi, kami menggunakan Google Firebase Analytics bagi merekod cara aplikasi digunakan, seperti skrin yang dibuka, langkah borang tempahan yang dilalui, serta nombor rujukan dan jumlah tempahan yang dihantar, bersama maklumat asas peranti. Rekod ini dikaitkan dengan ID akaun anda, tetapi tidak mengandungi nama, nombor telefon atau alamat anda. Anda boleh mematikannya pada bila-bila masa melalui Tetapan → Analitik Penggunaan. Selepas dimatikan, tiada lagi data penggunaan dihantar dari peranti tersebut. Laporan ralat teknikal (Firebase Crashlytics dan server kami sendiri) dihantar apabila aplikasi mengalami masalah, supaya kami dapat membaikinya. Apabila anda menekan Jalankan diagnostik, keputusan ujian, kod ralat, versi app, model telefon, versi sistem dan masa dihantar kepada kami bersama ID akaun anda.'
+                    : 'To improve the app, we use Google Firebase Analytics to record how the app is used, such as screens opened, booking-form steps completed, and the reference number and total of submitted bookings, together with basic device information. These records are linked to your account ID but do not contain your name, phone number or address. You can switch this off at any time in Settings → Usage Analytics. Once it is off, no further usage data is sent from that device. Technical error reports (Firebase Crashlytics and our own server) are sent when the app runs into a problem, so we can fix it. When you press Run diagnostics, the test results, error codes, app version, phone model, system version and time are sent to us with your account ID.'}
                 </p>
               </div>
             </div>
