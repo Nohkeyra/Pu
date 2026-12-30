@@ -86,13 +86,17 @@ describe('dishRiseLayout', () => {
   });
 
   // What a guest with an allergy looks for. PakHub's DishPiecesTest keeps the same list. The owner confirmed the first six
-  // on 31 Dec 2026; the others stand in the menu text, in the name of the dish, or were already named in one of the two apps.
+  // on 31 Dec 2026; the others stand in the menu text, in the name of the dish, were already named in one of
+  // the two apps, or are in most published recipes: ghee, belacan in Asam Pedas, dried shrimp in Lontong, Mee Siam and Mee Rebus.
   it.each<[string, string[]]>([
     ['nasi_goreng_cina', ['Udang', 'Telur']],
     ['nasi_goreng_kampung', ['Sambal belacan', 'Ikan bilis', 'Telur']],
     ['bihun_goreng', ['Telur']],
     ['rojak_singapore', ['Telur rebus', 'Tauhu goreng', 'Sos petis', 'Kacang', 'Cakoi']],
-    ['lontong_singapore', ['Telur rebus', 'Tauhu goreng']],
+    ['lontong_singapore', ['Telur rebus', 'Tauhu goreng', 'Udang kering']],
+    ['mee_siam', ['Telur rebus', 'Tauhu goreng', 'Udang kering']],
+    ['mee_rebus', ['Telur rebus', 'Tauhu goreng', 'Udang kering']],
+    ['asam_pedas', ['Ikan', 'Belacan']],
     ['nasi_lemak_sambal_sotong', ['Ikan bilis', 'Sambal sotong', 'Telur rebus', 'Kacang']],
     ['pucuk_paku_masak_lemak', ['Udang kering']],
     ['kerabu', ['Sambal belacan', 'Ikan bilis']],
