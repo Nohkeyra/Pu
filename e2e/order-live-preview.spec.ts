@@ -350,14 +350,14 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-test('a named dish shows its parts inside the stage, with drinks left in the list', async ({ page }, info) => {
+test('a named dish shows its parts inside the stage, and a made drink opens too', async ({ page }, info) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await openOrder(page, 'light');
   await page.locator('[data-tour="step1-event-type"] button').last().click();
   await page.locator('[data-tour="step1-meal-sarapan"]').click();
   await page.locator('[data-tour="step1-next"]').click();
-  for (const name of ['Nasi Lemak Biasa', 'Asam Laksa', 'Teh Tarik', 'Milo']) {
+  for (const name of ['Nasi Lemak Biasa', 'Asam Laksa', 'Teh Tarik', 'Tetra Pak Mineral Water']) {
     await page.getByRole('button', { name, exact: true }).click();
   }
   await scrollPastScene(page);
@@ -368,20 +368,31 @@ test('a named dish shows its parts inside the stage, with drinks left in the lis
   const stage = sheet.locator('.lc-dish-stage');
   await expect(sheet.getByRole('listitem')).toHaveCount(4);
   await expect(sheet.getByRole('listitem').filter({ hasText: 'Teh Tarik' }).locator('img')).toHaveAttribute('src', /teh_tarik\.webp(?:\?|$)/);
-  await expect(sheet.getByRole('listitem').filter({ hasText: 'Milo' }).locator('img')).toHaveAttribute('src', /milo\.webp(?:\?|$)/);
-  await expect(sheet.getByRole('button', { name: 'Milo', exact: true })).toHaveCount(0);
+  // A packet drink has nothing to take apart.
+  await expect(sheet.getByRole('listitem').filter({ hasText: 'Tetra Pak' }).locator('img')).toHaveAttribute('src', /tetra_pak_mineral_water\.webp(?:\?|$)/);
+  await expect(sheet.getByRole('button', { name: 'Tetra Pak Mineral Water', exact: true })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Nasi Lemak Biasa', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(stage).toHaveCount(1);
   await stage.click({ position: { x: 12, y: 12 } });
-  const pieces = ['Timun', 'Nasi lemak', 'Telur rebus', 'Sambal tumis', 'Ikan bilis', 'Kacang'];
-  for (const piece of pieces) {
-    const label = stage.locator('.lc-dish-part-label', { hasText: piece });
-    await expect(label).toHaveCSS('opacity', '1', { timeout: 15_000 });
-    const [inner, outer] = [(await label.boundingBox())!, (await stage.boundingBox())!];
-    expect(inner.x).toBeGreaterThanOrEqual(outer.x);
-    expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
-    expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height);
-  }
+  const namedInside = async (pieces: string[]) => {
+    for (const piece of pieces) {
+      const label = stage.locator('.lc-dish-part-label', { hasText: piece });
+      await expect(label).toHaveCSS('opacity', '1', { timeout: 15_000 });
+      const [inner, outer] = [(await label.boundingBox())!, (await stage.boundingBox())!];
+      expect(inner.x).toBeGreaterThanOrEqual(outer.x);
+      expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
+      expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height);
+    }
+  };
+  await namedInside(['Timun', 'Nasi lemak', 'Telur rebus', 'Sambal tumis', 'Ikan bilis', 'Kacang']);
   await stage.screenshot({ path: info.outputPath('nasi-lemak-terurai.png') });
+
+  await sheet.getByRole('button', { name: 'Teh Tarik', exact: true }).click();
+  await expect(stage).toHaveAttribute('data-exploded', 'false');
+  await stage.click({ position: { x: 12, y: 12 } });
+  await expect(stage.locator('[data-dish]')).toHaveAttribute('data-dish', 'apart', { timeout: 15_000 });
+  await namedInside(['Daun teh', 'Susu pekat']);
+  await stage.screenshot({ path: info.outputPath('teh-tarik-terurai.png') });
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
 });

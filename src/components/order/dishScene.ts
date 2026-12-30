@@ -259,7 +259,7 @@ export function riseScene(dish: DishRise): DishScene {
       const zoom = zoomFor({ x: frameX, y: frameY, width: frameWidth, height: frameHeight }, width, height);
       return [
         ...dish.stays.map(({ at: [x, y], half }) => ({ ...toCanvas(x, y), half: half * zoom, opacity })),
-        ...dish.pieces.map(({ apart: [x, y], size: [partWidth] }) => ({ ...toCanvas(x, y), half: partWidth * zoom * 0.4, opacity })),
+        ...dish.pieces.map(({ apart: [x, y], size: [partWidth], labelHalf }) => ({ ...toCanvas(x, y), half: (labelHalf ?? partWidth * 0.4) * zoom, opacity })),
       ];
     },
   };
