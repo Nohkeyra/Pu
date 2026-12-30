@@ -152,7 +152,7 @@ describe('dishRiseLayout', () => {
 
   // The owner's new picture of 25 December, which PakHub already had.
   it('shows Asam Pedas without tomato', () => {
-    expect(names('asam_pedas')).toEqual(['Ikan', 'Kuah asam pedas', 'Bendi', 'Bunga kantan', 'Daun kesum']);
+    expect(names('asam_pedas')).toEqual(['Ikan', 'Kuah asam pedas', 'Belacan', 'Bendi', 'Bunga kantan', 'Daun kesum']);
   });
 
   it.each(['https://example.com/photo.webp', '/assets/dishes/cutouts/constructor.webp'])('has nothing to take out of %s', picture => {
