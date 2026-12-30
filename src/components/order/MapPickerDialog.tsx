@@ -8,6 +8,8 @@ import { VenuePin } from './VenuePin';
 
 /** Waits for the map to rest before asking for the address under the pin. */
 const REST_MS = 700;
+/** Close enough to tell one building from the next, as in PakHub. */
+const PICK_ZOOM = 16.6;
 
 interface MapPickerDialogProps {
   initial?: { lat: number; lng: number };
@@ -67,7 +69,7 @@ export default function MapPickerDialog({ initial, initialQuery, onDetectLocatio
     const start = initial && validCoordinates(initial.lat, initial.lng) ? initial : null;
     let created: WawasanMap;
     try {
-      created = createWawasanMap(mapElement, { center: start ?? RESTORAN_COORDS, zoom: start ? 16 : 14 });
+      created = createWawasanMap(mapElement, { center: start ?? RESTORAN_COORDS, zoom: PICK_ZOOM });
     } catch {
       setMapFailed(true);
       return;
@@ -95,7 +97,7 @@ export default function MapPickerDialog({ initial, initialQuery, onDetectLocatio
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapElement]);
 
-  const goTo = (lat: number, lng: number) => view.current?.map.jumpTo({ center: [lng, lat], zoom: 16 });
+  const goTo = (lat: number, lng: number) => view.current?.map.jumpTo({ center: [lng, lat], zoom: PICK_ZOOM });
 
   const search = async (event: FormEvent) => {
     event.preventDefault();
