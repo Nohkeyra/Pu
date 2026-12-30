@@ -1,9 +1,9 @@
+import { watchSafeAreaInsets, type Insets } from '@/lib/safeAreaInsets';
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { shouldLoadSpeedInsights } from '@/lib/speedInsights';
 import { HashRouter as Router, useLocation } from 'react-router-dom';
 import { SplashScreen } from '@capacitor/splash-screen';
-import { SafeArea } from 'capacitor-plugin-safe-area';
 import { Capacitor } from '@capacitor/core';
 import { ToastProvider } from './components/ui/Toast';
 import { TooltipProvider } from './components/ui/tooltip';
@@ -167,9 +167,9 @@ function App() {
       ]);
     };
 
-    let safeAreaListenerHandle: { remove: () => void } | null = null;
+    let stopSafeArea: (() => void) | null = null;
 
-    const applySafeAreaInsets = (insets: { top: number; bottom: number; left: number; right: number }) => {
+    const applySafeAreaInsets = (insets: Insets) => {
       if (!active) return;
       const root = document.documentElement;
       root.style.setProperty('--safe-area-inset-top', `${insets.top}px`);
@@ -195,26 +195,7 @@ function App() {
 
       if (!active) return;
       try {
-        if (Capacitor.isPluginAvailable('SafeArea')) {
-          const result = await withTimeout(
-            SafeArea.getSafeAreaInsets(),
-            1500,
-            { insets: { top: 0, bottom: 0, left: 0, right: 0 } }
-          );
-          if (!active) return;
-          if (result && result.insets) {
-            applySafeAreaInsets(result.insets);
-          }
-
-          // Dynamically listen for safe area changes (orientation, system cutouts, soft keyboard/navigation)
-          const handle = await SafeArea.addListener('safeAreaChanged', (data) => {
-            if (data && data.insets) {
-              applySafeAreaInsets(data.insets);
-            }
-          });
-          if (active) safeAreaListenerHandle = handle;
-          else await handle.remove();
-        }
+        if (Capacitor.isPluginAvailable('SafeArea')) stopSafeArea = watchSafeAreaInsets(applySafeAreaInsets);
       } catch (err) {
         console.warn('SafeArea plugin error:', err);
       }
@@ -227,9 +208,7 @@ function App() {
       healthController.abort();
       clearTimeout(healthTimeout);
       unsubscribeIdToken();
-      if (safeAreaListenerHandle) {
-        void safeAreaListenerHandle.remove();
-      }
+      stopSafeArea?.();
     };
   }, []);
 
