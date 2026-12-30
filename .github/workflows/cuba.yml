@@ -1,0 +1,182 @@
+name: Cuba pagar keluaran
+# Trial only: nothing here signs, bumps or publishes.
+on:
+  push:
+    branches: ['cuba/ci-laju']
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      release_sha: ${{ steps.v.outputs.release_sha }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: v
+        run: echo "release_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  build:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo build
+  quality:
+    name: Release quality gate
+    needs: prepare
+    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/cuba/ci-laju') && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Only check out trusted release branches. Never use a job output as a checkout ref.
+      - name: Checkout main release branch
+        if: github.ref == 'refs/heads/cuba/ci-laju' && github.event_name != 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/cuba/ci-laju
+          persist-credentials: false
+
+      - name: Checkout master release branch
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/master
+          persist-credentials: false
+
+      # Fail closed if the branch advanced after prepare; do not run code or access caches.
+      - name: Verify prepared commit before setup
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ needs.prepare.outputs.release_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Checkout does not match the prepared commit. Start a fresh workflow run."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Set up npm 11.9.0
+        run: npm install --global npm@11.9.0
+
+      # For the Firestore emulator.
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Release quality gate
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run lint:structure
+          npm run lint:visual
+          npm test -- --run
+          npm run test:migrations
+          npm audit --omit=dev --audit-level=high
+
+      # Emulator only: the script refuses any host other than 127.0.0.1.
+      - name: Firestore rules (emulator)
+        run: npm run test:rules
+
+  browser:
+    name: Release browser regression gate
+    needs: prepare
+    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/cuba/ci-laju') && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # Each machine runs its own part of the suite; together they run every test once.
+    # This job only succeeds, and publish only runs, when every part has passed.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      # Only check out trusted release branches. Never use a job output as a checkout ref.
+      - name: Checkout main release branch
+        if: github.ref == 'refs/heads/cuba/ci-laju' && github.event_name != 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/cuba/ci-laju
+          persist-credentials: false
+
+      - name: Checkout master release branch
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/master
+          persist-credentials: false
+
+      # Fail closed if the branch advanced after prepare; do not run code or access caches.
+      - name: Verify prepared commit before setup
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ needs.prepare.outputs.release_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Checkout does not match the prepared commit. Start a fresh workflow run."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Set up npm 11.9.0
+        run: npm install --global npm@11.9.0
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Cache only browser binaries; Linux system dependencies are still installed.
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu24-chromium-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Release browser regression gate
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test --project=chromium --workers=2 --retries=0 --reporter=line --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Upload browser failure results
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-browser-failure-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
+
+  publish:
+    name: PUBLISH PROBE (only prints)
+    needs: [prepare, build, quality, browser]
+    # A failed, cancelled or skipped gate never publishes.
+    if: >-
+      (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/cuba/ci-laju') && github.event_name != 'pull_request' && success()
+      && needs.build.result == 'success' && needs.quality.result == 'success' && needs.browser.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "WOULD PUBLISH"
+  skipped:
+    if: false
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo never
+  probe-skipped:
+    name: PUBLISH PROBE with a skipped gate
+    needs: [prepare, build, skipped]
+    if: success() && needs.build.result == 'success' && needs.skipped.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "WOULD PUBLISH"
