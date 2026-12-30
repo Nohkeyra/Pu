@@ -106,6 +106,23 @@ test.describe('high-DPI dish rendering', () => {
   });
 });
 
+test('the small dish above the form draws and opens without errors', async ({ page }) => {
+  // It has no names, so it must not try to place any.
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await openOrder(page, 'light', false);
+  await page.locator('[data-tour="step1-event-type"] button').last().click();
+  await page.locator('[data-tour="step1-meal-tengahari"]').click();
+  await page.locator('[data-tour="step1-next"]').click();
+  await page.getByRole('button', { name: 'Asam Pedas', exact: true }).click();
+
+  const dish = page.locator('.lc-dish-inline [data-dish]');
+  await expect(dish).toHaveAttribute('data-dish', 'packed', { timeout: 15_000 });
+  await page.locator('.lc-dish-inline').click();
+  await expect(dish).toHaveAttribute('data-dish', 'apart', { timeout: 15_000 });
+  expect(errors).toEqual([]);
+});
+
 test('fast web scroll docks and restores the preview in both directions', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openOrder(page, 'light', false);

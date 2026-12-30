@@ -52,7 +52,8 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
       }
       const anchors = scene.paint(context, pictures, width, height, ratio, getComputedStyle(box).color);
       const elements = names.current.slice(0, anchors.length);
-      if (anchors.length && elements.every(Boolean)) {
+      // A stage without names (the small one above the form) has none to place.
+      if (anchors.length && elements.length === anchors.length && elements.every(Boolean)) {
         // The names share the sides; a long one wraps rather than reach the dish.
         const sizes = elements.map(element => fitName(element!, Math.round(width * 0.25)));
         const places = placeLabels(anchors, sizes, width, height);
