@@ -1,13 +1,14 @@
 /**
  * Draws one dish on a flat canvas: whole on its plate, or opened, its ingredients hovering low
- * round the plate. Everything is measured in layout units; the canvas is scaled per frame.
+ * over the plate. Everything is measured in layout units; the canvas is scaled per frame.
  */
 import { CENTRE, PICTURE, TILT, type DishRise, type PartName, type Rect } from './dishRiseLayout';
 
 export interface DishLabel {
-  /** Where a part's name belongs, at its foot, in canvas CSS pixels. */
+  /** Centre of the part to be named and half its width, in canvas CSS pixels. */
   x: number;
   y: number;
+  half: number;
   opacity: number;
 }
 
@@ -36,7 +37,7 @@ const glide = (value: number) => {
 interface Camera { x: number; y: number; width: number; height: number }
 
 function view(context: CanvasRenderingContext2D, camera: Camera, width: number, height: number, ratio: number) {
-  const zoom = Math.min(width / camera.width, height / camera.height);
+  const zoom = zoomFor(camera, width, height);
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, context.canvas.width, context.canvas.height);
   context.setTransform(ratio * zoom, 0, 0, ratio * zoom, ratio * (width / 2 - camera.x * zoom), ratio * (height / 2 - camera.y * zoom));
@@ -44,6 +45,8 @@ function view(context: CanvasRenderingContext2D, camera: Camera, width: number, 
   context.imageSmoothingQuality = 'high';
   return (x: number, y: number) => ({ x: width / 2 + (x - camera.x) * zoom, y: height / 2 + (y - camera.y) * zoom });
 }
+
+const zoomFor = (camera: Camera, width: number, height: number) => Math.min(width / camera.width, height / camera.height);
 
 /** The one soft shadow that stands the plate on the surface. */
 function softShadow(context: CanvasRenderingContext2D, x: number, y: number, radiusX: number, radiusY: number, alpha: number, colour: string) {
@@ -120,7 +123,8 @@ export function riseScene(dish: DishRise): DishScene {
         drawPart(context, sheet, piece.rect, x, onPlate(y), piece.size[0] * grown, piece.size[1] * grown * mix(flat, 1, done), shown);
       }
       const opacity = smooth((now / end - 0.85) / 0.15);
-      return dish.pieces.map(({ apart: [x, y], size: [, partHeight] }) => ({ ...toCanvas(x, onPlate(y) + partHeight / 2), opacity }));
+      const zoom = zoomFor({ x: frameX, y: frameY, width: frameWidth, height: frameHeight }, width, height);
+      return dish.pieces.map(({ apart: [x, y], size: [partWidth] }) => ({ ...toCanvas(x, onPlate(y)), half: partWidth * zoom / 2, opacity }));
     },
   };
 }

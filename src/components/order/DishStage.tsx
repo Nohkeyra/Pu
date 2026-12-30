@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
 import { getAssetUrl } from '@/lib/utils';
+import { drawLeaders, fitName, placeLabels } from './dishLabels';
 import { dishRiseLayout, PART_NAMES } from './dishRiseLayout';
 import { riseScene, wholeScene } from './dishScene';
 
@@ -49,14 +50,20 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
         surface.width = Math.round(width * ratio);
         surface.height = Math.round(height * ratio);
       }
-      scene.paint(context, pictures, width, height, ratio, getComputedStyle(box).color).forEach((label, index) => {
-        const element = names.current[index];
-        if (!element) return;
-        element.style.opacity = String(label.opacity);
-        // A name at the edge is held inside the stage.
-        const half = element.offsetWidth / 2;
-        element.style.transform = `translate(${Math.min(width - half - 2, Math.max(half + 2, label.x))}px, ${label.y}px) translate(-50%, -50%)`;
-      });
+      const anchors = scene.paint(context, pictures, width, height, ratio, getComputedStyle(box).color);
+      const elements = names.current.slice(0, anchors.length);
+      if (anchors.length && elements.every(Boolean)) {
+        // The names share the sides; a long one wraps rather than reach the dish.
+        const sizes = elements.map(element => fitName(element!, Math.round(width * 0.25)));
+        const places = placeLabels(anchors, sizes, width, height);
+        places.forEach(({ left, top, side }, index) => {
+          const element = elements[index]!;
+          element.style.opacity = String(anchors[index].opacity);
+          element.style.textAlign = side < 0 ? 'left' : 'right';
+          element.style.transform = `translate(${left}px, ${top}px)`;
+        });
+        drawLeaders(context, places, getComputedStyle(elements[0]!).color, anchors[0].opacity, ratio);
+      }
       box.dataset.dish = moving ? 'moving' : scene.isWhole() ? 'packed' : 'apart';
     };
     const tick = (now: number) => {

@@ -262,9 +262,9 @@ html .customer-page .customer-order-progress[data-preview-docked="true"] .custom
 .lc-dish-hint { margin: 0; color: var(--ui-muted); font-size: .8125rem; line-height: 1.4; text-align: center; }
 .lc-dish-part-label {
   position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none;
-  width: max-content; max-width: 6.5rem; padding: 1px 6px; border-radius: 8px; opacity: 0;
-  background: color-mix(in srgb, var(--ui-surface) 88%, transparent); color: var(--ui-ink);
-  font: 700 .6875rem/1.2 var(--font-body); text-align: center;
+  width: max-content; opacity: 0; color: var(--ui-ink); font: 700 .6875rem/1.2 var(--font-body);
+  /* No box behind a name: it sits on the plain surface, with a soft glow where it grazes the dish. */
+  text-shadow: 0 0 4px var(--ui-dish-surface), 0 0 2px var(--ui-dish-surface), 0 0 1px var(--ui-dish-surface);
 }
 @media (max-width: 600px) {
   .lc-order-experience .lc-paper-art[data-dish-art="true"] { width: 105px; height: 102px; right: 2px; top: 0; }
