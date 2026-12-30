@@ -38,9 +38,25 @@ describe('dishRiseLayout', () => {
 
   it('keeps the menu text in every Nasi Lemak', () => {
     for (const file of ['nasi_lemak_biasa', 'nasi_lemak_ayam_goreng', 'nasi_lemak_sambal_sotong']) {
-      expect(names(file)).toEqual(expect.arrayContaining(['Nasi santan', 'Timun', 'Kacang', 'Daun pisang']));
+      expect(names(file)).toEqual(expect.arrayContaining(['Nasi lemak', 'Timun', 'Kacang', 'Daun pisang']));
+      expect(layout(file).pieces.map(({ label }) => PART_NAMES[label].en)).toContain('Nasi lemak');
     }
     expect(names('nasi_lemak_ayam_goreng')).toContain('Sambal tumis');
+  });
+
+  // The owner's words: a white-rice dish and a nasi lemak are not the same menu.
+  it('calls the rice of Nasi Campur white rice, and only nasi lemak dishes nasi lemak', () => {
+    expect(names('nasi_campur')).toContain('Nasi putih');
+    for (const file of cutouts.map(file => file.replace('.webp', '')).filter(file => !file.startsWith('nasi_lemak'))) {
+      if (layout(file)) expect(names(file), file).not.toContain('Nasi lemak');
+    }
+  });
+
+  // The owner's words: the gravy stays in its bowl, with its name.
+  it('keeps a bowl dish\'s gravy in the bowl and names it', () => {
+    expect(layout('mee_kari').plate).toContain('mee_kari_kuah');
+    const gravy = layout('mee_kari').pieces.find(({ label }) => PART_NAMES[label].bm === 'Kuah kari')!;
+    expect(gravy.rest).toEqual([CENTRE, CENTRE]);
   });
 
   it.each(['https://example.com/photo.webp', '/assets/dishes/cutouts/constructor.webp'])('has nothing to take out of %s', picture => {

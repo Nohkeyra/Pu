@@ -52,11 +52,10 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
       scene.paint(context, pictures, width, height, ratio, getComputedStyle(box).color).forEach((label, index) => {
         const element = names.current[index];
         if (!element) return;
-        // A name keeps to the room between its part and the edge, and wraps if it must.
-        const left = scene.labels[index].side < 0;
         element.style.opacity = String(label.opacity);
-        element.style.maxWidth = `${Math.max(64, left ? label.x : width - label.x)}px`;
-        element.style.transform = `translate(${label.x}px, ${label.y}px) translate(${left ? '-100%' : '0'}, -50%)`;
+        // A name at the edge is held inside the stage.
+        const half = element.offsetWidth / 2;
+        element.style.transform = `translate(${Math.min(width - half - 2, Math.max(half + 2, label.x))}px, ${label.y}px) translate(-50%, -50%)`;
       });
       box.dataset.dish = moving ? 'moving' : scene.isWhole() ? 'packed' : 'apart';
     };
@@ -107,12 +106,9 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
   return (
     <div ref={host} className="lc-dish-canvas" data-dish="packed" aria-hidden="true">
       <canvas ref={canvas} />
-      {labels.map(({ name, side }, index) => (
-        <span
-          key={`${image}:${index}`} ref={element => { names.current[index] = element; }}
-          className="lc-dish-part-label" data-side={side < 0 ? 'left' : 'right'}
-        >
-          <span>{PART_NAMES[name][language!]}</span>
+      {labels.map((name, index) => (
+        <span key={`${image}:${index}`} ref={element => { names.current[index] = element; }} className="lc-dish-part-label">
+          {PART_NAMES[name][language!]}
         </span>
       ))}
     </div>

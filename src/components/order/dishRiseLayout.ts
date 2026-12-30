@@ -10,13 +10,11 @@ export interface RisePiece {
   /** Its art in the sheet, and how large it is drawn, in layout units. */
   rect: Rect;
   size: readonly [width: number, height: number];
-  /** Centre where it starts on the plate, and where it stands in the opened stack. */
+  /** Centre where it starts on the plate, and where it hovers once the dish is open. */
   rest: readonly [number, number];
   apart: readonly [number, number];
   start: number;
   label: PartName;
-  /** Which side of the piece its name stands on. */
-  side: -1 | 1;
 }
 
 export interface DishRise {
@@ -35,9 +33,9 @@ export interface DishRise {
 export const PICTURE = 512;
 export const CENTRE = PICTURE / 2;
 /** Every height is flattened to this share once the plate has tipped. */
-export const TILT = 0.66;
+export const TILT = 0.8;
 
-type Row = [number, number, number, number, number, number, number, number, number, number, number, PartName, -1 | 1];
+type Row = [number, number, number, number, number, number, number, number, number, number, number, PartName];
 interface Stack {
   sheet: [number, number];
   plate: string;
@@ -58,8 +56,8 @@ export function dishRiseLayout(picture: string): DishRise | undefined {
     whole: `/assets/dishes/cutouts/${file}.webp`,
     sheet: dish.sheet,
     frame: dish.frame,
-    pieces: dish.pieces.map(([left, top, width, height, restX, restY, x, y, start, drawWidth, drawHeight, label, side]) => ({
-      rect: [left, top, width, height], size: [drawWidth, drawHeight], rest: [restX, restY], apart: [x, y], start, label, side,
+    pieces: dish.pieces.map(([left, top, width, height, restX, restY, x, y, start, drawWidth, drawHeight, label]) => ({
+      rect: [left, top, width, height], size: [drawWidth, drawHeight], rest: [restX, restY], apart: [x, y], start, label,
     })),
   };
 }

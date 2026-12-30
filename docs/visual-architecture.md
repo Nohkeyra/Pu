@@ -212,10 +212,10 @@ Owner request: the exploded view was tried on the landing for one release (#226)
 there, and now replaces the open/close tap in the order preview.
 
 - One dish at a time: the one chosen in the list comes apart on its own plain surface.
-- Every illustrated dish opens into its ingredients as an orderly stack (owner, 2026-12-30, "Nombor 1"): the empty plate, bowl or leaf at the bottom, the gravy and the rice or noodles above it, then the other ingredients in two columns, each with its name beside it. This replaces the parts cut out of the menu picture, and the briyani clip.
+- Every illustrated dish opens into its ingredients, hovering low round its plate with each name under its part (owner, 2026-12-30: the height of the 1.3.504 preview, not the tall stack of 1.3.505). The rice or noodles take the middle. It moves unhurried, eases in and out and does not bounce. A bowl keeps its gravy (or porridge) inside it, with the gravy's name on the bowl; a plated dish shows its sauce in a small bowl of its own. Only Nasi Lemak dishes call their rice "Nasi lemak", in both languages; white rice is "Nasi putih", with Nasi Campur's own rice.
 - Ingredients (owner: "Gambar bahan tak sama sangat takpe, tapi bahan perlu sama"): the pictures may differ from the menu photo, the list may not. The restaurant's menu text comes first, then the menu photo, then Malaysian home-cook recipes for what neither settles. A dish gets a new ingredient only from those sources, and the owner's correction wins.
-- At rest the menu picture is shown as it is; on a tap it gives way to the plate while the ingredients travel straight to their places with a slight settle, and return the same way, a little faster. Nothing moves once they are out. An uploaded photo comes out whole.
-- Art: `public/assets/dishes/pieces/` (`{name}.webp` each dish's ingredients, `pinggan.webp`, `mangkuk.webp` and `daun.webp` under them), placement `src/components/order/dishStack.json`, names `src/components/order/dishPartNames.json`. The pictures are PakHub's ingredient art and cuts from the menu photos.
+- At rest the menu picture is shown as it is; on a tap it gives way to the plate while the ingredients glide to their places, and return the same way at the same pace. Nothing moves once they are out. An uploaded photo comes out whole.
+- Art: `public/assets/dishes/pieces/` (`{name}.webp` each dish's ingredients, `pinggan.webp`, `daun.webp` or the dish's filled bowl `{name}_kuah.webp` under them), placement `src/components/order/dishStack.json`, names `src/components/order/dishPartNames.json`. The pictures are PakHub's ingredient art and cuts from the menu photos.
 - Browser checks: `e2e/order-live-preview.spec.ts`.
 
 ### Steady progress card (2026-12-25)

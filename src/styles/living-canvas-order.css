@@ -242,7 +242,7 @@ html .customer-page .customer-order-progress[data-preview-docked="true"] .custom
 .lc-dish-preview { display: grid; justify-items: center; gap: var(--space-2); }
 .lc-dish-stage {
   width: 100%;
-  height: min(104vw, 50dvh, 27rem);
+  height: min(84vw, 44dvh, 22rem);
   min-height: 13rem;
   overflow: hidden;
   border-radius: var(--radius-xl);
@@ -262,17 +262,10 @@ html .customer-page .customer-order-progress[data-preview-docked="true"] .custom
 .lc-dish-hint { margin: 0; color: var(--ui-muted); font-size: .8125rem; line-height: 1.4; text-align: center; }
 .lc-dish-part-label {
   position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none;
-  display: flex; align-items: center; width: max-content; opacity: 0;
-  color: var(--ui-ink); font: 700 .72rem/1.15 var(--font-body);
+  width: max-content; max-width: 6.5rem; padding: 1px 6px; border-radius: 8px; opacity: 0;
+  background: color-mix(in srgb, var(--ui-surface) 88%, transparent); color: var(--ui-ink);
+  font: 700 .6875rem/1.2 var(--font-body); text-align: center;
 }
-.lc-dish-part-label > span {
-  padding: 2px 6px; border-radius: 8px;
-  background: color-mix(in srgb, var(--ui-surface) 88%, transparent);
-}
-.lc-dish-part-label[data-side="left"] > span { text-align: end; }
-/* The short line that ties a name to its part. */
-.lc-dish-part-label::before { content: ""; flex: none; width: 9px; height: 1px; background: color-mix(in srgb, var(--ui-ink) 45%, transparent); }
-.lc-dish-part-label[data-side="left"]::before { order: 1; }
 @media (max-width: 600px) {
   .lc-order-experience .lc-paper-art[data-dish-art="true"] { width: 105px; height: 102px; right: 2px; top: 0; }
 }

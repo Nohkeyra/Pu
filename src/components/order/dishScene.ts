@@ -1,11 +1,11 @@
 /**
- * Draws one dish on a flat canvas: whole on its plate, or opened into its ingredients, stacked in
- * order above the empty plate. Everything is measured in layout units; the canvas is scaled per frame.
+ * Draws one dish on a flat canvas: whole on its plate, or opened, its ingredients hovering low
+ * round the plate. Everything is measured in layout units; the canvas is scaled per frame.
  */
 import { CENTRE, PICTURE, TILT, type DishRise, type PartName, type Rect } from './dishRiseLayout';
 
 export interface DishLabel {
-  /** The edge of the part its name points at, in canvas CSS pixels. */
+  /** Where a part's name belongs, at its foot, in canvas CSS pixels. */
   x: number;
   y: number;
   opacity: number;
@@ -14,8 +14,8 @@ export interface DishLabel {
 export interface DishScene {
   /** Every picture the dish is drawn from. */
   images: readonly string[];
-  /** The named parts, in the order `paint` places them. */
-  labels: readonly { name: PartName; side: -1 | 1 }[];
+  /** Names of the parts, in the order `paint` places them. */
+  labels: readonly PartName[];
   /** Moves time on by `seconds` towards apart or whole; true while something still moves. */
   advance: (seconds: number, apart: boolean, instant: boolean) => boolean;
   /** True once every part is back in its place. */
@@ -26,10 +26,10 @@ export interface DishScene {
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (value: number) => { const t = clamp01(value); return t * t * (3 - 2 * t); };
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
-/** Fast out, then a slight overshoot that settles. */
-const rise = (value: number) => {
-  const rest = clamp01(value) - 1;
-  return 1 + 1.7 * rest ** 3 + 0.7 * rest ** 2;
+/** Leaves gently and arrives gently, with no bounce: the owner asked for it unhurried. */
+const glide = (value: number) => {
+  const t = clamp01(value);
+  return t * t * t * (t * (t * 6 - 15) + 10);
 };
 
 /** The part of the picture in view: its middle and size. */
@@ -73,12 +73,11 @@ function drawPart(
 /* ---- A dish that opens into its ingredients ---- */
 
 /** Seconds for the plate to tip and the view to open. */
-const LIFT = 0.6;
+const LIFT = 0.9;
 /** Seconds for the menu picture to give way to the empty plate and its parts. */
-const SWAP = 0.24;
+const SWAP = 0.4;
 /** Seconds one part takes to reach its place. */
-const TRAVEL = 0.8;
-const RETURN_SPEED = 1.25;
+const TRAVEL = 1.2;
 const WHOLE: Rect = [0, 0, PICTURE, PICTURE];
 
 export function riseScene(dish: DishRise): DishScene {
@@ -87,14 +86,14 @@ export function riseScene(dish: DishRise): DishScene {
 
   return {
     images: [dish.image, dish.plate, dish.whole],
-    labels: dish.pieces.map(({ label, side }) => ({ name: label, side })),
+    labels: dish.pieces.map(({ label }) => label),
     advance(seconds, apart, instant) {
-      now = instant ? (apart ? end : 0) : Math.min(end, Math.max(0, now + (apart ? seconds : -seconds * RETURN_SPEED)));
+      now = instant ? (apart ? end : 0) : Math.min(end, Math.max(0, now + (apart ? seconds : -seconds)));
       return apart ? now < end : now > 0;
     },
     isWhole: () => now === 0,
     paint(context, pictures, width, height, ratio, shadow) {
-      const up = smooth(now / LIFT);
+      const up = glide(now / LIFT);
       const [frameX, frameY, frameWidth, frameHeight] = dish.frame;
       const rest = PICTURE * 1.04;
       const toCanvas = view(context, {
@@ -113,17 +112,15 @@ export function riseScene(dish: DishRise): DishScene {
 
       const sheet = pictures.get(dish.image)!;
       for (const piece of dish.pieces) {
-        const progress = clamp01((now - piece.start) / TRAVEL);
-        const risen = progress === 0 ? 0 : rise(progress);
-        const done = clamp01(risen);
+        const done = glide((now - piece.start) / TRAVEL);
         const [restX, restY] = piece.rest;
-        const x = mix(restX, piece.apart[0], smooth(risen));
-        const y = restY + (piece.apart[1] - restY) * risen;
+        const x = mix(restX, piece.apart[0], done);
+        const y = mix(restY, piece.apart[1], done);
         const grown = mix(0.72, 1, done);
         drawPart(context, sheet, piece.rect, x, onPlate(y), piece.size[0] * grown, piece.size[1] * grown * mix(flat, 1, done), shown);
       }
       const opacity = smooth((now / end - 0.85) / 0.15);
-      return dish.pieces.map(({ apart: [x, y], size: [partWidth], side }) => ({ ...toCanvas(x + side * partWidth / 2, onPlate(y)), opacity }));
+      return dish.pieces.map(({ apart: [x, y], size: [, partHeight] }) => ({ ...toCanvas(x, onPlate(y) + partHeight / 2), opacity }));
     },
   };
 }
