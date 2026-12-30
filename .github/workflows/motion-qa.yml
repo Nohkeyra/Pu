@@ -1,8 +1,11 @@
 name: Motion QA
 
+# Draft pull requests only: once a pull request is ready, app-integrity-qa.yml runs these same specs
+# as part of the full browser suite.
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, converted_to_draft]
     paths:
       - 'src/components/admin/**'
       - 'src/components/profile/**'
@@ -42,6 +45,7 @@ concurrency:
 jobs:
   browser:
     name: Motion browser interactions
+    if: github.event.pull_request.draft == true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

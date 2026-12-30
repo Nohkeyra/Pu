@@ -280,17 +280,6 @@ jobs:
         run: |
           npm ci
 
-      # Test the exact version-bumped checkout that will be signed and published.
-      # Parallel CI may still be checking an earlier push after the version step.
-      - name: Release quality gate
-        if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request'
-        run: |
-          npm run lint
-          npm run typecheck
-          npm test -- --run
-          npm run test:migrations
-          npm audit --omit=dev --audit-level=high
-
       - name: Patch capacitor-updater enum switch cases (Java 21 fix)
         run: |
           node scripts/patch-capacitor.js
@@ -517,12 +506,87 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # Tests the exact version-bumped commit that is signed and published, beside the build instead of
+  # before it. ci.yml does not run on main, so every check it makes on a pull request is made here.
+  quality:
+    name: Release quality gate
+    needs: prepare
+    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Only check out trusted release branches. Never use a job output as a checkout ref.
+      - name: Checkout main release branch
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+
+      - name: Checkout master release branch
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/master
+          persist-credentials: false
+
+      # Fail closed if the branch advanced after prepare; do not run code or access caches.
+      - name: Verify prepared commit before setup
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ needs.prepare.outputs.release_sha }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Checkout does not match the prepared commit. Start a fresh workflow run."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Set up npm 11.9.0
+        run: npm install --global npm@11.9.0
+
+      # For the Firestore emulator.
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Release quality gate
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run lint:structure
+          npm run lint:visual
+          npm test -- --run
+          npm run test:migrations
+          npm audit --omit=dev --audit-level=high
+
+      # Emulator only: the script refuses any host other than 127.0.0.1.
+      - name: Firestore rules (emulator)
+        run: npm run test:rules
+
   browser:
     name: Release browser regression gate
     needs: prepare
     if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # Each machine runs its own part of the suite; together they run every test once.
+    # This job only succeeds, and publish only runs, when every part has passed.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       # Only check out trusted release branches. Never use a job output as a checkout ref.
       - name: Checkout main release branch
@@ -573,20 +637,23 @@ jobs:
       - name: Release browser regression gate
         run: |
           npx playwright install --with-deps chromium
-          npx playwright test --project=chromium --workers=2 --retries=0 --reporter=line
+          npx playwright test --project=chromium --workers=2 --retries=0 --reporter=line --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Upload browser failure results
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: release-browser-failure
+          name: release-browser-failure-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
 
   publish:
     name: Publish verified APK
-    needs: [prepare, build, browser]
-    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request' && success()
+    needs: [prepare, build, quality, browser]
+    # A failed, cancelled or skipped gate never publishes.
+    if: >-
+      (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request' && success()
+      && needs.build.result == 'success' && needs.quality.result == 'success' && needs.browser.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
