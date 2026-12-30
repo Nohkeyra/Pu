@@ -18,7 +18,7 @@ export interface PaymentAdviceMessage {
 
 export type PaymentAdviceLoadError = '' | 'admin_advice_no_session' | 'admin_advice_session_expired' | 'admin_advice_load_failed';
 
-/** Loads the Payment Advice inbox for the admin and marks entries reviewed. */
+/** Loads the Payment Advice inbox for the admin, marks entries reviewed and deletes them. */
 export function usePaymentAdvice(adminToken?: string) {
   const [messages, setMessages] = useState<PaymentAdviceMessage[]>([]);
   const [loading, setLoading] = useState(Boolean(adminToken));
@@ -71,9 +71,24 @@ export function usePaymentAdvice(adminToken?: string) {
     }
   }, [adminToken, reviewingId]);
 
+  const remove = useCallback(async (id: string): Promise<boolean> => {
+    if (!adminToken) return false;
+    try {
+      const response = await fetch(getApiUrl(`/api/payments/advice/${encodeURIComponent(id)}`), {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      if (!response.ok) return false;
+      setMessages((current) => current.filter((message) => message.id !== id));
+      return true;
+    } catch {
+      return false;
+    }
+  }, [adminToken]);
+
   const unreviewedCount = messages.filter((message) => isUnreviewedAdvice(message.status)).length;
 
-  return { messages, loading, error, reviewingId, unreviewedCount, reload, markReviewed };
+  return { messages, loading, error, reviewingId, unreviewedCount, reload, markReviewed, remove };
 }
 
 export type PaymentAdviceState = ReturnType<typeof usePaymentAdvice>;

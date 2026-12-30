@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatMoment } from '@/lib/dateUtils';
 import { useToast } from '@/components/ui/Toast';
 import { isUnreviewedAdvice } from '@/lib/paymentAdvice';
 import type { PaymentAdviceMessage, PaymentAdviceState } from '@/hooks/admin/usePaymentAdvice';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, Check, Mail, RefreshCw } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertTriangle, Check, Mail, RefreshCw, Trash2 } from 'lucide-react';
 
 const REASON_KEYS: Record<string, string> = {
   sender_not_allowed: 'admin_advice_reason_sender',
@@ -25,7 +27,9 @@ function adviceTone(message: PaymentAdviceMessage): 'success' | 'pending' | 'neu
 export default function AdminPaymentAdviceTab({ advice }: { advice: PaymentAdviceState }) {
   const { language, t } = useLanguage();
   const { toast } = useToast();
-  const { messages, loading, error, reviewingId, reload, markReviewed } = advice;
+  const { messages, loading, error, reviewingId, reload, markReviewed, remove } = advice;
+  const [toDelete, setToDelete] = useState<PaymentAdviceMessage | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const dateLabel = (value: string) => formatMoment(value, language, value);
 
@@ -38,6 +42,15 @@ export default function AdminPaymentAdviceTab({ advice }: { advice: PaymentAdvic
   const handleReview = async (id: string) => {
     const ok = await markReviewed(id);
     if (!ok) toast({ title: t('error'), description: t('admin_advice_review_failed'), variant: 'error' });
+  };
+
+  const handleDelete = async () => {
+    if (!toDelete || deleting) return;
+    setDeleting(true);
+    const ok = await remove(toDelete.id);
+    setDeleting(false);
+    setToDelete(null);
+    if (!ok) toast({ title: t('error'), description: t('admin_advice_delete_failed'), variant: 'error' });
   };
 
   return (
@@ -80,19 +93,24 @@ export default function AdminPaymentAdviceTab({ advice }: { advice: PaymentAdvic
                     {unreviewed && named.length > 0 && <p>{t('admin_advice_named_invoices')}: {named.join(', ')}</p>}
                   </details>
                 )}
-                {unreviewed && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="compact"
-                    className="justify-self-start"
-                    onClick={() => { void handleReview(message.id); }}
-                    disabled={Boolean(reviewingId)}
-                  >
-                    <Check size={16} aria-hidden="true" />
-                    {reviewingId === message.id ? t('admin_advice_reviewing') : t('admin_advice_mark_reviewed')}
-                  </Button>
-                )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {unreviewed ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="compact"
+                      onClick={() => { void handleReview(message.id); }}
+                      disabled={Boolean(reviewingId)}
+                    >
+                      <Check size={16} aria-hidden="true" />
+                      {reviewingId === message.id ? t('admin_advice_reviewing') : t('admin_advice_mark_reviewed')}
+                    </Button>
+                  ) : <span />}
+                  <button type="button" className="admin-text-button text-[color:var(--ui-delete-text)]" onClick={() => setToDelete(message)}>
+                    <Trash2 size={16} aria-hidden="true" />
+                    {t('admin_advice_delete')}
+                  </button>
+                </div>
               </article>
             );
           })}
@@ -112,6 +130,24 @@ export default function AdminPaymentAdviceTab({ advice }: { advice: PaymentAdvic
           {t('admin_advice_reload')}
         </button>
       </div>
+
+      <Dialog open={Boolean(toDelete)} onOpenChange={(open) => { if (!open && !deleting) setToDelete(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('admin_advice_delete_title')}</DialogTitle>
+            <DialogDescription>
+              <span className="block font-semibold break-words">{toDelete?.subject || t('admin_advice_no_subject')}</span>
+              {t('admin_advice_delete_body')}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setToDelete(null)} disabled={deleting}>{t('cancel')}</Button>
+            <Button type="button" variant="destructive" onClick={() => { void handleDelete(); }} isLoading={deleting}>
+              {t('admin_advice_delete')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

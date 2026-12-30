@@ -267,6 +267,28 @@ describe('payment advice routes', () => {
     expect(await after.json()).toMatchObject({ unreviewedCount: 0 });
   });
 
+  it('lets an admin delete an email from the list without touching the order or paying it twice', async () => {
+    state.table('orders').set('order-1', { ...billedOrder });
+    await postAdvice();
+    const list = await (await fetch(`${baseUrl}/api/payments/advice`)).json() as { messages: { id: string }[] };
+    const { id } = list.messages[0];
+    const ordersBefore = JSON.stringify([...state.table('orders')]);
+
+    expect((await fetch(`${baseUrl}/api/payments/advice/${id}`, { method: 'DELETE' })).status).toBe(200);
+
+    const after = await (await fetch(`${baseUrl}/api/payments/advice`)).json() as { messages: unknown[]; unreviewedCount: number };
+    expect(after).toMatchObject({ messages: [], unreviewedCount: 0 });
+    expect(JSON.stringify([...state.table('orders')])).toBe(ordersBefore);
+    // The forwarding script sends the same Gmail message again: it stays deleted.
+    expect(await (await postAdvice()).json()).toMatchObject({ duplicate: true, recorded: false });
+    expect((await (await fetch(`${baseUrl}/api/payments/advice`)).json()).messages).toEqual([]);
+  });
+
+  it('answers 404 when the email to delete is not there', async () => {
+    const response = await fetch(`${baseUrl}/api/payments/advice/${'a'.repeat(64)}`, { method: 'DELETE' });
+    expect(response.status).toBe(404);
+  });
+
   it('rejects a malformed advice id', async () => {
     const response = await fetch(`${baseUrl}/api/payments/advice/not-an-id/review`, { method: 'POST' });
     expect(response.status).toBe(400);
