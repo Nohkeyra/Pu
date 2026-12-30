@@ -59,7 +59,8 @@ test('theme and toast transitions honor reduced-motion without changing palette 
   const theme = read('src/context/ThemeContext.tsx');
   const toast = read('src/components/ui/Toast.tsx');
   assert.match(theme, /matchMedia\?\.\('\(prefers-reduced-motion: reduce\)'\)/);
-  assert.match(theme, /setTheme\(nextTheme\)/);
+  // The reduced-motion branch sets the colours at once; the choice behind them may be "system".
+  assert.match(theme, /prefers-reduced-motion: reduce[\s\S]{0,300}?setChoice\(choice\);\s*return;/);
   assert.match(toast, /useReducedMotion/);
   assert.match(toast, /transition=\{reduceMotion \? \{ duration: 0 \}/);
 });

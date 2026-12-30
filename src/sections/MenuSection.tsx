@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Coffee, Flame, Search, Sparkles, UtensilsCrossed, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, Coffee, Flame, Search, Sparkles, UtensilsCrossed, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { MENU_ITEMS, type FeaturedMenuItem, type MenuItem } from '@/constants/menu';
 import { fetchWithCache, getApiUrl } from '@/lib/api';
@@ -53,6 +53,9 @@ const MenuCard = React.memo(
   )
 );
 
+/** Dishes on show before "See all", so the landing page stays short (owner, 2026-12-30). */
+const FIRST_DISHES = 4;
+
 export default function MenuSection() {
   const { t, language } = useLanguage();
   const bm = language === 'bm';
@@ -60,6 +63,8 @@ export default function MenuSection() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const searchInput = useRef<HTMLInputElement>(null);
+  const [showAll, setShowAll] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
   // "Starting from" follows the live catering menu (audit M10); the defaults show until it loads.
   const [liveMenu, setLiveMenu] = useState<MenuItem[] | null>(null);
   useEffect(() => {
@@ -96,6 +101,17 @@ export default function MenuSection() {
       }),
     [activeCategory, searchQuery]
   );
+  // A search shows every match; the short list is only for browsing.
+  const searching = Boolean(searchQuery.trim());
+  const canCollapse = !searching && items.length > FIRST_DISHES;
+  const collapsed = canCollapse && !showAll;
+  const shown = collapsed ? items.slice(0, FIRST_DISHES) : items;
+  const toggleAll = () => {
+    void triggerLightImpact();
+    setShowAll(!showAll);
+    // Folding the list moves everything up, so the button is brought back into view.
+    if (showAll) requestAnimationFrame(() => moreButton.current?.scrollIntoView?.({ block: 'center' }));
+  };
   const order = () => {
     void triggerLightImpact();
     navigate('/order');
@@ -125,6 +141,7 @@ export default function MenuSection() {
                 onClick={() => {
                   void triggerLightImpact();
                   setActiveCategory(id);
+                  setShowAll(false);
                 }}
               >
                 <Icon size={16} aria-hidden="true" />
@@ -160,14 +177,14 @@ export default function MenuSection() {
           {bm ? `${items.length} pilihan sajian` : `${items.length} dishes to explore`}
         </p>
         {items.length ? (
-          <div className="landing-menu-grid">
-            {items.map((item, index) => (
+          <div id="landing-menu-grid" className={collapsed ? 'landing-menu-grid is-short' : 'landing-menu-grid'}>
+            {shown.map((item, index) => (
               <MenuCard
                 key={item.id}
                 item={item}
                 bm={bm}
                 price={featuredMenuPrice(item, liveMenu)}
-                featured={index === 0 && items.length >= 3 && activeCategory === 'all' && !searchQuery.trim()}
+                featured={index === 0 && items.length >= 3 && !searching && (activeCategory === 'all' || collapsed)}
                 onOrder={order}
               />
             ))}
@@ -191,6 +208,19 @@ export default function MenuSection() {
               {bm ? 'Lihat semua sajian' : 'Show all dishes'}
             </button>
           </div>
+        )}
+        {canCollapse && (
+          <button
+            ref={moreButton}
+            type="button"
+            className="landing-menu-more"
+            aria-expanded={showAll}
+            aria-controls="landing-menu-grid"
+            onClick={toggleAll}
+          >
+            {showAll ? t('menu_show_less') : `${t('menu_show_all')} (${items.length})`}
+            <ChevronDown size={18} aria-hidden="true" />
+          </button>
         )}
         <div className="landing-order-callout">
           <div>

@@ -142,6 +142,11 @@ All colour values live in `tokens/colors.css`. Change the token, not a page.
 
 Old → new for each screen: `docs/visual-architecture.md` → "Simple screens".
 
+## Short landing menu and "Ikut sistem" (owner, 2026-12-30)
+
+- Landing: eight large dish cards → four, then "Lihat semua (8)" / "Tunjuk kurang"; a search still shows every match. Reason: the page was too long.
+- Language: always English until changed → follows the phone (Malay or else English). Colours: dark stays the default. Both offer "Ikut sistem" in Settings, and the menu sheet offers it for language.
+
 ## Motion
 
 - Landing motion (owner request 2026-12-23): sections rise in once, the hero title comes into focus and its line draws, the landing header gives 12px back while scrolling, and menu cards tilt towards a mouse (never on touch). Landing only: no such motion in order lists, prices inside the app, invoices or the calendar. The CSS base is the end state, so Reduce Motion shows it at once. Details: `docs/visual-architecture.md` → "Landing motion".

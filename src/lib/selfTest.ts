@@ -28,19 +28,30 @@ const SLOW_MS = 5_000;
 /** "auth/network-request-failed", "permission-denied", "timeout"; never the message. */
 export function errorCode(error: unknown): string {
   const known = error as { code?: unknown; name?: unknown } | null;
-  if (typeof known?.code === 'string' && known.code) return known.code.slice(0, 60);
+  if (typeof known?.code === 'string' && known.code) {
+    return /^(unavailable|auth\/network-request-failed)$/.test(known.code) ? 'offline' : known.code.slice(0, 60);
+  }
   const name = typeof known?.name === 'string' ? known.name : '';
+  // What fetch throws without a connection. The message is only read here, never sent.
+  if (name === 'TypeError' && /fetch|network|load failed/i.test(error instanceof Error ? error.message : '')) return 'offline';
   return name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : name.slice(0, 60) || 'error';
 }
 
 const get = (path: string, headers?: HeadersInit) =>
   fetch(getApiUrl(path), { cache: 'no-store', headers, signal: AbortSignal.timeout(CHECK_TIMEOUT_MS - 5_000) });
 
-interface SelfAnswer { session: string; database: string; push: 'ok' | 'none' | 'invalid' | 'unavailable' }
+interface SelfAnswer { session: string; database: string; push: 'ok' | 'none' | 'other' | 'invalid' | 'unavailable' }
+
+const sha256 = async (text: string) => Array.from(
+  new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))),
+  byte => byte.toString(16).padStart(2, '0'),
+).join('');
 
 /** Asked once and shared by the three checks that need the server's side. */
 async function askServer(user: User): Promise<{ status: number; answer: SelfAnswer | null }> {
-  const response = await get('/api/diagnostics/self', { Authorization: `Bearer ${await user.getIdToken()}` });
+  const address = localStorage.getItem('wawasan_fcm_token')?.trim();
+  const path = address ? `/api/diagnostics/self?device=${await sha256(address)}` : '/api/diagnostics/self';
+  const response = await get(path, { Authorization: `Bearer ${await user.getIdToken()}` });
   return { status: response.status, answer: response.ok ? await response.json() as SelfAnswer : null };
 }
 
@@ -89,6 +100,7 @@ async function notifications(enabled: boolean, server: ReturnType<typeof askServ
   if (!localStorage.getItem('wawasan_fcm_token')) return ['fail', 'no-device-address'];
   const push = (await server).answer?.push;
   if (push === 'ok') return ['pass'];
+  if (push === 'other') return ['warning', 'other-device'];
   return push === 'none' || push === 'invalid' ? ['fail', `server-${push}`] : ['warning', 'not-confirmed'];
 }
 
