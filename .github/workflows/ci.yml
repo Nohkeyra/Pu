@@ -1,8 +1,10 @@
 name: CI
 
+# main is not listed: there the "quality" job of build-apk.yml runs these checks on the exact commit
+# that is released, and a failure stops the release.
 on:
   push:
-    branches: [main, develop]
+    branches: [develop]
   pull_request:
     branches: [main]
 
