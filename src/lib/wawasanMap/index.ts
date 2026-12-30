@@ -45,11 +45,12 @@ export function createWawasanMap(container: HTMLElement, options: {
   center: { lat: number; lng: number };
   zoom?: number;
   interactive?: boolean;
-  /** Tiles or the style could not be loaded. */
-  onError?: () => void;
+  /** False while nothing of the map could be fetched; true once a tile has arrived. One lost tile is no failure. */
+  onTiles?: (arrived: boolean) => void;
 }): WawasanMap {
   const root = document.documentElement;
   const first = readColors(root);
+  const interactive = options.interactive ?? true;
   const map = new MapLibreMap({
     container,
     style: mapStyle(first.colors),
@@ -57,12 +58,22 @@ export function createWawasanMap(container: HTMLElement, options: {
     zoom: options.zoom ?? MAP_START_ZOOM,
     pitch: MAP_TILT,
     bearing: MAP_BEARING,
-    interactive: options.interactive ?? true,
-    // Scrolling the page over the map scrolls the page.
-    scrollZoom: false,
+    interactive,
+    // Only full-screen maps are interactive, so a mouse wheel zooms them; the pin in the middle stays on its place.
+    scrollZoom: interactive ? { around: 'center' } : false,
     attributionControl: { compact: false },
   });
-  if (options.onError) map.on('error', options.onError);
+  let tilesArrived = false;
+  map.on('sourcedata', event => {
+    if (tilesArrived || event.sourceId === ROUTE || event.tile?.state !== 'loaded') return;
+    tilesArrived = true;
+    options.onTiles?.(true);
+  });
+  // With this listener the library leaves its own console message out.
+  map.on('error', event => {
+    console.warn('[Map]', event.error?.message);
+    if (!tilesArrived) options.onTiles?.(false);
+  });
 
   let route: [number, number][] = [];
   let ready = false;
