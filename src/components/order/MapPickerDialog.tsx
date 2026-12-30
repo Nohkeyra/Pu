@@ -146,7 +146,7 @@ export default function MapPickerDialog({ initial, initialQuery, onDetectLocatio
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent
         showCloseButton={false}
-        className="!fixed !inset-0 !flex !h-[100dvh] !max-h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-hidden !rounded-none !border-0 !p-0"
+        className="!fixed !inset-0 !flex !h-[100dvh] !max-h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !overflow-hidden !rounded-none !border-0 !p-0 ![scrollbar-gutter:auto] before:!hidden"
       >
         <DialogTitle className="sr-only">{tText('Choose the event location', 'Pilih lokasi majlis')}</DialogTitle>
         <DialogDescription className="sr-only">{tText('Move the map so the pin is on the venue.', 'Gerakkan peta supaya pin berada di lokasi majlis.')}</DialogDescription>

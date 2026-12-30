@@ -87,6 +87,8 @@ test('a response for an earlier address or pin cannot overwrite a later selectio
   const picker = page.getByRole('dialog');
   const map = picker.locator('.wawasan-picker-map canvas');
   await expect(map).toBeVisible();
+  // The picker covers the whole screen: no strip kept free for a scrollbar beside it.
+  await expect(picker).toHaveCSS('scrollbar-gutter', 'auto');
   const drag = async (dx: number) => {
     const box = (await map.boundingBox())!;
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
