@@ -4,11 +4,12 @@ import { safeCopyToClipboard } from '@/lib/utils';
 
 
 /**
- * Live public origin of the deployed app (no trailing slash). Needed because
+ * The web app customers are sent to (no trailing slash). Needed because
  * window.location.origin resolves to http://localhost inside the Capacitor
  * WebView on native builds, which is never a usable link to share.
+ * Not the API server: it sleeps when idle, so a customer's first open would hang.
  */
-export const PROD_ORIGIN = 'https://restoran-wawasan-bio.onrender.com';
+export const PROD_ORIGIN = 'https://wawasanhub.vercel.app';
 
 /**
  * Live public URL of the deployed order form. This is a plain web link that
