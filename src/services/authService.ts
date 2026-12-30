@@ -618,6 +618,11 @@ function jwtSubject(token: string | null): string | null {
   return payload?.user_id || payload?.sub || payload?.uid || null;
 }
 
+/** Whether a token is this account's. An empty or unreadable one is nobody's. */
+export function isTokenOf(token: string, uid: string): boolean {
+  return jwtSubject(token) === uid;
+}
+
 function hasRunOut(token: string): boolean {
   const exp = jwtPayload(token)?.exp;
   return typeof exp === 'number' && exp * 1000 <= Date.now();

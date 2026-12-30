@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   onAuthStateChanged, 
+  onIdTokenChanged,
   signOut, 
   signInWithEmailAndPassword, 
   type User 
@@ -21,6 +22,7 @@ import {
   isAdminBiometricUnlocked,
   setAdminBiometricUnlocked,
   isStaleCredentialError,
+  isTokenOf,
   ADMIN_RELOCK_AFTER_MS,
   type BiometricAvailability,
   type AdminAuthResult,
@@ -440,6 +442,21 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
   }, [autoRehydrate, rehydrateSession, verifyAdminUser, admitSession]);
 
   // Global admin login-state event
+  // A token lasts an hour. Firebase renews it while the app runs, and an admin screen left open
+  // has to take the new one, or its next request is refused and signs the admin out.
+  useEffect(() => {
+    if (!autoRehydrate) return;
+    return onIdTokenChanged(auth, async (currentUser) => {
+      if (!currentUser) return;
+      try {
+        const fresh = await currentUser.getIdToken();
+        setAdminToken((held) => (isTokenOf(held, currentUser.uid) ? fresh : held));
+      } catch (err) {
+        console.warn('[useAdminBiometric] Could not take the renewed token:', err);
+      }
+    });
+  }, [autoRehydrate]);
+
   // Only the screen that holds the session answers it. A sign-in sheet or Settings checking
   // as well would save a token of its own and set this screen off again.
   useEffect(() => {

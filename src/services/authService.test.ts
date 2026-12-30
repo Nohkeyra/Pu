@@ -12,6 +12,7 @@ import {
   saveAdminToken,
   clearAdminSession,
   isAdminAuthenticated,
+  isTokenOf,
   ADMIN_TOKEN_KEY,
   ADMIN_BIOMETRIC_PREF_KEY,
 } from './authService';
@@ -356,5 +357,12 @@ describe('authService', () => {
       await clearAdminSession();
       expect(announced).not.toHaveBeenCalled();
     });
+  });
+
+  it('knows whose token a screen is holding', () => {
+    const token = `h.${btoa(JSON.stringify({ sub: 'noh' }))}.s`;
+    expect(isTokenOf(token, 'noh')).toBe(true);
+    expect(isTokenOf(token, 'someone-else')).toBe(false);
+    expect(isTokenOf('', 'noh')).toBe(false);
   });
 });
