@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase/app";
 import {
   initializeFirestore,
+  clearIndexedDbPersistence,
   connectFirestoreEmulator,
   getFirestore,
   persistentLocalCache,
@@ -18,9 +19,11 @@ import {
   browserSessionPersistence,
   browserPopupRedirectResolver,
   inMemoryPersistence,
+  onAuthStateChanged,
   type Auth,
 } from "firebase/auth";
 import { Capacitor } from '@capacitor/core';
+import { cacheWiped, isCacheWipeDue, noteCacheOwner } from './services/signedOutCache';
 
 // Config resolution: build-time VITE_FIREBASE_* env vars win. When one is missing, the value
 // from the committed firebase-applet-config.json is used instead, and the build does NOT fail.
@@ -104,6 +107,10 @@ try {
   dbInstance = getFirestore(app);
 }
 if (useEmulators) connectFirestoreEmulator(dbInstance, '127.0.0.1', 8080);
+// Must run before the first read. A failure (another tab holds the cache) is retried next load.
+if (isCacheWipeDue()) {
+  void clearIndexedDbPersistence(dbInstance).then(cacheWiped).catch(() => undefined);
+}
 
 export const db = dbInstance;
 
@@ -125,6 +132,7 @@ try {
 }
 if (useEmulators) connectAuthEmulator(authInstance, 'http://127.0.0.1:9099', { disableWarnings: true });
 export const auth = authInstance;
+onAuthStateChanged(auth, (user) => noteCacheOwner(user?.uid ?? null));
 
 // Initialize Analytics (disabled to prevent CSP and network Failed to fetch errors)
 export const analytics = null;
