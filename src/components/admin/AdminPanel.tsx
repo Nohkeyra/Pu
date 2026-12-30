@@ -81,9 +81,12 @@ type AdminDestination = AdminView;
 export default function AdminPanel({
   adminToken,
   onLogout,
+  notice,
 }: {
   adminToken?: string;
   onLogout?: () => void | Promise<void>;
+  /** A warning about the session. It sits under the top bar, which keeps clear of the status bar. */
+  notice?: React.ReactNode;
 }) {
   const { t, language, setLanguage } = useLanguage();
   const { shareOrder, isSharing } = useShareOrderLink();
@@ -562,6 +565,7 @@ export default function AdminPanel({
       />
 
       <div id="admin-content" ref={mainRef} tabIndex={-1} className="wawasan-admin-content">
+        {notice}
         {isMoreSubpage && (
           <button className="admin-text-button admin-back" type="button" onClick={() => goTo('more')}><ArrowLeft size={18} aria-hidden="true" />{t('admin_back_more')}</button>
         )}

@@ -440,16 +440,25 @@ export function useAdminBiometric(options: UseAdminBiometricOptions = {}): UseAd
   }, [autoRehydrate, rehydrateSession, verifyAdminUser, admitSession]);
 
   // Global admin login-state event
+  // Only the screen that holds the session answers it. A sign-in sheet or Settings checking
+  // as well would save a token of its own and set this screen off again.
   useEffect(() => {
-    const handleLoginStateChange = () => {
-      rehydrateSession();
+    if (!autoRehydrate) return;
+    const handleLoginStateChange = async () => {
+      // A cleared session is not one to check and save again, or signing out undoes itself.
+      if (!(await getStoredAdminToken())) {
+        setAdminToken('');
+        setIsAuthenticated(false);
+        return;
+      }
+      await rehydrateSession();
     };
 
     window.addEventListener('admin:login-state-change', handleLoginStateChange);
     return () => {
       window.removeEventListener('admin:login-state-change', handleLoginStateChange);
     };
-  }, [rehydrateSession]);
+  }, [autoRehydrate, rehydrateSession]);
 
   // App lock: after a long time in the background, require biometrics again.
   useEffect(() => {
