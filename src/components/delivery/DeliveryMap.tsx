@@ -113,7 +113,7 @@ export function DeliveryMap({ order, onClose, onMarkDelivered, isAdmin = false, 
         <section ref={sheetRef} className="rider-sheet" aria-label={text('Butiran penjejakan', 'Tracking details')}>
           <div className="rider-sheet-body">
           <div className="rider-sheet-handle" aria-hidden="true" />
-          <div className="rider-status-row"><span className={`rider-status ${live ? 'is-live' : ''}`} role="status"><span className="rider-dot" />{badge}</span></div>
+          <div className="rider-status-row"><span className={`rider-status ${live ? 'is-live' : ''}`} role="status"><span className="rider-dot" />{badge}</span>{isAdmin && <span className="rider-order-ref">#{(order.invoiceNo || order.id || '').slice(-14)}</span>}</div>
           <h2>{headline}</h2><p className="rider-description">{subline}</p>
           <ol className="rider-progress" aria-label={text('Perjalanan pesanan', 'Order journey')}>
             <li className="is-done"><span><Check size={15} /></span>{text('Disahkan', 'Confirmed')}</li>
