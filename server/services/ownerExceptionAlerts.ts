@@ -10,14 +10,17 @@ const signals = [
   ['booking_outbox', 'failed', 'booking_failed'],
 ] as const;
 
-async function notifyOwner(uid: string): Promise<boolean> {
+const REVIEW = { title: 'Wawasan: semakan diperlukan', body: 'Terdapat tugas yang memerlukan semakan. Buka diagnostik sistem sebelum mencuba semula.' };
+
+/** To one admin's own phone, never a shared topic. */
+export async function notifyOwner(uid: string, message = REVIEW): Promise<boolean> {
   if (!hasAdminCredentials()) return false;
   const user = (await getFirestore().collection('users').doc(uid).get()).data();
   const token = typeof user?.fcmToken === 'string' ? user.fcmToken.trim() : '';
   if (!token) return false;
   await getMessaging(getAdminApp()).send({
     token,
-    notification: { title: 'Wawasan: semakan diperlukan', body: 'Terdapat tugas yang memerlukan semakan. Buka diagnostik sistem sebelum mencuba semula.' },
+    notification: message,
     data: { type: 'operational_exception', action: 'diagnostics' },
     android: { notification: { channelId: 'order_status' } },
   });
@@ -28,7 +31,7 @@ async function notifyOwner(uid: string): Promise<boolean> {
 export async function checkOwnerExceptions(
   uid = process.env.OPERATIONS_OWNER_UID?.trim() || '',
   now = Date.now(),
-  send = notifyOwner,
+  send: (uid: string) => Promise<boolean> = notifyOwner,
 ): Promise<'disabled' | 'clear' | 'suppressed' | 'accepted' | 'unconfirmed'> {
   if (!uid || uid.length > 128 || uid.includes('/')) return 'disabled';
   const db = getFirestore();

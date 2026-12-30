@@ -12,7 +12,7 @@ interface Translation {
 
 // Comprehensive dictionary for Restoran Wawasan
 const translations: Translation = {
-  ops_queue_title: { en: "Operational queues", bm: "Baris gilir operasi" },
+  ops_queue_title: { en: "Waiting work", bm: "Kerja tertunggak" },
   ops_queue_check: { en: "Check queues", bm: "Semak baris gilir" },
   ops_queue_note: { en: "Counts are capped at 100 per state. Provider acceptance does not confirm inbox or device receipt. Do not resend uncertain invoices without reconciliation.", bm: "Kiraan dihadkan kepada 100 bagi setiap status. Penerimaan penyedia tidak mengesahkan penerimaan peti masuk atau peranti. Jangan hantar semula invois yang belum pasti tanpa semakan." },
   ops_invoice: { en: "Invoice email", bm: "E-mel invois" },

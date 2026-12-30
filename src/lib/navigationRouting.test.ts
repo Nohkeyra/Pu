@@ -36,7 +36,7 @@ describe('primary navigation per platform', () => {
 describe('notification action destinations', () => {
   it.each([
     ['order_status', '/profile'], ['new_order', '/admin'], ['cancel_requested', '/admin'],
-    ['operational_exception', '/settings'],
+    ['operational_exception', '/settings?tab=diagnostics'],
   ] as const)('opens %s in %s', (type, route) => expect(getPushNotificationRoute({ type })).toBe(route));
   it('opens the inbox for words that the restaurant typed', () => {
     expect(getPushNotificationRoute({ type: 'order_status', status: 'message', orderId: 'booking-123' })).toBe('/profile?inbox=open');

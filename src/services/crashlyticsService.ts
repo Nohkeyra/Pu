@@ -1,6 +1,7 @@
 import { FirebaseCrashlytics } from "@capacitor-firebase/crashlytics";
 import { isNative } from "../firebaseConfig";
 import { logEvent } from "./analyticsService";
+import { reportClientError } from "./clientErrorService";
 
 let isInitialized = false;
 
@@ -91,6 +92,8 @@ export async function recordException(
   const stack = errObj.stack || "No stack trace available";
 
   console.error("[Crashlytics Exception Captured]:", message, context, errObj);
+  // Not from a local build or a browser test: only real installs tell the server.
+  if (import.meta.env.PROD) void reportClientError(errObj);
 
   try {
     if (isNative) {

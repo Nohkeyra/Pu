@@ -235,8 +235,11 @@ router.post('/admin/send-test-push', verifyAdminToken, async (req, res) => {
     const messaging = getMessaging(app);
     const pushTitle = title || 'Ujian Notifikasi FCM / FCM Test Push';
     const pushBody = body || 'Notifikasi tolak berfungsi dengan cemerlang pada peranti anda!';
-    
-    if (target === 'token' && token) {
+    // A test meant for one phone must never fall through to every subscribed phone.
+    if (target === 'token' && (typeof token !== 'string' || !token.trim()))
+      return res.status(400).json({ success: false, error: 'This phone has no notification token yet.' });
+
+    if (target === 'token') {
       const response = await messaging.send({
         token: token.trim(),
         notification: { title: pushTitle, body: pushBody },

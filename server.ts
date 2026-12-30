@@ -37,6 +37,7 @@ import { telemetry } from './server/telemetry.js';
 import { startOtwWorker } from './server/services/otwOrders.js';
 import { startBookingOutboxWorker } from './server/services/bookingOutbox.js';
 import { startOwnerExceptionWorker } from './server/services/ownerExceptionAlerts.js';
+import { startHealthWatch } from './server/services/healthWatch.js';
 import { invoiceQueue } from './server/services/invoiceQueue.js';
 import { mountAssetLinks } from './server/assetLinks.js';
 import { firebaseAuthDomains, helmetContentSecurityPolicy, PERMISSIONS_POLICY, REFERRER_POLICY } from './server/contentSecurityPolicy.js';
@@ -334,6 +335,8 @@ async function startServer() {
   const stopOtwWorker = startOtwWorker();
   const stopBookingWorker = startBookingOutboxWorker();
   const stopOwnerAlerts = startOwnerExceptionWorker();
+  // Only the real server looks at itself; a preview or a test would alert about its own gaps.
+  const stopHealthWatch = process.env.RENDER === 'true' ? startHealthWatch() : () => {};
   const stopFinanceReminders = startFinanceReminderWorker();
   let shuttingDown = false;
   const shutdown = () => {
@@ -342,6 +345,7 @@ async function startServer() {
     stopOtwWorker();
     stopBookingWorker();
     stopOwnerAlerts();
+    stopHealthWatch();
     stopFinanceReminders();
     invoiceQueue.service.stopBackgroundWorker();
     FirestoreDistributedStore.stopPeriodicCleanup();

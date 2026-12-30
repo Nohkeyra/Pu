@@ -15,9 +15,12 @@ interface NativeRiderPlugin {
   stop(): Promise<RiderDeviceState>;
   extend(): Promise<RiderDeviceState>;
   getState(): Promise<RiderDeviceState>;
+  getBatteryExempt(): Promise<{ exempt: boolean }>;
 }
 const NativeRider = registerPlugin<NativeRiderPlugin>('RiderTracking');
 export const isNativeRider = () => Capacitor.getPlatform() === 'android';
+/** True when Android lets the app keep sharing a position with the screen off. */
+export const riderBatteryExempt = async () => (await NativeRider.getBatteryExempt()).exempt;
 let device: RiderDeviceState = { active: false, phase: 'idle' };
 let watch: number | undefined;
 let sequence = 0;
