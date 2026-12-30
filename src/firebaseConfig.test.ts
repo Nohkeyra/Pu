@@ -1,10 +1,17 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Dev servers, previews and browser tests must never reach the production Firebase
  * project. They use the local emulators, or a separate staging project when one is set.
  */
-const connected = vi.hoisted(() => ({ projectId: '', emulators: [] as string[], native: false }));
+const connected = vi.hoisted(() => ({
+  projectId: '',
+  emulators: [] as string[],
+  native: false,
+  cleared: 0,
+  signedIn: null as null | ((user: { uid: string } | null) => void),
+}));
 
 vi.mock('firebase/app', () => ({
   initializeApp: (config: { projectId: string }) => {
@@ -14,6 +21,7 @@ vi.mock('firebase/app', () => ({
 }));
 vi.mock('firebase/firestore', () => ({
   initializeFirestore: () => ({}),
+  clearIndexedDbPersistence: async () => { connected.cleared += 1; },
   getFirestore: () => ({}),
   connectFirestoreEmulator: () => connected.emulators.push('firestore'),
   persistentLocalCache: () => ({}),
@@ -23,6 +31,10 @@ vi.mock('firebase/firestore', () => ({
 }));
 vi.mock('firebase/auth', () => ({
   initializeAuth: () => ({}),
+  onAuthStateChanged: (_auth: unknown, next: (user: { uid: string } | null) => void) => {
+    connected.signedIn = next;
+    return () => {};
+  },
   getAuth: () => ({}),
   connectAuthEmulator: () => connected.emulators.push('auth'),
   indexedDBLocalPersistence: {},
@@ -53,6 +65,8 @@ describe('client Firebase target', () => {
     connected.projectId = '';
     connected.emulators = [];
     connected.native = false;
+    connected.cleared = 0;
+    localStorage.clear();
     for (const key of PREVIEW_KEYS) vi.stubEnv(key, '');
     vi.stubEnv('VITE_FIREBASE_PREVIEW', '');
     vi.stubEnv('DEV', true);
@@ -90,5 +104,19 @@ describe('client Firebase target', () => {
     vi.resetModules();
     connected.native = true;
     expect(await load()).toEqual({ projectId: 'restoran-wawasan', emulators: [] });
+  });
+
+  it('clears the cached data on the load after a sign-out, and only then', async () => {
+    await load();
+    connected.signedIn?.({ uid: 'a' });
+    connected.signedIn?.(null);
+    expect(connected.cleared).toBe(0);
+    vi.resetModules();
+    await load();
+    expect(connected.cleared).toBe(1);
+    await Promise.resolve();
+    vi.resetModules();
+    await load();
+    expect(connected.cleared).toBe(1);
   });
 });
