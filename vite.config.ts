@@ -108,7 +108,7 @@ export default defineConfig(({ mode }) => {
             if (id.includes('jspdf')) {
               return 'vendor-pdf';
             }
-            if (id.includes('leaflet')) {
+            if (id.includes('maplibre')) {
               return 'vendor-maps';
             }
             // Firebase fine-grained separation

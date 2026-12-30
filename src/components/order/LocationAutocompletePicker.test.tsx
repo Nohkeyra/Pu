@@ -1,53 +1,31 @@
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
-vi.mock('leaflet', () => ({
-  default: {
-    divIcon: vi.fn(() => ({})),
-    map: vi.fn(),
-    tileLayer: vi.fn(),
-    control: { zoom: vi.fn() },
-    marker: vi.fn(),
-  },
-}));
-vi.mock('leaflet/dist/leaflet.css', () => ({}));
 
 import LocationAutocompletePicker from './LocationAutocompletePicker';
 
-const tText = (en: string, bm: string) => en || bm;
+const render = (coordinates?: { lat: number; lng: number }) => renderToStaticMarkup(
+  React.createElement(LocationAutocompletePicker, {
+    value: 'Menara PjH, Putrajaya',
+    coordinates,
+    onChange: () => {},
+    onDetectLocation: async () => undefined,
+    isDetectingLocation: false,
+    tText: (en: string) => en,
+  }),
+);
 
-describe('LocationAutocompletePicker map container sizing', () => {
-  it('separates expandable height wrapper from the static Leaflet mount element', () => {
-    const html = renderToStaticMarkup(
-      React.createElement(LocationAutocompletePicker, {
-        value: 'Menara PjH, Putrajaya',
-        coordinates: { lat: 2.921, lng: 101.685 },
-        onChange: () => {},
-        onDetectLocation: async () => undefined,
-        isDetectingLocation: false,
-        tText,
-      })
-    );
-
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('h-44 sm:h-52');
-    expect(html).toContain('<div class="w-full h-full relative z-0"></div>');
-    expect(html).not.toContain('transition-all duration-200 relative z-0');
+describe('LocationAutocompletePicker', () => {
+  it('offers the map as one button that opens a full screen', () => {
+    const html = render();
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toContain('Choose on the map');
+    expect(html).not.toContain('h-32');
   });
 
-  it('never assigns dynamic state-dependent className to mapElementRef', () => {
-    const source = readFileSync(
-      resolve(import.meta.dirname, './LocationAutocompletePicker.tsx'),
-      'utf8'
-    );
-
-    const mountMatch = source.match(/<div\s+ref=\{mapElementRef\}\s+className="([^"]+)"/);
-    expect(mountMatch).not.toBeNull();
-    expect(mountMatch?.[1]).toBe('w-full h-full relative z-0');
-    expect(source).toContain('transition-[height]');
-    expect(source).toContain('onTransitionEnd');
+  it('shows where the pin is once one is set', () => {
+    const html = render({ lat: 2.921, lng: 101.685 });
+    expect(html).toContain('Pinned. Change on the map');
+    expect(html).toContain('h-32');
   });
 });

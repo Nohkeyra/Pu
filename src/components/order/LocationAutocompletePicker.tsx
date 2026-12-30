@@ -1,32 +1,22 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import {
   MapPin,
   Search,
   Loader2,
   Check,
   Navigation,
-  Maximize2,
-  Minimize2,
-  RotateCcw,
-  AlertCircle,
   X,
-  Lightbulb,
 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { getApiUrl } from '@/lib/api';
-import { RESTORAN_COORDS, validCoordinates } from '@/lib/riderTracking';
+import { validCoordinates } from '@/lib/riderTracking';
+import { addressAt, coordinateText, searchPlaces, type LocationSuggestion } from './locationSearch';
 
-export interface LocationSuggestion {
-  id: string;
-  displayName: string;
-  title: string;
-  subtitle: string;
-  lat: number;
-  lng: number;
-}
+export type { LocationSuggestion };
+
+// The map library is large; it loads only when a map is shown.
+const MapPickerDialog = lazy(() => import('./MapPickerDialog'));
+const MapPreview = lazy(() => import('./MapPreview'));
 
 export interface SavedLocation {
   id: string;
@@ -48,22 +38,6 @@ interface LocationAutocompletePickerProps {
   tText: (en: string, bm: string) => string;
 }
 
-const venuePinIcon = () =>
-  L.divIcon({
-    className: 'wawasan-venue-marker',
-    iconSize: [38, 46],
-    iconAnchor: [19, 44],
-    popupAnchor: [0, -40],
-    html: `
-      <div style="position:relative; width:38px; height:46px; display:flex; align-items:center; justify-content:center; cursor:grab;">
-        <svg viewBox="0 0 24 24" width="38" height="46" style="filter: drop-shadow(0 4px 8px rgba(0,0,0,0.35)); transition: transform 0.15s ease;">
-          <path d="M12 2C7.58 2 4 5.58 4 10c0 5.25 8 13 8 13s8-7.75 8-13c0-4.42-3.58-8-8-8z" fill="#e11d48" stroke="#ffffff" stroke-width="1.8"/>
-          <circle cx="12" cy="10" r="3.2" fill="#ffffff"/>
-        </svg>
-      </div>
-    `,
-  });
-
 export function LocationAutocompletePicker({
   value,
   coordinates,
@@ -80,20 +54,11 @@ export function LocationAutocompletePicker({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isReverseGeocoding, setIsReverseGeocoding] = useState(false);
-  const [isMapExpanded, setIsMapExpanded] = useState(false);
+  const [isMapOpen, setIsMapOpen] = useState(false);
   const [pinStatus, setPinStatus] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapElementRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<ReturnType<typeof L.map> | null>(null);
-  const markerRef = useRef<ReturnType<typeof L.marker> | null>(null);
   const lookupRef = useRef<AbortController | null>(null);
-  const expandInvalidateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const initialCoordsRef = useRef(coordinates);
-  const handleReverseGeocodeRef = useRef<(lat: number, lng: number) => Promise<void>>(async () => {});
-
-  const coordLat = coordinates?.lat;
-  const coordLng = coordinates?.lng;
 
   // Sync external value changes into local input if different
   useEffect(() => {
@@ -103,10 +68,6 @@ export function LocationAutocompletePicker({
   useEffect(() => () => {
     lookupRef.current?.abort();
     lookupRef.current = null;
-    if (expandInvalidateTimerRef.current !== null) {
-      clearTimeout(expandInvalidateTimerRef.current);
-      expandInvalidateTimerRef.current = null;
-    }
   }, []);
 
   const cancelLookup = useCallback(() => {
@@ -133,14 +94,8 @@ export function LocationAutocompletePicker({
     const timeout = setTimeout(() => controller.abort(), 10_000);
     setSearchStatus('loading');
     try {
-      const response = await fetch(getApiUrl(`/api/locations/search?q=${encodeURIComponent(text)}`), {
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error('Address search unavailable');
-      const data = await response.json();
+      const matches = await searchPlaces(text, controller.signal);
       if (lookupRef.current !== controller) return;
-      const matches: LocationSuggestion[] = Array.isArray(data.suggestions)
-        ? data.suggestions.filter((item: LocationSuggestion) => item && validCoordinates(item.lat, item.lng)) : [];
       setSuggestions(matches);
       setIsDropdownOpen(matches.length > 0);
       setSearchStatus(matches.length ? 'idle' : 'empty');
@@ -161,23 +116,17 @@ export function LocationAutocompletePicker({
   const resolvePin = useCallback(async (lat: number, lng: number, controller: AbortController) => {
     if (!validCoordinates(lat, lng) || lookupRef.current !== controller) return;
     const point = { lat, lng };
-    const coordinateText = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-    setQuery(coordinateText);
-    onChange(coordinateText, point);
+    setQuery(coordinateText(lat, lng));
+    onChange(coordinateText(lat, lng), point);
     setPinStatus(null);
     setIsReverseGeocoding(true);
 
     const timeout = setTimeout(() => controller.abort(), 10_000);
     try {
-      const response = await fetch(getApiUrl(`/api/locations/reverse?lat=${lat}&lon=${lng}`), {
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error('Pin address unavailable');
-      const data = await response.json();
+      const address = await addressAt(lat, lng, controller.signal);
       if (lookupRef.current !== controller) return;
-      if (typeof data.displayName !== 'string' || !data.displayName.trim()) throw new Error('No address for pin');
-      setQuery(data.displayName);
-      onChange(data.displayName, point);
+      setQuery(address);
+      onChange(address, point);
     } catch {
       if (lookupRef.current === controller) {
         setPinStatus(tText('Pin saved. Address lookup unavailable.', 'Pin disimpan. Alamat tidak dapat dicari.'));
@@ -188,120 +137,17 @@ export function LocationAutocompletePicker({
     }
   }, [onChange, tText]);
 
-  const handleReverseGeocode = useCallback((lat: number, lng: number) =>
-    resolvePin(lat, lng, startLookup()), [resolvePin, startLookup]);
-
   const detectLocation = async () => {
     const controller = startLookup();
     const point = await onDetectLocation(controller.signal);
     if (point && lookupRef.current === controller) await resolvePin(point.lat, point.lng, controller);
   };
 
-  useEffect(() => {
-    handleReverseGeocodeRef.current = handleReverseGeocode;
-  }, [handleReverseGeocode]);
-
-  // Initialize Leaflet map once on mount so typing or coordinate updates never recreate the map
-  useEffect(() => {
-    const mapElement = mapElementRef.current;
-    if (!mapElement || mapInstanceRef.current) return;
-
-    const initial = initialCoordsRef.current;
-    const hasInitialCoords = initial && validCoordinates(initial.lat, initial.lng);
-    const initialCenter: [number, number] = hasInitialCoords
-      ? [initial.lat, initial.lng]
-      : [RESTORAN_COORDS.lat, RESTORAN_COORDS.lng];
-
-    const instance = L.map(mapElement, {
-      zoomControl: false,
-      attributionControl: true,
-    }).setView(initialCenter, hasInitialCoords ? 16 : 14);
-
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(instance);
-
-    L.control.zoom({ position: 'bottomright' }).addTo(instance);
-
-    // Click anywhere on the map to set / adjust the pin
-    instance.on('click', (e: { latlng: { lat: number; lng: number } }) => {
-      const { lat, lng } = e.latlng;
-      if (markerRef.current) {
-        markerRef.current.setLatLng([lat, lng]);
-      } else {
-        const newMarker = L.marker([lat, lng], {
-          icon: venuePinIcon(),
-          draggable: true,
-        }).addTo(instance);
-        markerRef.current = newMarker;
-        newMarker.on('dragend', () => {
-          const pos = newMarker.getLatLng();
-          void handleReverseGeocodeRef.current(pos.lat, pos.lng);
-        });
-      }
-      void handleReverseGeocodeRef.current(lat, lng);
-    });
-
-    mapInstanceRef.current = instance;
-
-    // Handle resize observer
-    const observer = new ResizeObserver(() => {
-      instance.invalidateSize({ animate: false });
-    });
-    observer.observe(mapElement);
-
-    return () => {
-      observer.disconnect();
-      instance.remove();
-      mapInstanceRef.current = null;
-      markerRef.current = null;
-    };
-  }, []);
-
-  // Update marker position on coordinates change
-  useEffect(() => {
-    const map = mapInstanceRef.current;
-    if (!map) return;
-
-    if (coordLat !== undefined && coordLng !== undefined && validCoordinates(coordLat, coordLng)) {
-      const targetLatLng: [number, number] = [coordLat, coordLng];
-      if (!markerRef.current) {
-        const marker = L.marker(targetLatLng, {
-          icon: venuePinIcon(),
-          draggable: true,
-        }).addTo(map);
-        marker.on('dragend', () => {
-          const pos = marker.getLatLng();
-          void handleReverseGeocodeRef.current(pos.lat, pos.lng);
-        });
-        markerRef.current = marker;
-        map.setView(targetLatLng, Math.max(map.getZoom(), 16), { animate: true });
-      } else {
-        const currentPos = markerRef.current.getLatLng();
-        const moved =
-          Math.abs(currentPos.lat - coordLat) > 1e-6 || Math.abs(currentPos.lng - coordLng) > 1e-6;
-        if (moved) {
-          markerRef.current.setLatLng(targetLatLng);
-          map.setView(targetLatLng, Math.max(map.getZoom(), 16), { animate: true });
-        }
-      }
-    } else if (markerRef.current) {
-      markerRef.current.remove();
-      markerRef.current = null;
-      setPinStatus(null);
-    }
-  }, [coordLat, coordLng]);
-
   // Handle selecting a suggestion
   const handleSelectSuggestion = (suggestion: LocationSuggestion) => {
     cancelLookup();
     setQuery(suggestion.displayName);
     onChange(suggestion.displayName, { lat: suggestion.lat, lng: suggestion.lng });
-
-    if (mapInstanceRef.current) {
-      mapInstanceRef.current.setView([suggestion.lat, suggestion.lng], 16, { animate: true });
-    }
     setPinStatus(
       tText(
         `Venue pinned to ${suggestion.title}`,
@@ -338,16 +184,6 @@ export function LocationAutocompletePicker({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  // Recenter map on current coordinates or restaurant
-  const handleRecenter = () => {
-    if (!mapInstanceRef.current) return;
-    const center: [number, number] =
-      coordinates && validCoordinates(coordinates.lat, coordinates.lng)
-        ? [coordinates.lat, coordinates.lng]
-        : [RESTORAN_COORDS.lat, RESTORAN_COORDS.lng];
-    mapInstanceRef.current.setView(center, 16, { animate: true });
-  };
 
   return (
     <div ref={containerRef} className="space-y-2 relative">
@@ -392,13 +228,6 @@ export function LocationAutocompletePicker({
                 setPinStatus(null);
                 setQuery(loc.address);
                 onChange(loc.address, loc.coordinates, loc.details ?? '');
-                if (loc.coordinates && mapInstanceRef.current) {
-                  mapInstanceRef.current.setView(
-                    [loc.coordinates.lat, loc.coordinates.lng],
-                    16,
-                    { animate: true }
-                  );
-                }
               }}
               className={cn(
                 'px-3 py-1.5 bg-cream/30 dark:bg-card border border-stone/10 hover:border-[var(--color-sunshine-cta)] microcopy-12 font-medium rounded-xl text-deep-forest dark:text-muted-foreground transition-all cursor-pointer text-xs',
@@ -414,16 +243,6 @@ export function LocationAutocompletePicker({
 
       {/* Address Textarea with Autocomplete Input Controls */}
       <div className="relative space-y-2">
-        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-2.5 text-xs text-foreground dark:text-muted-foreground flex items-start gap-2">
-          <span className="text-amber-700 dark:text-amber-400 font-bold shrink-0 inline-flex items-center gap-1"><Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />{tText('Tip:', 'Petua:')}</span>
-          <span>
-            {tText(
-              'Enter the venue address, then tap the search icon to find it on the map. Editing an address clears its pin so you can choose the correct location.',
-              'Taip alamat majlis, kemudian tekan ikon carian untuk mencarinya pada peta. Mengubah alamat akan membuang pin lama supaya anda boleh memilih lokasi yang betul.'
-            )}
-          </span>
-        </div>
-
         <div className="relative">
           <textarea
             id="contact-location"
@@ -435,8 +254,8 @@ export function LocationAutocompletePicker({
               if (suggestions.length > 0) setIsDropdownOpen(true);
             }}
             placeholder={tText(
-              'e.g. Dewan Banquet, Aras 3, Blok B, Putrajaya (or select from map pin below)',
-              'cth: Dewan Banquet, Aras 3, Bilik Mesyuarat Utama, Putrajaya (atau pilih dari peta)'
+              'e.g. Dewan Banquet, Aras 3, Blok B, Putrajaya',
+              'cth: Dewan Banquet, Aras 3, Bilik Mesyuarat Utama, Putrajaya'
             )}
             aria-invalid={Boolean(fieldError)}
             aria-describedby={fieldError ? 'location-error' : undefined}
@@ -495,7 +314,7 @@ export function LocationAutocompletePicker({
                 {tText('Location suggestions (tap to pin)', 'Cadangan lokasi (pilih untuk pin)')}
               </span>
               <span className="text-xs font-normal normal-case text-stone-400">
-                OpenStreetMap (Percuma)
+                OpenStreetMap
               </span>
             </div>
 
@@ -531,101 +350,54 @@ export function LocationAutocompletePicker({
         )}
       </div>
 
-      {/* Interactive Leaflet Pin Map Preview */}
-      <div className="rounded-2xl border border-secondary/80 dark:border-foreground/10 overflow-hidden bg-card shadow-xs">
-        <div className="ps-3 pe-1 bg-card/70 dark:bg-secondary/50 border-b border-secondary/70 dark:border-foreground/5 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--ui-action-text)]" aria-hidden="true" />
-            <span className="font-bold text-xs text-deep-forest dark:text-muted-foreground truncate">
-              {coordinates
-                ? tText('Location pinned', 'Lokasi dipinkan')
-                : tText('Tap map to set pin', 'Sentuh peta untuk letak pin')}
-            </span>
-          </div>
-
-          <div className="flex items-center shrink-0">
-            <button
-              type="button"
-              onClick={handleRecenter}
-              className="inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
-              title={tText('Recenter pin', 'Pusatkan pin')}
-              aria-label={tText('Recenter pin', 'Pusatkan pin')}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsMapExpanded((prev) => !prev);
-                if (expandInvalidateTimerRef.current !== null) {
-                  clearTimeout(expandInvalidateTimerRef.current);
-                }
-                expandInvalidateTimerRef.current = setTimeout(() => {
-                  expandInvalidateTimerRef.current = null;
-                  mapInstanceRef.current?.invalidateSize({ animate: false });
-                }, 240);
-              }}
-              className="inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:text-deep-forest dark:hover:text-foreground hover:bg-card dark:hover:bg-secondary transition-colors"
-              title={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
-              aria-label={isMapExpanded ? tText('Collapse map', 'Kecilkan peta') : tText('Expand map', 'Besarkan peta')}
-              aria-expanded={isMapExpanded}
-            >
-              {isMapExpanded ? (
-                <Minimize2 className="w-3.5 h-3.5" />
-              ) : (
-                <Maximize2 className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Keep dynamic height/transition on a wrapper so React never overwrites Leaflet's imperative classes on mapElementRef. */}
-        <div
-          className={cn(
-            'w-full transition-[height] duration-200 relative overflow-hidden',
-            isMapExpanded ? 'h-72 sm:h-80' : 'h-44 sm:h-52'
+      {/* The map opens on the whole screen; here only a picture of the pinned spot. */}
+      <button
+        type="button"
+        onClick={() => { cancelLookup(); setIsMapOpen(true); }}
+        aria-haspopup="dialog"
+        className="block w-full overflow-hidden rounded-2xl border border-secondary/80 dark:border-foreground/10 bg-card text-left"
+      >
+        {coordinates && validCoordinates(coordinates.lat, coordinates.lng) && (
+          <Suspense fallback={<span className="block h-32 w-full" />}>
+            <MapPreview lat={coordinates.lat} lng={coordinates.lng} />
+          </Suspense>
+        )}
+        <span className="flex min-h-12 items-center gap-2 px-3 text-sm font-semibold text-foreground">
+          {isReverseGeocoding ? (
+            <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[var(--ui-action-text)]" aria-hidden="true" />
+          ) : coordinates ? (
+            <Check className="w-4 h-4 shrink-0 text-emerald-600" aria-hidden="true" />
+          ) : (
+            <MapPin className="w-4 h-4 shrink-0 text-[var(--ui-action-text)]" aria-hidden="true" />
           )}
-          onTransitionEnd={(event) => {
-            if (event.target === event.currentTarget && event.propertyName === 'height') {
-              mapInstanceRef.current?.invalidateSize({ animate: false });
-            }
-          }}
-        >
-          <div
-            ref={mapElementRef}
-            className="w-full h-full relative z-0"
-          />
-        </div>
-
-        <div className="px-3 py-2 bg-card border-t border-secondary/70 dark:border-foreground/5 flex items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-1.5 text-muted-foreground min-w-0">
-            {isReverseGeocoding ? (
-              <>
-                <Loader2 className="w-3 h-3 text-[var(--ui-action-text)] animate-spin shrink-0" />
-                <span className="truncate">{tText('Updating address...', 'Mengemas kini alamat...')}</span>
-              </>
-            ) : coordinates ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span className="truncate font-medium text-emerald-700 dark:text-emerald-400">
-                  {pinStatus || `${coordinates.lat.toFixed(5)}, ${coordinates.lng.toFixed(5)}`}
-                </span>
-              </>
-            ) : (
-              <>
-                <AlertCircle className="w-3 h-3 text-amber-500 shrink-0" />
-                <span className="min-w-0 text-muted-foreground">
-                  {tText('Drag or tap pin for exact drop-off spot', 'Tarik atau sentuh pin untuk lokasi tepat')}
-                </span>
-              </>
-            )}
-          </div>
-          <span className="text-xs font-semibold text-muted-foreground shrink-0">
-            OpenStreetMap
+          <span className="min-w-0 truncate">
+            {isReverseGeocoding
+              ? tText('Updating address...', 'Mengemas kini alamat...')
+              : coordinates
+                ? pinStatus || tText('Pinned. Change on the map', 'Dipinkan. Ubah pada peta')
+                : tText('Choose on the map', 'Pilih pada peta')}
           </span>
-        </div>
-      </div>
+        </span>
+      </button>
+
+      {isMapOpen && (
+        <Suspense fallback={null}>
+          <MapPickerDialog
+            initial={coordinates}
+            initialQuery={query}
+            onDetectLocation={onDetectLocation}
+            tText={tText}
+            onClose={() => setIsMapOpen(false)}
+            onPick={(address, point) => {
+              cancelLookup();
+              setPinStatus(null);
+              setQuery(address);
+              onChange(address, point);
+              setIsMapOpen(false);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

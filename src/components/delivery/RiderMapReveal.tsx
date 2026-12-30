@@ -7,7 +7,7 @@ export interface TrackingMapOrigin {
   trigger: HTMLElement;
 }
 
-/** Source-anchored map reveal and control-to-details FLIP. The Leaflet instance
+/** Source-anchored map reveal and control-to-details FLIP. The map instance
  * stays mounted at its final size throughout; only clipping/compositing moves. */
 export function RiderMapReveal({ origin, closing, onClosed, children }: {
   origin: TrackingMapOrigin;

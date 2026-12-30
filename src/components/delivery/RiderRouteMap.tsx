@@ -1,90 +1,82 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { LngLat, LngLatBounds, Marker } from 'maplibre-gl';
 import { LocateFixed, RotateCw } from 'lucide-react';
 import { getApiUrl } from '@/lib/api';
-import { RESTORAN_COORDS, validCoordinates } from '@/lib/riderTracking';
+import { etaMinutes, RESTORAN_COORDS, validCoordinates } from '@/lib/riderTracking';
 import { RIDER_MARKER_TWEEN_MS, riderVisualPointAt, shouldTweenRiderMarker } from '@/lib/riderVisualMotion';
-import { MAP_TONE_TOKENS, mapToneFilter, parseComputedColor, type MapToneColors } from '@/lib/riderMapTone';
+import { createWawasanMap, MAP_BEARING, MAP_MAX_FIT_ZOOM, MAP_TILT, type WawasanMap } from '@/lib/wawasanMap';
 
-export type MapPoint = { lat: number; lng: number };
+export type MapPoint = { lat: number; lng: number; heading?: number };
+/** The road still ahead of the rider. */
+export type RoadAhead = { minutes: number; metres: number | null };
+
 const addressCache = new Map<string, MapPoint>();
-const markerIcon = (kind: string, label: string) => L.divIcon({
-  className: 'rider-map-icon', iconSize: [42, 48], iconAnchor: [21, 43],
-  html: `<span class="rider-pin rider-pin--${kind}" role="img" aria-label="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${kind === 'destination' ? 'M3 10 12 3 21 10V21H3Z M9 21V13H15V21' : 'M12 3 20 21 12 17 4 21Z'}"/></svg></span>`,
-});
-const DARK_TONE_FILTER_ID = 'rider-map-dark-tone';
 
-/** Filter values for the dark-orange map, read from the --ui-map-* tokens while
- * the dark theme is active; null in the light theme (standard tiles). */
-function useDarkMapTone(probeHost: RefObject<HTMLDivElement | null>) {
-  const [tone, setTone] = useState<ReturnType<typeof mapToneFilter> | null>(null);
-  useEffect(() => {
-    const root = document.documentElement;
-    const sync = () => {
-      const host = probeHost.current;
-      if (!host || !root.classList.contains('dark')) { setTone(null); return; }
-      const probe = document.createElement('span');
-      probe.hidden = true;
-      host.appendChild(probe);
-      const read = (token: string) => { probe.style.color = `var(${token})`; return parseComputedColor(getComputedStyle(probe).color); };
-      const colors = Object.fromEntries(Object.entries(MAP_TONE_TOKENS).map(([key, token]) => [key, read(token)]));
-      probe.remove();
-      // Unreadable tokens keep the standard tiles rather than a broken filter.
-      setTone(Object.values(colors).every(Boolean) ? mapToneFilter(colors as unknown as MapToneColors) : null);
-    };
-    const observer = new MutationObserver(sync);
-    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
-    sync();
-    return () => observer.disconnect();
-  }, [probeHost]);
-  return tone;
-}
+const DESTINATION_SHAPE = 'M3 10 12 3 21 10V21H3Z M9 21V13H15V21';
+/** Points north; the marker turns it to the rider's heading. */
+const RIDER_SHAPE = 'M12 3 20 21 12 17 4 21Z';
 
-export function RiderRouteMap({ address, rider, live, finished = false, bm, onDestination, initialCoordinates, bottomInset = 0 }: {
+/** The map moves and turns the outer element with `transform`, so the pin's own shape lives inside it. */
+const markerElement = (kind: string, label: string) => {
+  const element = document.createElement('div');
+  element.className = 'rider-map-icon';
+  element.innerHTML = `<span class="rider-pin rider-pin--${kind}" role="img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${kind === 'destination' ? DESTINATION_SHAPE : RIDER_SHAPE}"/></svg></span>`;
+  element.firstElementChild?.setAttribute('aria-label', label);
+  return element;
+};
+
+export function RiderRouteMap({ address, rider, live, finished = false, bm, onDestination, onRoad, initialCoordinates, bottomInset = 0 }: {
   address: string; rider: MapPoint | null; live: boolean; finished?: boolean; bm: boolean; onDestination: (point: MapPoint | null) => void;
+  onRoad?: (road: RoadAhead | null) => void;
   initialCoordinates?: MapPoint | null;
   bottomInset?: number;
 }) {
   const element = useRef<HTMLDivElement>(null);
-  const wrap = useRef<HTMLDivElement>(null);
-  const tone = useDarkMapTone(wrap);
+  const [view, setView] = useState<WawasanMap | null>(null);
+  const [mapFailed, setMapFailed] = useState(false);
   const reducedMotion = Boolean(useReducedMotion());
   const riderFrame = useRef<number | null>(null);
   const riderWasLive = useRef(false);
   const latestFinished = useRef(finished);
   useEffect(() => { latestFinished.current = finished; }, [finished]);
-  const map = useRef<ReturnType<typeof L.map> | null>(null);
-  const tileLayer = useRef<ReturnType<typeof L.tileLayer> | null>(null);
-  const riderMarker = useRef<ReturnType<typeof L.marker> | null>(null);
-  const destinationMarker = useRef<ReturnType<typeof L.marker> | null>(null);
+  const riderMarker = useRef<Marker | null>(null);
+  const riderHeading = useRef(0);
   const fittedFirstFix = useRef(false);
   const latestRider = useRef(rider);
   useEffect(() => { latestRider.current = rider; }, [rider]);
+  const [routeDrawn, setRouteDrawn] = useState(false);
   const [routeUnavailable, setRouteUnavailable] = useState(false);
+  const [keyedRoute, setKeyedRoute] = useState(false);
   const [destination, setDestination] = useState<MapPoint | null>(null);
   const [lookup, setLookup] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [retry, setRetry] = useState(0);
   const [tilesFailed, setTilesFailed] = useState(false);
   const latestDestinationCallback = useRef(onDestination);
   useEffect(() => { latestDestinationCallback.current = onDestination; }, [onDestination]);
+  const latestRoadCallback = useRef(onRoad);
+  useEffect(() => { latestRoadCallback.current = onRoad; }, [onRoad]);
 
   useEffect(() => {
     if (!element.current) return;
-    const instance = L.map(element.current, { zoomControl: false, scrollWheelZoom: false }).setView(RESTORAN_COORDS, 13);
-    map.current = instance;
-    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(instance);
-    tileLayer.current = tiles;
-    tiles.on('tileerror', () => setTilesFailed(true));
-    const observer = new ResizeObserver(() => instance.invalidateSize());
-    observer.observe(element.current);
+    let created: WawasanMap;
+    try {
+      created = createWawasanMap(element.current, { center: RESTORAN_COORDS, zoom: 13, onError: () => setTilesFailed(true) });
+    } catch {
+      setMapFailed(true);
+      return;
+    }
+    setMapFailed(false);
+    setView(created);
+    fittedFirstFix.current = false;
     return () => {
       if (riderFrame.current !== null) window.cancelAnimationFrame(riderFrame.current);
       riderFrame.current = null;
-      observer.disconnect(); instance.remove(); map.current = null; riderMarker.current = null; destinationMarker.current = null;
+      riderMarker.current = null;
+      setView(null);
+      created.destroy();
     };
-  }, []);
+  }, [retry]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -120,55 +112,82 @@ export function RiderRouteMap({ address, rider, live, finished = false, bm, onDe
     void find(); return () => { disposed = true; controller.abort(); };
   }, [address, retry, initialCoordinates]);
 
-  useEffect(() => {
-    const instance = map.current;
-    if (!instance) return;
-    if (destinationMarker.current) instance.removeLayer(destinationMarker.current);
-    destinationMarker.current = destination ? L.marker(destination, { icon: markerIcon('destination', bm ? 'Destinasi anggaran alamat' : 'Approximate address destination') }).addTo(instance) : null;
-    if (destination) instance.fitBounds(L.latLngBounds([latestRider.current || RESTORAN_COORDS, destination]), {
-      paddingTopLeft: [60, bottomInset ? 110 : 60],
-      paddingBottomRight: [60, Math.min(bottomInset + 60, Math.max(60, instance.getSize().y - 160))],
-      maxZoom: 15, animate: false,
+  /** Room for the header and, on the customer's screen, the card over the map. */
+  const fit = useCallback((instance: WawasanMap['map'], points: MapPoint[], side: number, animate: boolean) => {
+    const height = instance.getContainer().clientHeight;
+    const bounds = points.reduce((all, point) => all.extend([point.lng, point.lat]), new LngLatBounds());
+    instance.fitBounds(bounds, {
+      padding: {
+        left: side, right: side,
+        top: bottomInset ? 110 : side,
+        bottom: Math.min(bottomInset + side, Math.max(side, height - 160)),
+      },
+      maxZoom: MAP_MAX_FIT_ZOOM, bearing: MAP_BEARING, pitch: MAP_TILT,
+      duration: animate ? 500 : 0,
     });
-  }, [destination, bm, bottomInset]);
+  }, [bottomInset]);
 
   useEffect(() => {
-    const instance = map.current;
-    if (!instance || !destination) return;
+    if (!view || !destination) return;
+    const label = bm ? 'Destinasi anggaran alamat' : 'Approximate address destination';
+    const marker = new Marker({ element: markerElement('destination', label), anchor: 'bottom' })
+      .setLngLat([destination.lng, destination.lat]).addTo(view.map);
+    fit(view.map, [latestRider.current || RESTORAN_COORDS, destination], 60, false);
+    return () => { marker.remove(); };
+  }, [view, destination, bm, fit]);
+
+  // The first road is drawn from the restaurant; ask again as soon as the rider is known.
+  const hasRider = rider !== null;
+  useEffect(() => {
+    if (!view || !destination) return;
     let disposed = false;
-    let line: ReturnType<typeof L.polyline> | null = null;
+    let drawn = false;
     let controller: AbortController | null = null;
     const loadRoute = async () => {
       if (latestFinished.current) return; // Completed orders never request fresh routes.
       controller?.abort(); controller = new AbortController();
-      const origin = latestRider.current || RESTORAN_COORDS;
+      const from = latestRider.current;
+      const origin = from || RESTORAN_COORDS;
       try {
-        const response = await fetch(`https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`, { signal: controller.signal });
+        const response = await fetch(getApiUrl(`/api/locations/route?from=${origin.lat},${origin.lng}&to=${destination.lat},${destination.lng}`), { signal: controller.signal });
+        // Too many lookups: the road on the screen is half a minute old and still right.
+        if (response.status === 429 && drawn) return;
         if (!response.ok) throw new Error('Route unavailable');
         const data = await response.json();
-        const coordinates: [number, number][] = data.routes?.[0]?.geometry?.coordinates?.map(([lng, lat]: [number, number]) => [lat, lng]);
-        if (!coordinates?.length) throw new Error('Route unavailable');
+        const road = data.routes?.[0];
+        if (!road?.geometry?.coordinates?.length) throw new Error('Route unavailable');
         if (disposed || latestFinished.current) return;
-        line?.remove(); line = L.polyline(coordinates, { weight: 5, opacity: .9, className: 'rider-route-line' }).addTo(instance);
+        view.setRoute(road.geometry.coordinates);
+        drawn = true;
+        setRouteDrawn(true);
+        setKeyedRoute(data.provider === 'openrouteservice');
         setRouteUnavailable(false);
+        latestRoadCallback.current?.(from && typeof road.duration === 'number'
+          ? { minutes: etaMinutes(road.duration), metres: typeof road.distance === 'number' ? road.distance : null }
+          : null);
       } catch {
-        // A late failure must not cut short the completion fade or present a
+        // A late failure must not cut short the end of a delivery or present a
         // route error after the actual order has finished.
         if (!disposed && !latestFinished.current) {
-          line?.remove(); line = null; setRouteUnavailable(true);
+          view.setRoute([]); drawn = false; setRouteDrawn(false); setRouteUnavailable(true); latestRoadCallback.current?.(null);
         }
       }
     };
     void loadRoute();
     const timer = setInterval(loadRoute, 30_000);
-    return () => { disposed = true; clearInterval(timer); controller?.abort(); line?.remove(); };
-  }, [destination, retry]);
+    return () => { disposed = true; clearInterval(timer); controller?.abort(); latestRoadCallback.current?.(null); };
+  }, [view, destination, hasRider]);
+
+  // The road on the screen fades when the order is handed over.
+  useEffect(() => {
+    if (finished) view?.fadeRoute(reducedMotion ? 0 : 650);
+  }, [finished, view, reducedMotion]);
 
   const riderLatitude = rider?.lat;
   const riderLongitude = rider?.lng;
+  const heading = rider?.heading;
   useEffect(() => {
-    const instance = map.current;
-    if (!instance) return;
+    if (!view) return;
     if (riderFrame.current !== null) {
       window.cancelAnimationFrame(riderFrame.current);
       riderFrame.current = null;
@@ -179,70 +198,58 @@ export function RiderRouteMap({ address, rider, live, finished = false, bm, onDe
       return;
     }
     const position = { lat: riderLatitude, lng: riderLongitude };
+    // A standing phone reports 0; keep the way the rider was last going.
+    if (heading) riderHeading.current = heading;
 
     const wasLive = riderWasLive.current;
     riderWasLive.current = live;
-    const icon = markerIcon(live ? 'live' : 'stale', live ? 'GPS' : bm ? 'Lokasi terakhir' : 'Last location');
-    if (!riderMarker.current) {
-      riderMarker.current = L.marker(position, { icon, zIndexOffset: 500 }).addTo(instance);
+    const kind = live ? 'live' : 'stale';
+    const label = live ? 'GPS' : bm ? 'Lokasi terakhir' : 'Last location';
+    const marker = riderMarker.current;
+    if (!marker) {
+      riderMarker.current = new Marker({ element: markerElement(kind, label), rotationAlignment: 'map', pitchAlignment: 'viewport' })
+        .setLngLat(position).setRotation(riderHeading.current).addTo(view.map);
+      riderMarker.current.getElement().style.zIndex = '2';
     } else {
-      const marker = riderMarker.current;
-      const from = marker.getLatLng();
-      const to = L.latLng(position.lat, position.lng);
-      const distance = from.distanceTo(to);
-      marker.setIcon(icon);
+      const from = marker.getLngLat();
+      const distance = from.distanceTo(new LngLat(position.lng, position.lat));
+      const pin = marker.getElement().firstElementChild;
+      pin?.classList.toggle('rider-pin--live', live);
+      pin?.classList.toggle('rider-pin--stale', !live);
+      pin?.setAttribute('aria-label', label);
+      marker.setRotation(riderHeading.current);
       if (shouldTweenRiderMarker(distance, live, wasLive, reducedMotion, !document.hidden)) {
         const started = performance.now();
         const frame = (now: number) => {
           const elapsed = Math.max(0, now - started);
-          marker.setLatLng(riderVisualPointAt(from, to, elapsed));
-          if (elapsed < RIDER_MARKER_TWEEN_MS) {
-            riderFrame.current = window.requestAnimationFrame(frame);
-          } else {
-            riderFrame.current = null;
-          }
+          marker.setLngLat(riderVisualPointAt(from, position, elapsed));
+          riderFrame.current = elapsed < RIDER_MARKER_TWEEN_MS ? window.requestAnimationFrame(frame) : null;
         };
         riderFrame.current = window.requestAnimationFrame(frame);
       } else {
         // Long jumps, stale fixes and Reduce Motion show the actual GPS point.
-        marker.setLatLng(to);
+        marker.setLngLat(position);
       }
     }
     if (!fittedFirstFix.current) {
       fittedFirstFix.current = true;
-      instance.setView(position, 14, { animate: false });
+      // Inside the part of the map that the card does not cover.
+      fit(view.map, destination ? [position, destination] : [position], 60, false);
     }
     // Do not pan on every update: users retain control while inspecting the map.
-  }, [riderLatitude, riderLongitude, live, bm, reducedMotion]);
+  }, [view, riderLatitude, riderLongitude, heading, live, bm, reducedMotion, destination, fit]);
 
-  // Modifiers sit on the wrapper: React must not rewrite the map element's
-  // className, or it drops the classes Leaflet adds (leaflet-container…).
-  return <div ref={wrap} className={['rider-map-wrap', finished && 'rider-map--completed', tone && 'rider-map--dark-tone'].filter(Boolean).join(' ')}>
-    {tone && <svg className="rider-map-tone-defs" aria-hidden="true" focusable="false" width="0" height="0">
-      <filter id={DARK_TONE_FILTER_ID} colorInterpolationFilters="sRGB">
-        <feColorMatrix in="SourceGraphic" type="matrix" values=".2126 .7152 .0722 0 0  .2126 .7152 .0722 0 0  .2126 .7152 .0722 0 0  0 0 0 1 0" result="brightness" />
-        <feComponentTransfer in="brightness" result="toned">
-          <feFuncR type="table" tableValues={tone.red} />
-          <feFuncG type="table" tableValues={tone.green} />
-          <feFuncB type="table" tableValues={tone.blue} />
-        </feComponentTransfer>
-        <feColorMatrix in="SourceGraphic" type="matrix" values={tone.majorOverlay} result="major" />
-        <feMerge><feMergeNode in="toned" /><feMergeNode in="major" /></feMerge>
-      </filter>
-    </svg>}
+  return <div className={['rider-map-wrap', finished && 'rider-map--completed'].filter(Boolean).join(' ')}
+    data-route={!routeDrawn ? 'none' : finished ? 'faded' : 'shown'}>
     <div ref={element} className="rider-map" aria-label={bm ? 'Peta lokasi penghantaran' : 'Delivery location map'} />
-    <div className="rider-map-caption"><span className={live ? 'rider-dot is-live' : 'rider-dot'} />{live ? bm ? 'Lokasi GPS sebenar' : 'Actual GPS location' : bm ? 'Peta penghantaran' : 'Delivery map'}</div>
+    {keyedRoute && <span className="rider-map-credit">© openrouteservice.org by HeiGIT</span>}
     <button className="rider-map-locate" aria-label={bm ? 'Muatkan lokasi pada peta' : 'Fit locations on map'} onClick={() => {
       const points = [rider, destination].filter((point): point is MapPoint => point !== null);
-      if (points.length && map.current) map.current.fitBounds(L.latLngBounds(points), {
-        paddingTopLeft: [70, bottomInset ? 110 : 70],
-        paddingBottomRight: [70, Math.min(bottomInset + 70, Math.max(70, map.current.getSize().y - 160))],
-        maxZoom: 16, animate: !reducedMotion,
-      });
+      if (points.length && view) fit(view.map, points, 70, !reducedMotion);
     }}><LocateFixed size={20} /></button>
-    {(lookup !== 'ready' || tilesFailed || routeUnavailable) && <div className="rider-map-notice" role="status">
-      {tilesFailed ? bm ? 'Jubin peta tidak dapat dimuatkan. Status GPS masih tersedia.' : 'Map tiles unavailable. GPS status remains available.' : lookup === 'loading' ? bm ? 'Mencari alamat…' : 'Finding address…' : lookup === 'failed' ? bm ? 'Alamat tidak dapat dipastikan pada peta.' : 'Could not locate this address on the map.' : bm ? 'Laluan tidak tersedia. Penanda lokasi masih boleh dilihat.' : 'Route unavailable. Location markers remain visible.'}
-      {(lookup === 'failed' || tilesFailed || routeUnavailable) && <button onClick={() => { setTilesFailed(false); tileLayer.current?.redraw(); setRetry(value => value + 1); }}><RotateCw size={16} />{bm ? 'Cuba lagi' : 'Retry'}</button>}
+    {(lookup !== 'ready' || tilesFailed || mapFailed || routeUnavailable) && <div className="rider-map-notice" role="status">
+      {mapFailed ? bm ? 'Peta tidak dapat dipaparkan pada telefon ini. Status GPS masih tersedia.' : 'This phone cannot draw the map. GPS status remains available.' : tilesFailed ? bm ? 'Peta tidak dapat dimuatkan. Status GPS masih tersedia.' : 'Map unavailable. GPS status remains available.' : lookup === 'loading' ? bm ? 'Mencari alamat…' : 'Finding address…' : lookup === 'failed' ? bm ? 'Alamat tidak dapat dipastikan pada peta.' : 'Could not locate this address on the map.' : bm ? 'Laluan tidak tersedia. Penanda lokasi masih boleh dilihat.' : 'Route unavailable. Location markers remain visible.'}
+      {(lookup === 'failed' || tilesFailed || routeUnavailable) && <button onClick={() => { setTilesFailed(false); setRouteUnavailable(false); setRetry(value => value + 1); }}><RotateCw size={16} />{bm ? 'Cuba lagi' : 'Retry'}</button>}
     </div>}
   </div>;
 }

@@ -32,6 +32,10 @@ services:
       - key: ENABLE_ORDER_STATUS_NOTIFICATIONS
         value: "true"
 
+      # Road route on the delivery maps. Set the value in the dashboard only.
+      - key: ORS_API_KEY
+        sync: false
+
       # Firebase Configuration (Production project: restoran-wawasan)
       - key: FIREBASE_API_KEY
         sync: false

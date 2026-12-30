@@ -36,7 +36,7 @@ describe('usePullToRefresh guards & helpers', () => {
     const editable = mockElement('DIV', { contenteditable: 'true' }, div);
     const dialog = mockElement('DIV', { role: 'dialog' }, div);
     const ignored = mockElement('DIV', { 'data-pull-refresh-ignore': '' }, div);
-    const mapChild = mockElement('CANVAS', {}, mockElement('DIV', {}, div, { classes: ['leaflet-container'] }));
+    const mapChild = mockElement('CANVAS', {}, mockElement('DIV', {}, div, { classes: ['maplibregl-map'] }));
     const scrolledDiv = mockElement('DIV', {}, div, { scrollTop: 48 });
     const scrolledChild = mockElement('SPAN', {}, scrolledDiv);
 
