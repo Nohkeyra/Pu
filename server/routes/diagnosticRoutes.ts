@@ -4,6 +4,10 @@ import { getFirestore } from '../firebaseAdmin.js';
 import { verifyAdminToken } from '../adminAuth.js';
 import { createBrevoTransporter } from '../emailService.js';
 import { retryFailedBookingEffect } from '../services/bookingOutbox.js';
+import rateLimit from 'express-rate-limit';
+import { rateLimitKeyGenerator } from '../distributedRateLimit.js';
+import { runHealthChecks, sampleInvoicePdf } from '../services/healthChecks.js';
+import { listClientErrors, parseClientErrorReport, recordClientError } from '../services/clientErrors.js';
 
 const router = Router();
 
@@ -35,6 +39,56 @@ router.get('/diagnostics/booking-jobs/failed', verifyAdminToken, async (_req, re
     });
   } catch {
     return res.status(503).json({ error: 'Unable to list failed jobs.' });
+  }
+});
+
+const limiter = (max: number, windowMs: number) =>
+  rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, keyGenerator: rateLimitKeyGenerator });
+
+/** Open to every install: an app that crashes may not be signed in. What it sends is cut and cleaned. */
+router.post('/client-errors', limiter(10, 10 * 60_000), async (req, res) => {
+  const report = parseClientErrorReport(req.body);
+  if (!report) return res.status(400).json({ error: 'Invalid error report.' });
+  try {
+    await recordClientError(report);
+    return res.status(202).json({ status: 'received' });
+  } catch {
+    return res.status(503).json({ error: 'Unable to keep the report.' });
+  }
+});
+
+router.get('/diagnostics/client-errors', verifyAdminToken, async (_req, res) => {
+  try {
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.json({ errors: await listClientErrors() });
+  } catch {
+    return res.status(503).json({ error: 'Unable to list app errors.' });
+  }
+});
+
+router.get('/diagnostics/health', verifyAdminToken, async (_req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  return res.json({ checks: await runHealthChecks() });
+});
+
+/** A sample invoice to the signed-in admin's own address, and to no other. */
+router.post('/diagnostics/email', verifyAdminToken, limiter(5, 10 * 60_000), async (req, res) => {
+  const to = (req as typeof req & { user?: { email?: string } }).user?.email?.trim();
+  if (!to) return res.status(400).json({ error: 'This sign-in has no email address.' });
+  const from = process.env.SENDER_EMAIL || process.env.SMTP_USER;
+  if (!from || !process.env.SMTP_PASS) return res.status(503).json({ error: 'Email is not set up on the server.' });
+  try {
+    const info = await createBrevoTransporter().sendMail({
+      from: `"Restoran Wawasan" <${from}>`,
+      to,
+      subject: 'Ujian e-mel Wawasan (contoh sahaja)',
+      text: 'Ini ujian dari Kesihatan sistem. PDF yang dilampirkan hanya contoh, bukan invois.',
+      attachments: [{ filename: 'contoh.pdf', content: await sampleInvoicePdf(), contentType: 'application/pdf' }],
+    });
+    return res.json({ status: 'sent', to, messageId: info.messageId });
+  } catch (error) {
+    console.error('[Diagnostics] Test email failed:', error);
+    return res.status(502).json({ error: 'The mail server did not accept the test email.' });
   }
 });
 

@@ -1,5 +1,5 @@
 import { WAWASAN_TERMS, WAWASAN_FAQ } from '@/constants/wawasanPolicies';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/context/ThemeContext';
@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control';
 import { ColorSwatch } from '@/components/ui/color-swatch';
 import { ErrorBoundary } from '@/components/system/ErrorBoundary';
-import { getAssetUrl } from '@/lib/utils';
 import BrandLogo from '@/components/brand/BrandLogo';
 import { CustomerPageHeader } from '@/components/layout/CustomerPageHeader';
 import CustomerPageLayout from '@/components/layout/CustomerPageLayout';
@@ -53,9 +52,6 @@ import { isAnalyticsEnabled, setAnalyticsEnabled } from '@/services/analyticsSer
 import { triggerLightImpact, triggerMediumImpact, playClickSound } from '@/lib/haptics';
 import { Capacitor } from '@capacitor/core';
 import { getCustomerHomePath } from '@/lib/appEntryRoutes';
-import { Filesystem } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
-import { Device } from '@capacitor/device';
 import { useToast } from '@/components/ui/Toast';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { CURRENT_APP_VERSION, getInstalledAppInfo, type AppVersionConfig } from '@/services/updateService';
@@ -69,7 +65,6 @@ import { useAdminClaim } from '@/hooks/admin/useAdminClaim';
 
 import { RESTORAN_CONTACT } from '@/constants/contact';
 
-import { getApiUrl } from '@/lib/api';
 import { clearTemporaryAppCaches } from '@/lib/appDiagnostics';
 import { removeSecureItem } from '@/lib/preferences';
 import { DiagnosticConsole } from '@/components/system/DiagnosticConsole';
@@ -138,6 +133,7 @@ export default function SettingsPage() {
     resetUiToDefault,
   } = useSettings();
   const navigate = useNavigate();
+  const { search } = useLocation();
   const { toast } = useToast();
   const { hasAdminBiometrics, isAvailable: adminBiometricsAvailable, removeBiometrics, checkBiometrics } = useAdminBiometric({ autoRehydrate: false });
   const customerBiometric = useCustomerBiometricEnrollment();
@@ -172,6 +168,9 @@ export default function SettingsPage() {
 
   // Admin sub-menu active tab state ('appearance' | 'updates' | 'diagnostics')
   const [adminSubTab, setAdminSubTab] = useState<'appearance' | 'updates' | 'diagnostics'>('appearance');
+  // An owner alert leads straight to System health.
+  const opensHealth = new URLSearchParams(search).get('tab') === 'diagnostics';
+  useEffect(() => { if (opensHealth) setAdminSubTab('diagnostics'); }, [opensHealth]);
   const [previewUpdateConfig, setPreviewUpdateConfig] = useState<AppVersionConfig | null>(null);
   const [diagnosticOpen, setDiagnosticOpen] = useState(false);
   const [activeSettingsSection, setActiveSettingsSection] = useState('settings-account');
@@ -349,41 +348,6 @@ export default function SettingsPage() {
     }
   };
 
-  // Diagnostics states
-  const [diagFirebase, setDiagFirebase] = useState<{ status: 'idle' | 'running' | 'pass' | 'fail'; message?: string; projectId?: string }>({ status: 'idle' });
-  const [diagFcm, setDiagFcm] = useState<{ status: 'idle' | 'running' | 'pass' | 'fail'; message?: string }>({ status: 'idle' });
-  const [diagCalendar, setDiagCalendar] = useState<{ status: 'idle' | 'running' | 'pass' | 'fail'; message?: string; calendarsReturned?: number }>({ status: 'idle' });
-  const [diagEmail, setDiagEmail] = useState<{ status: 'idle' | 'running' | 'pass' | 'fail'; message?: string }>({ status: 'idle' });
-  const [diagPdf, setDiagPdf] = useState<{ status: 'idle' | 'running' | 'pass' | 'fail'; message?: string }>({ status: 'idle' });
-  const [diagImage, setDiagImage] = useState<{ status: 'idle' | 'running' | 'pass' | 'fail'; message?: string }>({ status: 'idle' });
-  const [diagNative, setDiagNative] = useState<{
-    status: 'idle' | 'running' | 'pass' | 'fail';
-    details?: {
-      isNative: boolean;
-      platform: string;
-      hasFilesystem: boolean;
-      hasShare: boolean;
-      userAgent?: string;
-      deviceInfo?: Record<string, unknown>;
-      deviceId?: Record<string, unknown>;
-      batteryInfo?: Record<string, unknown>;
-      error?: string;
-    };
-  }>({ status: 'idle' });
-
-  const [diagTests, setDiagTests] = useState<{ id: string; status: 'idle' | 'running' | 'pass' | 'fail'; name: string }[]>([
-    { id: 'combined_invoice', name: 'Combined invoice service', status: 'idle' },
-    { id: 'consolidated_invoice', name: 'Consolidated invoice service', status: 'idle' },
-    { id: 'db_latency', name: 'Cloud Firestore Ping', status: 'idle' },
-    { id: 'auth_session', name: 'Admin session integrity', status: 'idle' }
-  ]);
-
-  const [testEmailAddress, setTestEmailAddress] = useState('');
-  const [isSendingTestEmail, setIsSendingTestEmail] = useState(false);
-  const [testPushTitle, setTestPushTitle] = useState('Ujian Notifikasi FCM / FCM Test Push');
-  const [testPushBody, setTestPushBody] = useState('Notifikasi tolak berfungsi dengan cemerlang pada peranti anda!');
-  const [isSendingTestPush, setIsSendingTestPush] = useState(false);
-
   const [erudaEnabled, setErudaEnabled] = useState(
     () => localStorage.getItem('wawasan_eruda_enabled') === 'true'
   );
@@ -474,288 +438,6 @@ export default function SettingsPage() {
         }
       }
     }
-  };
-
-  const runFirebaseDiag = async () => {
-    setDiagFirebase({ status: 'running' });
-    try {
-      const response = await fetch(getApiUrl('/api/diagnostics/firebase'), { headers: authHeaders() });
-      if (await handleUnauthorized(response)) {
-        setDiagFirebase({ 
-          status: 'fail', 
-          message: language === 'bm' ? 'Sesi admin telah tamat' : 'Admin session expired' 
-        });
-        return;
-      }
-      const data = await response.json();
-      if (response.ok) {
-        setDiagFirebase({ 
-          status: 'pass', 
-          projectId: data.projectId,
-          message: data.message || 'Connected successfully' 
-        });
-      } else {
-        setDiagFirebase({ 
-          status: 'fail', 
-          message: data.message || data.error || 'Failed to connect to Firestore' 
-        });
-      }
-    } catch (err: unknown) {
-      setDiagFirebase({ status: 'fail', message: err instanceof Error ? err.message : 'Network connection failed' });
-    }
-  };
-
-  const runFcmDiag = async () => {
-    setDiagFcm({ status: 'running' });
-    try {
-      const response = await fetch(getApiUrl('/api/diagnostics/fcm'), { headers: authHeaders() });
-      if (await handleUnauthorized(response)) {
-        setDiagFcm({
-          status: 'fail',
-          message: language === 'bm' ? 'Sesi admin telah tamat' : 'Admin session expired'
-        });
-        return;
-      }
-      const data = await response.json();
-      if (response.ok && data.status === 'healthy') {
-        setDiagFcm({
-          status: 'pass',
-          message: data.message || 'FCM messaging pipeline active (channels: order_status, new_orders)'
-        });
-      } else {
-        setDiagFcm({
-          status: 'fail',
-          message: data.message || data.error || 'FCM service check failed'
-        });
-      }
-    } catch (err: unknown) {
-      setDiagFcm({ status: 'fail', message: err instanceof Error ? err.message : 'Network connection failed' });
-    }
-  };
-
-  const runCalendarDiag = async () => {
-    setDiagCalendar({ status: 'running' });
-    try {
-      const response = await fetch(getApiUrl('/api/diagnostics/calendar'), { headers: authHeaders() });
-      if (await handleUnauthorized(response)) {
-        setDiagCalendar({
-          status: 'fail',
-          message: language === 'bm' ? 'Sesi admin telah tamat' : 'Admin session expired'
-        });
-        return;
-      }
-      const data = await response.json();
-      if (response.ok && data.status === 'healthy') {
-        setDiagCalendar({ 
-          status: 'pass', 
-          calendarsReturned: data.calendarsReturned,
-          message: data.message 
-        });
-      } else {
-        setDiagCalendar({ 
-          status: 'fail', 
-          message: data.message || data.error || `Status: ${data.status || response.status}` 
-        });
-      }
-    } catch (err: unknown) {
-      setDiagCalendar({ status: 'fail', message: err instanceof Error ? err.message : 'Network connection failed' });
-    }
-  };
-
-  const runNativeDiag = async () => {
-    setDiagNative({ status: 'running' });
-    try {
-      const isNative = Capacitor.isNativePlatform();
-      const platform = Capacitor.getPlatform();
-      const hasFilesystem = typeof Filesystem !== 'undefined';
-      const hasShare = typeof Share !== 'undefined';
-
-      let deviceInfo: Record<string, unknown> | undefined;
-      let deviceId: Record<string, unknown> | undefined;
-      let batteryInfo: Record<string, unknown> | undefined;
-
-      try {
-        deviceInfo = (await Device.getInfo()) as unknown as Record<string, unknown>;
-        deviceId = (await Device.getId()) as unknown as Record<string, unknown>;
-      } catch (e) {
-        console.warn('Device info error:', e);
-      }
-
-      try {
-        batteryInfo = (await Device.getBatteryInfo()) as unknown as Record<string, unknown>;
-      } catch (e) {
-        console.warn('Battery info error:', e);
-      }
-
-      setDiagNative({
-        status: 'pass',
-        details: {
-          isNative,
-          platform,
-          hasFilesystem,
-          hasShare,
-          userAgent: navigator.userAgent,
-          deviceInfo,
-          deviceId,
-          batteryInfo,
-        }
-      });
-    } catch (err: unknown) {
-      setDiagNative({
-        status: 'fail',
-        details: {
-          isNative: false,
-          platform: 'unknown',
-          hasFilesystem: false,
-          hasShare: false,
-          error: err instanceof Error ? err.message : String(err),
-        }
-      });
-    }
-  };
-
-  const runPdfDiag = async () => {
-    setDiagPdf({ status: 'running' });
-    try {
-      const response = await fetch(getApiUrl('/api/diagnostics/pdf'), { headers: authHeaders() });
-      if (await handleUnauthorized(response)) {
-        setDiagPdf({ status: 'fail', message: language === 'bm' ? 'Sesi admin telah tamat' : 'Admin session expired' });
-        return;
-      }
-      const result = await response.json();
-      setDiagPdf(response.ok && result.status === 'healthy'
-        ? { status: 'pass', message: result.message || 'Server PDF engine available' }
-        : { status: 'fail', message: result.message || result.error || 'Server PDF diagnostic failed' });
-    } catch (err: unknown) {
-      setDiagPdf({ status: 'fail', message: err instanceof Error ? err.message : 'PDF diagnostic unavailable' });
-    }
-  };
-
-  const runImageDiag = async () => {
-    setDiagImage({ status: 'running' });
-    try {
-      // Check a real same-origin image asset. Do not claim that proxy repair
-      // or third-party anti-hotlink services were tested by this check.
-      const response = await fetch(getAssetUrl('/assets/brand/wawasan_logo.png'), { cache: 'no-store' });
-      const contentType = response.headers.get('content-type') || '';
-      if (!response.ok || !contentType.startsWith('image/')) {
-        throw new Error(`Image asset returned HTTP ${response.status} (${contentType || 'no content type'})`);
-      }
-      setDiagImage({ status: 'pass', message: 'Local brand image loaded successfully.' });
-    } catch (err: unknown) {
-      setDiagImage({ status: 'fail', message: err instanceof Error ? err.message : 'Image asset unavailable' });
-    }
-  };
-
-  const runSendTestEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!testEmailAddress) {
-      toast({
-        title: 'Email required',
-        description: 'Please enter a recipient email address',
-        variant: 'error'
-      });
-      return;
-    }
-
-    setIsSendingTestEmail(true);
-    setDiagEmail({ status: 'running' });
-    try {
-      const response = await fetch(getApiUrl('/api/diagnostics/email'), {
-        method: 'POST',
-        headers: authHeaders(),
-        body: JSON.stringify({ testEmail: testEmailAddress })
-      });
-
-      if (await handleUnauthorized(response)) {
-        setDiagEmail({
-          status: 'fail',
-          message: language === 'bm' ? 'Sesi admin telah tamat' : 'Admin session expired'
-        });
-        return;
-      }
-
-      if (response.ok) {
-        const data = await response.json();
-        setDiagEmail({ status: 'pass', message: `Email sent (ID: ${data.messageId})` });
-        toast({
-          title: 'Email dispatched',
-          description: 'Test email delivered successfully.',
-          variant: 'success'
-        });
-      } else {
-        const data = await response.json();
-        setDiagEmail({ status: 'fail', message: data.error || 'SMTP delivery failed' });
-        toast({
-          title: 'Email failed',
-          description: data.error || 'SMTP delivery failed',
-          variant: 'error'
-        });
-      }
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : 'Network error';
-      setDiagEmail({ status: 'fail', message: errorMsg });
-      toast({
-        title: 'Network error',
-        description: errorMsg,
-        variant: 'error'
-      });
-    } finally {
-      setIsSendingTestEmail(false);
-    }
-  };
-
-  const runSendTestPush = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSendingTestPush(true);
-    try {
-      const response = await fetch(getApiUrl('/api/admin/send-test-push'), {
-        method: 'POST',
-        headers: authHeaders(),
-        body: JSON.stringify({
-          target: 'topic',
-          topic: 'new_orders',
-          title: testPushTitle,
-          body: testPushBody
-        })
-      });
-
-      if (await handleUnauthorized(response)) {
-        return;
-      }
-
-      if (response.ok) {
-        toast({
-          title: 'FCM Push dispatched',
-          description: "Test notification broadcasted to topic 'new_orders'.",
-          variant: 'success'
-        });
-      } else {
-        const data = await response.json();
-        toast({
-          title: 'FCM Push failed',
-          description: data.error || 'Failed to dispatch push notification',
-          variant: 'error'
-        });
-      }
-    } catch (err: unknown) {
-      toast({
-        title: 'Network error',
-        description: err instanceof Error ? err.message : 'Push dispatch failed',
-        variant: 'error'
-      });
-    } finally {
-      setIsSendingTestPush(false);
-    }
-  };
-
-  const runAllDiagnostics = () => {
-    runFirebaseDiag();
-    runFcmDiag();
-    runCalendarDiag();
-    runNativeDiag();
-    runPdfDiag();
-    runImageDiag();
   };
 
   const handleCheckForUpdates = async () => {
@@ -1684,38 +1366,13 @@ export default function SettingsPage() {
 
               {/* Tab Content 3: System Diagnostics */}
               {adminSubTab === 'diagnostics' && (
-                <div className="pt-2 border-t border-[var(--ui-border)]">
+                <div className="pt-2 border-t border-[var(--ui-border)]"
+                  ref={(node) => { if (opensHealth) node?.scrollIntoView({ block: 'center' }); }}>
                   <AdminDiagnosticsTab
-                    queueAuthHeaders={authHeaders}
-                    onQueueUnauthorized={handleUnauthorized}
-                    diagFirebase={diagFirebase}
-                    diagFcm={diagFcm}
-                    diagCalendar={diagCalendar}
-                    diagPdf={diagPdf}
-                    diagImage={diagImage}
-                    diagNative={diagNative}
-                    diagEmail={diagEmail}
-                    diagTests={diagTests}
-                    testEmailAddress={testEmailAddress}
-                    isSendingTestEmail={isSendingTestEmail}
-                    testPushTitle={testPushTitle}
-                    testPushBody={testPushBody}
-                    isSendingTestPush={isSendingTestPush}
+                    authHeaders={authHeaders}
+                    onUnauthorized={handleUnauthorized}
                     erudaEnabled={erudaEnabled}
-                    runAllDiagnostics={runAllDiagnostics}
-                    runFirebaseDiag={runFirebaseDiag}
-                    runFcmDiag={runFcmDiag}
-                    runCalendarDiag={runCalendarDiag}
-                    runPdfDiag={runPdfDiag}
-                    runImageDiag={runImageDiag}
-                    runNativeDiag={runNativeDiag}
-                    runSendTestEmail={runSendTestEmail}
-                    runSendTestPush={runSendTestPush}
                     toggleEruda={toggleEruda}
-                    setTestEmailAddress={setTestEmailAddress}
-                    setTestPushTitle={setTestPushTitle}
-                    setTestPushBody={setTestPushBody}
-                    setDiagTests={setDiagTests}
                   />
                 </div>
               )}
@@ -1821,8 +1478,8 @@ export default function SettingsPage() {
                 </h4>
                 <p>
                   {language === 'bm'
-                    ? 'Untuk menambah baik aplikasi, kami menggunakan Google Firebase Analytics bagi merekod cara aplikasi digunakan, seperti skrin yang dibuka, langkah borang tempahan yang dilalui, serta nombor rujukan dan jumlah tempahan yang dihantar, bersama maklumat asas peranti. Rekod ini dikaitkan dengan ID akaun anda, tetapi tidak mengandungi nama, nombor telefon atau alamat anda. Anda boleh mematikannya pada bila-bila masa melalui Tetapan → Analitik Penggunaan. Selepas dimatikan, tiada lagi data penggunaan dihantar dari peranti tersebut. Laporan ralat teknikal (Firebase Crashlytics) dihantar apabila aplikasi mengalami masalah, supaya kami dapat membaikinya.'
-                    : 'To improve the app, we use Google Firebase Analytics to record how the app is used, such as screens opened, booking-form steps completed, and the reference number and total of submitted bookings, together with basic device information. These records are linked to your account ID but do not contain your name, phone number or address. You can switch this off at any time in Settings → Usage Analytics. Once it is off, no further usage data is sent from that device. Technical error reports (Firebase Crashlytics) are sent when the app runs into a problem, so we can fix it.'}
+                    ? 'Untuk menambah baik aplikasi, kami menggunakan Google Firebase Analytics bagi merekod cara aplikasi digunakan, seperti skrin yang dibuka, langkah borang tempahan yang dilalui, serta nombor rujukan dan jumlah tempahan yang dihantar, bersama maklumat asas peranti. Rekod ini dikaitkan dengan ID akaun anda, tetapi tidak mengandungi nama, nombor telefon atau alamat anda. Anda boleh mematikannya pada bila-bila masa melalui Tetapan → Analitik Penggunaan. Selepas dimatikan, tiada lagi data penggunaan dihantar dari peranti tersebut. Laporan ralat teknikal (Firebase Crashlytics dan server kami sendiri) dihantar apabila aplikasi mengalami masalah, supaya kami dapat membaikinya.'
+                    : 'To improve the app, we use Google Firebase Analytics to record how the app is used, such as screens opened, booking-form steps completed, and the reference number and total of submitted bookings, together with basic device information. These records are linked to your account ID but do not contain your name, phone number or address. You can switch this off at any time in Settings → Usage Analytics. Once it is off, no further usage data is sent from that device. Technical error reports (Firebase Crashlytics and our own server) are sent when the app runs into a problem, so we can fix it.'}
                 </p>
               </div>
             </div>

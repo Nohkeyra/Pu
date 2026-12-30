@@ -93,6 +93,14 @@ public class RiderTrackingPlugin extends Plugin {
         } catch (RuntimeException ignored) { /* A phone without this question keeps sharing as before. */ }
     }
 
+    /** For System health: whether battery saving may end a sharing on this phone. */
+    @PluginMethod public void getBatteryExempt(PluginCall call) {
+        PowerManager power = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        com.getcapacitor.JSObject result = new com.getcapacitor.JSObject();
+        result.put("exempt", power != null && power.isIgnoringBatteryOptimizations(getContext().getPackageName()));
+        call.resolve(result);
+    }
+
     @PluginMethod public void getState(PluginCall call) { call.resolve(RiderLocationService.getState()); }
     @PluginMethod public void stop(PluginCall call) { RiderLocationService.stopSharing(getContext(), () -> call.resolve(RiderLocationService.getState())); }
     @PluginMethod public void extend(PluginCall call) { RiderLocationService.extendSharing(getContext(), () -> call.resolve(RiderLocationService.getState())); }

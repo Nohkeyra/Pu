@@ -1,84 +1,89 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { getApiUrl } from '@/lib/api';
 import { useLanguage } from '@/context/LanguageContext';
-import { AlertTriangle, ChevronDown, Circle, CircleCheck, Loader2 } from 'lucide-react';
+import { useSettings } from '@/context/SettingsContext';
+import { AlertTriangle, ChevronDown, CircleCheck, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
-
-interface DiagState {
-  status: 'idle' | 'running' | 'pass' | 'fail';
-  projectId?: string;
-  authStatus?: string;
-  message?: string;
-}
+import { runPhoneChecks, type HealthRow } from '@/lib/phoneChecks';
 
 interface AdminDiagnosticsTabProps {
-  queueAuthHeaders?: () => HeadersInit;
-  onQueueUnauthorized?: (response: Response) => Promise<boolean>;
-  diagFirebase: DiagState;
-  diagFcm?: DiagState;
-  diagCalendar: DiagState;
-  diagPdf: DiagState;
-  diagNative: DiagState;
-  diagEmail: DiagState;
-  diagImage: DiagState;
-  diagTests: { id: string; status: 'idle' | 'running' | 'pass' | 'fail'; name: string }[];
-  testEmailAddress: string;
-  isSendingTestEmail: boolean;
-  testPushTitle?: string;
-  testPushBody?: string;
-  isSendingTestPush?: boolean;
+  authHeaders: () => HeadersInit;
+  /** True when the answer was an expired sign-in, which is then already handled. */
+  onUnauthorized: (response: Response) => Promise<boolean>;
   erudaEnabled: boolean;
-  runAllDiagnostics: () => void;
-  runFirebaseDiag: () => void;
-  runFcmDiag?: () => void;
-  runCalendarDiag: () => void;
-  runPdfDiag: () => void;
-  runNativeDiag: () => void;
-  runImageDiag: () => void;
-  runSendTestEmail: (e: React.FormEvent) => void;
-  runSendTestPush?: (e: React.FormEvent) => void;
   toggleEruda: () => void;
-  setTestEmailAddress: (val: string) => void;
-  setTestPushTitle?: (val: string) => void;
-  setTestPushBody?: (val: string) => void;
-  setDiagTests: React.Dispatch<React.SetStateAction<{ id: string; status: 'idle' | 'running' | 'pass' | 'fail'; name: string }[]>>;
 }
 
-const StatusIcon = ({ status }: { status: DiagState['status'] }) => {
-  if (status === 'pass') return <CircleCheck className="size-5 text-[var(--ui-success)]" aria-hidden="true" />;
-  if (status === 'fail') return <AlertTriangle className="size-5 text-[var(--ui-danger)]" aria-hidden="true" />;
-  if (status === 'running') return <Loader2 className="size-5 animate-spin text-[var(--ui-action-text)] motion-reduce:animate-none" aria-hidden="true" />;
-  return <Circle className="size-5 text-[color:var(--ui-muted)]" aria-hidden="true" />;
-};
-
-/** One service, one line. What the check answered shows under it only once it has run. */
-function DiagRow({ title, state, onRun, bm }: { title: string; state: DiagState; onRun: () => void; bm: boolean }) {
-  const detail = [state.projectId && `Project ID: ${state.projectId}`, state.authStatus && `Auth: ${state.authStatus}`, state.message]
-    .filter(Boolean).join(' · ');
+/** One thing, one line. What to do shows under it only when it fails. */
+function CheckList({ title, rows, bm }: { title: string; rows: HealthRow[]; bm: boolean }) {
+  if (!rows.length) return null;
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 border-t border-[var(--ui-border)] py-1 first:border-t-0">
-      <StatusIcon status={state.status} />
-      <span className="text-sm font-semibold">{title}</span>
-      <Button variant="ghost" size="compact" onClick={onRun} disabled={state.status === 'running'}
-        aria-label={`${bm ? 'Uji' : 'Test'} ${title}`} className="text-[var(--ui-action-text)] dark:text-[var(--ui-action-text)]">
-        {bm ? 'Uji' : 'Test'}
-      </Button>
-      {detail && (
-        <p role="status" className={cn('col-span-2 col-start-2 pb-2 text-xs leading-relaxed [overflow-wrap:anywhere]',
-          state.status === 'fail' ? 'text-[var(--ui-danger-text)]' : 'text-[color:var(--ui-muted)]')}>
-          {detail}
-        </p>
-      )}
-    </li>
+    <section aria-label={title}>
+      <h4 className="pt-1 text-xs font-semibold text-[color:var(--ui-muted)]">{title}</h4>
+      <ul>
+        {rows.map(row => (
+          <li key={row.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 border-t border-[var(--ui-border)] py-2.5 first:border-t-0">
+            {row.ok
+              ? <CircleCheck className="size-5 text-[var(--ui-success)]" aria-label="OK" />
+              : <AlertTriangle className="size-5 text-[var(--ui-danger)]" aria-label={bm ? 'Masalah' : 'Problem'} />}
+            <span className="text-sm font-semibold">{bm ? row.name.bm : row.name.en}</span>
+            {!row.ok && row.help && (
+              <p className="col-start-2 text-xs leading-relaxed text-[var(--ui-danger-text)] [overflow-wrap:anywhere]">
+                {bm ? row.help.bm : row.help.en}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-const Fold = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <details className="group border-t border-[var(--ui-border)]">
+interface AppError { key: string; app: string; version: string; device: string; screen: string; message: string; count: number; lastSeen: string }
+
+function AppErrors({ authHeaders, onUnauthorized, bm }: {
+  authHeaders: () => HeadersInit;
+  onUnauthorized: (response: Response) => Promise<boolean>;
+  bm: boolean;
+}) {
+  const [errors, setErrors] = useState<AppError[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = async () => {
+    setFailed(false);
+    try {
+      const response = await fetch(getApiUrl('/api/diagnostics/client-errors'), { headers: authHeaders() });
+      if (await onUnauthorized(response) || !response.ok) throw new Error('unavailable');
+      setErrors((await response.json()).errors || []);
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <Fold title={bm ? 'Ralat app' : 'App errors'} onOpen={() => void load()}>
+      {failed && <p role="status" className="text-xs text-[var(--ui-danger-text)]">{bm ? 'Tak dapat dibaca. Cuba lagi.' : 'Could not read them. Try again.'}</p>}
+      {errors && !errors.length && <p className="text-xs text-[color:var(--ui-muted)]">{bm ? 'Tiada ralat direkodkan.' : 'No errors recorded.'}</p>}
+      <ul className="grid gap-2">
+        {errors?.map(item => (
+          <li key={item.key} className="border-b border-current/10 pb-2 text-xs [overflow-wrap:anywhere]">
+            <p className="font-semibold">{item.message}</p>
+            <p className="text-[color:var(--ui-muted)]">
+              {item.app === 'pakhub' ? 'Wawasan✘Order' : 'Wawasan Hub'} {item.version} · {item.device} · {item.screen} · {item.count}× · {new Date(item.lastSeen).toLocaleString(bm ? 'ms-MY' : 'en-MY')}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Fold>
+  );
+}
+
+const Fold = ({ title, children, onOpen }: { title: string; children: React.ReactNode; onOpen?: () => void }) => (
+  <details className="group border-t border-[var(--ui-border)]" onToggle={(event) => { if (event.currentTarget.open) onOpen?.(); }}>
     <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
       {title}
       <ChevronDown className="size-4 text-[color:var(--ui-muted)] transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
@@ -212,95 +217,105 @@ function QueueDiagnostics({ authHeaders, onUnauthorized }: {
   );
 }
 
-export function AdminDiagnosticsTab({
-  queueAuthHeaders,
-  onQueueUnauthorized,
-  diagFirebase,
-  diagFcm,
-  diagCalendar,
-  diagPdf,
-  diagNative,
-  diagEmail,
-  diagImage,
-  testEmailAddress,
-  isSendingTestEmail,
-  testPushTitle = 'Ujian Notifikasi FCM / FCM Test Push',
-  testPushBody = 'Notifikasi tolak berfungsi dengan cemerlang pada peranti anda!',
-  isSendingTestPush = false,
-  erudaEnabled,
-  runAllDiagnostics,
-  runFirebaseDiag,
-  runFcmDiag,
-  runCalendarDiag,
-  runPdfDiag,
-  runNativeDiag,
-  runImageDiag,
-  runSendTestEmail,
-  runSendTestPush,
-  toggleEruda,
-  setTestEmailAddress,
-  setTestPushTitle,
-  setTestPushBody
-}: AdminDiagnosticsTabProps) {
+export function AdminDiagnosticsTab({ authHeaders, onUnauthorized, erudaEnabled, toggleEruda }: AdminDiagnosticsTabProps) {
   const { language } = useLanguage();
+  const { notificationsEnabled } = useSettings();
+  const { toast } = useToast();
   const bm = language === 'bm';
   const text = (en: string, ms: string) => (bm ? ms : en);
-  const field = 'grid gap-1.5 text-sm font-semibold';
+  const [server, setServer] = useState<HealthRow[]>([]);
+  const [phone, setPhone] = useState<HealthRow[]>([]);
+  const [running, setRunning] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
+  const [sending, setSending] = useState<'email' | 'push' | null>(null);
+  const native = Capacitor.isNativePlatform();
+
+  // The callbacks are rebuilt on every render of Settings; the check must not restart with them.
+  const latest = useRef({ authHeaders, onUnauthorized, notificationsEnabled });
+  useEffect(() => { latest.current = { authHeaders, onUnauthorized, notificationsEnabled }; });
+  const run = useCallback(async () => {
+    setRunning(true);
+    setUnreachable(false);
+    const fromPhone = runPhoneChecks(latest.current.notificationsEnabled).then(setPhone);
+    try {
+      const response = await fetch(getApiUrl('/api/diagnostics/health'), { headers: latest.current.authHeaders() });
+      if (!(await latest.current.onUnauthorized(response))) {
+        const data = response.ok ? await response.json() : null;
+        if (!Array.isArray(data?.checks)) throw new Error('No checks in the answer');
+        setServer(data.checks);
+      }
+    } catch {
+      setServer([]);
+      setUnreachable(true);
+    }
+    await fromPhone;
+    setRunning(false);
+  }, []);
+  useEffect(() => { void run(); }, [run]);
+
+  const send = async (kind: 'email' | 'push') => {
+    setSending(kind);
+    try {
+      const response = await fetch(getApiUrl(kind === 'email' ? '/api/diagnostics/email' : '/api/admin/send-test-push'), {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(kind === 'email' ? {} : {
+          target: 'token',
+          token: localStorage.getItem('wawasan_fcm_token') || '',
+          title: 'Ujian Wawasan',
+          body: text('Notifications reach this phone.', 'Notifikasi sampai ke telefon ini.'),
+        }),
+      });
+      if (await onUnauthorized(response)) return;
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || String(response.status));
+      toast({
+        title: kind === 'email' ? text('Test email sent', 'E-mel ujian dihantar') : text('Test notification sent', 'Notifikasi ujian dihantar'),
+        description: kind === 'email' ? data.to : text('It should appear on this phone.', 'Ia patut muncul pada telefon ini.'),
+        variant: 'success',
+      });
+    } catch (error) {
+      toast({ title: text('Not sent', 'Tidak dihantar'), description: error instanceof Error ? error.message : '', variant: 'error' });
+    } finally {
+      setSending(null);
+    }
+  };
+
+  const problems = [...server, ...phone].filter(row => !row.ok).length + (unreachable ? 1 : 0);
 
   return (
     <div className="grid gap-3 py-1">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base font-semibold">{text('System health', 'Kesihatan sistem')}</h3>
-        <Button size="compact" onClick={runAllDiagnostics}>{text('Test everything', 'Uji semua')}</Button>
+        <div>
+          <h3 className="text-base font-semibold">{text('System health', 'Kesihatan sistem')}</h3>
+          <p role="status" className={cn('text-xs', !running && problems ? 'text-[var(--ui-danger-text)]' : 'text-[color:var(--ui-muted)]')}>
+            {running ? text('Checking…', 'Menyemak…') : problems ? text(`${problems} to fix`, `${problems} perlu dibaiki`) : text('All OK', 'Semua OK')}
+          </p>
+        </div>
+        <Button size="compact" onClick={() => void run()} disabled={running}>
+          {running && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+          {text('Test everything', 'Uji semua')}
+        </Button>
       </div>
 
-      <ul>
-        <DiagRow bm={bm} title={text('Database (Firebase)', 'Pangkalan data (Firebase)')} state={diagFirebase} onRun={runFirebaseDiag} />
-        <DiagRow bm={bm} title={text('Notifications', 'Notifikasi')} state={diagFcm || { status: 'idle' }} onRun={runFcmDiag || runFirebaseDiag} />
-        <DiagRow bm={bm} title="Google Calendar" state={diagCalendar} onRun={runCalendarDiag} />
-        <DiagRow bm={bm} title={text('Invoice PDF', 'PDF invois')} state={diagPdf} onRun={runPdfDiag} />
-        <DiagRow bm={bm} title={text('Phone functions', 'Fungsi telefon')} state={diagNative} onRun={runNativeDiag} />
-        <DiagRow bm={bm} title={text('Brand pictures', 'Gambar jenama')} state={diagImage} onRun={runImageDiag} />
-      </ul>
+      {unreachable && <p className="text-xs text-[var(--ui-danger-text)]">{text('The server checks could not be read.', 'Semakan server tak dapat dibaca.')}</p>}
+      <CheckList bm={bm} title="Server" rows={server} />
+      <CheckList bm={bm} title={text('This phone', 'Telefon ini')} rows={phone} />
+
+      <div className="grid gap-2">
+        <Button variant="outline" size="compact" isLoading={sending === 'email'} disabled={sending !== null} onClick={() => void send('email')}>
+          {text('Send me a test email', 'Hantar e-mel ujian kepada saya')}
+        </Button>
+        {native && (
+          <Button variant="outline" size="compact" isLoading={sending === 'push'} disabled={sending !== null} onClick={() => void send('push')}>
+            {text('Send this phone a test notification', 'Hantar notifikasi ujian ke telefon ini')}
+          </Button>
+        )}
+      </div>
 
       <div className="border-b border-[var(--ui-border)]">
-        {queueAuthHeaders && onQueueUnauthorized && <QueueDiagnostics authHeaders={queueAuthHeaders} onUnauthorized={onQueueUnauthorized} />}
-
-        <Fold title={text('Send a test email', 'Hantar e-mel ujian')}>
-          <form onSubmit={runSendTestEmail} className="grid gap-3">
-            <label className={field}>
-              {text('Email address', 'Alamat e-mel')}
-              <Input name="test-email" type="email" autoComplete="off" spellCheck={false} required placeholder="admin@example.com…"
-                value={testEmailAddress} onChange={(e) => setTestEmailAddress(e.target.value)} />
-            </label>
-            <Button type="submit" variant="outline" isLoading={isSendingTestEmail} disabled={!testEmailAddress}>
-              {text('Send a sample invoice', 'Hantar contoh invois')}
-            </Button>
-            {diagEmail.status !== 'idle' && (
-              <p role="status" className={cn('text-xs [overflow-wrap:anywhere]',
-                diagEmail.status === 'fail' ? 'text-[var(--ui-danger-text)]' : 'text-[color:var(--ui-muted)]')}>
-                {diagEmail.message || (diagEmail.status === 'running' ? text('Sending…', 'Menghantar…') : '')}
-              </p>
-            )}
-          </form>
-        </Fold>
-
-        <Fold title={text('Send a test notification', 'Hantar notifikasi ujian')}>
-          <form onSubmit={runSendTestPush || ((e) => e.preventDefault())} className="grid gap-3">
-            <label className={field}>
-              {text('Title', 'Tajuk')}
-              <Input name="test-push-title" autoComplete="off" required value={testPushTitle} onChange={(e) => setTestPushTitle && setTestPushTitle(e.target.value)} />
-            </label>
-            <label className={field}>
-              {text('Message', 'Mesej')}
-              <Input name="test-push-body" autoComplete="off" required value={testPushBody} onChange={(e) => setTestPushBody && setTestPushBody(e.target.value)} />
-            </label>
-            <Button type="submit" variant="outline" isLoading={isSendingTestPush} disabled={!runSendTestPush}>
-              {text('Send to admin phones', 'Hantar ke telefon admin')}
-            </Button>
-          </form>
-        </Fold>
-
+        <QueueDiagnostics authHeaders={authHeaders} onUnauthorized={onUnauthorized} />
+        <AppErrors authHeaders={authHeaders} onUnauthorized={onUnauthorized} bm={bm} />
         <label htmlFor="eruda-switch" className="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-t border-[var(--ui-border)] text-sm font-semibold">
           {text('Developer console (Eruda)', 'Konsol pembangun (Eruda)')}
           <Switch id="eruda-switch" size="lg" checked={erudaEnabled} onCheckedChange={toggleEruda} />
