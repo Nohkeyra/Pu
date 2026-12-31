@@ -343,7 +343,7 @@ export function burstScene(burst: DishBurst): DishScene {
   };
 
   return {
-    images: [burst.picture, burst.sheet],
+    images: burst.picture ? [burst.sheet, burst.picture] : [burst.sheet],
     labels: burst.names.map(({ label }) => label),
     ground: burst.ground,
     advance(seconds, apart, instant) {
@@ -353,7 +353,7 @@ export function burstScene(burst: DishBurst): DishScene {
     },
     isWhole: () => now === 0,
     paint(context, pictures, width, height, ratio) {
-      const picture = pictures.get(burst.picture)!;
+      const picture = burst.picture && pictures.get(burst.picture);
       const sheet = pictures.get(burst.sheet)!;
       // The view draws back with the blast, not before it.
       const back = glide((now - 0.04) / 0.5);
@@ -361,7 +361,7 @@ export function burstScene(burst: DishBurst): DishScene {
         x: mix(glassLeft + glassWidth / 2, pictureWidth / 2, back), y: mix(glassTop + glassHeight / 2, pictureHeight / 2, back),
         width: mix(glassWidth * 1.14, pictureWidth, back), height: mix(glassHeight * 1.14, pictureHeight, back),
       }, width, height, ratio);
-      const landed = smooth((now - (OPENED - 0.3)) / 0.26);
+      const landed = picture ? smooth((now - (OPENED - 0.3)) / 0.26) : 0;
       // The picture has no ground of its own, so what flew must be gone from under it by the time it stands.
       const leaving = 1 - smooth(landed * 2 - 1);
       if (landed < 1) {
@@ -394,7 +394,7 @@ export function burstScene(burst: DishBurst): DishScene {
         drawPart(context, sheet, glass, glassLeft + glassWidth / 2, foot - glassHeight * squash / 2, glassWidth * wide, glassHeight * squash, leaving);
         if (opening) drawDrops(context, sheet);
       }
-      if (landed > 0) {
+      if (picture && landed > 0) {
         context.globalAlpha = landed;
         context.drawImage(picture, 0, 0, pictureWidth, pictureHeight);
         context.globalAlpha = 1;

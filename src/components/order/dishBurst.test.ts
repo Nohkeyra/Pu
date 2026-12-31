@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ALLERGENS, ALLERGEN_WORDS } from './dishAllergens';
 import { dishBurst } from './dishBurst';
 import { PART_NAMES } from './dishRiseLayout';
 import { burstScene } from './dishScene';
@@ -9,13 +10,13 @@ const bursts = ['dishes', 'drinks'].flatMap(kind => readdirSync(`public/assets/$
 
 describe('dishBurst', () => {
   it('belongs to a dish or drink that has a cut-out, and leaves no picture unused', () => {
-    const pictures = ['dishes', 'drinks'].flatMap(kind => readdirSync(`public/assets/${kind}/burst`)).filter(file => !file.endsWith('-letup.webp')).map(file => file.replace('.webp', ''));
+    const pictures = ['dishes', 'drinks'].flatMap(kind => readdirSync(`public/assets/${kind}/burst`)).filter(file => file.endsWith('-letup.webp')).map(file => file.replace('-letup.webp', ''));
     expect(bursts.map(([file]) => file).sort()).toEqual(pictures.sort());
     expect(readdirSync('src/components/order/bursts').map(file => file.replace('.json', '')).sort()).toEqual(pictures);
   });
 
-  it.each(bursts)('opens %s into its own picture, every piece landing inside it and every part named', (_, burst) => {
-    for (const src of [burst.picture, burst.sheet]) expect(existsSync(`public${src}`), src).toBe(true);
+  it.each(bursts)('opens %s into its layers, every piece landing inside it and every part named', (_, burst) => {
+    for (const src of [burst.sheet, burst.picture]) if (src) expect(existsSync(`public${src}`), src).toBe(true);
     const [width, height] = burst.size;
     const { glass, mouth, pieces, names } = burst;
     expect(pieces.length).toBeGreaterThanOrEqual(3);
@@ -40,6 +41,12 @@ describe('dishBurst', () => {
   it('names the milk in Teh Tarik, for a guest who cannot have it', () => {
     const names = dishBurst('/assets/drinks/cutouts/teh_tarik.webp')!.names.map(({ label }) => PART_NAMES[label].bm);
     expect(names).toEqual(expect.arrayContaining(['Susu pekat', 'Susu sejat']));
+  });
+
+  it.each(ALLERGENS.filter(([file]) => bursts.some(([name]) => name === file)))('names in or under %s what a guest may not be able to eat', (file, parts) => {
+    const { names, also = [] } = dishBurst(`/assets/dishes/cutouts/${file}.webp`)!;
+    const words = [...names.map(({ label }) => label), ...also].map(label => PART_NAMES[label].bm);
+    for (const part of parts) expect(words.some(word => ALLERGEN_WORDS[part]?.test(word) ?? word === part), `${part} in ${words.join(', ')}`).toBe(true);
   });
 
   it('opens in under two seconds, closes faster, and is simply there with Reduce Motion', () => {

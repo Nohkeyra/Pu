@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { translate } from '@/context/LanguageContext';
 import { dishBurst } from './dishBurst';
-import { dishRiseLayout } from './dishRiseLayout';
+import { dishRiseLayout, PART_NAMES } from './dishRiseLayout';
 import { DishStage } from './DishStage';
 
 /** Long enough to see the plate whole before it opens. */
@@ -25,8 +25,10 @@ export function DishPreview({ bm, image, exploded, onChange, onToggle }: DishPre
   const change = useRef(onChange);
   const language = bm ? 'bm' : 'en';
   // An uploaded photo has no parts to take out, so it offers no tap.
-  const tall = Boolean(dishBurst(image));
+  const burst = dishBurst(image);
+  const tall = Boolean(burst);
   const hasParts = tall || Boolean(dishRiseLayout(image));
+  const more = burst?.also ?? [];
   const action = translate(exploded ? 'order_preview_together' : 'order_preview_apart', language);
 
   useEffect(() => { change.current = onChange; }, [onChange]);
@@ -54,6 +56,8 @@ export function DishPreview({ bm, image, exploded, onChange, onToggle }: DishPre
         <DishStage image={image} exploded={exploded} language={language} onReady={() => setLoaded(image)} />
       </div>
       {hasParts && <p className="lc-dish-hint" aria-hidden="true">{action}</p>}
+      {/* A guest with an allergy must find it here even when the picture leaves it out. */}
+      {more.length > 0 && <p className="lc-dish-hint">{translate('order_preview_also', language)}: {more.map(part => PART_NAMES[part][language]).join(', ')}</p>}
     </section>
   );
 }

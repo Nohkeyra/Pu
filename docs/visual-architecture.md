@@ -230,7 +230,7 @@ Owner: made two full pictures himself (Teh Tarik, Kopi O). He turned down ingred
 - One opening for all of them: the whole dish or glass dips, every single piece is thrown out along its own path, all of it hangs apart for a moment, nearly still, then each piece draws in to its ingredient's layer → exploded view, in just under two seconds. A dish keeps its finished plate at the bottom and every ingredient above it on one axis (owner: "setuju kalau ia benar² exploded-view motion graphic design").
 - The stage is upright (60% of the screen's height at most) for these only. The names stand in the app's own type; nothing is written in the picture, and tins carry no label.
 - Drinks open from the sheet's list; the order's main picture stays a food dish. Bottled and packet drinks do not open.
-- Art: `public/assets/{dishes,drinks}/burst/` (`{name}.webp` the picture cut out, `{name}-letup.webp` its own plate or glass, pieces and loose bits cut out), placement one file each in `src/components/order/bursts/`, scene `burstScene` in `dishScene.ts`. Dishes without such a picture keep the older opening until theirs is made.
+- Art: `public/assets/{dishes,drinks}/burst/` (`{name}-letup.webp`: its own plate or glass, pieces and loose bits, cut out), placement one file each in `src/components/order/bursts/`, scene `burstScene` in `dishScene.ts`. Teh Tarik and Kopi O also have `{name}.webp`, the owner's full picture, which takes over once the pieces have landed; every other one ends as its own layers. A name in `also` is something in the dish that its picture doesn't show, and stands in a line under it, so a guest with an allergy still sees it.
 
 ### Steady progress card (2026-12-25)
 

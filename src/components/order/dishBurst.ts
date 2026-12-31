@@ -2,11 +2,11 @@ import type { PartName, Rect } from './dishRiseLayout';
 
 /**
  * A dish or drink that bursts open into one full picture, its ingredients in tidy layers above it. The pieces are that picture's own,
- * so they land exactly where it has them and the picture itself takes over. Presentation only.
+ * so they land exactly where it has them. Presentation only.
  */
 export interface DishBurst {
-  /** Everything in its place, cut out. */
-  picture: string;
+  /** Everything in its place, cut out: only where steam and pours join the pieces. Without it the pieces themselves stay. */
+  picture?: string;
   /** The dark tone it was photographed on, which the stage takes on in the light theme. */
   ground: string;
   size: readonly [width: number, height: number];
@@ -19,9 +19,13 @@ export interface DishBurst {
   pieces: readonly { rect: Rect; x: number; y: number; width: number; height: number; layer: number }[];
   drops: readonly Rect[];
   names: readonly { label: PartName; x: number; y: number }[];
+  /** What is in the dish but not in its picture, for a guest who cannot have it. */
+  also: readonly PartName[];
 }
 
 interface Entry {
+  picture?: boolean;
+  also?: PartName[];
   size: [number, number];
   ground: string;
   glass: [left: number, top: number, width: number, height: number, x: number, y: number];
@@ -42,7 +46,7 @@ export function dishBurst(image: string): DishBurst | undefined {
   const base = `/assets/${kind}/burst/${file}`;
   const [left, top, width, height, x, y] = entry.glass;
   return {
-    picture: `${base}.webp`,
+    ...(entry.picture && { picture: `${base}.webp` }),
     sheet: `${base}-letup.webp`,
     ground: entry.ground,
     size: entry.size,
@@ -54,6 +58,7 @@ export function dishBurst(image: string): DishBurst | undefined {
       layer: layer ?? index,
     })),
     drops: entry.drops,
+    also: entry.also ?? [],
     names: entry.names.map(([label, nameX, nameY]) => ({ label, x: nameX, y: nameY })),
   };
 }
