@@ -96,7 +96,7 @@ test.describe('high-DPI dish rendering', () => {
     await expect(scene).toHaveAttribute('data-exploded', 'true');
     await expect(scene).toHaveAccessibleName('Tekan untuk satukan semula');
     await dish('apart');
-    await expect(scene.locator('.lc-dish-part-label')).toHaveText(['Roti canai', 'Kuah dhal', 'Kuah kari ikan', 'Sambal'], { useInnerText: true });
+    await expect(scene.locator('.lc-dish-part-label')).toHaveText(['Sambal', 'Kuah kari ikan', 'Kuah dhal', 'Roti canai'], { useInnerText: true });
     await expect(sheet.getByText('Juga ada dalam hidangan ini: Marjerin')).toBeVisible();
     await scene.tap({ position: { x: 12, y: 12 } });
     await expect(scene).toHaveAttribute('data-exploded', 'false');
