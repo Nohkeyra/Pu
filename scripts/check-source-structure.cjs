@@ -41,6 +41,11 @@ function resolves(importer, rawSpecifier) {
   if (!initial.startsWith(root + path.sep)) return false;
   // Some build aliases intentionally point into dependencies that are absent before npm ci.
   if (initial.startsWith(path.join(root, 'node_modules') + path.sep)) return null;
+  // A glob is fine when it finds at least one file; only the file name may hold the star.
+  if (path.basename(initial).includes('*')) {
+    const [start, end] = path.basename(initial).split('*');
+    return fs.existsSync(path.dirname(initial)) && fs.readdirSync(path.dirname(initial)).some((name) => name.startsWith(start) && name.endsWith(end));
+  }
   const candidates = [initial, ...extensions.map((ext) => initial + ext),
     ...extensions.map((ext) => path.join(initial, 'index' + ext))];
   if (initial.endsWith('.js')) candidates.push(initial.slice(0, -3) + '.ts', initial.slice(0, -3) + '.tsx');

@@ -221,6 +221,17 @@ there, and now replaces the open/close tap in the order preview.
 - Art: `public/assets/dishes/pieces/` (`{name}.webp` each dish's or drink's cut-outs, crumbs and pour; `{name}_asas.webp` the menu photo without the items that lift, so nothing shows twice (2026-12-30); where a dish is nothing but what lifts — the two rojak, sayur campur, kuih, soto, lontong — a clean bare plate or bowl of broth stays under the parts, never a blurred or smeared one; the fried egg does not come apart: a whole egg appears above it, cracks, and floats open with the yolk hanging until the dish is closed (owner, 2026-12-30, from the owner's own cracked-egg picture; `crack` in `dishStack.json`, no names)), placement `src/components/order/dishStack.json`, names `src/components/order/dishPartNames.json`. The cut-outs are from the owner's own ingredient pictures.
 - Browser checks: `e2e/order-live-preview.spec.ts`.
 
+### A dish or drink bursts open into one full picture (2026-12-31)
+
+Owner: made two full pictures himself (Teh Tarik, Kopi O). He turned down ingredients that fade in along the pour: "mana exploded nya?"
+
+- Cut-outs floating beside the glass → the full glass dips, then everything bursts out of its rim, each piece with its own true edge, thrown wide and a little past its place, and lands where the picture has it; the picture then takes over, with its steam and pours → it explodes, and ends as one photograph with one light. It stays until it is closed; closing pulls everything back into the glass. With Reduce Motion the picture is simply there.
+- A panel behind the picture in both themes → none in the dark theme, where the drink stands on the app's own surface; the light theme keeps the picture's dark ground, because steam and clear glass vanish on cream (owner: "tak perlu la latar, kecuali mod terang").
+- One opening for all of them: the whole dish or glass dips, every single piece is thrown out along its own path, all of it hangs apart for a moment, nearly still, then each piece draws in to its ingredient's layer → exploded view, in just under two seconds. A dish keeps its finished plate at the bottom and every ingredient above it on one axis (owner: "setuju kalau ia benar² exploded-view motion graphic design").
+- The stage is upright (60% of the screen's height at most) for these only. The names stand in the app's own type; nothing is written in the picture, and tins carry no label.
+- Drinks open from the sheet's list; the order's main picture stays a food dish. Bottled and packet drinks do not open.
+- Art: the set the owner made in Google AI Studio ("Nak google la, replace semua gambar menu dengan google punya"), one falling picture for each of 68 dishes and made drinks, cut into its own pieces. Plates, bowls and glasses that its background removal had eaten were made whole in the picture's own colours. Files: `public/assets/{dishes,drinks}/burst/{name}-letup.webp` (its own plate or glass, pieces and loose bits), placement one file each in `src/components/order/bursts/`, scene `burstScene` in `dishScene.ts`. The names follow what the picture shows. A name in `also` is something in the dish that its picture doesn't show, and stands in a line under it, so a guest with an allergy still sees it.
+
 ### Steady progress card (2026-12-25)
 
 Owner's screen recording: the red card flickered as it pinned itself under the header.

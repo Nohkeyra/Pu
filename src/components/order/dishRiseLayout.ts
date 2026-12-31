@@ -17,6 +17,8 @@ export interface RisePiece {
   label: PartName;
   /** How large it lies on the plate, as a share of its hovering size. */
   restScale: number;
+  /** Half the width its name's line aims at, where the art is much wider than its middle: a thin stream over a splash. */
+  labelHalf?: number;
 }
 
 /** Something that never leaves the plate but is still named: the rice, the gravy in its bowl. */
@@ -71,7 +73,7 @@ export interface DishRise {
 export const PICTURE = 512;
 export const CENTRE = PICTURE / 2;
 
-type Row = [number, number, number, number, number, number, number, number, number, number, number, PartName, number?];
+type Row = [number, number, number, number, number, number, number, number, number, number, number, PartName, number?, number?];
 interface Stack {
   sheet: [number, number];
   plate?: string;
@@ -115,9 +117,10 @@ export function dishRiseLayout(picture: string): DishRise | undefined {
     whole: `/assets/${kind}/cutouts/${file}.webp`,
     sheet: dish.sheet,
     frame: dish.frame,
-    pieces: dish.pieces.map(([left, top, width, height, restX, restY, x, y, start, drawWidth, drawHeight, label, restScale]) => ({
+    pieces: dish.pieces.map(([left, top, width, height, restX, restY, x, y, start, drawWidth, drawHeight, label, restScale, labelHalf]) => ({
       rect: [left, top, width, height], size: [drawWidth, drawHeight], rest: [restX, restY], apart: [x, y], start, label,
       restScale: restScale ?? 0.72,
+      ...(labelHalf !== undefined && { labelHalf }),
     })),
     stays: (dish.stays ?? []).map(([x, y, half, label]) => ({ at: [x, y], half, label })),
     style: dish.style ?? 'layered',

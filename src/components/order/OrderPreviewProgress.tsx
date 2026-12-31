@@ -8,6 +8,7 @@ import { getAssetUrl } from '@/lib/utils';
 import { PlateArtwork } from '@/components/brand/PlateArtwork';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { DishPreview } from './DishPreview';
+import { dishRiseLayout } from './dishRiseLayout';
 import { DishStage } from './DishStage';
 import { triggerLightImpact } from '@/lib/haptics';
 import { translate } from '@/context/LanguageContext';
@@ -91,7 +92,10 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
   const representative = selections.find(dish => dish.image) ?? selections[0];
   const foodDishes = selections.filter(dish => dish.image && !dish.drink);
   const packedDish = foodDishes[0];
-  const sheetDish = foodDishes.find(dish => dish.id === sheetDishChoice) ?? packedDish;
+  // A made drink opens too; a bottled one has nothing to take apart. The order's own picture stays a food dish.
+  const opens = (dish: PreviewDish) => Boolean(dish.image && (!dish.drink || dishRiseLayout(dish.image)));
+  const sheetDishes = selections.filter(opens);
+  const sheetDish = sheetDishes.find(dish => dish.id === sheetDishChoice) ?? packedDish ?? sheetDishes[0];
   const menuDish = step === 2 ? foodDishes.at(-1) : packedDish;
   const isBox = preparationType === 'meal_box';
   // Same names Step 1 shows for the choice (set box, bufet)
@@ -236,7 +240,7 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
               <ul className="lc-preview-selected">
                 {selections.map(dish => (
                   <li key={dish.id}>
-                    {dish.image && !dish.drink ? (
+                    {opens(dish) ? (
                       <button type="button" aria-pressed={sheetDish?.id === dish.id} onClick={() => showDish(dish.id)}>
                         <span className="lc-preview-dish-art"><PreviewDishImage dish={dish} bm={bm} showMissing /></span>
                         <strong>{dish.name}</strong>
