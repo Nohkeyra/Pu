@@ -8,8 +8,10 @@ const bursts = ['dishes', 'drinks'].flatMap(kind => readdirSync(`public/assets/$
   .map(file => [file.replace('.webp', ''), dishBurst(`/assets/${kind}/cutouts/${file}?v=2`)!] as const).filter(([, burst]) => burst));
 
 describe('dishBurst', () => {
-  it('has the drinks the owner made full pictures of', () => {
-    expect(bursts.map(([file]) => file).sort()).toEqual(['kopi_o', 'teh_tarik']);
+  it('belongs to a dish or drink that has a cut-out, and leaves no picture unused', () => {
+    const pictures = ['dishes', 'drinks'].flatMap(kind => readdirSync(`public/assets/${kind}/burst`)).filter(file => !file.endsWith('-letup.webp')).map(file => file.replace('.webp', ''));
+    expect(bursts.map(([file]) => file).sort()).toEqual(pictures.sort());
+    expect(readdirSync('src/components/order/bursts').map(file => file.replace('.json', '')).sort()).toEqual(pictures);
   });
 
   it.each(bursts)('opens %s into its own picture, every piece landing inside it and every part named', (_, burst) => {

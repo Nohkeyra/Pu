@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
 import { getAssetUrl } from '@/lib/utils';
 import { drawLeaders, fitName, placeLabels } from './dishLabels';
@@ -117,7 +117,7 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
   }
   return (
     <div ref={host} className="lc-dish-canvas" data-dish="packed" aria-hidden="true"
-      {...(scene.ground && { 'data-ground': 'dark', style: { background: scene.ground } })}>
+      {...(scene.ground && { 'data-ground': 'dark', style: { '--dish-ground': scene.ground } as CSSProperties })}>
       <canvas ref={canvas} />
       {labels.map((name, index) => (
         <span key={`${image}:${index}`} ref={element => { names.current[index] = element; }} className="lc-dish-part-label">

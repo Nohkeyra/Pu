@@ -249,7 +249,8 @@ html .customer-page .customer-order-progress[data-preview-docked="true"] .custom
   background: linear-gradient(to bottom, var(--ui-dish-surface), var(--ui-dish-surface-low));
   cursor: pointer;
 }
-/* A drink that bursts open is an upright picture on its own dark ground, in both themes. */
+/* A drink that bursts open is an upright picture. Steam and clear glass need something dark behind them:
+   the light theme gives them the picture's own ground, the dark theme's surface is dark enough bare. */
 .lc-dish-stage[data-tall='true'] { height: min(150vw, 60dvh, 36rem); background: none; }
 .lc-dish-stage:focus-visible { outline: 2px solid var(--ui-action); outline-offset: -2px; }
 .lc-preview-sheet:has(.lc-dish-preview) .lc-preview-selected {
@@ -268,6 +269,8 @@ html .customer-page .customer-order-progress[data-preview-docked="true"] .custom
   /* No box behind a name: it sits on the plain surface, with a soft glow where it grazes the dish. */
   text-shadow: 0 0 4px var(--ui-dish-surface), 0 0 2px var(--ui-dish-surface), 0 0 1px var(--ui-dish-surface);
 }
+.lc-dish-canvas[data-ground='dark'] { background: var(--dish-ground); }
+.dark .lc-dish-canvas[data-ground='dark'] { background: none; }
 .lc-dish-canvas[data-ground='dark'] .lc-dish-part-label { color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / 70%); }
 @media (max-width: 600px) {
   .lc-order-experience .lc-paper-art[data-dish-art="true"] { width: 105px; height: 102px; right: 2px; top: 0; }

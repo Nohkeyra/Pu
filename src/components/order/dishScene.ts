@@ -268,20 +268,22 @@ export function riseScene(dish: DishRise): DishScene {
   };
 }
 
-/* ---- A drink that bursts open into one full picture ---- */
+/* ---- A dish or drink that bursts open into one full picture ---- */
 
 /** Seconds from the tap to the picture at rest. */
-const OPENED = 1.6;
-/** The glass dips this long before it lets go. */
+const OPENED = 1.95;
+/** The glass or plate dips this long before it lets go. */
 const DIP = 0.16;
-/** Seconds one piece flies, and how long after the one above it the next leaves. */
-const FLY = 0.95;
-const AFTER = 0.05;
+/** Seconds one piece is on its way, and how long after the layer above it the next leaves. */
+const FLY = 1.5;
+const AFTER = 0.03;
+/** The share of its way when a piece starts to draw in, and when it is in its layer. */
+const DRAW_IN = 0.38;
 
-/** Out fast, a little past its place, then back to rest. */
-const spring = (value: number) => {
+/** Thrown out hard, then nearly still: the slow moment when everything hangs apart. */
+const thrown = (value: number) => {
   const t = clamp01(value);
-  return 1 - Math.exp(-5 * t) * Math.cos(6.4 * t) * (1 - t);
+  return 0.94 * (1 - Math.exp(-11 * t)) + 0.06 * t;
 };
 
 export function burstScene(burst: DishBurst): DishScene {
@@ -293,19 +295,34 @@ export function burstScene(burst: DishBurst): DishScene {
   const [mouthX, mouthY] = burst.mouth;
   const foot = glassTop + glassHeight;
 
+  // Where each piece hangs in the cloud before it draws in to its layer.
+  const cloud = burst.pieces.map((piece, index) => {
+    const angle = index * SPREAD;
+    // Large pieces keep nearer their place; the small ones are thrown widest.
+    const loose = Math.min(1, 120 / Math.max(piece.width, piece.height));
+    const reach = (0.45 + 0.55 * ((index * 0.7549) % 1)) * loose;
+    return {
+      x: piece.x + (piece.x - mouthX) * 0.35 * loose + Math.cos(angle) * 250 * reach,
+      y: piece.y + Math.sin(angle) * 130 * reach,
+      size: 1 + 0.45 * loose * ((index * 0.5698) % 1),
+      turn: (index % 2 ? 1 : -1) * (0.15 + 1.5 * loose * ((index * 0.618) % 1)),
+      late: 0.05 * ((index * 0.3819) % 1),
+    };
+  });
+  const startOf = (index: number) => DIP + burst.pieces[index].layer * AFTER + cloud[index].late;
+
   const drawPiece = (context: CanvasRenderingContext2D, sheet: CanvasImageSource, index: number, at: number, alpha: number) => {
     const piece = burst.pieces[index];
-    const flown = (at - DIP - index * AFTER) / FLY;
+    const apart = cloud[index];
+    const flown = (at - startOf(index)) / FLY;
     if (flown <= 0) return;
-    const out = spring(flown);
-    const side = piece.x < mouthX ? -1 : 1;
-    // It shoots up the middle first and only then spreads to its side.
-    const across = mix(out, smooth(flown * 1.25), 0.55);
+    const out = thrown(flown);
+    const home = glide((flown - DRAW_IN) / (1 - DRAW_IN));
+    const grown = mix(0.12, mix(apart.size, 1, home), out);
     drawPart(context, sheet, piece.rect,
-      // Thrown wide of its place on the way, so the whole cloud opens and then draws in.
-      mix(mouthX, piece.x, across) + (index % 2 ? 1 : -1) * 95 * Math.sin(Math.PI * clamp01(flown * 1.15)) * (1 - clamp01(flown)), mix(mouthY + 30, piece.y, out),
-      piece.width * mix(0.12, 1, Math.min(1.06, out)), piece.height * mix(0.12, 1, Math.min(1.06, out)),
-      alpha * smooth(flown / 0.08), side * (index % 2 ? 0.9 : -0.7) * (1 - out));
+      mix(mix(mouthX, apart.x, out), piece.x, home), mix(mix(mouthY + 30, apart.y, out), piece.y, home),
+      piece.width * grown, piece.height * grown,
+      alpha * smooth(flown / 0.04), apart.turn * (0.4 + out + 0.35 * flown) * (1 - home));
   };
 
   const drawDrops = (context: CanvasRenderingContext2D, sheet: CanvasImageSource) => {
@@ -345,6 +362,8 @@ export function burstScene(burst: DishBurst): DishScene {
         width: mix(glassWidth * 1.14, pictureWidth, back), height: mix(glassHeight * 1.14, pictureHeight, back),
       }, width, height, ratio);
       const landed = smooth((now - (OPENED - 0.3)) / 0.26);
+      // The picture has no ground of its own, so what flew must be gone from under it by the time it stands.
+      const leaving = 1 - smooth(landed * 2 - 1);
       if (landed < 1) {
         // A short warm flash at the rim as it lets go.
         const flash = clamp01((now - DIP) / 0.05) * (1 - smooth((now - DIP) / 0.34));
@@ -361,18 +380,18 @@ export function burstScene(burst: DishBurst): DishScene {
         }
         for (let index = burst.pieces.length - 1; index >= 0; index -= 1) {
           // Two fainter copies just behind it, only while it is fast.
-          const speed = 1 - smooth((now - DIP - index * AFTER) / 0.3);
+          const speed = 1 - smooth((now - startOf(index)) / 0.3);
           if (opening && speed > 0.05) {
             drawPiece(context, sheet, index, now - 0.036, 0.22 * speed);
             drawPiece(context, sheet, index, now - 0.018, 0.4 * speed);
           }
-          drawPiece(context, sheet, index, now, 1);
+          drawPiece(context, sheet, index, now, leaving);
         }
         // The glass squats, jumps a little and settles; what leaves it comes from behind its rim.
         const kick = clamp01((now - DIP) / 0.42);
         const squash = now < DIP ? 1 - 0.06 * Math.sin((now / DIP) * Math.PI / 2) : 1 - 0.06 * Math.exp(-5 * kick) * Math.cos(9 * kick) * (1 - kick);
         const wide = 1 + (1 - squash) * 0.6;
-        drawPart(context, sheet, glass, glassLeft + glassWidth / 2, foot - glassHeight * squash / 2, glassWidth * wide, glassHeight * squash);
+        drawPart(context, sheet, glass, glassLeft + glassWidth / 2, foot - glassHeight * squash / 2, glassWidth * wide, glassHeight * squash, leaving);
         if (opening) drawDrops(context, sheet);
       }
       if (landed > 0) {
