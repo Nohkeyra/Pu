@@ -96,8 +96,8 @@ test.describe('high-DPI dish rendering', () => {
     await expect(scene).toHaveAttribute('data-exploded', 'true');
     await expect(scene).toHaveAccessibleName('Tekan untuk satukan semula');
     await dish('apart');
-    await expect(scene.locator('.lc-dish-part-label')).toHaveText(['Sambal', 'Kuah kari ikan', 'Kuah dhal', 'Roti canai'], { useInnerText: true });
-    await expect(sheet.getByText('Juga ada dalam hidangan ini: Marjerin')).toBeVisible();
+    // The picture carries no names, so what is in the dish stands under it, for a guest with an allergy.
+    await expect(sheet.getByText(/^Bahan: .*Kuah kari ikan.*Marjerin/)).toBeVisible();
     await scene.tap({ position: { x: 12, y: 12 } });
     await expect(scene).toHaveAttribute('data-exploded', 'false');
     await dish('packed');
@@ -351,7 +351,7 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-test('a named dish shows its parts inside the stage, and a made drink opens too', async ({ page }, info) => {
+test('a dish says what is in it, and drinks open too', async ({ page }, info) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await openOrder(page, 'light');
@@ -371,33 +371,25 @@ test('a named dish shows its parts inside the stage, and a made drink opens too'
   const stage = sheet.locator('.lc-dish-stage');
   await expect(sheet.getByRole('listitem')).toHaveCount(4);
   await expect(sheet.getByRole('listitem').filter({ hasText: 'Teh Tarik' }).locator('img')).toHaveAttribute('src', /teh_tarik\.webp(?:\?|$)/);
-  // A packet drink has nothing to take apart.
   await expect(sheet.getByRole('listitem').filter({ hasText: 'Tetra Pak' }).locator('img')).toHaveAttribute('src', /tetra_pak_mineral_water\.webp(?:\?|$)/);
-  await expect(sheet.getByRole('button', { name: 'Tetra Pak Mineral Water', exact: true })).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: 'Nasi Lemak Biasa', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(stage).toHaveCount(1);
   await stage.click({ position: { x: 12, y: 12 } });
-  const namedInside = async (pieces: string[]) => {
-    for (const piece of pieces) {
-      const label = stage.locator('.lc-dish-part-label', { hasText: piece });
-      await expect(label).toHaveCSS('opacity', '1', { timeout: 15_000 });
-      const [inner, outer] = [(await label.boundingBox())!, (await stage.boundingBox())!];
-      expect(inner.x).toBeGreaterThanOrEqual(outer.x);
-      expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
-      expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height);
-    }
-  };
-  await namedInside(['Timun', 'Nasi lemak', 'Telur rebus', 'Sambal tumis', 'Ikan bilis', 'Kacang']);
+  const open = () => expect(stage.locator('[data-dish]')).toHaveAttribute('data-dish', 'apart', { timeout: 15_000 });
+  await open();
+  for (const part of ['Timun', 'Telur rebus', 'Sambal tumis', 'Ikan bilis', 'Kacang']) await expect(sheet.getByText(/^Bahan: /)).toContainText(part);
   await stage.screenshot({ path: info.outputPath('nasi-lemak-terurai.png') });
 
   await sheet.getByRole('button', { name: 'Teh Tarik', exact: true }).click();
   await expect(stage).toHaveAttribute('data-exploded', 'false');
   await stage.click({ position: { x: 12, y: 12 } });
-  await expect(stage.locator('[data-dish]')).toHaveAttribute('data-dish', 'apart', { timeout: 15_000 });
-  // It bursts open into one picture on its own dark ground.
-  await expect(stage.locator('[data-dish]')).toHaveAttribute('data-ground', 'dark');
-  await namedInside(['Air panas', 'Daun teh', 'Teh pekat', 'Susu sejat', 'Susu pekat', 'Buih']);
+  await open();
+  await expect(sheet.getByText(/^Bahan: /)).toContainText('Susu pekat');
   await stage.screenshot({ path: info.outputPath('teh-tarik-terurai.png') });
+
+  await sheet.getByRole('button', { name: 'Tetra Pak Mineral Water', exact: true }).click();
+  await stage.click({ position: { x: 12, y: 12 } });
+  await open();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
 });

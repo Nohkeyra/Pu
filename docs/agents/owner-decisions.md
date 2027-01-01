@@ -78,6 +78,7 @@ Record a new decision here with the date and his words.
 | Simple screens: "Takkan semua tempat nak display semua maklumat ... make it simple , click to view more"; "Yang tak penting tak perlu la sumbat masuk dalam kad" | 2026-12-25 | brand-and-ui |
 | Maps: "Baiki semua" after seeing old beside proposed: MapLibre like PakHub in warm brown shades (replaces the dark orange tile filter of 2026-12-17), arrival minutes, picker on the whole screen with a fixed pin | 2026-12-30 | brand-and-ui |
 | Landing shows four signature dishes, the rest behind "Lihat semua"; the language follows the phone, and both language and colours offer "Ikut sistem" ("Boleh je ikut cadangan awak tu", "tambah kan option use system default"), in Pu and PakHub | 2026-12-30 | brand-and-ui |
+| The order preview opens dishes and drinks with the Google AI Studio pictures and their animation ("Pakai exploded dari google ai studio punya"), in Pu and PakHub | 2027-01-01 | visual-architecture |
 
 ## Claude's own choices, not a standard and not an owner decision
 
