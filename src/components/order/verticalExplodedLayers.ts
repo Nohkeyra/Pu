@@ -71,6 +71,9 @@ interface RawComponent {
 
 const ALPHA_THRESHOLD = 20;
 const MIN_FLOATING_AREA = 10;
+/** Critically damped: as quick as it can be without swinging past. */
+const OPEN = { stiffness: 20.25, damping: 9 };
+const CLOSE = { stiffness: 25, damping: 10 };
 
 function seededPhase(index: number, cx: number, cy: number): number {
   const n = Math.sin(index * 12.9898 + cx * 78.233 + cy * 37.719) * 43758.5453;
@@ -82,46 +85,13 @@ function buildSpringPresets(
   weightClass: ExplodedWeightClass,
   order: number,
 ): { open: LayerSpringPreset; close: LayerSpringPreset; liftBoost: number } {
-  if (mode === 'pour') {
-    if (weightClass === 'base') {
-      // Continuous pour stream emerges smoothly from the glass and drains back in first on close.
-      return {
-        open: { stiffness: 96, damping: 16, delay: 0.04 },
-        close: { stiffness: 126, damping: 20, delay: 0.0 },
-        liftBoost: 1,
-      };
-    }
-    // Flying droplets/ice/garnishes burst out and pull straight back into the cup BEFORE fading.
-    return {
-      open: { stiffness: 102, damping: 13.5, delay: 0.08 + order * 0.24 },
-      close: { stiffness: 142, damping: 19.5, delay: (1 - order) * 0.14 },
-      liftBoost: 1.05,
-    };
-  }
-
-  // Food dishes: "staggered heavy settle".
-  if (weightClass === 'base') {
-    return {
-      open: { stiffness: 118, damping: 22, delay: 0 },
-      close: { stiffness: 112, damping: 22, delay: 0 },
-      liftBoost: 1,
-    };
-  }
-
-  if (weightClass === 'heavy') {
-    // Heavy layers (rice, chicken/meat, main lauk): rise first with high damping and very subtle bounce.
-    return {
-      open: { stiffness: 112, damping: 20.5, delay: order * 0.16 },
-      close: { stiffness: 106, damping: 20, delay: (1 - order) * 0.16 },
-      liftBoost: 1,
-    };
-  }
-
-  // Light layers (sambal, cucumber slices, fried shallots, keropok): rise slightly higher and land later.
+  // What is highest leaves first and comes home last, so nothing overtakes on the way. Of a drink the stream goes
+  // home last, when every drop is back in it.
+  const isBase = weightClass === 'base';
   return {
-    open: { stiffness: 86, damping: 11.2, delay: 0.15 + order * 0.34 },
-    close: { stiffness: 84, damping: 14.2, delay: 0.12 + (1 - order) * 0.30 },
-    liftBoost: 1.08 + (order * 0.06),
+    open: { ...OPEN, delay: isBase ? 0 : (1 - order) * 0.3 },
+    close: { ...CLOSE, delay: isBase ? (mode === 'pour' ? 0.2 : 0) : order * 0.24 },
+    liftBoost: weightClass === 'light' && mode === 'layered' ? 1.08 + order * 0.06 : 1,
   };
 }
 
@@ -129,12 +99,14 @@ function buildSpringPresets(
  * Segments a transparent RGBA buffer (typically downsampled ~128x230) into
  * clean non-cutting ingredient layers and detects whether the subject is a
  * continuous liquid pour (drinks) or discrete floating layers (dishes).
+ * `parts` tells apart, dot by dot, ingredients that touch in the air.
  */
 export function buildExplodedLayerMap(
   rgba: Uint8ClampedArray | Uint8Array,
   width: number,
   height: number,
   vessel?: ExplodedVessel,
+  parts?: ArrayLike<number>,
 ): ExplodedLayerMap {
   const total = width * height;
   const rawLabels = new Int32Array(total).fill(-1);
@@ -182,6 +154,7 @@ export function buildExplodedLayerMap(
             const ni = ny * width + nx;
             if (rawLabels[ni] !== -1) continue;
             if (rgba[ni * 4 + 3] <= ALPHA_THRESHOLD) continue;
+            if (parts && parts[ni] !== parts[start]) continue;
             rawLabels[ni] = id;
             queue[qt++] = ni;
           }

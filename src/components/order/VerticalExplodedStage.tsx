@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getAssetUrl } from '@/lib/utils';
-import { buildExplodedLayerMap, type ExplodedLayerSpec, type ExplodedMotionMode, type ExplodedVessel } from './verticalExplodedLayers';
+import { explodedPlate, explodedPlateImage, partsMap, pileOf, soft, type ExplodedPlate } from './explodedPlates';
+import { buildExplodedLayerMap, type ExplodedLayerSpec, type LayerSpringPreset, type ExplodedMotionMode, type ExplodedVessel } from './verticalExplodedLayers';
 
 interface LayerSprite {
   spec: ExplodedLayerSpec;
@@ -19,16 +20,28 @@ interface PreparedCutout {
   anchorTopY: number;
   sprites: LayerSprite[];
   baseSprite: LayerSprite | undefined;
+  /** The dish with and without its toppings, for a dish that has both pictures. */
+  plate?: PreparedPlate;
+}
+
+interface PreparedPlate {
+  spec: ExplodedPlate;
+  sheet: HTMLImageElement;
+  /** For each sprite the topping it comes from, or -1. */
+  pile: number[];
+  /** For each topping the middle of what it becomes, in picture dots. */
+  goals: Array<{ x: number; y: number; lead: number }>;
 }
 
 const ANALYSIS_WIDTH = 128;
 const MAX_DPR = 3;
 /** Leaves room for what floats and leans, so nothing is cut at the edge of the stage. */
 const FIT = 0.92;
-const CAMERA_OPEN_SPRING = { stiffness: 90, damping: 16 };
-const CAMERA_CLOSE_SPRING = { stiffness: 86, damping: 17 };
-const CAMERA_CLOSE_DELAY_POUR = 0.22;
-const CAMERA_CLOSE_DELAY_FOOD = 0.08;
+/** The eye draws back with what rises. It stays back until what hangs highest has left the top of the stage. */
+const CAMERA_OPEN = { stiffness: 20.25, damping: 9, delay: 0 };
+const CAMERA_CLOSE = { stiffness: 25, damping: 10, delay: 0.24 };
+/** Seconds over which a move is asked for, so that everything sets off as softly as it arrives. */
+const GLIDE = 0.7;
 const POUR_SLICE_PX = 5;
 /** Picture dots over which what rose out of a bowl fades into it. */
 const ROOT_FADE = 26;
@@ -93,7 +106,19 @@ function getShadowSprite(): HTMLCanvasElement | undefined {
   return canvas;
 }
 
-function prepareCutout(img: HTMLImageElement, cacheKey: string, vessel?: ExplodedVessel): PreparedCutout {
+/** Ties what floats to the toppings it comes from. */
+function preparePlate(sprites: LayerSprite[], spec: ExplodedPlate, sheet: HTMLImageElement): PreparedPlate {
+  const middles = sprites.map(sprite => ({ x: sprite.dx + sprite.dw / 2, y: sprite.dy + sprite.dh / 2 }));
+  const pile = pileOf(spec, middles).map((found, index) => sprites[index].spec.isBase ? -1 : found);
+  const goals = spec.piles.map((_, index) => {
+    const own = pile.flatMap((found, sprite) => found === index ? [sprite] : []);
+    const mean = (pick: (sprite: number) => number) => own.reduce((sum, sprite) => sum + pick(sprite), 0) / Math.max(1, own.length);
+    return { x: mean(sprite => middles[sprite].x), y: mean(sprite => middles[sprite].y), lead: own[0] ?? -1 };
+  });
+  return { spec, sheet, pile, goals };
+}
+
+function prepareCutout(img: HTMLImageElement, cacheKey: string, vessel?: ExplodedVessel, sheet?: HTMLImageElement): PreparedCutout {
   const cached = preparedCache.get(cacheKey);
   if (cached) return cached;
 
@@ -111,7 +136,8 @@ function prepareCutout(img: HTMLImageElement, cacheKey: string, vessel?: Explode
   }
   actx.drawImage(img, 0, 0, aw, ah);
   const { data } = actx.getImageData(0, 0, aw, ah);
-  const map = buildExplodedLayerMap(data, aw, ah, vessel);
+  const plateSpec = sheet && explodedPlate(cacheKey);
+  const map = buildExplodedLayerMap(data, aw, ah, vessel, plateSpec && partsMap(plateSpec));
 
   const sx = fullW / aw;
   const sy = fullH / ah;
@@ -200,9 +226,107 @@ function prepareCutout(img: HTMLImageElement, cacheKey: string, vessel?: Explode
     anchorTopY: map.anchorTopY,
     sprites,
     baseSprite,
+    plate: plateSpec && sheet && map.mode === 'layered' ? preparePlate(sprites, plateSpec, sheet) : undefined,
   };
   storePreparedCutout(cacheKey, prepared);
   return prepared;
+}
+
+interface PlateView {
+  scale: number;
+  offX: number;
+  offY: number;
+  anchorY: number;
+  time: number;
+  still: boolean;
+  baseX: number;
+  baseY: number;
+  poses: Map<LayerSprite, { prog: number; bobY: number; microRot: number; paraX: number; paraY: number }>;
+}
+
+/**
+ * A dish with both pictures: each topping leaves its own place on the plate, turns into what floats while it is still
+ * low, and its place stays empty until it is back.
+ */
+function drawPlate(ctx: CanvasRenderingContext2D, prepared: PreparedCutout, plate: PreparedPlate, view: PlateView) {
+  const { spec, sheet, pile, goals } = plate;
+  const { scale, offX, offY } = view;
+  const size = spec.scale * scale;
+  const left = offX + spec.left * scale + view.baseX;
+  const top = view.anchorY + view.baseY;
+  const progress = prepared.sprites.map(sprite => Math.max(0, Math.min(1, view.poses.get(sprite)?.prog ?? 0)));
+  const away = Math.max(0, ...progress);
+  const dish = (row: number, alpha: number) => {
+    if (alpha <= 0) return;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sheet, 0, row, spec.width, spec.height, left, top, spec.width * size, spec.height * size);
+  };
+  ctx.save();
+  // The emptied dish covers the whole one before that one goes, so the plate is never see-through.
+  dish(0, 1 - soft((away - 0.07) / 0.07));
+  dish(spec.emptyTop, soft(away / 0.07));
+  ctx.restore();
+  if (away <= 0) return;
+
+  const homeOf = (index: number) => {
+    const own = spec.piles[index];
+    return own
+      ? { x: left + (own.left + own.at[2] / 2) * size, y: top + (own.top + own.at[3] / 2) * size }
+      : { x: left + spec.width * size / 2, y: top + spec.height * size * 0.4 };
+  };
+  // Where ingredients touch, they hover as one: no seam opens between them.
+  const isJoined = Boolean(spec.parts);
+  const sway = view.still || !isJoined ? 0 : Math.sin(view.time * 1.4) * 3 * scale;
+  const paint = (x: number, y: number, turn: number, grow: number, alpha: number, draw: () => void) => {
+    if (alpha <= 0.004) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    ctx.rotate(turn);
+    ctx.scale(grow, grow);
+    draw();
+    ctx.restore();
+  };
+
+  prepared.sprites.forEach((sprite, index) => {
+    const pose = view.poses.get(sprite);
+    const share = progress[index];
+    if (!pose) return;
+    const home = homeOf(pile[index]);
+    const x = offX + (sprite.dx + sprite.dw / 2) * scale;
+    const y = offY + (sprite.dy + sprite.dh / 2) * scale;
+    const goal = goals[pile[index]];
+    const goalX = goal ? offX + goal.x * scale : x;
+    const goalY = goal ? offY + goal.y * scale : y;
+    const spread = 0.45 + 0.55 * share;
+    paint(
+      home.x + (goalX - home.x) * share + (x - goalX) * spread + pose.paraX,
+      home.y + (goalY - home.y) * share + (y - goalY) * spread + (isJoined ? sway * share : pose.bobY) + pose.paraY,
+      (isJoined ? 0 : pose.microRot) + (1 - share) * (index % 2 ? 0.08 : -0.08), goal ? 0.7 + 0.3 * share : 0.5 + 0.5 * share,
+      // What has no place of its own on the plate shows only once it is clear of it.
+      goal ? soft((share - 0.04) / 0.14) : soft((share - 0.2) / 0.35),
+      () => ctx.drawImage(sprite.canvas, -sprite.dw * scale / 2, -sprite.dh * scale / 2, sprite.dw * scale, sprite.dh * scale),
+    );
+  });
+  spec.piles.forEach(({ at: [sx, sy, w, h] }, index) => {
+    const goal = goals[index];
+    const home = homeOf(index);
+    // A topping with nothing in the air to become fades where it lies.
+    const share = goal.lead < 0 ? away : progress[goal.lead];
+    const far = goal.lead < 0 ? 0 : share;
+    paint(
+      home.x + (offX + goal.x * scale - home.x) * far, home.y + (offY + goal.y * scale - home.y) * far,
+      0, 1 - 0.15 * far, 1 - soft((share - 0.08) / 0.14),
+      () => ctx.drawImage(sheet, sx, sy, w, h, -w * size / 2, -h * size / 2, w * size, h * size),
+    );
+  });
+}
+
+interface Moving {
+  at: number;
+  speed: number;
+  /** Where it was when it was last sent somewhere. */
+  from: number;
 }
 
 interface VerticalExplodedStageProps {
@@ -235,8 +359,8 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
   const gyroBaseline = useRef<{ beta: number; gamma: number } | undefined>(undefined);
   const gyroRequestedRef = useRef(false);
   const gyroCleanupRef = useRef<(() => void) | undefined>(undefined);
-  const springsRef = useRef<Array<{ at: number; speed: number }>>([]);
-  const camSpringRef = useRef({ at: exploded ? 1 : 0, speed: 0 });
+  const springsRef = useRef<Moving[]>([]);
+  const camSpringRef = useRef({ at: exploded ? 1 : 0, speed: 0, from: exploded ? 1 : 0 });
   const clockRef = useRef({ heading: exploded, since: 0, liveTime: 0 });
 
   useEffect(() => { readyRef.current = onReady; }, [onReady]);
@@ -247,6 +371,7 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
       explodedRef.current = exploded;
       clockRef.current.heading = exploded;
       clockRef.current.since = 0;
+      for (const part of [...springsRef.current, camSpringRef.current]) part.from = part.at;
     }
   }, [exploded]);
 
@@ -306,8 +431,8 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
       preparedCache.delete(url);
       preparedCache.set(url, cached);
       setPrepared(cached);
-      springsRef.current = cached.sprites.map(() => ({ at: explodedRef.current ? 1 : 0, speed: 0 }));
-      camSpringRef.current = { at: explodedRef.current ? 1 : 0, speed: 0 };
+      springsRef.current = cached.sprites.map(() => ({ at: explodedRef.current ? 1 : 0, speed: 0, from: explodedRef.current ? 1 : 0 }));
+      camSpringRef.current = { at: explodedRef.current ? 1 : 0, speed: 0, from: explodedRef.current ? 1 : 0 };
       readyRef.current?.();
       return;
     }
@@ -315,13 +440,13 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
     const img = new Image();
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
-    img.onload = () => {
+    const start = (sheet?: HTMLImageElement) => {
       if (!active) return;
       try {
-        const result = prepareCutout(img, url, vesselRef.current);
+        const result = prepareCutout(img, url, vesselRef.current, sheet);
         // Always start collapsed so the initial auto-open visibly plays from plate -> exploded.
-        springsRef.current = result.sprites.map(() => ({ at: 0, speed: 0 }));
-        camSpringRef.current = { at: 0, speed: 0 };
+        springsRef.current = result.sprites.map(() => ({ at: 0, speed: 0, from: 0 }));
+        camSpringRef.current = { at: 0, speed: 0, from: 0 };
         clockRef.current.heading = explodedRef.current;
         clockRef.current.since = 0;
         setPrepared(result);
@@ -329,6 +454,16 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
       } catch {
         errorRef.current?.();
       }
+    };
+    img.onload = () => {
+      if (!active) return;
+      if (!explodedPlate(src)) return start();
+      const sheet = new Image();
+      sheet.referrerPolicy = 'no-referrer';
+      // Without the second picture the dish still opens, only its toppings stay on it.
+      sheet.onload = () => start(sheet);
+      sheet.onerror = () => start();
+      sheet.src = getAssetUrl(explodedPlateImage(src));
     };
     img.onerror = () => {
       if (active) errorRef.current?.();
@@ -396,32 +531,31 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
       const inputX = Math.max(-1, Math.min(1, pc.x + gc.x * 0.78));
       const inputY = Math.max(-1, Math.min(1, pc.y + gc.y * 0.78));
 
-      // Camera pullback spring: drinks wait slightly on close so liquid & droplets drain into the cup first.
       const cam = camSpringRef.current;
       const goal = heading ? 1 : 0;
-      const camCfg = heading ? CAMERA_OPEN_SPRING : CAMERA_CLOSE_SPRING;
-      const camDelay = heading ? 0 : (isPour ? CAMERA_CLOSE_DELAY_POUR : CAMERA_CLOSE_DELAY_FOOD);
       let anyActive = false;
-
-      if (reducedMotion) {
-        cam.at = goal;
-        cam.speed = 0;
-      } else if (clock.since >= camDelay) {
+      const follow = (part: Moving, { stiffness, damping, delay }: LayerSpringPreset) => {
+        if (reducedMotion || (part.from === goal && part.at === goal)) {
+          part.at = goal;
+          part.speed = 0;
+          return;
+        }
+        const aim = part.from + (goal - part.from) * soft((clock.since - delay) / GLIDE);
         const steps = 4;
         const hdt = dt / steps;
         for (let s = 0; s < steps; s++) {
-          cam.speed += ((goal - cam.at) * camCfg.stiffness - cam.speed * camCfg.damping) * hdt;
-          cam.at += cam.speed * hdt;
+          part.speed += ((aim - part.at) * stiffness - part.speed * damping) * hdt;
+          part.at += part.speed * hdt;
         }
-        if (Math.abs(goal - cam.at) < 0.003 && Math.abs(cam.speed) < 0.015) {
-          cam.at = goal;
-          cam.speed = 0;
+        if (clock.since >= delay + GLIDE && Math.abs(goal - part.at) < 0.003 && Math.abs(part.speed) < 0.015) {
+          part.at = goal;
+          part.from = goal;
+          part.speed = 0;
         } else {
           anyActive = true;
         }
-      } else if (cam.at !== goal) {
-        anyActive = true;
-      }
+      };
+      follow(cam, heading ? CAMERA_OPEN : CAMERA_CLOSE);
       const camT = Math.max(0, Math.min(1.06, cam.at));
       const camClamped = Math.max(0, Math.min(1, camT));
 
@@ -440,30 +574,9 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
       let baseSpringAt = goal;
 
       for (let i = 0; i < prepared.sprites.length; i++) {
-        const sp = springs[i] ?? (springs[i] = { at: goal, speed: 0 });
+        const sp = springs[i] ?? (springs[i] = { at: goal, speed: 0, from: goal });
         const spec = prepared.sprites[i].spec;
-        const preset = heading ? spec.springOpen : spec.springClose;
-
-        if (reducedMotion) {
-          sp.at = goal;
-          sp.speed = 0;
-        } else if (clock.since >= preset.delay) {
-          const steps = 4;
-          const hdt = dt / steps;
-          for (let s = 0; s < steps; s++) {
-            sp.speed += ((goal - sp.at) * preset.stiffness - sp.speed * preset.damping) * hdt;
-            sp.at += sp.speed * hdt;
-          }
-          if (Math.abs(goal - sp.at) < 0.003 && Math.abs(sp.speed) < 0.015) {
-            sp.at = goal;
-            sp.speed = 0;
-          } else {
-            anyActive = true;
-          }
-        } else if (sp.at !== goal) {
-          anyActive = true;
-        }
-
+        follow(sp, heading ? spec.springOpen : spec.springClose);
         if (spec.isBase) baseSpringAt = sp.at;
       }
 
@@ -586,7 +699,7 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
             : (isHeavy ? 0.80 + prog * 0.20 : 0.66 + prog * 0.34);
         const burstSpin = spec.isBase
           ? 0
-          : (1 - clamped) * ((i % 2 ? 1 : -1) * (isHeavy ? 0.09 : 0.24));
+          : (1 - clamped) * ((i % 2 ? 1 : -1) * (isHeavy ? 0.03 : 0.08));
 
         const heightRatio = Math.max(0, Math.min(1.35, (surfaceCenterY - liveCY) / heightNormDenom));
 
@@ -616,6 +729,12 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
         }
       }
 
+      const finish = () => {
+        host.dataset.dish = anyActive ? 'moving' : heading ? 'apart' : 'packed';
+        // A dish that is whole lies still, and one out of sight draws nothing.
+        raf = visible && (anyActive || (heading && !reducedMotion)) ? requestAnimationFrame(draw) : 0;
+      };
+
       ctx.save();
       ctx.translate(viewW / 2, viewH / 2);
       ctx.scale(activeZoom, activeZoom);
@@ -636,6 +755,16 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
           ch,
         );
         ctx.restore();
+      }
+
+      if (prepared.plate && basePose) {
+        drawPlate(ctx, prepared, prepared.plate, {
+          scale: baseScale, offX, offY, anchorY, time: tLive, still: reducedMotion, baseX: basePose.paraX * 0.25, baseY: basePose.bobY * 0.42 + basePose.paraY * 0.25,
+          poses: new Map(floatingPoses.map(pose => [pose.sprite, pose])),
+        });
+        ctx.restore();
+        finish();
+        return;
       }
 
       // 2. Floating ingredients and droplets come up from behind the dish, and never show below it.
@@ -761,9 +890,7 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
 
       ctx.restore();
 
-      host.dataset.dish = anyActive ? 'moving' : heading ? 'apart' : 'packed';
-      // A dish that is whole lies still, and one out of sight draws nothing.
-      raf = visible && (anyActive || (heading && !reducedMotion)) ? requestAnimationFrame(draw) : 0;
+      finish();
     };
 
     const wake = () => {
