@@ -3,11 +3,12 @@ import { BEAT_FRAMES } from "./beatMap";
 /** Launch film: measured beat by beat, see scripts/analyze-beats.py. Takes fractions: beat 1.5 lies between 1 and 2. */
 export const launchBeat = (n: number) => {
   const i = Math.floor(n);
+  if (!(n >= 0 && Math.ceil(n) < BEAT_FRAMES.length)) throw new Error(`The launch song has no beat ${n}`);
   return n === i ? BEAT_FRAMES[i] : Math.round(BEAT_FRAMES[i] + (n - i) * (BEAT_FRAMES[i + 1] - BEAT_FRAMES[i]));
 };
 
 /** The beats its bass really strikes, measured below 150 Hz: 0, 1.5, 3 and 6 of every 8. It rests before the drops on 32 and 48, and from 62 to 64 the music is dipped. */
-export const LAUNCH_BASS = new Array(10).fill(0).flatMap((_, i) => [0, 1.5, 3, 6].map((n) => i * 8 + n)).filter((n) => n !== 30 && n !== 46 && n <= 73.5);
+export const LAUNCH_BASS = new Array(10).fill(0).flatMap((_, i) => [0, 1.5, 3, 6].map((n) => i * 8 + n)).filter((n) => n !== 30 && n !== 46 && n <= 73);
 
 /** Steady songs: frame of beat n at 30 fps, measured with the same onset grid. */
 const steady = (bpm: number, offset: number) => (n: number) => Math.round(offset + (n * 1800) / bpm);
@@ -23,5 +24,3 @@ export const showBeat = steady(96.04, -36.95);
 export const SHOW_TRIM = 190;
 /** Its bass, measured like the others. From beat 48 the film repeats beat 44 onwards. */
 export const SHOW_BASS = [4, 5, 6, 6.5, 8, 10.5, 12, 14.5, 16, 18.5, 20, 21.5, 22.5, 24, 26.5, 28, 30.5, 32, 34.5, 36, 37, 38, 38.5, 40, 42.5, 44, 46.5, 48, 50.5, 52];
-
-export const beatList = (beat: (n: number) => number, count: number) => new Array(count).fill(0).map((_, i) => beat(i));

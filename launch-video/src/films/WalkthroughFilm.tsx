@@ -20,9 +20,9 @@ const BASS = WALK_BASS.map(b);
 const CHECKS = [50, 50.5, 51.5, 52, 53.7, 54].map(b);
 
 const CUES: Cue[] = [
-  ["pop", 20], ["whoosh", b(4) + 4], ["whoosh", b(6) + 2], ["click", b(10)], ["click", b(12)], ["click", b(13)], ["gear", b(13) + 4], ["gear", b(14) + 6, 0.8], ["click", b(18)], ["click", b(23.5)],
-  ["gear", b(26) - 2, 0.7], ["gear", b(28) - 2, 0.5], ["click", b(30)], ["ding", b(30) + 4, 0.7], ["click", b(35.5)],
-  ["typing", b(36) + 7, 1, 19], ["typing", b(38) + 5, 1, 12], ["typing", b(40) + 5, 1, 10], ["click", b(42)], ["typing", b(42.5) + 9, 1, 24], ["click", AT.four - 5],
+  ["pop", 20], ["whoosh", b(4) + 4], ["whoosh", b(6) + 2], ["click", b(10)], ["click", b(12)], ["click", b(14)], ["gear", b(14) + 4], ["click", b(16)], ["gear", b(16) + 4, 0.8], ["click", b(20)], ["click", b(23.5)],
+  ["gear", b(26) - 2, 0.7], ["gear", b(28) - 2, 0.5], ["click", b(32)], ["ding", b(32) + 4, 0.7], ["click", b(35.5)],
+  ["typing", b(36) + 7, 1, 19], ["typing", b(38) + 5, 1, 12], ["typing", b(40) + 5, 1, 10], ["click", b(42)], ["typing", b(44) + 2, 1, 24], ["click", AT.four - 5],
   ...CHECKS.map((at): Cue => ["ding", at, 0.45]), ["click", b(55.5)], ["power", b(58)], ["camera", b(58.5), 0.8],
   ["ding", b(62), 0.7], ["ding", b(62.5), 0.7], ["ding", b(63.5), 0.7], ...[AT.two, AT.three, AT.four, AT.sent, AT.status, AT.ride].map((at): Cue => ["whoosh", at + 2, 0.8]), ["ding", AT.close - 8, 0.8], ["impact", AT.close, 0.8], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["pop", AT.code + 10], ["ding", AT.code + 20],
 ];
@@ -43,15 +43,15 @@ const wide = pose({ s: 0.92, y: 1215 });
 /** Camera on one part of the screen. */
 const near = (fx: number, fy: number, s: number, ry = 0, y = 1180) => pose({ fx, fy, s, y, ry });
 const PHONE = [
-  { at: 0, pose: pose({ x: -340, y: 1215, s: 0.92, ry: 24, rz: -4 }) },
+  { at: 0, pose: pose({ x: -440, y: 1215, s: 0.92, ry: 24, rz: -4 }) },
   { at: b(4), over: 20, pose: pose({ x: 150, y: 1215, s: 0.92, ry: 15, rz: -2 }) },
   { at: b(6) - 4, over: 24, pose: pose({ ...wide, ry: 6 }) },
   { at: AT.one + 8, over: 32, pose: near(190, 400, 1.24, 3) },
   { at: b(13) - 4, over: 32, pose: near(190, 620, 1.24, -3) },
-  { at: b(20), over: 34, pose: near(206, 690, 1.12, 0, 1440) },
+  { at: b(21), over: 34, pose: near(206, 690, 1.12, 0, 1440) },
   { at: AT.two - 4, over: 30, pose: { ...wide, ry: -6 } },
-  { at: b(28.5), over: 26, pose: near(150, 540, 1.34, 4) },
-  { at: b(32), over: 32, pose: near(206, 690, 1.06, 0, 1470) },
+  { at: b(30), over: 26, pose: near(150, 540, 1.34, 4) },
+  { at: b(33.5), over: 32, pose: near(206, 690, 1.06, 0, 1470) },
   { at: AT.three, over: 34, pose: near(206, 360, 1.22, -3) },
   { at: b(41), over: 34, pose: near(206, 620, 1.18, 3, 1290) },
   { at: AT.four - 2, over: 30, pose: { ...wide, ry: 5 } },
@@ -72,7 +72,7 @@ const Title = () => {
         </svg>
       )}
       <Mascot still={Math.min(f < b(4) ? 15 : 28, still)} x={mix(260, 1120, pull)} y={820} width={1080} />
-      <Caption bm="Cara tempah" en="" at={b(2) - 5} until={AT.one} y={225} size={120} />
+      <Caption bm="Cara tempah" en="" at={1} until={AT.one} y={225} size={120} />
     </>
   );
 };
@@ -102,15 +102,15 @@ const App = () => {
   const tap = (beat: number) => go(f, b(beat), 10);
   const press = (at: number) => stay(f, at - 2, at + 12, 3);
   const fill = (from: number, length: number) => ({ typed: go(f, from + 5, length, (t) => t), live: stay(f, from, from + length + 18, 7) });
-  const pax = Math.round(mix(20, 50, go(f, b(13), b(16) - b(13), EASE.inOut)));
+  const pax = Math.round(mix(20, 50, go(f, b(14), b(18) - b(14), EASE.inOut)));
   const ride = mix(0.25, 0.96, go(f, AT.ride, AT.close - AT.ride - 4, EASE.inOut));
   const seen = CHECKS.reduce((sum, at) => sum + go(f, at - 2, 10), 0);
   return (
     <Phone at={poses(f, PHONE)}>
       <Slides screens={[
-        { at: 0, node: <EventScreen office={tap(10)} breakfast={tap(12)} pax={pax} box={tap(18)} press={press(b(23.5))} /> },
-        { at: AT.two, node: <MenuScreen scroll={0.5 * go(f, b(26) - 9, 20, EASE.inOut) + 0.5 * go(f, b(28) - 9, 20, EASE.inOut)} pick={tap(30)} press={press(b(35.5))} /> },
-        { at: AT.three, node: <DetailsScreen name={fill(b(36) + 4, 18)} date={fill(b(38), 12)} time={fill(b(40), 9)} deliver={tap(42)} place={fill(b(42.5) + 4, 24)} press={press(AT.four - 5)} /> },
+        { at: 0, node: <EventScreen office={tap(10)} breakfast={tap(12)} pax={pax} box={tap(20)} press={press(b(23.5))} /> },
+        { at: AT.two, node: <MenuScreen scroll={0.5 * go(f, b(26) - 9, 20, EASE.inOut) + 0.5 * go(f, b(28) - 9, 20, EASE.inOut)} pick={tap(32)} press={press(b(35.5))} /> },
+        { at: AT.three, node: <DetailsScreen name={fill(b(36) + 4, 18)} date={fill(b(38), 12)} time={fill(b(40), 9)} deliver={tap(42)} place={fill(b(44) - 3, 24)} press={press(AT.four - 5)} /> },
         { at: AT.four, node: <ReviewScreen seen={seen} glow={tap(54)} press={press(b(55.5))} /> },
         { at: AT.sent - 2, node: <SentScreen open={bounce(f, AT.sent + 2, 12)} tick={go(f, b(58) - 4, 12)} pdf={go(f, b(58.5), 26)} /> },
         { at: AT.status, node: <StatusScreen reached={go(f, b(62) - 4, 8) + go(f, b(62.5) - 3, 8) + go(f, b(63.5) - 4, 10)} /> },
@@ -118,11 +118,11 @@ const App = () => {
       ]} />
       <Touch at={b(10)} x={SPOT.office[0]} y={SPOT.office[1]} />
       <Touch at={b(12)} x={SPOT.breakfast[0]} y={SPOT.breakfast[1]} />
-      <Touch at={b(13)} x={SPOT.plus[0]} y={SPOT.plus[1]} />
-      <Touch at={b(14.5)} x={SPOT.plus[0]} y={SPOT.plus[1]} />
-      <Touch at={b(18)} x={SPOT.box[0]} y={SPOT.box[1]} />
+      <Touch at={b(14)} x={SPOT.plus[0]} y={SPOT.plus[1]} />
+      <Touch at={b(16)} x={SPOT.plus[0]} y={SPOT.plus[1]} />
+      <Touch at={b(20)} x={SPOT.box[0]} y={SPOT.box[1]} />
       <Touch at={b(23.5)} x={SPOT.toMenu[0]} y={SPOT.toMenu[1]} />
-      <Touch at={b(30)} x={SPOT.dish[0]} y={SPOT.dish[1]} />
+      <Touch at={b(32)} x={SPOT.dish[0]} y={SPOT.dish[1]} />
       <Touch at={b(35.5)} x={SPOT.toDetails[0]} y={SPOT.toDetails[1]} />
       <Touch at={b(42)} x={SPOT.deliver[0]} y={SPOT.deliver[1]} />
       <Touch at={AT.four - 5} x={SPOT.toReview[0]} y={SPOT.toReview[1]} />

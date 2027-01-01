@@ -47,11 +47,11 @@ export const EndCard = ({ at, off, code, say = code + 8, lights = [at + 1, at + 
     <>
       {out >= 1 ? null : (
         <div style={{ position: "absolute", inset: 0, transformOrigin: `540px ${SIGN_Y}px`, transform: `scale(${(1 + 0.07 * go(f, at, off - at, (t) => t)) * (1 - 0.95 * out)})`, opacity: 1 - 0.3 * out, filter: f < off ? undefined : `brightness(${flicker * (1 - 0.5 * out)})` }}>
-          <Sign lights={lights} show={at - 12} y={SIGN_Y} size={1080} swell={swell} />
+          <Sign lights={lights} show={at - 12} y={SIGN_Y} size={1010} swell={swell} />
         </div>
       )}
       <Flash at={at} power={0.45} />
-      {f < code ? null : behind}
+      {f < code + 6 ? null : behind}
       <Code from={off + 11} at={code} />
       <Flash at={code} power={0.6} />
       <div style={{ position: "absolute", left: 0, right: 0, top: PANEL_Y + PANEL + 90, transform: `scale(${1 + 0.03 * swell})` }}><Words text="Download Now!" at={say} until={9999} size={112} weight={800} /></div>

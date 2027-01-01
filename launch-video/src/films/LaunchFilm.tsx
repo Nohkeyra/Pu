@@ -49,7 +49,7 @@ const Hook = () => {
   return (
     <Exit until={AT.order}>
       <Flash at={b(3)} power={0.4} />
-      <Sign lights={[b(6) - 9, b(6) - 5, b(6)]} show={b(4.5) - 3} y={930} size={1120} swell={f > b(6) ? beatSwell(f, BASS) : 0} />
+      <Sign lights={[b(6) - 9, b(6) - 5, b(6)]} show={b(4.5) - 3} y={930} size={1040} swell={f > b(6) ? beatSwell(f, BASS) : 0} />
       <Year cross={b(1.5)} at={b(3)} under={b(3) + 13} until={b(4.5) + 2} swell={beatSwell(f, BASS)} />
       <Flash at={b(6)} power={0.4} />
     </Exit>
@@ -111,6 +111,7 @@ const App = () => {
     <Phone at={poses(f, [
       { at: 0, pose: pose({ y: 2450, ry: 30, rx: 16, rz: -5, s: 0.94 }) },
       { at: AT.date - 8, over: 16, pose: pose({ ry: -8, rx: 4, rz: 1, s: 1.1, y: 965 }) },
+      { at: b(35) - 8, over: 16, pose: pose({ s: 1.95, fx: SPOT.day[0], fy: SPOT.day[1], ry: -3, y: 960 }) },
       { at: AT.track - 9, over: 20, pose: pose({ s: 1.3, fy: 380, y: 1010 }) },
       { at: b(41.5) - 8, over: 16, pose: pose({ s: 1.42, fy: 400, y: 985 }) },
       { at: b(43) - 8, over: 16, pose: pose({ s: 1.56, fy: 415, y: 960 }) },
