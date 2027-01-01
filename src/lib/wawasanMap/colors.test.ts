@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MAP_COLOR_NAMES, mapStyle, toMapColor, type MapColors } from './colors';
@@ -33,5 +33,21 @@ describe('map colours', () => {
     const buildings = mapStyle(colors).layers.find(layer => layer.id === 'buildings');
     expect(JSON.stringify(buildings)).toContain('hide_3d');
     expect(JSON.stringify(buildings)).not.toContain('"max"');
+  });
+
+  it('has every tile of the Putrajaya buildings and leaves the plain blocks out there', () => {
+    const { sources, layers } = JSON.parse(style);
+    const { bounds: [west, south, east, north], minzoom, maxzoom } = sources.putrajaya;
+    for (let z = minzoom; z <= maxzoom; z += 1) {
+      const column = (lng: number) => Math.floor(((lng + 180) / 360) * 2 ** z);
+      const row = (lat: number) => Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z);
+      for (let x = column(west); x <= column(east); x += 1) {
+        for (let y = row(north); y <= row(south); y += 1) {
+          expect(existsSync(resolve(import.meta.dirname, `../../../public/map/${z}/${x}/${y}.pbf`)), `${z}/${x}/${y}`).toBe(true);
+        }
+      }
+    }
+    const plain = layers.find((layer: { id: string }) => layer.id === 'buildings');
+    expect(JSON.stringify(plain.filter)).toContain('distance');
   });
 });

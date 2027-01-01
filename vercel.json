@@ -19,6 +19,14 @@
       "continue": true
     },
     {
+      "src": "/map/(.*)",
+      "headers": {
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=604800, stale-while-revalidate=2592000"
+      },
+      "continue": true
+    },
+    {
       "src": "/api/(.*)",
       "dest": "https://restoran-wawasan-bio.onrender.com/api/$1",
       "transforms": [
