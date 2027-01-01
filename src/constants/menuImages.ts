@@ -964,5 +964,5 @@ export function correctDefaultMenuImage<T extends { id: string; nameBm?: unknown
 }
 
 export function isMenuCutoutImage(src: string): boolean {
-  return /^\/assets\/(?:dishes|drinks)\/cutouts\/[^/?]+\.webp(?:[?#]|$)/.test(src);
+  return src.includes('/api/menu-pictures/') || /^\/assets\/(?:dishes|drinks)\/cutouts\/[^/?]+\.webp(?:[?#]|$)/.test(src);
 }

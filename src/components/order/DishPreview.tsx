@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { readUploadedPicture } from '@/lib/uploadedPicture';
 import { translate } from '@/context/LanguageContext';
 import { dishRiseLayout, PART_NAMES } from './dishRiseLayout';
 import { DishStage } from './DishStage';
@@ -56,7 +57,7 @@ export function DishPreview({ bm, image, exploded, onChange, onToggle }: DishPre
       </div>
       {hasParts && <p className="lc-dish-hint" aria-hidden="true">{action}</p>}
       {/* A guest with an allergy must find it here: the picture carries no names. */}
-      {contains.length > 0 && <p className="lc-dish-hint">{translate('order_preview_contains', language)}: {contains.map(part => PART_NAMES[part][language]).join(', ')}</p>}
+      {contains.length > 0 && <p className="lc-dish-hint">{translate(readUploadedPicture(image) ? 'order_preview_allergens' : 'order_preview_contains', language)}: {contains.map(part => PART_NAMES[part][language]).join(', ')}</p>}
     </section>
   );
 }

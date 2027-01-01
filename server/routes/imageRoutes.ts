@@ -417,6 +417,8 @@ router.get('/images/health', verifyAdminToken, async (_req: Request, res: Respon
           resolvedPath = getLocalFallbackImagePath(item.id, item.category);
           repairedCount++;
         }
+      } else if (imgPath.startsWith('/api/menu-pictures/')) {
+        healthyCount++;
       } else if (imgPath.startsWith('http://') || imgPath.startsWith('https://')) {
         status = 'repaired';
         repairedCount++;

@@ -442,6 +442,8 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
     const img = new Image();
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
+    // From the server inside the APK: without this the canvas may not read it.
+    if (/^https?:/.test(url)) img.crossOrigin = 'anonymous';
     img.onload = () => {
       if (!active) return;
       try {

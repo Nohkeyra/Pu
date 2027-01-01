@@ -4,6 +4,7 @@ import { verifyAdminToken } from '../adminAuth.js';
 import { DEFAULT_MENU_ITEMS } from '../../src/constants/menu.ts';
 import { correctDefaultMenuImage } from '../../src/constants/menuImages.ts';
 import { correctRetiredMenuText } from '../../src/constants/menuText.ts';
+import { readUploadedPicture } from '../../src/lib/uploadedPicture.ts';
 import { invalidateMenuHealthCache } from './imageRoutes.js';
 
 const router = Router();
@@ -71,6 +72,9 @@ function validateMenuItem(body: any): { valid: false; error: string } | { valid:
     return { valid: false, error: 'Invalid suitability value.' };
   }
 
+  // Only a picture this server keeps; anything else leaves the stored one alone.
+  const image = typeof body.image === 'string' && body.image.startsWith('/') && readUploadedPicture(body.image) ? body.image as string : undefined;
+
   return {
     valid: true,
     data: {
@@ -81,6 +85,7 @@ function validateMenuItem(body: any): { valid: false; error: string } | { valid:
       price,
       category,
       ...(suitability !== undefined ? { suitability } : {}),
+      ...(image ? { image } : {}),
       available: body.available !== undefined ? Boolean(body.available) : true,
     }
   };

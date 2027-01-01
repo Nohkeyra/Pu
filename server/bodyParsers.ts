@@ -15,6 +15,8 @@ export function mountBodyParsers(app: express.Express): void {
   // PETRONAS collector previews carry up to 20 MB of base64 PDF attachments:
   // check the admin session first, then read the body.
   app.post('/api/admin/invoice-email-preview', verifyAdminToken, express.json({ limit: '30mb' }));
+  // A dish picture, already made smaller by the app: the admin first, then the body.
+  app.post('/api/admin/menu/pictures', verifyAdminToken, express.json({ limit: '12mb' }));
   // Forwarded payment advice emails can carry long HTML: check the webhook secret first.
   app.post('/api/payments/inbound-advice', requirePaymentWebhookSecret, express.json({ limit: '5mb' }));
   // Booking metadata carries text and meal selections only.
