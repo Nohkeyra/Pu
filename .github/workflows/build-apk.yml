@@ -303,6 +303,8 @@ jobs:
 
       - name: Sync Capacitor
         run: |
+          # The buildings of the map come from the website when they are looked at; they would only make the app heavier.
+          rm -rf dist/map
           npx cap sync android || {
             echo "⚠️ Capacitor sync failed, attempting to add android platform..."
             npx cap add android

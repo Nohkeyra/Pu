@@ -45,6 +45,8 @@ npm run build
 
 echo ""
 echo "⚙️  Syncing Capacitor..."
+# The buildings of the map come from the website when they are looked at.
+rm -rf dist/map
 npx cap sync android
 
 echo ""

@@ -62,7 +62,7 @@ test('Vercel API proxy sends the shared secret from an env var, never a literal'
     { type: 'request.headers', op: 'set', args: '$WEB_PROXY_SECRET', env: ['WEB_PROXY_SECRET'] },
   );
   const routeOrder = vercel.routes.map((route) => route.handle ?? route.src);
-  assert.deepEqual(routeOrder, ['/(.*)', '/api/(.*)', 'filesystem', '/(.*)']);
+  assert.deepEqual(routeOrder, ['/(.*)', '/map/(.*)', '/api/(.*)', 'filesystem', '/(.*)']);
   assert.equal(vercel.routes.at(-1).dest, '/index.html');
 });
 
