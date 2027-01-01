@@ -20,10 +20,10 @@ const AT = { order: b(10), dish: b(16), date: b(32), track: b(36), close: b(48),
 const BEATS = beatList(b, 66);
 
 const CUES: Cue[] = [
-  ["chalk", b(1) - 6, 1], ["wipe", b(1) + 6, 0.9], ["chalk", b(2) - 6, 0.8], ["impact", b(2), 0.7], ["chalk", b(3) - 5, 0.6],
-  ["riser", b(6)], ["power", b(6), 0.9], ["gear", b(11) + 6, 0.8], ["click", b(14)],
-  ["punch", b(16)], ["riser", b(24)], ["impact", b(24)], ["gear", b(28), 0.9], ["click", b(34)], ["ding", b(34) + 4, 0.7], ["ding", b(47) - 2],
-  ["shutter", b(48)], ["camera", b(49)], ["shutter", b(50)], ["camera", b(51)], ["impact", b(52), 0.9], ["ding", b(54)],
+  ["scratch", b(1) - 6, 1, 9], ["brush", b(1) + 4], ["swish", b(2) - 5], ["swish", b(2) - 2], ["impact", b(2), 0.7], ["scratch", b(3) - 5, 0.8, 8],
+  ["riser", b(6)], ["power", b(6), 0.9], ["gear", b(11) + 6, 0.8], ["whoosh", b(10) - 2], ["click", b(14)], ["whoosh", b(14) + 14],
+  ["punch", b(16)], ...[17, 18, 19, 20, 21, 22, 23].map((n): Cue => ["pop", b(n) - 4, 0.7]), ["riser", b(24)], ["pop", b(24) + 14], ["impact", b(24)], ["gear", b(28), 0.9], ["whoosh", b(32)], ["click", b(34)], ["whoosh", b(36)], ["ding", b(34) + 4, 0.7], ["ding", b(47) - 2],
+  ["shutter", b(48)], ["camera", b(49)], ["shutter", b(50)], ["camera", b(51)], ["impact", b(52), 0.9], ["whoosh", b(54) - 5], ["pop", b(54)], ["ding", b(54) + 16],
 ];
 
 const LIGHTS = [

@@ -19,9 +19,9 @@ const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: 
 const BEATS = beatList(b, 48);
 
 const CUES: Cue[] = [
-  ["power", b(5), 0.9], ["riser", b(8)], ["impact", b(8), 0.7], ["click", b(9)], ["punch", b(12)], ["gear", b(16)], ["gear", b(17) + 4, 0.7],
-  ["ding", b(21)], ["click", b(23) - 6], ["click", b(25)], ["click", b(27)], ["click", b(29)], ["click", b(30)], ["click", b(31)], ["ding", b(35), 0.8],
-  ["shutter", b(36)], ["camera", b(37)], ["ding", b(38)], ...[0, 1, 2, 3, 4].map((i): Cue => ["ding", b(39) + 8 + i * 4, 0.6]), ["impact", b(41), 0.9], ["ding", b(42) + 3],
+  ["whoosh", 40, 0.7], ["power", b(5), 0.9], ["riser", b(8)], ["impact", b(8), 0.7], ["click", b(9)], ...[0, 1, 2].map((i): Cue => ["pop", b(9) + 3 + i * 6]), ["punch", b(12)], ["gear", b(16)], ["gear", b(17) + 4, 0.7],
+  ...[AT.calendar, AT.theme, AT.language, AT.map].map((at): Cue => ["whoosh", at]), ["ding", b(21)], ["click", b(23) - 6], ["click", b(25)], ["click", b(27)], ["click", b(29)], ["click", b(30)], ["click", b(31)], ["ding", b(35), 0.8],
+  ["shutter", b(36)], ["camera", b(37)], ["ding", b(38)], ...[0, 1, 2, 3, 4].map((i): Cue => ["ding", b(39) + 8 + i * 4, 0.6]), ["impact", b(41), 0.9], ["whoosh", b(42) - 5], ["pop", b(42)], ["ding", b(42) + 16],
 ];
 
 const LIGHTS = [

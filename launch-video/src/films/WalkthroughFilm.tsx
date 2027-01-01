@@ -18,11 +18,11 @@ const AT = { one: bar(2), two: bar(6), three: bar(9), four: bar(12), sent: bar(1
 const BEATS = beatList(b, 76);
 
 const CUES: Cue[] = [
-  ["punch", b(4) + 20, 0.6], ["click", b(10)], ["click", b(12)], ["click", b(14)], ["gear", b(14) + 4], ["gear", b(15) + 6, 0.8], ["click", b(16)], ["click", b(19)], ["click", AT.two - 5],
+  ["pop", 20], ["whoosh", b(4) + 20], ["click", b(10)], ["click", b(12)], ["click", b(14)], ["gear", b(14) + 4], ["gear", b(15) + 6, 0.8], ["click", b(16)], ["click", b(19)], ["click", AT.two - 5],
   ["gear", b(25) + 4, 0.7], ["gear", b(26) + 6, 0.5], ["click", b(30)], ["ding", b(30) + 4, 0.7], ["click", AT.three - 5],
   ["typing", b(37) + 1, 1, 19], ["typing", b(38) + 13, 1, 12], ["typing", b(40) + 5, 1, 10], ["click", b(42)], ["typing", b(43) + 9, 1, 24], ["click", AT.four - 5],
   ...[49, 50, 51, 52, 53, 54].map((n): Cue => ["ding", b(n), 0.45]), ["click", b(55)], ["power", b(57)], ["camera", b(58), 0.8],
-  ["ding", b(62), 0.7], ["ding", b(63), 0.7], ["ding", b(64), 0.7], ["ding", AT.close - 8, 0.8], ["impact", AT.close, 0.8], ["ding", b(69)],
+  ["ding", b(62), 0.7], ["ding", b(63), 0.7], ["ding", b(64), 0.7], ...[AT.two, AT.three, AT.four, AT.sent, AT.status, AT.ride].map((at): Cue => ["whoosh", at + 2, 0.8]), ["ding", AT.close - 8, 0.8], ["impact", AT.close, 0.8], ["whoosh", b(69) - 5], ["pop", b(69)], ["pop", b(69) + 8], ["ding", b(69) + 16],
 ];
 
 const LIGHTS = [

@@ -22,8 +22,8 @@ scripts/deliver.sh launch   # even loudness, smaller file to share
 ```
 
 Sound effects come from the owner's own set. They are not in git either: put them in `public/sfx/` as `riser`,
-`punch`, `impact`, `power`, `click`, `ding`, `camera`, `shutter`, `gear` and `typing` (`.wav`), then run
-`python scripts/make-chalk.py` (numpy, scipy) for `chalk` and `wipe`.
+`punch`, `impact`, `power`, `click`, `ding`, `camera`, `shutter`, `gear` and `typing` (`.wav`).
+The ones in `public/sfx/cc0/` are CC0 recordings and are in git; see `CREDITS.md` there.
 
 ## Where things are
 
