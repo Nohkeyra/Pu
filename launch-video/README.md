@@ -18,6 +18,7 @@ npm install
 npm run dev      # preview
 npm run lint     # ESLint and TypeScript
 npx remotion render WawasanLaunchFilmVertical out/wawasan-launch.mp4 --crf 17
+scripts/deliver.sh launch   # even loudness, smaller file to share
 ```
 
 ## Where things are

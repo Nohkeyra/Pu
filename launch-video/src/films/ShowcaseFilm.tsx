@@ -51,8 +51,8 @@ const Intro = () => {
 
 /** Pieces of the app's exploded teh tarik, at their own places in the picture (768 wide). */
 const DRINK = [
-  { file: "tea", box: [115, 3, 676], from: -700 }, { file: "milk", box: [91, 598, 526], from: -520 },
-  { file: "foam", box: [166, 660, 709], from: -380 }, { file: "mug", box: [236, 959, 618], from: 500 },
+  { file: "tea", box: [115, 3, 676] }, { file: "milk", box: [91, 598, 526] },
+  { file: "foam", box: [166, 660, 709] }, { file: "mug", box: [236, 959, 618] },
 ] as const;
 
 const Drink = () => {
@@ -60,25 +60,29 @@ const Drink = () => {
   const join = b(12);
   const back = go(f, join - 9, 10, EASE.in);
   const k = 1.06;
-  const grow = bounce(f, join - 2, 11);
+  const tap = b(9);
+  // Whole glass first; the tap opens it, beat 12 closes it again.
+  const grow = f < join - 2 ? 1 - go(f, tap, 14) : bounce(f, join - 2, 11);
   return (
     <Exit until={AT.menu}>
       <div style={{ position: "absolute", left: 540 - 400 * k, top: 110 }}>
-        {DRINK.map(({ file, box: [x, y, right], from }, i) => {
-          const t = bounce(f, b(8 + i) - 4, 15, 150);
+        {DRINK.map(({ file, box: [x, y, right] }, i) => {
           const mug = file === "mug";
+          const t = bounce(f, mug ? AT.drink - 4 : tap + 1 + i * 6, 15, 150);
+          const inside = Math.max(1 - t, back);
           if (!mug && f >= join) return null;
-          const dx = mug ? 0 : mix(0, 427 - (x + right) / 2, back);
-          const dy = mug ? -330 * grow : mix(0, 1010 - y - 120, back);
+          const dx = mug ? 0 : mix(0, 427 - (x + right) / 2, inside);
+          const dy = mug ? -330 * grow : mix(0, 890 - y, inside);
           return (
             <Img key={file} src={staticFile(`dish/teh-${file}.webp`)} style={{
               position: "absolute", left: x * k, top: y * k, width: (right - x) * k, maxWidth: "none", opacity: Math.min(1, t * 3),
-              transform: `translate(${dx * k}px, ${(1 - t) * from + dy * k + wave(f, 3, i * 0.3) * 9}px) scale(${mug ? 1 + 0.55 * grow : 1 - 0.75 * back}) rotate(${(1 - t) * 14 * (i % 2 ? 1 : -1) + wave(f, 4.4, i * 0.2) * 1.6}deg)`,
+              transform: `translate(${dx * k}px, ${(mug ? (1 - t) * 500 : 0) + dy * k + wave(f, 3, i * 0.3) * 9}px) scale(${mug ? 1 + 0.55 * grow : 1 - 0.75 * inside}) rotate(${(1 - t) * 14 * (i % 2 ? 1 : -1) + wave(f, 4.4, i * 0.2) * 1.6}deg)`,
               filter: "drop-shadow(0 30px 30px rgba(0,0,0,.5))",
             }} />
           );
         })}
       </div>
+      <div style={{ position: "absolute", left: 540, top: 985, transform: "scale(2.6)" }}><Touch at={tap} x={0} y={0} /></div>
       <Flash at={join} power={0.45} />
       <Caption bm="Ketik hidangan, ia terurai" en="Tap a dish and it comes apart" at={AT.drink + 5} until={AT.menu + 20} y={1590} size={78} />
     </Exit>
