@@ -499,12 +499,12 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
           const containerBottom = baseDrawY + baseDrawH;
           focusY = (containerTop + containerBottom) / 2;
           const containerH = Math.max(40, containerBottom - containerTop);
-          restZoom = Math.min(1.55, Math.max(1.15, (viewH * 0.50) / containerH));
+          restZoom = Math.min(1.7, Math.max(1.15, (viewH * 0.56) / containerH));
         } else {
           focusX = baseDrawX + baseDrawW / 2;
           focusY = baseDrawY + baseDrawH / 2;
           const dishW = Math.max(40, baseDrawW);
-          restZoom = Math.min(1.42, Math.max(1.08, (viewW * 0.88) / dishW));
+          restZoom = Math.min(2, Math.max(1.08, (viewW * 0.88) / dishW));
         }
       }
 
