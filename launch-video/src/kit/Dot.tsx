@@ -56,7 +56,7 @@ export const Iris = ({ at, from, lights, children }: { at: number; from: Spot; l
   const f = useFilm();
   const t = go(f, at - 2, COVER + 1, QUICK);
   if (f < at - 2) return null;
-  const open = f >= at + COVER - 1;
+  const open = f >= at + COVER;
   const r = 20 + t * 2250;
   return (
     <>

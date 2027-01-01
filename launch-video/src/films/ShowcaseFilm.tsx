@@ -172,7 +172,7 @@ const Theme = () => {
 const TRACK = { y: 1590, left: 440, right: 640 };
 const languagePhone = (f: number) => poses(f, [
   { at: 0, pose: pose({ fy: 300, y: 560, ry: -12, rx: 6, rz: 2, s: 1.15 }) },
-  { at: AT.language - 4, over: 26, pose: pose({ fy: 300, y: 600, ry: -5, rx: 4, rz: 1, s: 1.3 }) },
+  { at: AT.language - 4, over: 46, pose: pose({ fy: 300, y: 600, ry: -5, rx: 4, rz: 1, s: 1.3 }) },
   { at: b(30.5) - 8, over: 40, pose: pose({ fy: 300, y: 600, ry: 7, rx: 3, rz: -1, s: 1.38 }) },
 ]);
 /** The dot is the knob of the switch; the app turns over into English, line by line. */
