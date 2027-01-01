@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getAssetUrl } from '@/lib/utils';
-import { explodedPlate, explodedPlateImage, partsMap, pileOf, soft, type ExplodedPlate } from './explodedPlates';
+import { explodedPlate, partsMap, pileOf, soft, type ExplodedPlate } from './explodedPlates';
 import { buildExplodedLayerMap, type ExplodedLayerSpec, type LayerSpringPreset, type ExplodedMotionMode, type ExplodedVessel } from './verticalExplodedLayers';
 
 interface LayerSprite {
@@ -26,7 +26,7 @@ interface PreparedCutout {
 
 interface PreparedPlate {
   spec: ExplodedPlate;
-  sheet: HTMLImageElement;
+  picture: HTMLImageElement;
   /** For each sprite the topping it comes from, or -1. */
   pile: number[];
   /** For each topping the middle of what it becomes, in picture dots. */
@@ -109,7 +109,7 @@ function getShadowSprite(): HTMLCanvasElement | undefined {
 }
 
 /** Ties what floats to the toppings it comes from. */
-function preparePlate(sprites: LayerSprite[], spec: ExplodedPlate, sheet: HTMLImageElement): PreparedPlate {
+function preparePlate(sprites: LayerSprite[], spec: ExplodedPlate, picture: HTMLImageElement): PreparedPlate {
   const middles = sprites.map(sprite => ({ x: sprite.dx + sprite.dw / 2, y: sprite.dy + sprite.dh / 2 }));
   const pile = pileOf(spec, middles).map((found, index) => sprites[index].spec.isBase ? -1 : found);
   const goals = spec.piles.map((_, index) => {
@@ -117,15 +117,16 @@ function preparePlate(sprites: LayerSprite[], spec: ExplodedPlate, sheet: HTMLIm
     const mean = (pick: (sprite: number) => number) => own.reduce((sum, sprite) => sum + pick(sprite), 0) / Math.max(1, own.length);
     return { x: mean(sprite => middles[sprite].x), y: mean(sprite => middles[sprite].y), lead: own[0] ?? -1 };
   });
-  return { spec, sheet, pile, goals };
+  return { spec, picture, pile, goals };
 }
 
-function prepareCutout(img: HTMLImageElement, cacheKey: string, vessel?: ExplodedVessel, sheet?: HTMLImageElement): PreparedCutout {
+function prepareCutout(img: HTMLImageElement, cacheKey: string, vessel?: ExplodedVessel): PreparedCutout {
   const cached = preparedCache.get(cacheKey);
   if (cached) return cached;
 
+  const plateSpec = explodedPlate(cacheKey);
   const fullW = img.naturalWidth || 768;
-  const fullH = img.naturalHeight || 1376;
+  const fullH = plateSpec?.from ?? (img.naturalHeight || 1376);
   const aw = ANALYSIS_WIDTH;
   const ah = Math.max(1, Math.round((fullH / fullW) * aw));
 
@@ -136,9 +137,8 @@ function prepareCutout(img: HTMLImageElement, cacheKey: string, vessel?: Explode
   if (!actx) {
     return { mode: 'layered', width: fullW, height: fullH, anchorTopY: 0.72, sprites: [], baseSprite: undefined };
   }
-  actx.drawImage(img, 0, 0, aw, ah);
+  actx.drawImage(img, 0, 0, fullW, fullH, 0, 0, aw, ah);
   const { data } = actx.getImageData(0, 0, aw, ah);
-  const plateSpec = sheet && explodedPlate(cacheKey);
   const map = buildExplodedLayerMap(data, aw, ah, vessel, plateSpec && partsMap(plateSpec));
 
   const sx = fullW / aw;
@@ -228,7 +228,7 @@ function prepareCutout(img: HTMLImageElement, cacheKey: string, vessel?: Explode
     anchorTopY: map.anchorTopY,
     sprites,
     baseSprite,
-    plate: plateSpec && sheet && map.mode === 'layered' ? preparePlate(sprites, plateSpec, sheet) : undefined,
+    plate: plateSpec && map.mode === 'layered' ? preparePlate(sprites, plateSpec, img) : undefined,
   };
   storePreparedCutout(cacheKey, prepared);
   return prepared;
@@ -251,21 +251,21 @@ interface PlateView {
  * low, and its place stays empty until it is back.
  */
 function drawPlate(ctx: CanvasRenderingContext2D, prepared: PreparedCutout, plate: PreparedPlate, view: PlateView) {
-  const { spec, sheet, pile, goals } = plate;
+  const { spec, picture, pile, goals } = plate;
   const { scale, offX, offY } = view;
   const size = spec.scale * scale;
   const left = offX + spec.left * scale + view.baseX;
-  const top = view.anchorY + view.baseY;
+  const top = view.anchorY + view.baseY - (spec.above ?? 0) * size;
   const progress = prepared.sprites.map(sprite => Math.max(0, Math.min(1, view.poses.get(sprite)?.prog ?? 0)));
   const away = Math.max(0, ...progress);
   const dish = (row: number, alpha: number) => {
     if (alpha <= 0) return;
     ctx.globalAlpha = alpha;
-    ctx.drawImage(sheet, 0, row, spec.width, spec.height, left, top, spec.width * size, spec.height * size);
+    ctx.drawImage(picture, 0, row, spec.width, spec.height, left, top, spec.width * size, spec.height * size);
   };
   ctx.save();
   // The emptied dish covers the whole one before that one goes, so the plate is never see-through.
-  dish(0, 1 - soft((away - 0.07) / 0.07));
+  dish(spec.from, 1 - soft((away - 0.07) / 0.07));
   dish(spec.emptyTop, soft(away / 0.07));
   ctx.restore();
   if (away <= 0) return;
@@ -319,7 +319,7 @@ function drawPlate(ctx: CanvasRenderingContext2D, prepared: PreparedCutout, plat
     paint(
       home.x + (offX + goal.x * scale - home.x) * far, home.y + (offY + goal.y * scale - home.y) * far,
       0, 1 - 0.15 * far, 1 - soft((share - 0.08) / 0.14),
-      () => ctx.drawImage(sheet, sx, sy, w, h, -w * size / 2, -h * size / 2, w * size, h * size),
+      () => ctx.drawImage(picture, sx, sy, w, h, -w * size / 2, -h * size / 2, w * size, h * size),
     );
   });
 }
@@ -442,10 +442,10 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
     const img = new Image();
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
-    const start = (sheet?: HTMLImageElement) => {
+    img.onload = () => {
       if (!active) return;
       try {
-        const result = prepareCutout(img, url, vesselRef.current, sheet);
+        const result = prepareCutout(img, url, vesselRef.current);
         // Always start collapsed so the initial auto-open visibly plays from plate -> exploded.
         springsRef.current = result.sprites.map(() => ({ at: 0, speed: 0, from: 0 }));
         camSpringRef.current = { at: 0, speed: 0, from: 0 };
@@ -456,16 +456,6 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
       } catch {
         errorRef.current?.();
       }
-    };
-    img.onload = () => {
-      if (!active) return;
-      if (!explodedPlate(src)) return start();
-      const sheet = new Image();
-      sheet.referrerPolicy = 'no-referrer';
-      // Without the second picture the dish still opens, only its toppings stay on it.
-      sheet.onload = () => start(sheet);
-      sheet.onerror = () => start();
-      sheet.src = getAssetUrl(explodedPlateImage(src));
     };
     img.onerror = () => {
       if (active) errorRef.current?.();

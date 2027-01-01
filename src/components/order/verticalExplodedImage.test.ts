@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ALLERGENS, ALLERGEN_WORDS } from './dishAllergens';
 import { PART_NAMES } from './dishRiseLayout';
-import { explodedPlate, explodedPlateImage, pileOf } from './explodedPlates';
+import { explodedPlate, pileOf } from './explodedPlates';
 import plates from './explodedPlates.json';
 import { dishIngredients, getVerticalExplodedImage, listVerticalExplodedSlugs } from './verticalExplodedImage';
 
@@ -11,7 +11,7 @@ const inMalay = (file: string, kind = 'dishes') => dishIngredients(`/assets/${ki
 describe('verticalExplodedImage', () => {
   it('has a picture for every dish and drink with a cut-out, and leaves none unused', () => {
     const cutouts = ['dishes', 'drinks'].flatMap(kind => readdirSync(`public/assets/${kind}/cutouts`)).sort();
-    expect(readdirSync('public/assets/dishes/exploded-dark').filter(name => name !== 'plates').sort()).toEqual(cutouts);
+    expect(readdirSync('public/assets/dishes/exploded-dark').sort()).toEqual(cutouts);
     expect(listVerticalExplodedSlugs().map(file => `${file}.webp`).sort()).toEqual(cutouts);
   });
 
@@ -32,13 +32,12 @@ describe('verticalExplodedImage', () => {
 
   it('names the cockles in Mee Kari', () => expect(inMalay('mee_kari')).toContain('Kerang'));
 
-  it('has both pictures of the dish for every sheet of toppings', () => {
+  it('keeps the whole dish and its toppings in the file of the dish', () => {
     const names = Object.keys(plates);
-    expect(readdirSync('public/assets/dishes/exploded-dark/plates').sort()).toEqual(names.map(name => `${name}.webp`).sort());
     for (const name of names) {
       const plate = explodedPlate(`https://localhost/assets/dishes/exploded-dark/${name}.webp?v=1`)!;
       expect(listVerticalExplodedSlugs()).toContain(name);
-      expect(existsSync(`public${explodedPlateImage(`/${name}.webp`)}`)).toBe(true);
+      expect(plate.from).toBeLessThan(plate.emptyTop + 1);
       expect(plate.left + plate.width * plate.scale).toBeLessThan(768);
       // Every topping lies on the dish it was cut from, and knows what it becomes.
       for (const { at, left, top, to } of plate.piles) {
