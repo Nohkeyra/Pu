@@ -229,7 +229,7 @@ Owner: "Pakai exploded dari google ai studio punya", with its own animation. Thi
 - Names tied to the parts by lines → one line under the picture, "Bahan: …", so a guest with an allergy still sees what is in it. `verticalExplodedImage.test.ts` checks it against the allergen list.
 - Bottled and packet drinks and Telur Mata stayed closed or cracked an egg → they open too, all 73.
 - A dish at rest, and one scrolled out of sight, draws nothing.
-- Art: `public/assets/dishes/exploded-dark/{name}.webp`, 768×1376, see-through. Changed from the AI Studio files: plates, bowls and glasses eaten by background removal are whole again, the charcoal ones with the glaze and light of the owner's own photographed plate (Rendang Ayam) and bowl (Bubur Ayam) (owner: "yang nampak illustrated"); what the top edge had cut is faded or left out.
+- Art: `public/assets/dishes/exploded-dark/{name}.webp`, 768×1376, see-through. Changed from the AI Studio files: plates, bowls and glasses eaten by background removal are whole again, the charcoal ones with the glaze and light of the owner's own photographed plate (Rendang Ayam) and bowl (Bubur Ayam) (owner: "yang nampak illustrated"); what the top edge had cut is faded or left out. What rises from behind a bowl is cut along the curve of its rim, never straight across (owner's screenshot, 2027-01-01: a stub of gravy stood behind Lontong's closed bowl); closed, a dish fills most of the width.
 - Code: `VerticalExplodedStage.tsx`, `verticalExplodedLayers.ts` (finds the ingredients in the picture), `verticalExplodedDishes.json` (`rim`: the row where the plate, bowl or glass begins; `contains`: what is in it). Without its picture a dish falls back to the parts in `dishes/pieces/`.
 
 ### Steady progress card (2026-12-25)
