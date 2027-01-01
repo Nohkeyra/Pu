@@ -26,7 +26,7 @@ export const Dot = ({ hops, gone = [] }: { hops: readonly Hop[]; gone?: readonly
   const now = place(hops, f);
   const [before, after] = [place(hops, f - 0.5), place(hops, f + 0.5)];
   const [vx, vy] = [after.x - before.x, after.y - before.y];
-  const pull = now.flying ? Math.min(0.45, Math.hypot(vx, vy) / 190) : 0;
+  const pull = now.flying ? Math.min(0.24, Math.hypot(vx, vy) / 260) : 0;
   const hop = hops.find(({ at }) => at === now.landed);
   const flat = hop?.soft || now.flying ? 0 : 0.24 * (1 - go(f, now.landed, 7));
   const angle = (Math.atan2(vy, vx) * 180) / Math.PI;
