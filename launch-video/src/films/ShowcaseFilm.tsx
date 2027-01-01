@@ -14,14 +14,14 @@ import { Finish, World } from "../kit/World";
 import { C, EASE, FONT } from "../theme";
 
 /** 30 s, 48 beats. Two quiet bars, then the drums: one feature a bar, the exploded drink gets two. */
-export const SHOW_LENGTH = 900;
-const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: b(28), map: b(32), paper: b(36), rating: b(39), sign: b(41), end: SHOW_LENGTH };
-const BEATS = beatList(b, 48);
+export const SHOW_LENGTH = 1015;
+const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: b(28), map: b(32), paper: b(36), rating: b(39), sign: b(43), off: b(46) - 6, code: b(48), end: SHOW_LENGTH };
+const BEATS = beatList(b, 54);
 
 const CUES: Cue[] = [
   ["whoosh", 40, 0.7], ["power", b(5), 0.9], ["riser", b(8)], ["impact", b(8), 0.7], ["click", b(9)], ...[0, 1, 2].map((i): Cue => ["pop", b(9) + 3 + i * 6]), ["punch", b(12)], ["gear", b(16)], ["gear", b(17) + 4, 0.7],
   ...[AT.calendar, AT.theme, AT.language, AT.map].map((at): Cue => ["whoosh", at]), ["ding", b(21)], ["click", b(23) - 6], ["click", b(25)], ["click", b(27)], ["click", b(29)], ["click", b(30)], ["click", b(31)], ["ding", b(35), 0.8],
-  ["shutter", b(36)], ["camera", b(37)], ["ding", b(38)], ...[0, 1, 2, 3, 4].map((i): Cue => ["ding", b(39) + 8 + i * 4, 0.6]), ["impact", b(41), 0.9], ["whoosh", b(42) - 5], ["pop", b(42)], ["ding", b(42) + 16],
+  ["shutter", b(36)], ["camera", b(37)], ["ding", b(38)], ...[0, 1, 2, 3, 4].map((i): Cue => ["ding", b(39) + 8 + i * 4, 0.6]), ["impact", AT.sign, 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", AT.code + 16],
 ];
 
 const LIGHTS = [
@@ -31,7 +31,9 @@ const LIGHTS = [
   { at: AT.calendar, over: 14, pose: { x: 880, y: 1000, size: 1100, power: 0.9 } },
   { at: AT.language, over: 14, pose: { x: 540, y: 820, size: 1150, power: 1.05 } },
   { at: AT.paper, over: 14, pose: { x: 540, y: 1000, size: 1150, power: 0.95 } },
-  { at: AT.sign, over: 8, pose: { x: 540, y: 700, size: 1300, power: 1.1 } },
+  { at: AT.sign, over: 8, pose: { x: 540, y: 640, size: 1300, power: 1.1 } },
+  { at: AT.off, over: 14, pose: { x: 540, y: 640, size: 700, power: 0.25 } },
+  { at: AT.code - 1, over: 5, pose: { x: 540, y: 960, size: 1500, power: 1.3 } },
 ];
 
 const Intro = () => {
@@ -240,7 +242,7 @@ const End = () => {
   const f = useFilm();
   const swell = beatSwell(f, BEATS);
   return (
-    <EndCard at={AT.sign} code={b(42)} swell={swell} />
+    <EndCard at={AT.sign} off={AT.off} code={AT.code} swell={swell} />
   );
 };
 
@@ -258,7 +260,7 @@ export const ShowcaseFilm = () => (
     <Shot name="8 Rating" from={AT.rating} to={AT.sign}><Rating /></Shot>
     <Shot name="9 Sign" from={AT.sign} to={AT.end}><End /></Shot>
     <Grade />
-    <Music file="showcase-music.mp3" trim={SHOW_TRIM} />
+    <Music file="showcase-music.mp3" trim={SHOW_TRIM} dip={{ from: AT.off - 4, to: AT.code }} repeats={[{ at: AT.code, from: b(44) }, { at: b(52), from: b(44) }]} />
     <Sounds cues={CUES} mix={0.34} />
   </AbsoluteFill>
 );

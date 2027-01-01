@@ -10,7 +10,7 @@ import librosa
 import numpy as np
 import scipy.signal as ss
 
-FPS, FRAMES, PHRASE = 30, 900, 16
+FPS, FRAMES, PHRASE = 30, 1010, 16
 HOP = 64
 
 y, sr = librosa.load(sys.argv[1], sr=44100, mono=True)
@@ -66,7 +66,7 @@ export const MUSIC_TRIM_BEFORE = {trim};
 /** First beat, in film frames. */
 export const FIRST_BEAT_FRAME = {beats[0]};
 
-/** Every beat of the 900-frame film, 8 beats (2 bars) a row. The song drops again every 16 beats. */
+/** Every beat of the 1010-frame film, 8 beats (2 bars) a row. The song drops again every 16 beats. */
 export const BEAT_FRAMES: readonly number[] = [
 {rows}
 ];

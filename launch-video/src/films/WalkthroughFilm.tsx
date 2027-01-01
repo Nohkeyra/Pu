@@ -12,17 +12,17 @@ import { Finish, World } from "../kit/World";
 import { C, EASE, FONT } from "../theme";
 
 /** 50.7 s, 19 bars. New chapters start on bars 2, 6, 9, 12, 14 and 17; the song breathes in before 6, 12 and 17. */
-export const WALK_LENGTH = 1520;
+export const WALK_LENGTH = 1565;
 const bar = (n: number) => b(n * 4);
-const AT = { one: bar(2), two: bar(6), three: bar(9), four: bar(12), sent: bar(14), status: b(61), ride: b(65), close: bar(17) };
-const BEATS = beatList(b, 76);
+const AT = { one: bar(2), two: bar(6), three: bar(9), four: bar(12), sent: bar(14), status: b(61), ride: b(65), close: bar(17), off: b(70), code: bar(18) };
+const BEATS = beatList(b, 78);
 
 const CUES: Cue[] = [
   ["pop", 20], ["whoosh", b(4) + 20], ["click", b(10)], ["click", b(12)], ["click", b(14)], ["gear", b(14) + 4], ["gear", b(15) + 6, 0.8], ["click", b(16)], ["click", b(19)], ["click", AT.two - 5],
   ["gear", b(25) + 4, 0.7], ["gear", b(26) + 6, 0.5], ["click", b(30)], ["ding", b(30) + 4, 0.7], ["click", AT.three - 5],
   ["typing", b(37) + 1, 1, 19], ["typing", b(38) + 13, 1, 12], ["typing", b(40) + 5, 1, 10], ["click", b(42)], ["typing", b(43) + 9, 1, 24], ["click", AT.four - 5],
   ...[49, 50, 51, 52, 53, 54].map((n): Cue => ["ding", b(n), 0.45]), ["click", b(55)], ["power", b(57)], ["camera", b(58), 0.8],
-  ["ding", b(62), 0.7], ["ding", b(63), 0.7], ["ding", b(64), 0.7], ...[AT.two, AT.three, AT.four, AT.sent, AT.status, AT.ride].map((at): Cue => ["whoosh", at + 2, 0.8]), ["ding", AT.close - 8, 0.8], ["impact", AT.close, 0.8], ["whoosh", b(69) - 5], ["pop", b(69)], ["pop", b(69) + 8], ["ding", b(69) + 16],
+  ["ding", b(62), 0.7], ["ding", b(63), 0.7], ["ding", b(64), 0.7], ...[AT.two, AT.three, AT.four, AT.sent, AT.status, AT.ride].map((at): Cue => ["whoosh", at + 2, 0.8]), ["ding", AT.close - 8, 0.8], ["impact", AT.close, 0.8], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["pop", AT.code + 10], ["ding", AT.code + 20],
 ];
 
 const LIGHTS = [
@@ -32,7 +32,9 @@ const LIGHTS = [
   { at: AT.three, over: 50, pose: { x: 200, y: 1300, size: 1000, power: 0.75 } },
   { at: AT.four, over: 50, pose: { x: 860, y: 900, size: 1100, power: 0.85 } },
   { at: AT.sent, over: 30, pose: { x: 540, y: 950, size: 1250, power: 1 } },
-  { at: AT.close, over: 14, pose: { x: 540, y: 700, size: 1300, power: 1.1 } },
+  { at: AT.close, over: 14, pose: { x: 540, y: 640, size: 1300, power: 1.1 } },
+  { at: AT.off, over: 14, pose: { x: 540, y: 640, size: 700, power: 0.25 } },
+  { at: AT.code - 1, over: 5, pose: { x: 540, y: 960, size: 1500, power: 1.3 } },
 ];
 
 const wide = pose({ s: 0.92, y: 1215 });
@@ -139,8 +141,8 @@ const Close = () => {
   const t = (f - AT.close) / 2;
   const waving = 34 + Math.abs(((t + 11) % 22) - 11);
   return (
-    <EndCard at={AT.close} code={b(69)} swell={swell}
-      beside={<Mascot still={waving} x={mix(1120, 600, bounce(f, b(69) + 4))} y={290} width={560} />} />
+    <EndCard at={AT.close} off={AT.off} code={AT.code} swell={swell}
+      behind={<Mascot still={waving} x={260} y={mix(700, 345, bounce(f, AT.code + 6))} width={560} />} />
   );
 };
 
@@ -154,7 +156,7 @@ export const WalkthroughFilm = () => (
     <Shot name="5 After" from={AT.sent} to={AT.close}><After /></Shot>
     <Shot name="6 Close" from={AT.close} to={WALK_LENGTH}><Close /></Shot>
     <Finish />
-    <Music file="walkthrough-music.mp3" trim={WALK_TRIM} gain={0.78} />
+    <Music file="walkthrough-music.mp3" trim={WALK_TRIM} gain={0.78} dip={{ from: AT.off - 4, to: AT.code }} />
     <Sounds cues={CUES} mix={0.68} />
   </AbsoluteFill>
 );

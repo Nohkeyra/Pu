@@ -1,17 +1,28 @@
 import { Audio } from "@remotion/media";
-import { AbsoluteFill, Img, interpolate, staticFile, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, interpolate, Sequence, staticFile, useVideoConfig } from "remotion";
 import { C, EASE } from "../theme";
 import { FPS, go, useFilm } from "./motion";
 import { H, W } from "./Phone";
 
-/** Song with a 3-frame fade in (the first beat must stay sharp) and a 2-second fade out. */
-export const Music = ({ file, trim, gain = 1 }: { file: string; trim: number; gain?: number }) => {
-  const { durationInFrames } = useVideoConfig();
-  return (
-    <Audio src={staticFile(file)} trimBefore={trim} volume={(f) =>
-      gain * interpolate(f, [0, 3, durationInFrames - 2 * FPS, durationInFrames - 1], [0.4, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
-    } />
-  );
+type Dip = { from: number; to: number };
+
+/** Song with a 3-frame fade in (the first beat must stay sharp) and a 1.3-second fade out.
+ *  `dip`: sinks at `from` and is back at full strength exactly on `to`. `repeats`: at film frame `at` the song goes on from its own film frame `from` (a whole number of bars away). */
+export const Music = ({ file, trim, gain = 1, dip, repeats = [] }: { file: string; trim: number; gain?: number; dip: Dip; repeats?: readonly { at: number; from: number }[] }) => {
+  const { durationInFrames: end } = useVideoConfig();
+  const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+  const level = (f: number) => gain
+    * interpolate(f, [0, 3, end - 1.3 * FPS, end - 1], [0.4, 1, 1, 0], clamp)
+    * interpolate(f, [dip.from, dip.from + 12, dip.to - 2, dip.to], [1, 0.14, 0.1, 1], clamp);
+  const parts = [{ at: 0, from: 0 }, ...repeats];
+  return parts.map(({ at, from }, i) => {
+    const until = parts[i + 1]?.at ?? end;
+    return (
+      <Sequence key={at} name={`Song ${i + 1}`} from={at} durationInFrames={until - at} layout="none">
+        <Audio src={staticFile(file)} trimBefore={trim + from} volume={(f) => level(f + at)} />
+      </Sequence>
+    );
+  });
 };
 
 /** App screens that push each other aside, as in the app. */

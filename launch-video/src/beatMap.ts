@@ -8,7 +8,7 @@ export const MUSIC_TRIM_BEFORE = 211;
 /** First beat, in film frames. */
 export const FIRST_BEAT_FRAME = 0;
 
-/** Every beat of the 900-frame film, 8 beats (2 bars) a row. The song drops again every 16 beats. */
+/** Every beat of the 1010-frame film, 8 beats (2 bars) a row. The song drops again every 16 beats. */
 export const BEAT_FRAMES: readonly number[] = [
   0, 14, 28, 42, 55, 69, 83, 97,
   111, 124, 138, 152, 166, 180, 193, 207,
@@ -18,5 +18,6 @@ export const BEAT_FRAMES: readonly number[] = [
   552, 566, 580, 594, 607, 621, 635, 649,
   663, 676, 690, 704, 718, 732, 745, 759,
   773, 787, 801, 814, 828, 842, 856, 870,
-  883, 897,
+  883, 897, 911, 925, 939, 952, 966, 980,
+  994, 1008,
 ];

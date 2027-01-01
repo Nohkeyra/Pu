@@ -8,20 +8,29 @@ import { Words } from "./Type";
 const PANEL = 660;
 const QUIET = 4;
 
-/** The gold dot falls from the sign and opens into the download code. The code builds itself from the centre outwards, then stays perfectly still so that it can be scanned. */
-const Code = ({ at, y }: { at: number; y: number }) => {
+const PANEL_Y = 630;
+const CENTRE = PANEL_Y + PANEL / 2;
+const SIGN_Y = 640;
+const FALL = 11;
+
+/** The gold dot left by the sign hangs while the song sinks, falls, and opens on landing into the download code. The code builds itself from the centre outwards and stays perfectly still so that it can be scanned. */
+const Code = ({ from, at }: { from: number; at: number }) => {
   const f = useFilm();
-  const fall = go(f, at - 11, 11, EASE.in);
-  const open = bounce(f, at, 16, 150);
-  const size = mix(76, PANEL, open);
-  if (fall <= 0) return null;
+  const open = bounce(f, at, 14, 150);
+  const spark = bounce(f, from, 10, 170);
+  const dot = spark * (72 + 6 * Math.sin((f - from) / 3.4));
+  const fall = go(f, at - FALL, FALL, (t) => t * t);
+  const lift = go(f, at - FALL - 7, 7, EASE.inOut) * (1 - fall) * 46;
+  const stretch = f < at ? 1 + 0.5 * fall : 1;
+  const size = f < at ? dot : mix(44, PANEL, open);
+  if (f < from) return null;
   const side = QR.length + QUIET * 2;
   return (
-    <div style={{ position: "absolute", left: 540 - PANEL / 2, top: y, width: PANEL, height: PANEL, transform: `translateY(${(1 - fall) * -760}px)`, opacity: Math.min(1, fall * 6) }}>
-      <div style={{ position: "absolute", left: (PANEL - size) / 2, top: (PANEL - size) / 2, width: size, height: size, borderRadius: mix(38, 46, open), backgroundColor: C.gold, boxShadow: "0 20px 90px rgba(255,150,40,.5)" }} />
+    <div style={{ position: "absolute", left: 540 - PANEL / 2, top: PANEL_Y, width: PANEL, height: PANEL, transform: `translateY(${(1 - fall) * (SIGN_Y - CENTRE) - lift}px) scale(${1 / Math.sqrt(stretch)}, ${stretch})` }}>
+      <div style={{ position: "absolute", left: (PANEL - size) / 2, top: (PANEL - size) / 2, width: size, height: size, borderRadius: f < at ? size / 2 : mix(22, 46, open), backgroundColor: C.gold, boxShadow: "0 0 90px rgba(255,150,40,.6)" }} />
       <svg viewBox={`0 0 ${side} ${side}`} width={PANEL} height={PANEL} style={{ position: "absolute" }} shapeRendering="crispEdges">
         {QR.flatMap((row, r) => [...row].map((on, c) => {
-          const s = on === "1" ? go(f, at + 5 + Math.hypot(r - 22, c - 22) * 0.55, 6) : 0;
+          const s = on === "1" ? go(f, at + 3 + Math.hypot(r - 22, c - 22) * 0.4, 6) : 0;
           return s > 0 ? <rect key={`${r}-${c}`} x={QUIET + c + (1 - s) / 2} y={QUIET + r + (1 - s) / 2} width={s} height={s} fill={C.ink} /> : null;
         }))}
       </svg>
@@ -29,17 +38,23 @@ const Code = ({ at, y }: { at: number; y: number }) => {
   );
 };
 
-/** Last seconds of every film: the sign strikes, then makes room for the code. `beside` = something standing next to the sign. */
-export const EndCard = ({ at, code, swell, beside }: { at: number; code: number; swell: number; beside?: React.ReactNode }) => {
+/** Last seconds of every film: the sign strikes, goes out at `off` and leaves one gold dot in the dark; on `code` the song returns and the dot opens. `behind` = something that looks over the code. */
+export const EndCard = ({ at, off, code, swell, behind }: { at: number; off: number; code: number; swell: number; behind?: React.ReactNode }) => {
   const f = useFilm();
-  const up = go(f, code - 6, 16, EASE.inOut);
+  const out = go(f, off, 15, EASE.in);
+  const flicker = f >= off && f < off + 7 && (f - off) % 4 < 2 ? 0.45 : 1;
   return (
     <>
-      <Sign at={at + 2} x={mix(540, beside ? 350 : 540, up)} y={mix(700, 470, up)} size={mix(1120, beside ? 640 : 840, up)} swell={swell} />
-      {beside}
+      {out >= 1 ? null : (
+        <div style={{ position: "absolute", inset: 0, transformOrigin: `540px ${SIGN_Y}px`, transform: `scale(${1 - 0.95 * out})`, opacity: 1 - 0.3 * out, filter: f < off ? undefined : `brightness(${flicker * (1 - 0.5 * out)})` }}>
+          <Sign at={at + 2} y={SIGN_Y} size={1120} swell={swell} />
+        </div>
+      )}
       <Flash at={at} power={0.45} />
-      <Code at={code} y={880} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1610, transform: `scale(${1 + 0.03 * swell})` }}><Words text="Download Now!" at={code + 12} until={9999} size={104} weight={800} /></div>
+      {f < code ? null : behind}
+      <Code from={off + 11} at={code} />
+      <Flash at={code} power={0.6} />
+      <div style={{ position: "absolute", left: 0, right: 0, top: PANEL_Y + PANEL + 90, transform: `scale(${1 + 0.03 * swell})` }}><Words text="Download Now!" at={code + 8} until={9999} size={112} weight={800} /></div>
     </>
   );
 };

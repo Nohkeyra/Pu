@@ -15,15 +15,15 @@ import { Year } from "../kit/Year";
 import { C, EASE, FONT } from "../theme";
 
 /** 30 s. Scenes change on bar lines; the song drops on beats 0, 16, 32, 48 and 64. */
-export const LAUNCH_LENGTH = 900;
-const AT = { order: b(10), dish: b(16), date: b(32), track: b(36), close: b(48), end: LAUNCH_LENGTH };
-const BEATS = beatList(b, 66);
+export const LAUNCH_LENGTH = 1008;
+const AT = { order: b(10), dish: b(16), date: b(32), track: b(36), close: b(48), sign: b(56), off: b(62), code: b(64), end: LAUNCH_LENGTH };
+const BEATS = beatList(b, 73);
 
 const CUES: Cue[] = [
   ["scratch", b(1) - 6, 1, 9], ["brush", b(1) + 4], ["swish", b(2) - 5], ["swish", b(2) - 2], ["impact", b(2), 0.7], ["scratch", b(3) - 5, 0.8, 8],
   ["riser", b(6)], ["power", b(6), 0.9], ["gear", b(11) + 6, 0.8], ["whoosh", b(10) - 2], ["click", b(14)], ["whoosh", b(14) + 14],
   ["punch", b(16)], ...[17, 18, 19, 20, 21, 22, 23].map((n): Cue => ["pop", b(n) - 4, 0.7]), ["riser", b(24)], ["pop", b(24) + 14], ["impact", b(24)], ["gear", b(28), 0.9], ["whoosh", b(32)], ["click", b(34)], ["whoosh", b(36)], ["ding", b(34) + 4, 0.7], ["ding", b(47) - 2],
-  ["shutter", b(48)], ["camera", b(49)], ["shutter", b(50)], ["camera", b(51)], ["impact", b(52), 0.9], ["whoosh", b(54) - 5], ["pop", b(54)], ["ding", b(54) + 16],
+  ["shutter", b(48)], ["camera", b(50)], ["shutter", b(52)], ["camera", b(54)], ["impact", AT.sign, 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", AT.code + 16],
 ];
 
 const LIGHTS = [
@@ -36,7 +36,9 @@ const LIGHTS = [
   { at: b(24) - 8, over: 16, pose: { x: 540, y: 900, size: 1250, power: 1.15 } },
   { at: AT.date, pose: { x: 900, y: 700, size: 1000, power: 0.75 } },
   { at: AT.track, pose: { x: 200, y: 1100, size: 1050, power: 0.7 } },
-  { at: b(52) - 6, over: 12, pose: { x: 540, y: 700, size: 1300, power: 1.1 } },
+  { at: AT.sign - 6, over: 12, pose: { x: 540, y: 640, size: 1300, power: 1.1 } },
+  { at: AT.off, over: 14, pose: { x: 540, y: 640, size: 700, power: 0.25 } },
+  { at: AT.code - 1, over: 5, pose: { x: 540, y: 960, size: 1500, power: 1.3 } },
 ];
 
 const Hook = () => {
@@ -144,12 +146,12 @@ const Close = () => {
   const swell = beatSwell(f, BEATS);
   return (
     <>
-      <Photo file="corner" tall at={b(48)} until={b(49)} />
-      <Photo file="lontong" at={b(49)} until={b(50)} focus={52} />
-      <Photo file="nasi-lemak" at={b(50)} until={b(51)} focus={46} />
-      <Photo file="soto" at={b(51)} until={b(52)} focus={54} />
-      {f < b(52) ? null : (
-        <EndCard at={b(52)} code={b(54)} swell={swell} />
+      <Photo file="corner" tall at={b(48)} until={b(50)} />
+      <Photo file="lontong" at={b(50)} until={b(52)} focus={52} />
+      <Photo file="nasi-lemak" at={b(52)} until={b(54)} focus={46} />
+      <Photo file="soto" at={b(54)} until={AT.sign} focus={54} />
+      {f < AT.sign ? null : (
+        <EndCard at={AT.sign} off={AT.off} code={AT.code} swell={swell} />
       )}
     </>
   );
@@ -165,7 +167,7 @@ export const LaunchFilm = () => (
     <Shot name="5 Track" from={AT.track} to={AT.close}><Track /></Shot>
     <Shot name="6 Close" from={AT.close} to={AT.end}><Close /></Shot>
     <Finish />
-    <Music file="bg-music.mp3" trim={MUSIC_TRIM_BEFORE} gain={0.78} />
+    <Music file="bg-music.mp3" trim={MUSIC_TRIM_BEFORE} gain={0.78} dip={{ from: AT.off - 4, to: AT.code }} />
     <Sounds cues={CUES} mix={0.78} />
   </AbsoluteFill>
 );
