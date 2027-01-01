@@ -100,7 +100,7 @@ def roof(p,b,h,s,q):
       e=p.minimum_rotated_rectangle;m=min(math.dist(*e.exterior.coords[:2]),math.dist(*e.exterior.coords[1:3]));r=p.buffer(-m/2*u,join_style=2)
     else:r=affinity.scale(p,k,k,origin=c)
     if not r.is_empty:add(r,h-q+q*i/n,h-q+q*(i+1)/n)
-def zones(p,top):
+def zones(p,known=None):
   """A large building of several heights: the satellite's own steps, drawn within the outline."""
   r=raster(p)
   if r is None:return None
@@ -115,8 +115,13 @@ def zones(p,top):
     cut=lo+(hi-lo)*(i-.5)/n;top=lo+(hi-lo)*i/n;m=((v>cut)&g).astype('uint8');Q=[shape(a) for a,z in rshapes(m,mask=m>0,transform=t)]
     Q=[q.buffer(3,join_style=2).buffer(-5,join_style=2).buffer(2,join_style=2).simplify(2.2).buffer(0) for q in Q if q.area>120]
     u=unary_union([q for q in Q if q.area>100]).intersection(p) if Q else None
-    if u is not None and not u.is_empty:out.append((u,prev,top));prev=top
-  return out if len(out)>1 else None
+    if u is None or u.is_empty:continue
+    low=out[-1][0].difference(u)
+    if low.buffer(-6).area<120:u=out[-1][0]
+    out.append((u,prev,top));prev=top
+  if known:
+    k=known/prev;out=[(a,b*k,c*k) for a,b,c in out]
+  return out if any(a.area<p.area*.97 for a,_,_ in out) else None
 def tiers(p):
   # The minaret of the Putra mosque: five tiers, each smaller than the one below, 116 m (New Straits Times, 22 Sep 2018).
   c=p.centroid;return [(affinity.scale(p,k,k,origin=c),b,t) for k,b,t in((1,0,42),(.84,42,64),(.68,64,82),(.52,82,95))]+[(affinity.scale(p,.4,.4,origin=c),95,116,'pyramidal',16)]
@@ -135,6 +140,13 @@ def onhill(p,t):
   # It stands on a hill, which the satellite counts as building.
   return (max(4,(sat(p) or 12)*.55),)
 CAP=[(Point(*W(101.6874,2.9171)),110,justice),(Point(*W(101.6771,2.8948)),175,onhill),(Point(*W(101.68925,2.93585)),120,lambda p,t:(num(t,'height') or 8,)),(Point(*W(101.69232,2.93869)),118,perdana)]
+def pjh(p):
+  # Twelve storeys with lower wings on the side of the roundabout (pjh.com.my, and the satellite).
+  top=12*3.9+1;r=raster(p,60);a=p.buffer(55);h,s_,t,_=r
+  m=((s_>.45)&(h>12)).astype('uint8');Q=[shape(g).buffer(2,join_style=2).buffer(-2,join_style=2).simplify(2) for g,z in rshapes(m,mask=m>0,transform=t)]
+  c=p.centroid;w=[q for g in Q for q in getattr(g.intersection(a).difference(p.buffer(1)).buffer(-3).buffer(3,join_style=2),'geoms',[g.intersection(a).difference(p.buffer(1)).buffer(-3).buffer(3,join_style=2)]) if q.area>150 and q.distance(p)<6 and q.centroid.x>c.x-25]
+  PJH.extend(w);return[(p,0,top)]+[(q.simplify(1.5),0,max(12,(sat(q) or 30)*.54)) for q in w]
+PJH=[];FIX[449232682]=pjh
 T0=time.time();L=[(x,geom(x)) for x in osm];L=[(x,p) for x,p in L if p is not None]
 parts=[(x,p) for x,p in L if 'building:part' in x['tags']];PT=STRtree([p for _,p in parts]);st=dict(part=0,tag=0,zone=0,sat=0,guess=0,ml=0,hid=0);B=[]
 for x,p in L:
@@ -157,12 +169,12 @@ for x,p in L:
   h=height(t,p);b=num(t,'min_height') or (num(t,'building:min_level') or 0)*3.9;s=t.get('roof:shape');q=num(t,'roof:height')
   if s in('dome','onion','round','pyramidal','hipped','gabled'):
     w=math.sqrt(p.area);q=min(q or w*({'dome':.5,'onion':.6}.get(s,.25)),h*.7);roof(p,b,h,s,q);st['part']+=1;continue
-  z=zones(p,h) if p.area>1200 and not num(t,'height') and 'building:part' not in t else None
+  z=zones(p,h if num(t,'building:levels') else None) if p.area>1200 and not num(t,'height') and 'building:part' not in t else None
   if z:
     for a in z:add(*a)
     st['zone']+=1;continue
   add(p,b,h);st['tag' if num(t,'height') or num(t,'building:levels') else 'sat' if p.area>40 and sat(p) else 'guess']+=1
-BT=STRtree(B)
+B+=PJH;BT=STRtree(B)
 for f in json.load(open('ob.geojson'))['features']:
   r=f['properties']['sources'][0]['dataset']
   if r=='OpenStreetMap':continue
@@ -170,7 +182,7 @@ for f in json.load(open('ob.geojson'))['features']:
   if p.area<25 or any(B[i].intersection(p).area>.15*p.area for i in BT.query(p)):continue
   s=sat(p);r=raster(p)
   if not s and (r is None or np.median(r[1][r[3]] if r[3].any() else [0])<.25):continue
-  z=zones(p,0) if p.area>1200 else None
+  z=zones(p) if p.area>1200 else None
   for a in z or [(p,0,max(3.5,(s or 5)*.9))]:add(*a)
   st['ml']+=1
 F=[]
