@@ -1,7 +1,7 @@
 import { Audio } from "@remotion/media";
 import { AbsoluteFill, Img, interpolate, Sequence, staticFile, useVideoConfig } from "remotion";
 import { C, EASE } from "../theme";
-import { FPS, MOMENTS, go, useFilm } from "./motion";
+import { beatSwell, FPS, MOMENTS, go, useFilm } from "./motion";
 import { H, W } from "./Phone";
 
 type Dip = { from: number; to: number };
@@ -74,6 +74,19 @@ export const Photo = ({ file, at, until, focus = 50, tall = false }: { file: str
         transform: `scale(${1.2 - 0.14 * settle + (f - at) * 0.0016})`, filter: `brightness(${1.7 - 0.62 * settle}) saturate(1.08)`,
         maskImage: "linear-gradient(transparent, #000 18%, #000 82%, transparent)",
       }} />
+    </AbsoluteFill>
+  );
+};
+
+/** The whole picture takes a small push and a warm breath on every bass hit of the song, so that the eye hears it too.
+ *  The key redraws it from scratch each frame: inside a scaled layer Chromium kept a sign's old brightness in every other frame. */
+export const Kick = ({ hits, power = 1, children }: { hits: readonly number[]; power?: number; children: React.ReactNode }) => {
+  const f = useFilm();
+  const k = power * beatSwell(f, hits);
+  return (
+    <AbsoluteFill key={Math.round(f * 64)} style={{ transform: `scale(${1 + 0.034 * k})` }}>
+      {children}
+      <AbsoluteFill style={{ opacity: 0.07 * k, background: "radial-gradient(circle at 50% 45%, #FFD08A, rgba(255,140,40,.5) 55%, transparent 100%)", mixBlendMode: "screen" }} />
     </AbsoluteFill>
   );
 };

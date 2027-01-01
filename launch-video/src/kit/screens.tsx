@@ -165,9 +165,9 @@ export const Paper = ({ width, on, style }: { width: number; on: number; style?:
       <div style={{ display: "flex", flexDirection: "column", gap: 4 * u }}>
         {bar(48, C.inkSoft, 0)}{bar(34, C.line, 1)}
         <div style={{ height: 4 * u }} />
-        {[0, 1, 2].map((i) => <div key={i} style={{ display: "flex", justifyContent: "space-between" }}>{bar(44, C.line, 2 + i)}{bar(14, C.line, 3 + i)}</div>)}
+        {[44, 36, 48, 40, 30].map((w, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between" }}>{bar(w, C.line, 1.5 + i)}{bar(14, C.line, 2 + i)}</div>)}
         <div style={{ height: 3 * u }} />
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>{bar(30, C.gold, 7, 6)}</div>
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>{bar(38, C.gold, 7, 9)}</div>
       </div>
     </div>
   );

@@ -39,7 +39,7 @@ const Code = ({ from, at }: { from: number; at: number }) => {
 };
 
 /** Last seconds of every film: the sign strikes, goes out at `off` and leaves one gold dot in the dark; on `code` the song returns and the dot opens. `behind` = something that looks over the code. */
-export const EndCard = ({ at, off, code, say = code + 8, swell, behind }: { at: number; off: number; code: number; say?: number; swell: number; behind?: React.ReactNode }) => {
+export const EndCard = ({ at, off, code, say = code + 8, lights = [at + 1, at + 5, at + 10], swell, behind }: { at: number; off: number; code: number; say?: number; lights?: readonly [number, number, number]; swell: number; behind?: React.ReactNode }) => {
   const f = useFilm();
   const out = go(f, off, 15, EASE.in);
   const flicker = f >= off && f < off + 7 && (f - off) % 4 < 2 ? 0.45 : 1;
@@ -47,7 +47,7 @@ export const EndCard = ({ at, off, code, say = code + 8, swell, behind }: { at: 
     <>
       {out >= 1 ? null : (
         <div style={{ position: "absolute", inset: 0, transformOrigin: `540px ${SIGN_Y}px`, transform: `scale(${(1 + 0.07 * go(f, at, off - at, (t) => t)) * (1 - 0.95 * out)})`, opacity: 1 - 0.3 * out, filter: f < off ? undefined : `brightness(${flicker * (1 - 0.5 * out)})` }}>
-          <Sign at={at + 2} y={SIGN_Y} size={1080} swell={swell} />
+          <Sign lights={lights} show={at - 12} y={SIGN_Y} size={1080} swell={swell} />
         </div>
       )}
       <Flash at={at} power={0.45} />

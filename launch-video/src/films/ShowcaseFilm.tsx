@@ -1,27 +1,28 @@
 import { AbsoluteFill, Img, staticFile } from "remotion";
-import { beatList, SHOW_TRIM, showBeat as b } from "../beats";
+import { SHOW_BASS, SHOW_TRIM, showBeat as b } from "../beats";
 import { EndCard } from "../kit/EndCard";
 import { Icon } from "../kit/Icon";
 import { MapView } from "../kit/MapView";
 import { beatSwell, bounce, go, mix, poses, Shot, useFilm, wave } from "../kit/motion";
 import { H, Phone, pose, Touch, W } from "../kit/Phone";
 import { CalendarScreen, EventScreen, MENU, MenuScreen, Paper, SPOT } from "../kit/screens";
+import { Sign } from "../kit/Sign";
 import { type Cue, Sounds } from "../kit/Sounds";
-import { BottomShade, Exit, Flash, Music } from "../kit/stage";
+import { BottomShade, Exit, Flash, Kick, Music, Photo } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
 import { DishCard } from "../kit/ui";
 import { Finish, World } from "../kit/World";
 import { C, EASE, FONT } from "../theme";
 
-/** 30 s, 48 beats. Two quiet bars, then the drums: one feature a bar, the exploded drink gets two. */
-export const SHOW_LENGTH = 1015;
-const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: b(28), map: b(32), paper: b(36), rating: b(39), sign: b(43), off: b(46) - 6, code: b(48), end: SHOW_LENGTH };
-const BEATS = beatList(b, 54);
+/** 32.6 s. One feature a bar, the exploded drink gets two; everything that strikes does so on the bass (SHOW_BASS). */
+export const SHOW_LENGTH = 978;
+const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: b(28), map: b(32), paper: b(36), rating: b(40), sign: b(44), off: b(46.5), code: b(48), end: SHOW_LENGTH };
+const BASS = SHOW_BASS.map(b);
 
 const CUES: Cue[] = [
-  ["whoosh", 12, 0.7], ["power", b(2), 0.9], ["whoosh", b(5), 0.8], ["riser", b(8)], ["impact", b(8), 0.7], ["click", b(9)], ...[0, 1, 2].map((i): Cue => ["pop", b(9) + 3 + i * 6]), ["punch", b(12)], ["gear", b(16)], ["gear", b(17) + 4, 0.7],
-  ...[AT.calendar, AT.theme, AT.language, AT.map].map((at): Cue => ["whoosh", at]), ["ding", b(21)], ["click", b(23) - 6], ["click", b(25)], ["click", b(27)], ["click", b(29)], ["click", b(30)], ["click", b(31)], ["ding", b(35), 0.8],
-  ["shutter", b(36)], ["camera", b(37)], ["ding", b(38)], ...[0, 1, 2, 3, 4].map((i): Cue => ["ding", b(39) + 8 + i * 4, 0.6]), ["impact", AT.sign, 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", AT.code + 16],
+  ["power", b(4), 0.7], ["power", b(5), 0.7], ["impact", b(6), 0.6], ["whoosh", b(6.5), 0.8], ["riser", b(8)], ["impact", b(8), 0.7], ["click", b(10.5)], ...[0, 1, 2].map((i): Cue => ["pop", b(10.5) + 3 + i * 6]), ["punch", b(14.5)], ["gear", b(16)], ["gear", b(18.5), 0.7],
+  ...[AT.calendar, AT.theme, AT.language, AT.map].map((at): Cue => ["whoosh", at]), ["ding", b(21.5)], ["click", b(22.5)], ["click", b(26.5)], ["click", b(30.5)], ["ding", b(35), 0.8],
+  ["shutter", b(36)], ["camera", b(37)], ["ding", b(38)], ...[0, 1, 2, 3, 4].map((i): Cue => ["ding", b(40) + 8 + i * 4, 0.6]), ["impact", AT.sign, 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", AT.code + 16],
 ];
 
 const LIGHTS = [
@@ -39,19 +40,19 @@ const LIGHTS = [
 const Intro = () => {
   const f = useFilm();
   const phone = poses(f, [
-    { at: 0, pose: pose({ y: 1960, ry: 58, rx: 24, rz: -10, s: 0.84 }) },
-    { at: 0, over: 50, pose: pose({ y: 1060, ry: 18, rx: 10, rz: -3, s: 0.98 }) },
-    { at: AT.drink - 12, over: 12, pose: pose({ y: 960, ry: 0, rx: 0, rz: 0, s: 1.9 }) },
+    { at: -1, pose: pose({ fy: 360, y: 930, s: 1.58 }) },
+    { at: 0, over: b(6) + 20, pose: pose({ fy: 360, y: 930, s: 1.74 }) },
+    { at: b(6.5) - 5, over: 15, pose: pose({ y: 975, ry: 16, rx: 8, rz: -3, s: 1.02 }) },
+    { at: AT.drink - 7, over: 7, pose: pose({ y: 960, ry: 0, rx: 0, rz: 0, s: 1.9 }) },
   ]);
-  const lit = go(f, b(2), 10);
-  const home = go(f, b(5) - 2, 16);
+  const home = go(f, b(6.5) + 2, 11);
   return (
     <Exit until={AT.drink}>
       <Phone at={phone}>
         <div style={{ position: "absolute", width: W, height: H, backgroundColor: "#0c0807" }} />
-        <div style={{ opacity: lit }}>
+        <div>
           <div style={{ position: "absolute", width: W, height: H, background: "radial-gradient(circle at 50% 42%, #4a2410, #150d0b 70%)" }} />
-          <Img src={staticFile("brand/neon-sign.webp")} style={{ position: "absolute", left: 16, top: 170, width: 380, filter: `brightness(${0.4 + 0.6 * lit})`, maskImage: "radial-gradient(ellipse 50% 46% at 50% 48%, #000 78%, transparent 100%)" }} />
+          <Sign lights={[b(4), b(5), b(6)]} show={-12} x={W / 2} y={360} size={400} swell={f > b(6) ? beatSwell(f, BASS) : 0} />
         </div>
         {home > 0 ? <div style={{ position: "absolute", width: W, height: H, overflow: "hidden", transform: `translateY(${(1 - home) * H}px)` }}><EventScreen office={0} breakfast={0} pax={20} box={0} press={0} /></div> : null}
       </Phone>
@@ -67,12 +68,12 @@ const DRINK = [
 
 const Drink = () => {
   const f = useFilm();
-  const join = b(12);
+  const join = b(14.5);
   const back = go(f, join - 9, 10, EASE.in);
   const k = 1.06;
-  const tap = b(9);
-  // Whole glass first; the tap opens it, beat 12 closes it again.
-  const grow = f < join - 2 ? 1 - go(f, tap, 14) : bounce(f, join - 2, 11);
+  const tap = b(10.5);
+  // Whole glass first; the tap opens it, beat 14.5 closes it again.
+  const grow = f < join - 2 ? (1 + 0.16 * go(f, AT.drink, tap - AT.drink, (t) => t)) * (1 - go(f, tap, 14)) : bounce(f, join - 2, 11) + 0.16 * go(f, join, AT.menu - join, (t) => t);
   return (
     <Exit until={AT.menu}>
       <div style={{ position: "absolute", left: 540 - 400 * k, top: 265 }}>
@@ -92,7 +93,7 @@ const Drink = () => {
           );
         })}
       </div>
-      <div style={{ position: "absolute", left: 540, top: 1140, transform: "scale(2.6)" }}><Touch at={tap} x={0} y={0} /></div>
+      {f > tap + 3 ? null : <div style={{ position: "absolute", left: 540, top: 1140, transform: "scale(2.6)" }}><Touch at={tap} x={0} y={0} /></div>}
       <Flash at={join} power={0.45} />
     </Exit>
   );
@@ -100,7 +101,7 @@ const Drink = () => {
 
 const Menu = () => {
   const f = useFilm();
-  const run = go(f, AT.menu - 4, 110, EASE.out);
+  const run = 0.4 * go(f, AT.menu - 6, 36) + 0.35 * go(f, b(18.5) - 5, 34) + 0.25 * go(f, AT.menu, AT.calendar - AT.menu, (t) => t);
   return (
     <Exit until={AT.calendar}>
       <div style={{ position: "absolute", left: 540, top: 1060, transform: `perspective(1800px) rotateX(${28 - 8 * run}deg) rotateZ(-14deg) scale(${1.25 - 0.1 * run})` }}>
@@ -126,21 +127,23 @@ const Calendar = () => {
       <Phone at={poses(f, [
         { at: 0, pose: pose({ x: 1500, y: 1100, ry: -50, rz: 8, s: 1.1, fy: 500 }) },
         { at: AT.calendar - 5, over: 20, pose: pose({ ry: -12, rx: 6, rz: 2, s: 1.3, fy: 440, y: 960 }) },
-        { at: b(22), over: 36, pose: pose({ ry: 8, rx: 4, rz: -1, s: 1.38, fy: 445, y: 950 }) },
+        { at: b(21.5) - 6, over: 16, pose: pose({ ry: 4, rx: 4, rz: 0, s: 1.5, fy: 445, y: 950 }) },
+        { at: b(22.5) - 7, over: 18, pose: pose({ ry: -5, rx: 2, rz: -1, s: 1.9, fx: SPOT.day[0], fy: SPOT.day[1], y: 940 }) },
+        { at: b(22.5) + 11, over: 24, pose: pose({ ry: -7, rx: 2, rz: -1.5, s: 2.02, fx: SPOT.day[0], fy: SPOT.day[1], y: 940 }) },
       ])}>
-        <CalendarScreen stars={bounce(f, b(21) - 3, 9)} pick={go(f, b(23) - 6, 10)} />
-        <Touch at={b(23) - 6} x={SPOT.day[0]} y={SPOT.day[1]} />
+        <CalendarScreen stars={bounce(f, b(21.5) - 3, 9)} pick={go(f, b(22.5), 10)} />
+        <Touch at={b(22.5)} x={SPOT.day[0]} y={SPOT.day[1]} />
       </Phone>
     </Exit>
   );
 };
 
 /** 0 = night, 1 = day. */
-const dayAt = (f: number) => go(f, b(25), 15, EASE.inOut) * (1 - go(f, b(27), 15, EASE.inOut));
+const dayAt = (f: number) => go(f, b(26.5) - 3, 11, EASE.inOut) * (f < AT.language ? 1 : 0);
 
 const Grade = () => <Finish day={dayAt(useFilm())} />;
 
-/** Light spreads from the sun button, then the night returns. */
+/** Light spreads from the sun button; the night returns with the next scene. */
 const Theme = () => {
   const f = useFilm();
   const day = dayAt(f);
@@ -148,7 +151,8 @@ const Theme = () => {
   const phone = poses(f, [
     { at: 0, pose: pose({ y: 2400, rx: -20, s: 0.95 }) },
     { at: AT.theme - 5, over: 18, pose: pose({ y: 985, ry: 10, rx: 3, s: 1.02 }) },
-    { at: b(25), over: 40, pose: pose({ y: 975, ry: -10, rx: 3, s: 1.07 }) },
+    { at: AT.theme + 13, over: 34, pose: pose({ y: 980, ry: 3, rx: 3, s: 1.06 }) },
+    { at: b(26.5) - 10, over: 38, pose: pose({ y: 975, ry: -10, rx: 3, s: 1.14 }) },
   ]);
   return (
     <Exit until={AT.language}>
@@ -156,8 +160,7 @@ const Theme = () => {
       <Phone at={phone} light={day}>
         <div style={{ position: "absolute", inset: 0, isolation: "isolate" }}><MenuScreen scroll={0} pick={0} press={0} /></div>
         <div style={{ position: "absolute", inset: 0, isolation: "isolate", clipPath: `circle(${radius}px at 335px 61px)` }}><MenuScreen scroll={0} pick={0} press={0} day={1} /></div>
-        <Touch at={b(25)} x={335} y={61} />
-        <Touch at={b(27)} x={335} y={61} />
+        <Touch at={b(26.5) - 3} x={335} y={61} />
       </Phone>
     </Exit>
   );
@@ -166,15 +169,16 @@ const Theme = () => {
 const WORDS = [["Tempah", "Order"], ["Jadual", "Calendar"], ["Kisah", "Story"]] as const;
 const Language = () => {
   const f = useFilm();
-  const english = (b(29) <= f && f < b(30)) || f >= b(31) ? 1 : 0;
-  const knob = go(f, b(29) - 3, 9) - go(f, b(30) - 3, 9) + go(f, b(31) - 3, 9);
-  const turned = [29, 30, 31].reduce((last, n) => (f >= b(n) - 3 ? b(n) - 3 : last), AT.language - 4);
+  const flip = b(30.5) - 3;
+  const english = f >= flip;
+  const knob = go(f, flip, 9);
+  const turned = english ? flip : AT.language - 4;
   return (
     <Exit until={AT.map}>
       {WORDS.map(([bm, en], i) => {
         const t = go(f, turned + i * 3, 13);
         return (
-          <div key={bm} style={{ position: "absolute", left: 0, right: 0, top: 410 + i * 235, textAlign: "center", fontFamily: FONT.brand, fontSize: 176, lineHeight: 1.25, color: i === 1 ? C.gold : C.cream, opacity: t, transform: `perspective(1200px) rotateX(${(1 - t) * 88}deg)`, transformOrigin: "50% 100%" }}>{english ? en : bm}</div>
+          <div key={bm} style={{ position: "absolute", left: 0, right: 0, top: 410 + i * 235 - 14 * go(f, AT.language, 75, (v) => v) * (1 - i), textAlign: "center", fontFamily: FONT.brand, fontSize: 176, lineHeight: 1.25, color: i === 1 ? C.gold : C.cream, opacity: t, transform: `perspective(1200px) rotateX(${(1 - t) * 88}deg)`, transformOrigin: "50% 100%" }}>{english ? en : bm}</div>
         );
       })}
       <div style={{ position: "absolute", left: 300, top: 1240, width: 480, height: 150, borderRadius: 75, backgroundColor: C.surface, border: `3px solid ${C.border}`, transform: `scale(${bounce(f, AT.language - 2)})` }}>
@@ -190,7 +194,7 @@ const Ride = () => {
   return (
     <Exit until={AT.paper}>
       <div style={{ position: "absolute", inset: 0, transform: `scale(${mix(1.25, 1, go(f, AT.map - 2, 24))})` }}>
-        <MapView width={1080} height={1920} zoom={2.5 + 0.35 * go(f, AT.map, 75, EASE.inOut)} centre={0.48} ride={mix(0.3, 0.93, go(f, AT.map - 8, 86, EASE.inOut))} drawn={go(f, AT.map - 10, 45, EASE.inOut)} swell={beatSwell(f, BEATS)} />
+        <MapView width={1080} height={1920} zoom={2.5 + 0.35 * go(f, AT.map, 75, EASE.inOut)} centre={0.48} ride={0.3 + 0.3 * go(f, AT.map - 3, b(34.5) - AT.map, (t) => t) + 0.33 * go(f, b(34.5) - 5, 24, EASE.inOut)} drawn={go(f, AT.map - 10, 45, EASE.inOut)} swell={beatSwell(f, BASS)} />
       </div>
       <BottomShade height={800} />
       <Caption bm="Jejak rider" en="" at={AT.map} until={AT.paper + 20} y={1500} size={130} />
@@ -204,10 +208,11 @@ const Quotation = () => {
     <Exit until={AT.rating}>
       {[-1, 1, 0].map((side, i) => {
         const t = bounce(f, AT.paper - 4 + i * 4, 13, 130);
-        const fan = go(f, b(37) - 4, 20);
-        return <Paper key={side} width={610} on={side ? 1 : go(f, AT.paper, 48, EASE.inOut)} style={{ position: "absolute", left: 235, top: 460, filter: side ? "brightness(.72)" : undefined, transform: `translate(${side * 130 * fan}px, ${(1 - t) * 1500 + Math.abs(side) * 36 * fan}px) rotate(${side * 11 * fan + (1 - t) * 25 + (side ? 0 : wave(f, 4) * 1)}deg)` }} />;
+        const fan = go(f, b(37) - 4, 14) + 0.25 * go(f, b(37) + 10, 50, (t) => t);
+        const sent = go(f, b(39) + 2 + i * 2, 15, EASE.in);
+        return <Paper key={side} width={610} on={side ? 1 : go(f, AT.paper - 3, 36)} style={{ position: "absolute", left: 235, top: 460, filter: side ? "brightness(.72)" : undefined, transform: `translate(${side * 130 * fan}px, ${(1 - t) * 1500 + Math.abs(side) * 36 * fan - sent * 2100}px) rotate(${side * 11 * fan + (1 - t) * 25 + (side ? 0 : wave(f, 4) * 1)}deg)` }} />;
       })}
-      <div style={{ position: "absolute", left: 756, top: 1170, width: 190, height: 190, borderRadius: "50%", backgroundColor: C.green, display: "grid", placeItems: "center", transform: `scale(${bounce(f, b(38) - 3, 10) * (1 + 0.05 * beatSwell(f, BEATS))})`, boxShadow: "0 24px 60px rgba(0,0,0,.5)" }}><Icon name="check" size={110} color={C.cream} width={3} /></div>
+      <div style={{ position: "absolute", left: 756, top: 1170, width: 190, height: 190, borderRadius: "50%", backgroundColor: C.green, display: "grid", placeItems: "center", transform: `translateY(${-2100 * go(f, b(39) + 6, 15, EASE.in)}px) scale(${bounce(f, b(38) - 3, 10) * (1 + 0.05 * beatSwell(f, BASS))})`, boxShadow: "0 24px 60px rgba(0,0,0,.5)" }}><Icon name="check" size={110} color={C.cream} width={3} /></div>
     </Exit>
   );
 };
@@ -217,25 +222,26 @@ const Rating = () => {
   const f = useFilm();
   return (
     <Exit until={AT.sign}>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 530, textAlign: "center", fontFamily: FONT.ui, fontSize: 480, fontWeight: 800, letterSpacing: -30, lineHeight: 1, color: C.gold, transform: `scale(${mix(1.6, 1, go(f, AT.rating - 4, 18))})`, opacity: go(f, AT.rating - 4, 7) }}>{mix(4, 4.9, go(f, AT.rating, 22)).toFixed(1)}</div>
+      <AbsoluteFill style={{ opacity: 0.42, filter: "blur(5px)" }}><Photo file="nasi-lemak" at={AT.rating - 1} until={AT.sign} focus={46} /></AbsoluteFill>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 530, textAlign: "center", fontFamily: FONT.ui, fontSize: 480, fontWeight: 800, letterSpacing: -30, lineHeight: 1, color: C.gold, transform: `scale(${mix(1.9, 1, go(f, AT.rating - 5, 10)) + 0.05 * go(f, AT.rating, 75, (t) => t) + 0.06 * beatSwell(f, [b(42.5)])})`, opacity: go(f, AT.rating - 5, 4), textShadow: "0 12px 60px rgba(0,0,0,.55)" }}>4.9</div>
       <div style={{ position: "absolute", left: 0, right: 0, top: 1050, display: "flex", justifyContent: "center", gap: 20 }}>
         {[0, 1, 2, 3, 4].map((i) => {
           const t = bounce(f, AT.rating + 6 + i * 4, 10);
           return (
-            <svg key={i} width={118} height={118} viewBox="0 0 24 24" style={{ transform: `scale(${t}) rotate(${(1 - t) * -90}deg)` }}>
+            <svg key={i} width={118} height={118} viewBox="0 0 24 24" style={{ transform: `scale(${t * (1 + 0.28 * beatSwell(f, [b(42.5) + i * 2]))}) rotate(${(1 - t) * -90}deg)` }}>
               <path d={STAR} fill={C.surface} /><path d={STAR} fill={C.gold} style={{ clipPath: i === 4 ? "inset(0 10% 0 0)" : undefined }} />
             </svg>
           );
         })}
       </div>
-      <div style={{ position: "absolute", left: 60, right: 60, top: 1235 }}><Words text="Penarafan Google, Disember 2026" at={AT.rating + 6} until={AT.sign + 20} size={46} weight={500} spacing={-0.01} color={C.muted} /></div>
+      <div style={{ position: "absolute", left: 60, right: 60, top: 1235 }}><Words text="Penarafan Google, Disember 2026" at={AT.rating + 6} until={AT.sign + 20} size={46} weight={500} spacing={-0.01} color={C.sand} /></div>
     </Exit>
   );
 };
 
 const End = () => {
   const f = useFilm();
-  const swell = beatSwell(f, BEATS);
+  const swell = beatSwell(f, BASS);
   return (
     <EndCard at={AT.sign} off={AT.off} code={AT.code} swell={swell} />
   );
@@ -243,6 +249,7 @@ const End = () => {
 
 export const ShowcaseFilm = () => (
   <AbsoluteFill>
+    <Kick hits={BASS} power={0.8}>
     <World lights={LIGHTS} />
     <Shot name="0 Intro" from={0} to={AT.drink}><Intro /></Shot>
     <Shot name="1 Exploded dish" from={AT.drink} to={AT.menu}><Drink /></Shot>
@@ -254,8 +261,9 @@ export const ShowcaseFilm = () => (
     <Shot name="7 Quotation" from={AT.paper} to={AT.rating}><Quotation /></Shot>
     <Shot name="8 Rating" from={AT.rating} to={AT.sign}><Rating /></Shot>
     <Shot name="9 Sign" from={AT.sign} to={AT.end}><End /></Shot>
+    </Kick>
     <Grade />
-    <Music file="showcase-music.mp3" trim={SHOW_TRIM} dip={{ from: AT.off - 4, to: AT.code }} repeats={[{ at: AT.code, from: b(44) }, { at: b(52), from: b(44) }]} />
+    <Music file="showcase-music.mp3" trim={SHOW_TRIM} dip={{ from: AT.off + 1, to: AT.code }} repeats={[{ at: AT.code, from: b(44) }, { at: b(52), from: b(44) }]} />
     <Sounds cues={CUES} mix={0.34} />
   </AbsoluteFill>
 );

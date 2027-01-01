@@ -8,7 +8,7 @@ import { Phone, pose, Touch } from "../kit/Phone";
 import { CalendarScreen, MenuScreen, SPOT, TrackScreen } from "../kit/screens";
 import { Sign } from "../kit/Sign";
 import { type Cue, Sounds } from "../kit/Sounds";
-import { BottomShade, Exit, Flash, Music, Photo, Slides } from "../kit/stage";
+import { BottomShade, Exit, Flash, Kick, Music, Photo, Slides } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
 import { Finish, World } from "../kit/World";
 import { Year } from "../kit/Year";
@@ -26,7 +26,7 @@ const CUES: Cue[] = [
   ["riser", b(6)], ["power", b(6), 0.9], ["whoosh", AT.order - 2], ["gear", b(11), 0.8], ["click", b(14)], ["whoosh", AT.dish - 12],
   ["punch", AT.dish], ...LIFTS.map((at, i): Cue => ["pop", at + 3, i % 2 ? 0.45 : 0.7]), ["riser", b(24)], ["pop", b(24) + 9], ["impact", b(24)], ["whoosh", b(25.5) - 4], ["pop", b(25.5)], ["pop", b(27), 0.6],
   ["whoosh", AT.date], ["ding", b(33.5), 0.6], ["click", b(35)], ["ding", b(35) + 4, 0.6], ["whoosh", AT.track], ["ding", b(47) - 2],
-  ["shutter", AT.close], ["camera", b(49.5)], ["shutter", b(51)], ["camera", b(54)], ["impact", AT.sign, 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", b(65.5)],
+  ["shutter", AT.close], ["camera", b(49.5)], ["shutter", b(51)], ["camera", b(54)], ["power", AT.sign, 0.7], ["power", b(57.5), 0.7], ["impact", b(59), 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", b(65.5)],
 ];
 
 const LIGHTS = [
@@ -49,10 +49,9 @@ const Hook = () => {
   return (
     <Exit until={AT.order}>
       <Flash at={b(3)} power={0.4} />
-      <Sign draw={b(4.5) - 3} at={b(6)} y={800} size={1120} swell={f > b(6) ? beatSwell(f, BASS) : 0} />
+      <Sign lights={[b(6) - 9, b(6) - 5, b(6)]} show={b(4.5) - 3} y={930} size={1120} swell={f > b(6) ? beatSwell(f, BASS) : 0} />
       <Year cross={b(1.5)} at={b(3)} under={b(3) + 13} until={b(4.5) + 2} swell={beatSwell(f, BASS)} />
       <Flash at={b(6)} power={0.4} />
-      <Caption bm="Warisan rasa sejak 1986" en="A legacy of flavour since 1986" at={b(6) - 6} until={AT.order + 20} y={1400} size={78} />
     </Exit>
   );
 };
@@ -61,7 +60,7 @@ const Dish = () => {
   const f = useFilm();
   const land = b(24);
   const plate = poses(f, [
-    { at: 0, pose: { y: 1290, w: 860 } },
+    { at: 0, pose: { y: 1400, w: 900 } },
     { at: land - 9, over: 18, pose: { y: 860, w: 1010 } },
     { at: land + 18, over: 95, pose: { y: 850, w: 1075 } },
   ]);
@@ -74,7 +73,6 @@ const Dish = () => {
       </div>
       <Flash at={AT.dish} power={0.45} />
       <Flash at={land} power={0.55} />
-      <Caption bm="Lapis demi lapis" en="Layer by layer" at={b(17.5)} until={land} y={1625} size={76} />
       <div style={{ position: "absolute", left: 190, right: 190, top: 300 }}>
         <Words text="Nasi Lemak Ayam Goreng" at={land} until={AT.date + 20} size={84} family={FONT.brand} weight={400} spacing={-0.01} />
       </div>
@@ -92,16 +90,15 @@ const Order = () => {
     <>
       <Phone at={poses(f, [
         { at: 0, pose: pose({ y: 2500, ry: -34, rx: 16, rz: 5, s: 0.94 }) },
-        { at: AT.order - 8, over: 14, pose: pose({ ry: -11, rx: 5, rz: 1.5, s: 0.97, y: 1150 }) },
-        { at: b(11) - 10, over: 22, pose: pose({ ry: 8, rx: 3, rz: -1, s: 1, y: 1150 }) },
-        { at: AT.dish - 16, over: 24, pose: pose({ s: 3.1, fx: SPOT.dish[0], fy: SPOT.dish[1] - 15, y: 1200 }) },
+        { at: AT.order - 8, over: 14, pose: pose({ ry: -11, rx: 5, rz: 1.5, s: 1.05, y: 965 }) },
+        { at: b(11) - 10, over: 22, pose: pose({ ry: 8, rx: 3, rz: -1, s: 1.1, y: 960 }) },
+        { at: AT.dish - 16, over: 24, pose: pose({ s: 3.1, fx: SPOT.dish[0], fy: SPOT.dish[1] - 15, y: 1060 }) },
       ])}>
         <Slides screens={[
           { at: 0, node: <MenuScreen scroll={go(f, b(11) - 11, 24, EASE.inOut)} pick={go(f, b(14), 9)} press={0} /> },
         ]} />
         <Touch at={b(14)} x={SPOT.dish[0]} y={SPOT.dish[1]} />
       </Phone>
-      <Caption bm="Pilih hidangan anda" en="Pick your dish" at={AT.order} until={b(15) - 4} y={135} size={80} />
     </>
   );
 };
@@ -113,7 +110,7 @@ const App = () => {
   return (
     <Phone at={poses(f, [
       { at: 0, pose: pose({ y: 2450, ry: 30, rx: 16, rz: -5, s: 0.94 }) },
-      { at: AT.date - 8, over: 16, pose: pose({ ry: -8, rx: 4, rz: 1, s: 1.02, y: 1160 }) },
+      { at: AT.date - 8, over: 16, pose: pose({ ry: -8, rx: 4, rz: 1, s: 1.1, y: 965 }) },
       { at: AT.track - 9, over: 20, pose: pose({ s: 1.3, fy: 380, y: 1010 }) },
       { at: b(41.5) - 8, over: 16, pose: pose({ s: 1.42, fy: 400, y: 985 }) },
       { at: b(43) - 8, over: 16, pose: pose({ s: 1.56, fy: 415, y: 960 }) },
@@ -127,18 +124,13 @@ const App = () => {
   );
 };
 
-const DateScene = () => (
-  <>
-    <App />
-    <Caption bm="Pilih tarikh" en="Pick the date" at={AT.date} until={AT.track + 4} y={135} size={88} />
-  </>
-);
+const DateScene = () => <App />;
 
 const Track = () => (
   <Exit until={AT.close}>
     <App />
     <BottomShade height={760} />
-    <Caption bm="Ikut rider anda di peta" en="Follow your rider on the map" at={AT.track + 6} until={AT.close + 20} y={1520} size={78} />
+    <Caption bm="Jejak rider" en="" at={AT.track + 6} until={AT.close + 20} y={1500} size={130} />
   </Exit>
 );
 
@@ -152,28 +144,15 @@ const Close = () => {
       <Photo file="nasi-lemak" at={b(51)} until={b(54)} focus={46} />
       <Photo file="soto" at={b(54)} until={AT.sign} focus={54} />
       {f < AT.sign ? null : (
-        <EndCard at={AT.sign} off={AT.off} code={AT.code} say={b(65.5) - 4} swell={swell} />
+        <EndCard at={AT.sign} off={AT.off} code={AT.code} say={b(65.5) - 4} lights={[AT.sign + 1, b(57.5), b(59)]} swell={swell} />
       )}
     </>
   );
 };
 
-/** The whole picture takes a small push and a warm breath on every bass hit, so that the eye hears it too.
- *  The key redraws it from scratch each frame: inside a scaled layer Chromium kept the sign's old brightness in every other frame. */
-const Kick = ({ children }: { children: React.ReactNode }) => {
-  const f = useFilm();
-  const k = beatSwell(f, BASS);
-  return (
-    <AbsoluteFill key={Math.round(f * 64)} style={{ transform: `scale(${1 + 0.034 * k})` }}>
-      {children}
-      <AbsoluteFill style={{ opacity: 0.16 * k, background: "radial-gradient(circle at 50% 45%, #FFD08A, rgba(255,140,40,.5) 55%, transparent 100%)", mixBlendMode: "screen" }} />
-    </AbsoluteFill>
-  );
-};
-
 export const LaunchFilm = () => (
   <AbsoluteFill>
-    <Kick>
+    <Kick hits={BASS}>
     <World lights={LIGHTS} />
     <Shot name="1 Hook" from={0} to={AT.order}><Hook /></Shot>
     <Shot name="2 Pick the dish" from={AT.order} to={AT.dish}><Order /></Shot>
@@ -183,7 +162,7 @@ export const LaunchFilm = () => (
     <Shot name="6 Close" from={AT.close} to={AT.end}><Close /></Shot>
     </Kick>
     <Finish />
-    <Music file="bg-music.mp3" trim={MUSIC_TRIM_BEFORE} gain={0.78} dip={{ from: AT.off - 4, to: AT.code }} />
+    <Music file="bg-music.mp3" trim={MUSIC_TRIM_BEFORE} gain={0.78} dip={{ from: AT.off + 1, to: AT.code }} />
     <Sounds cues={CUES} mix={0.78} />
   </AbsoluteFill>
 );
