@@ -39,7 +39,7 @@ const Code = ({ from, at }: { from: number; at: number }) => {
 };
 
 /** Last seconds of every film: the sign strikes, goes out at `off` and leaves one gold dot in the dark; on `code` the song returns and the dot opens. `behind` = something that looks over the code. */
-export const EndCard = ({ at, off, code, swell, behind }: { at: number; off: number; code: number; swell: number; behind?: React.ReactNode }) => {
+export const EndCard = ({ at, off, code, say = code + 8, swell, behind }: { at: number; off: number; code: number; say?: number; swell: number; behind?: React.ReactNode }) => {
   const f = useFilm();
   const out = go(f, off, 15, EASE.in);
   const flicker = f >= off && f < off + 7 && (f - off) % 4 < 2 ? 0.45 : 1;
@@ -54,7 +54,7 @@ export const EndCard = ({ at, off, code, swell, behind }: { at: number; off: num
       {f < code ? null : behind}
       <Code from={off + 11} at={code} />
       <Flash at={code} power={0.6} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: PANEL_Y + PANEL + 90, transform: `scale(${1 + 0.03 * swell})` }}><Words text="Download Now!" at={code + 8} until={9999} size={112} weight={800} /></div>
+      <div style={{ position: "absolute", left: 0, right: 0, top: PANEL_Y + PANEL + 90, transform: `scale(${1 + 0.03 * swell})` }}><Words text="Download Now!" at={say} until={9999} size={112} weight={800} /></div>
     </>
   );
 };
