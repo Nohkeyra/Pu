@@ -37,7 +37,7 @@ const Hook = () => {
     <Exit until={AT.order}>
       <Flash at={b(2)} power={0.4} />
       <Sign draw={b(4) - 5} at={b(6)} y={800} size={1120} swell={f > b(6) ? beatSwell(f, BEATS) : 0} />
-      <Year at={b(2)} until={b(4)} swell={beatSwell(f, BEATS)} />
+      <Year cross={b(1)} at={b(2)} under={b(3)} until={b(4)} swell={beatSwell(f, BEATS)} />
       <Switch from={b(4) + 2} at={b(6)} y={1255} />
       <Flash at={b(6)} power={0.4} />
       <Caption bm="Warisan rasa sejak 1986" en="A legacy of flavour since 1986" at={b(6) - 6} until={AT.order + 20} y={1450} size={78} />
