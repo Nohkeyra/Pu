@@ -11,3 +11,5 @@ out/*.mp4
 
 # Third-party song: this repository is public, so the file stays out of it. See README.md.
 public/bg-music.*
+public/walkthrough-music.*
+public/showcase-music.*
