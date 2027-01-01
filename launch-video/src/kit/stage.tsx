@@ -1,7 +1,7 @@
 import { Audio } from "@remotion/media";
 import { AbsoluteFill, Img, interpolate, Sequence, staticFile, useVideoConfig } from "remotion";
 import { C, EASE } from "../theme";
-import { FPS, go, useFilm } from "./motion";
+import { FPS, MOMENTS, go, useFilm } from "./motion";
 import { H, W } from "./Phone";
 
 type Dip = { from: number; to: number };
@@ -15,6 +15,7 @@ export const Music = ({ file, trim, gain = 1, dip, repeats = [] }: { file: strin
     * interpolate(f, [0, 3, end - 1.3 * FPS, end - 1], [0.4, 1, 1, 0], clamp)
     * interpolate(f, [dip.from, dip.from + 12, dip.to - 2, dip.to], [1, 0.14, 0.1, 1], clamp);
   const parts = [{ at: 0, from: 0 }, ...repeats];
+  if (MOMENTS) return null;
   return parts.map(({ at, from }, i) => {
     const until = parts[i + 1]?.at ?? end;
     return (

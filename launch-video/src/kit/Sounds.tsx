@@ -1,6 +1,6 @@
 import { Audio } from "@remotion/media";
 import { Sequence, staticFile } from "remotion";
-import { FPS } from "./motion";
+import { FPS, MOMENTS } from "./motion";
 
 /** `hit` = second inside the file that has to land on the cue; `level` balances the files against each other. */
 const SOUNDS = {
@@ -17,7 +17,7 @@ export type Cue = readonly [keyof typeof SOUNDS, number, number?, number?];
 
 /** `mix` lowers every effect for a quiet song. */
 export const Sounds = ({ cues, mix = 1 }: { cues: readonly Cue[]; mix?: number }) =>
-  cues.map(([name, at, loud = 1, length = 75], i) => {
+  MOMENTS ? null : cues.map(([name, at, loud = 1, length = 75], i) => {
     const sound = SOUNDS[name];
     const { hit, level } = sound;
     // repeated sounds take turns, so that they do not sound like a machine

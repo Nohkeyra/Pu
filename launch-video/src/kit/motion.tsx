@@ -1,18 +1,30 @@
 import { createContext, useContext } from "react";
-import { interpolate, Sequence, spring, useCurrentFrame } from "remotion";
+import { getInputProps, interpolate, Sequence, spring, useCurrentFrame } from "remotion";
 import { EASE } from "../theme";
 
 export const FPS = 30;
 
 const Start = createContext(0);
 
+/** Set only by scripts/motion-blur.mjs: the moments of the film (in frames, with fractions) to draw, one after the other. */
+export const MOMENTS = (getInputProps() as { moments?: number[] }).moments;
+
 /** Frame counted from the start of the film, also inside a <Shot>. */
-export const useFilm = () => useCurrentFrame() + useContext(Start);
+export const useFilm = () => {
+  const frame = useCurrentFrame();
+  const start = useContext(Start);
+  return MOMENTS ? MOMENTS[frame] : frame + start;
+};
+
+const Moment = ({ from, to, children }: { from: number; to: number; children: React.ReactNode }) => {
+  const f = useFilm();
+  return f >= from && f < to ? <>{children}</> : null;
+};
 
 /** One scene: a Sequence whose children keep reading film frames. */
 export const Shot = ({ name, from, to, children }: {
   name: string; from: number; to: number; children: React.ReactNode;
-}) => (
+}) => MOMENTS ? <Moment from={from} to={to}>{children}</Moment> : (
   <Sequence name={name} from={from} durationInFrames={to - from}>
     <Start.Provider value={from}>{children}</Start.Provider>
   </Sequence>

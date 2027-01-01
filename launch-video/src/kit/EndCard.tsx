@@ -46,8 +46,8 @@ export const EndCard = ({ at, off, code, swell, behind }: { at: number; off: num
   return (
     <>
       {out >= 1 ? null : (
-        <div style={{ position: "absolute", inset: 0, transformOrigin: `540px ${SIGN_Y}px`, transform: `scale(${1 - 0.95 * out})`, opacity: 1 - 0.3 * out, filter: f < off ? undefined : `brightness(${flicker * (1 - 0.5 * out)})` }}>
-          <Sign at={at + 2} y={SIGN_Y} size={1120} swell={swell} />
+        <div style={{ position: "absolute", inset: 0, transformOrigin: `540px ${SIGN_Y}px`, transform: `scale(${(1 + 0.07 * go(f, at, off - at, (t) => t)) * (1 - 0.95 * out)})`, opacity: 1 - 0.3 * out, filter: f < off ? undefined : `brightness(${flicker * (1 - 0.5 * out)})` }}>
+          <Sign at={at + 2} y={SIGN_Y} size={1080} swell={swell} />
         </div>
       )}
       <Flash at={at} power={0.45} />

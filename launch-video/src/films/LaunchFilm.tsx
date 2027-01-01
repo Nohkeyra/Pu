@@ -60,6 +60,7 @@ const Dish = () => {
   const plate = poses(f, [
     { at: 0, pose: { y: 1290, w: 860 } },
     { at: land - 4, over: 22, pose: { y: 860, w: 1010 } },
+    { at: land + 18, over: 95, pose: { y: 850, w: 1075 } },
   ]);
   const enter = bounce(f, AT.dish - 5, 18, 120);
   const hit = f < land ? 0 : 1 - go(f, land, 14);

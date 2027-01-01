@@ -25,6 +25,15 @@ Sound effects come from the owner's own set. They are not in git either: put the
 `punch`, `impact`, `power`, `click`, `ding`, `camera`, `shutter`, `gear` and `typing` (`.wav`).
 The ones in `public/sfx/cc0/` are CC0 recordings and are in git; see `CREDITS.md` there.
 
+## Motion blur
+
+The delivered films have the blur of a real camera. After the normal (sharp) render, which also gives the sound:
+
+```bash
+BROWSER=<chrome-headless-shell> node scripts/motion-blur.mjs WawasanLaunchFilmVertical out/wawasan-launch.mp4 <empty folder>
+python scripts/motion-blur.py <that folder> out/wawasan-launch.mp4 <blurred.mp4>
+```
+
 ## Where things are
 
 - `src/films/`: one file per film. The `AT` table at the top holds every cut, counted in beats.

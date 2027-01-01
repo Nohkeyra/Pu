@@ -45,7 +45,7 @@ export const World = ({ lights, day = 0 }: { lights: readonly Light[]; day?: num
 
 /** Vignette and film grain, always on top. */
 export const Finish = ({ day = 0 }: { day?: number }) => {
-  const f = useFilm();
+  const f = Math.floor(useFilm());
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       <AbsoluteFill style={{ opacity: 1 - day * 0.8, background: "radial-gradient(ellipse 78% 70% at 50% 47%, transparent 55%, rgba(8,4,3,.62))" }} />
