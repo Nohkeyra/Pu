@@ -5,7 +5,7 @@ import { Icon } from "../kit/Icon";
 import { MapView } from "../kit/MapView";
 import { beatSwell, bounce, go, mix, poses, Shot, useFilm, wave } from "../kit/motion";
 import { H, Phone, pose, Touch, W } from "../kit/Phone";
-import { CalendarScreen, MENU, MenuScreen, Paper, SPOT } from "../kit/screens";
+import { CalendarScreen, EventScreen, MENU, MenuScreen, Paper, SPOT } from "../kit/screens";
 import { type Cue, Sounds } from "../kit/Sounds";
 import { BottomShade, Exit, Flash, Music, TopShade } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
@@ -19,7 +19,7 @@ const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: 
 const BEATS = beatList(b, 54);
 
 const CUES: Cue[] = [
-  ["whoosh", 40, 0.7], ["power", b(5), 0.9], ["riser", b(8)], ["impact", b(8), 0.7], ["click", b(9)], ...[0, 1, 2].map((i): Cue => ["pop", b(9) + 3 + i * 6]), ["punch", b(12)], ["gear", b(16)], ["gear", b(17) + 4, 0.7],
+  ["whoosh", 12, 0.7], ["power", b(2), 0.9], ["whoosh", b(5), 0.8], ["riser", b(8)], ["impact", b(8), 0.7], ["click", b(9)], ...[0, 1, 2].map((i): Cue => ["pop", b(9) + 3 + i * 6]), ["punch", b(12)], ["gear", b(16)], ["gear", b(17) + 4, 0.7],
   ...[AT.calendar, AT.theme, AT.language, AT.map].map((at): Cue => ["whoosh", at]), ["ding", b(21)], ["click", b(23) - 6], ["click", b(25)], ["click", b(27)], ["click", b(29)], ["click", b(30)], ["click", b(31)], ["ding", b(35), 0.8],
   ["shutter", b(36)], ["camera", b(37)], ["ding", b(38)], ...[0, 1, 2, 3, 4].map((i): Cue => ["ding", b(39) + 8 + i * 4, 0.6]), ["impact", AT.sign, 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", AT.code + 16],
 ];
@@ -31,8 +31,8 @@ const LIGHTS = [
   { at: AT.calendar, over: 14, pose: { x: 880, y: 1000, size: 1100, power: 0.9 } },
   { at: AT.language, over: 14, pose: { x: 540, y: 820, size: 1150, power: 1.05 } },
   { at: AT.paper, over: 14, pose: { x: 540, y: 1000, size: 1150, power: 0.95 } },
-  { at: AT.sign, over: 8, pose: { x: 540, y: 640, size: 1300, power: 1.1 } },
-  { at: AT.off, over: 14, pose: { x: 540, y: 640, size: 700, power: 0.25 } },
+  { at: AT.sign, over: 8, pose: { x: 540, y: 740, size: 1300, power: 1.1 } },
+  { at: AT.off, over: 14, pose: { x: 540, y: 740, size: 700, power: 0.25 } },
   { at: AT.code - 1, over: 5, pose: { x: 540, y: 960, size: 1500, power: 1.3 } },
 ];
 
@@ -40,10 +40,11 @@ const Intro = () => {
   const f = useFilm();
   const phone = poses(f, [
     { at: 0, pose: pose({ y: 1960, ry: 58, rx: 24, rz: -10, s: 0.84 }) },
-    { at: 2, over: 100, pose: pose({ y: 1330, ry: 18, rx: 10, rz: -3, s: 0.86 }) },
+    { at: 0, over: 50, pose: pose({ y: 1330, ry: 18, rx: 10, rz: -3, s: 0.86 }) },
     { at: AT.drink - 12, over: 12, pose: pose({ y: 960, ry: 0, rx: 0, rz: 0, s: 1.9 }) },
   ]);
-  const lit = go(f, b(5), 10);
+  const lit = go(f, b(2), 10);
+  const home = go(f, b(5) - 2, 16);
   return (
     <Exit until={AT.drink}>
       <Phone at={phone}>
@@ -52,6 +53,7 @@ const Intro = () => {
           <div style={{ position: "absolute", width: W, height: H, background: "radial-gradient(circle at 50% 42%, #4a2410, #150d0b 70%)" }} />
           <Img src={staticFile("brand/neon-sign.webp")} style={{ position: "absolute", left: 16, top: 170, width: 380, filter: `brightness(${0.4 + 0.6 * lit})`, maskImage: "radial-gradient(ellipse 50% 46% at 50% 48%, #000 78%, transparent 100%)" }} />
         </div>
+        {home > 0 ? <div style={{ position: "absolute", width: W, height: H, overflow: "hidden", transform: `translateY(${(1 - home) * H}px)` }}><EventScreen office={0} breakfast={0} pax={20} box={0} press={0} /></div> : null}
       </Phone>
       <Caption bm="Satu app, macam-macam ada" en="One app, so much inside" at={2} until={b(7) + 4} y={200} size={61} />
     </Exit>

@@ -8,9 +8,9 @@ import { Words } from "./Type";
 const PANEL = 660;
 const QUIET = 4;
 
-const PANEL_Y = 630;
+const PANEL_Y = 670;
 const CENTRE = PANEL_Y + PANEL / 2;
-const SIGN_Y = 640;
+const SIGN_Y = 740;
 const FALL = 11;
 
 /** The gold dot left by the sign hangs while the song sinks, falls, and opens on landing into the download code. The code builds itself from the centre outwards and stays perfectly still so that it can be scanned. */

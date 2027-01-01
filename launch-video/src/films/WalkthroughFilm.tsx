@@ -32,8 +32,8 @@ const LIGHTS = [
   { at: AT.three, over: 50, pose: { x: 200, y: 1300, size: 1000, power: 0.75 } },
   { at: AT.four, over: 50, pose: { x: 860, y: 900, size: 1100, power: 0.85 } },
   { at: AT.sent, over: 30, pose: { x: 540, y: 950, size: 1250, power: 1 } },
-  { at: AT.close, over: 14, pose: { x: 540, y: 640, size: 1300, power: 1.1 } },
-  { at: AT.off, over: 14, pose: { x: 540, y: 640, size: 700, power: 0.25 } },
+  { at: AT.close, over: 14, pose: { x: 540, y: 740, size: 1300, power: 1.1 } },
+  { at: AT.off, over: 14, pose: { x: 540, y: 740, size: 700, power: 0.25 } },
   { at: AT.code - 1, over: 5, pose: { x: 540, y: 960, size: 1500, power: 1.3 } },
 ];
 
@@ -142,7 +142,7 @@ const Close = () => {
   const waving = 34 + Math.abs(((t + 11) % 22) - 11);
   return (
     <EndCard at={AT.close} off={AT.off} code={AT.code} swell={swell}
-      behind={<Mascot still={waving} x={260} y={mix(700, 345, bounce(f, AT.code + 6))} width={560} />} />
+      behind={<Mascot still={waving} x={260} y={mix(740, 385, bounce(f, AT.code + 6))} width={560} />} />
   );
 };
 

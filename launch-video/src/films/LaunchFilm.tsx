@@ -22,7 +22,7 @@ const BEATS = beatList(b, 73);
 const CUES: Cue[] = [
   ["scratch", b(1) - 6, 1, 9], ["brush", b(1) + 4], ["swish", b(2) - 5], ["swish", b(2) - 2], ["impact", b(2), 0.7], ["scratch", b(3) - 5, 0.8, 8],
   ["riser", b(6)], ["power", b(6), 0.9], ["gear", b(11) + 6, 0.8], ["whoosh", b(10) - 2], ["click", b(14)], ["whoosh", b(14) + 14],
-  ["punch", b(16)], ...[17, 18, 19, 20, 21, 22, 23].map((n): Cue => ["pop", b(n) - 4, 0.7]), ["riser", b(24)], ["pop", b(24) + 14], ["impact", b(24)], ["gear", b(28), 0.9], ["whoosh", b(32)], ["click", b(34)], ["whoosh", b(36)], ["ding", b(34) + 4, 0.7], ["ding", b(47) - 2],
+  ["punch", b(16)], ...[17, 18, 19, 20, 21, 22].map((n): Cue => ["pop", b(n) - 4, 0.7]), ["riser", b(24)], ["pop", b(24) + 14], ["impact", b(24)], ["gear", b(28), 0.9], ["whoosh", b(32)], ["click", b(34)], ["whoosh", b(36)], ["ding", b(34) + 4, 0.7], ["ding", b(47) - 2],
   ["shutter", b(48)], ["camera", b(50)], ["shutter", b(52)], ["camera", b(54)], ["impact", AT.sign, 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", AT.code + 16],
 ];
 
@@ -36,8 +36,8 @@ const LIGHTS = [
   { at: b(24) - 8, over: 16, pose: { x: 540, y: 900, size: 1250, power: 1.15 } },
   { at: AT.date, pose: { x: 900, y: 700, size: 1000, power: 0.75 } },
   { at: AT.track, pose: { x: 200, y: 1100, size: 1050, power: 0.7 } },
-  { at: AT.sign - 6, over: 12, pose: { x: 540, y: 640, size: 1300, power: 1.1 } },
-  { at: AT.off, over: 14, pose: { x: 540, y: 640, size: 700, power: 0.25 } },
+  { at: AT.sign - 6, over: 12, pose: { x: 540, y: 740, size: 1300, power: 1.1 } },
+  { at: AT.off, over: 14, pose: { x: 540, y: 740, size: 700, power: 0.25 } },
   { at: AT.code - 1, over: 5, pose: { x: 540, y: 960, size: 1500, power: 1.3 } },
 ];
 
@@ -67,7 +67,7 @@ const Dish = () => {
   return (
     <Exit until={AT.date}>
       <div style={{ position: "absolute", inset: 0, transform: `scale(${mix(0.3, 1, enter) + hit * 0.05})`, transformOrigin: "540px 1200px", opacity: Math.min(1, enter * 4) }}>
-        <ExplodedDish lifts={[17, 18, 19, 20, 21, 22, 23].map((n) => b(n) - 9)} land={land} y={plate.y + wave(f, 4) * 5} width={plate.w} />
+        <ExplodedDish lifts={[17, 18, 19, 20, 21, 22].map((n) => b(n) - 9)} land={land} y={plate.y + wave(f, 4) * 5} width={plate.w} />
       </div>
       <Flash at={AT.dish} power={0.45} />
       <Flash at={land} power={0.55} />
