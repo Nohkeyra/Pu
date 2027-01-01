@@ -46,7 +46,7 @@ export const Year = ({ cross, at, under, until, swell }: { cross: number; at: nu
       textShadow: `0 0 ${70 * lit}px rgba(255,150,40,${0.75 * lit})`,
     }}>
       {label("COMING SOON", 1 - go(f, at - 8, 7, EASE.in), C.cream)}
-      {label("KINI TIBA", go(f, at + 1, 10), C.gold)}
+      {label("OUT NOW", go(f, at + 1, 10), C.gold)}
       {digit(2)}{digit(0)}{digit(2)}
       <div style={{ position: "relative", width: CELL, height: TALL }}>
         {/* what the duster leaves behind */}
