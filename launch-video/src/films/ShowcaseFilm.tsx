@@ -6,6 +6,7 @@ import { MapView } from "../kit/MapView";
 import { beatSwell, bounce, go, mix, poses, Shot, useFilm, wave } from "../kit/motion";
 import { H, Phone, pose, Touch, W } from "../kit/Phone";
 import { CalendarScreen, MENU, MenuScreen, Paper, SPOT } from "../kit/screens";
+import { type Cue, Sounds } from "../kit/Sounds";
 import { BottomShade, Exit, Flash, Music, TopShade } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
 import { DishCard } from "../kit/ui";
@@ -16,6 +17,12 @@ import { C, EASE, FONT } from "../theme";
 export const SHOW_LENGTH = 900;
 const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: b(28), map: b(32), paper: b(36), rating: b(39), sign: b(41), end: SHOW_LENGTH };
 const BEATS = beatList(b, 48);
+
+const CUES: Cue[] = [
+  ["power", b(5), 0.9], ["riser", b(8)], ["impact", b(8), 0.7], ["click", b(9)], ["punch", b(12)], ["gear", b(16)], ["gear", b(17) + 4, 0.7],
+  ["ding", b(21)], ["click", b(23) - 6], ["click", b(25)], ["click", b(27)], ["click", b(29)], ["click", b(30)], ["click", b(31)], ["ding", b(35), 0.8],
+  ["shutter", b(36)], ["camera", b(37)], ["ding", b(38)], ...[0, 1, 2, 3, 4].map((i): Cue => ["ding", b(39) + 8 + i * 4, 0.6]), ["impact", b(41), 0.9], ["ding", b(42) + 3],
+];
 
 const LIGHTS = [
   { at: 0, pose: { x: 540, y: 1500, size: 700, power: 0.4 } },
@@ -252,5 +259,6 @@ export const ShowcaseFilm = () => (
     <Shot name="9 Sign" from={AT.sign} to={AT.end}><End /></Shot>
     <Grade />
     <Music file="showcase-music.mp3" trim={SHOW_TRIM} />
+    <Sounds cues={CUES} mix={0.34} />
   </AbsoluteFill>
 );

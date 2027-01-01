@@ -7,16 +7,24 @@ import { beatSwell, bounce, go, mix, poses, Shot, useFilm, wave } from "../kit/m
 import { Phone, pose, Touch } from "../kit/Phone";
 import { CalendarScreen, MenuScreen, SPOT, TrackScreen } from "../kit/screens";
 import { Sign } from "../kit/Sign";
+import { type Cue, Sounds } from "../kit/Sounds";
 import { BottomShade, Exit, Flash, Music, Photo, Slides } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
 import { Finish, World } from "../kit/World";
-import { Switch, Year } from "../kit/Year";
+import { Year } from "../kit/Year";
 import { C, EASE, FONT } from "../theme";
 
 /** 30 s. Scenes change on bar lines; the song drops on beats 0, 16, 32, 48 and 64. */
 export const LAUNCH_LENGTH = 900;
 const AT = { order: b(10), dish: b(16), date: b(32), track: b(36), close: b(48), end: LAUNCH_LENGTH };
 const BEATS = beatList(b, 66);
+
+const CUES: Cue[] = [
+  ["chalk", b(1) - 6, 1], ["wipe", b(1) + 6, 0.9], ["chalk", b(2) - 6, 0.8], ["impact", b(2), 0.7], ["chalk", b(3) - 5, 0.6],
+  ["riser", b(6)], ["power", b(6), 0.9], ["gear", b(11) + 6, 0.8], ["click", b(14)],
+  ["punch", b(16)], ["riser", b(24)], ["impact", b(24)], ["gear", b(28), 0.9], ["click", b(34)], ["ding", b(34) + 4, 0.7], ["ding", b(47) - 2],
+  ["shutter", b(48)], ["camera", b(49)], ["shutter", b(50)], ["camera", b(51)], ["impact", b(52), 0.9], ["ding", b(54)],
+];
 
 const LIGHTS = [
   { at: 0, pose: { x: 540, y: 820, size: 800, power: 0.35 } },
@@ -38,9 +46,8 @@ const Hook = () => {
       <Flash at={b(2)} power={0.4} />
       <Sign draw={b(4) - 5} at={b(6)} y={800} size={1120} swell={f > b(6) ? beatSwell(f, BEATS) : 0} />
       <Year cross={b(1)} at={b(2)} under={b(3)} until={b(4)} swell={beatSwell(f, BEATS)} />
-      <Switch from={b(4) + 2} at={b(6)} y={1255} />
       <Flash at={b(6)} power={0.4} />
-      <Caption bm="Warisan rasa sejak 1986" en="A legacy of flavour since 1986" at={b(6) - 6} until={AT.order + 20} y={1450} size={78} />
+      <Caption bm="Warisan rasa sejak 1986" en="A legacy of flavour since 1986" at={b(6) - 6} until={AT.order + 20} y={1400} size={78} />
     </Exit>
   );
 };
@@ -158,6 +165,7 @@ export const LaunchFilm = () => (
     <Shot name="5 Track" from={AT.track} to={AT.close}><Track /></Shot>
     <Shot name="6 Close" from={AT.close} to={AT.end}><Close /></Shot>
     <Finish />
-    <Music file="bg-music.mp3" trim={MUSIC_TRIM_BEFORE} />
+    <Music file="bg-music.mp3" trim={MUSIC_TRIM_BEFORE} gain={0.78} />
+    <Sounds cues={CUES} mix={0.78} />
   </AbsoluteFill>
 );

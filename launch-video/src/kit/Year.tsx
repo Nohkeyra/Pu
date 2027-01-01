@@ -1,6 +1,6 @@
 import { random } from "remotion";
 import { C, EASE, FONT } from "../theme";
-import { bounce, go, mix, useFilm } from "./motion";
+import { go, mix, useFilm } from "./motion";
 
 const CELL = 246;
 const TALL = 430;
@@ -74,19 +74,6 @@ export const Year = ({ cross, at, under, until, swell }: { cross: number; at: nu
         })}
       </div>
       <svg width={CELL * 4} height={TALL} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}><Stroke d={LINE} t={go(f, under - 5, 8, EASE.out)} color={C.gold} width={17} /></svg>
-    </div>
-  );
-};
-
-/** The teaser's booking switch: pushed over on `at`, and the sign takes its power from it. */
-export const Switch = ({ from, at, y }: { from: number; at: number; y: number }) => {
-  const f = useFilm();
-  const t = bounce(f, from, 16);
-  const on = go(f, at - 7, 8, EASE.inOut);
-  return (
-    <div style={{ position: "absolute", left: 540 - 112, top: y, width: 224, height: 104, borderRadius: 52, backgroundColor: C.surface, border: `2px solid ${C.border}`, overflow: "hidden", transform: `scale(${t})`, opacity: Math.min(1, t * 2), boxShadow: `0 0 ${70 * on}px rgba(24,107,69,${0.8 * on})` }}>
-      <div style={{ position: "absolute", inset: 0, backgroundColor: C.green, opacity: on }} />
-      <div style={{ position: "absolute", left: mix(14, 134, on), top: 12, width: 76, height: 76, borderRadius: "50%", backgroundColor: C.gold, boxShadow: "0 0 34px rgba(255,176,46,.75)", transform: `scaleX(${1 + 0.3 * Math.sin(on * Math.PI)})` }} />
     </div>
   );
 };

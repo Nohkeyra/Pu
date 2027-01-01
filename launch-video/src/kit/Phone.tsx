@@ -60,7 +60,7 @@ export const AppWall = ({ day = 0 }: { day?: number }) => (
   </div>
 );
 
-/** A finger press in app pixels: dot down on `at`, ring out after it. */
+/** The gold dot of the teaser does every press (app pixels): dot down on `at`, ring out after it. */
 export const Touch = ({ at, x, y }: { at: number; x: number; y: number }) => {
   const f = useFilm();
   if (f < at - 12 || f > at + 18) return null;
@@ -69,10 +69,10 @@ export const Touch = ({ at, x, y }: { at: number; x: number; y: number }) => {
   const ring = go(f, at, 18);
   return (
     <div style={{ position: "absolute", left: x, top: y, zIndex: 20 }}>
-      <div style={{ position: "absolute", left: -34, top: -34, width: 68, height: 68, borderRadius: "50%", border: `2.5px solid ${C.cream}`, opacity: f < at ? 0 : 0.9 * (1 - ring), transform: `scale(${0.35 + ring * 0.9})` }} />
+      <div style={{ position: "absolute", left: -34, top: -34, width: 68, height: 68, borderRadius: "50%", border: `2.5px solid ${C.gold}`, opacity: f < at ? 0 : 0.9 * (1 - ring), transform: `scale(${0.35 + ring * 0.9})` }} />
       <div style={{
         position: "absolute", left: -17 + (1 - arrive) * 26, top: -17 + (1 - arrive) * 44, width: 34, height: 34, borderRadius: "50%", opacity: arrive * (1 - leave),
-        backgroundColor: "rgba(255,248,236,.5)", border: `2px solid ${C.cream}`, transform: `scale(${f >= at - 2 && f < at + 4 ? 0.8 : 1.05})`, boxShadow: "0 5px 14px rgba(0,0,0,.4)",
+        backgroundColor: C.gold, border: `2.5px solid ${C.cream}`, transform: `scale(${f >= at - 2 && f < at + 4 ? 0.8 : 1.05})`, boxShadow: "0 0 22px rgba(255,176,46,.9), 0 5px 14px rgba(0,0,0,.45)",
       }} />
     </div>
   );

@@ -13,3 +13,6 @@ out/*.mp4
 public/bg-music.*
 public/walkthrough-music.*
 public/showcase-music.*
+
+# Sound effects supplied by the owner; licence not known, so they stay out of this public repository.
+public/sfx/

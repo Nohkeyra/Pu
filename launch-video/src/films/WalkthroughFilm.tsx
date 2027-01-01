@@ -5,6 +5,7 @@ import { Mascot } from "../kit/Mascot";
 import { beatSwell, bounce, go, mix, poses, Shot, stay, useFilm } from "../kit/motion";
 import { Phone, pose, Touch } from "../kit/Phone";
 import { DetailsScreen, EventScreen, MenuScreen, ReviewScreen, SentScreen, SPOT, StatusScreen, TrackScreen } from "../kit/screens";
+import { type Cue, Sounds } from "../kit/Sounds";
 import { Exit, Music, Slides, TopShade } from "../kit/stage";
 import { Caption } from "../kit/Type";
 import { Finish, World } from "../kit/World";
@@ -15,6 +16,14 @@ export const WALK_LENGTH = 1520;
 const bar = (n: number) => b(n * 4);
 const AT = { one: bar(2), two: bar(6), three: bar(9), four: bar(12), sent: bar(14), status: b(61), ride: b(65), close: bar(17) };
 const BEATS = beatList(b, 76);
+
+const CUES: Cue[] = [
+  ["punch", b(4) + 20, 0.6], ["click", b(10)], ["click", b(12)], ["click", b(14)], ["gear", b(14) + 4], ["gear", b(15) + 6, 0.8], ["click", b(16)], ["click", b(19)], ["click", AT.two - 5],
+  ["gear", b(25) + 4, 0.7], ["gear", b(26) + 6, 0.5], ["click", b(30)], ["ding", b(30) + 4, 0.7], ["click", AT.three - 5],
+  ["typing", b(37) + 1, 1, 19], ["typing", b(38) + 13, 1, 12], ["typing", b(40) + 5, 1, 10], ["click", b(42)], ["typing", b(43) + 9, 1, 24], ["click", AT.four - 5],
+  ...[49, 50, 51, 52, 53, 54].map((n): Cue => ["ding", b(n), 0.45]), ["click", b(55)], ["power", b(57)], ["camera", b(58), 0.8],
+  ["ding", b(62), 0.7], ["ding", b(63), 0.7], ["ding", b(64), 0.7], ["ding", AT.close - 8, 0.8], ["impact", AT.close, 0.8], ["ding", b(69)],
+];
 
 const LIGHTS = [
   { at: 0, pose: { x: 760, y: 900, size: 1000, power: 0.8 } },
@@ -145,7 +154,8 @@ export const WalkthroughFilm = () => (
     <Shot name="5 After" from={AT.sent} to={AT.close}><After /></Shot>
     <Shot name="6 Close" from={AT.close} to={WALK_LENGTH}><Close /></Shot>
     <Finish />
-    <Music file="walkthrough-music.mp3" trim={WALK_TRIM} />
+    <Music file="walkthrough-music.mp3" trim={WALK_TRIM} gain={0.78} />
+    <Sounds cues={CUES} mix={0.68} />
   </AbsoluteFill>
 );
 

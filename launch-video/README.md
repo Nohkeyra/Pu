@@ -21,11 +21,16 @@ npx remotion render WawasanLaunchFilmVertical out/wawasan-launch.mp4 --crf 17
 scripts/deliver.sh launch   # even loudness, smaller file to share
 ```
 
+Sound effects come from the owner's own set. They are not in git either: put them in `public/sfx/` as `riser`,
+`punch`, `impact`, `power`, `click`, `ding`, `camera`, `shutter`, `gear` and `typing` (`.wav`), then run
+`python scripts/make-chalk.py` (numpy, scipy) for `chalk` and `wipe`.
+
 ## Where things are
 
 - `src/films/`: one file per film. The `AT` table at the top holds every cut, counted in beats.
 - `src/beats.ts`, `src/beatMap.ts`: frame of every beat. `scripts/analyze-beats.py` measures the launch song again.
 - `src/kit/`: shared parts: light and wall (`World`), sign (`Sign`), type, phone, screens, map, dish.
+- `src/kit/Sounds.tsx`: effects and their levels; the `CUES` list in each film says what sounds when.
 - `src/theme.ts`: colours, copied from `tokens/colors.css`; change them there first.
 
 ## Things to know

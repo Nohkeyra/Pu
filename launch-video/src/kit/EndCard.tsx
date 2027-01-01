@@ -8,16 +8,20 @@ import { Words } from "./Type";
 const PANEL = 660;
 const QUIET = 4;
 
-/** Download code that builds itself from the centre outwards, then stays perfectly still so that it can be scanned. */
+/** The gold dot falls from the sign and opens into the download code. The code builds itself from the centre outwards, then stays perfectly still so that it can be scanned. */
 const Code = ({ at, y }: { at: number; y: number }) => {
   const f = useFilm();
-  const t = bounce(f, at, 17, 150);
+  const fall = go(f, at - 11, 11, EASE.in);
+  const open = bounce(f, at, 16, 150);
+  const size = mix(76, PANEL, open);
+  if (fall <= 0) return null;
   const side = QR.length + QUIET * 2;
   return (
-    <div style={{ position: "absolute", left: 540 - PANEL / 2, top: y, width: PANEL, height: PANEL, borderRadius: 46, backgroundColor: C.gold, transform: `translateY(${(1 - t) * 160}px) scale(${mix(0.7, 1, t)})`, opacity: Math.min(1, t * 3), boxShadow: "0 30px 90px rgba(255,150,40,.4)" }}>
-      <svg viewBox={`0 0 ${side} ${side}`} width={PANEL} height={PANEL} shapeRendering="crispEdges">
+    <div style={{ position: "absolute", left: 540 - PANEL / 2, top: y, width: PANEL, height: PANEL, transform: `translateY(${(1 - fall) * -760}px)`, opacity: Math.min(1, fall * 6) }}>
+      <div style={{ position: "absolute", left: (PANEL - size) / 2, top: (PANEL - size) / 2, width: size, height: size, borderRadius: mix(38, 46, open), backgroundColor: C.gold, boxShadow: "0 20px 90px rgba(255,150,40,.5)" }} />
+      <svg viewBox={`0 0 ${side} ${side}`} width={PANEL} height={PANEL} style={{ position: "absolute" }} shapeRendering="crispEdges">
         {QR.flatMap((row, r) => [...row].map((on, c) => {
-          const s = on === "1" ? go(f, at + 3 + Math.hypot(r - 22, c - 22) * 0.55, 6) : 0;
+          const s = on === "1" ? go(f, at + 5 + Math.hypot(r - 22, c - 22) * 0.55, 6) : 0;
           return s > 0 ? <rect key={`${r}-${c}`} x={QUIET + c + (1 - s) / 2} y={QUIET + r + (1 - s) / 2} width={s} height={s} fill={C.ink} /> : null;
         }))}
       </svg>
