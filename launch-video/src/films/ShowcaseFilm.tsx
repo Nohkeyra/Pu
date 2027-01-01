@@ -15,7 +15,7 @@ import { DishCard } from "../kit/ui";
 import { Finish, World } from "../kit/World";
 import { C, EASE, FONT } from "../theme";
 
-/** 32.6 s. One gold dot carries the film: it lights the sign, strikes every feature open, turns into the language switch, the rider and the point of 4.9, and ends as the download code. One feature a bar, the exploded drink gets two; everything that strikes does so on the bass (SHOW_BASS). */
+/** 32.6 s. One gold batik flower carries the film: it lights the sign, strikes every feature open, turns into the language switch, the rider and the point of 4.9, and ends as the download code. One feature a bar, the exploded drink gets two; everything that strikes does so on the bass (SHOW_BASS). */
 export const SHOW_LENGTH = 978;
 const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: b(28), map: b(32), paper: b(36), rating: b(40), sign: b(44), off: b(46.5), code: b(48), end: SHOW_LENGTH };
 const BASS = SHOW_BASS.map(b);

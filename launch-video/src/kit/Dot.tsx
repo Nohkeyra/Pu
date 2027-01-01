@@ -19,7 +19,7 @@ const place = (hops: readonly Hop[], f: number) => {
   return { x: mix(from[0], end[0], u), y: mix(from[1], end[1], u) - 4 * arc * u * (1 - u), size: mix(hops[i - 1].size, size, u * u), flying: true, landed: hops[i - 1].at, spin: (end[0] < from[0] ? -360 : 360) * u };
 };
 
-/** The gold dot that carries the whole film from scene to scene. `gone` = spans in which the scene itself draws it. */
+/** The gold flower that carries the whole film from scene to scene. `gone` = spans in which the scene itself draws it. */
 export const Dot = ({ hops, gone = [] }: { hops: readonly Hop[]; gone?: readonly (readonly [number, number])[] }) => {
   const f = useFilm();
   const rings = hops.filter(({ at, soft }) => !soft && f >= at && f < at + 18);
