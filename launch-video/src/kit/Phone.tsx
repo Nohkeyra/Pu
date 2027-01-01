@@ -12,6 +12,18 @@ export const BASE = 1.72;
 export type PhonePose = { x: number; y: number; s: number; fx: number; fy: number; rx: number; ry: number; rz: number };
 export const pose = (p: Partial<PhonePose>): PhonePose => ({ x: 540, y: 1130, s: 1, fx: W / 2, fy: H / 2, rx: 0, ry: 0, rz: 0, ...p });
 
+/** Where an app pixel lies in the film: the same projection as the phone's own transform below. */
+export const onScreen = (at: PhonePose, px: number, py: number): [number, number] => {
+  const [a, b, c] = [at.rx, at.ry, at.rz].map((d) => (d * Math.PI) / 180);
+  const [u, v] = [(px - at.fx) * BASE, (py - at.fy) * BASE];
+  const [x1, y1] = [u * Math.cos(c) - v * Math.sin(c), u * Math.sin(c) + v * Math.cos(c)];
+  const [x2, z2] = [x1 * Math.cos(b), -x1 * Math.sin(b)];
+  const [y3, z3] = [y1 * Math.cos(a) - z2 * Math.sin(a), y1 * Math.sin(a) + z2 * Math.cos(a)];
+  const near = 2600 / (2600 - z3);
+  const [ox, oy] = [at.fx * BASE, at.fy * BASE];
+  return [ox + (at.x - ox + x2 * at.s) * near, oy + (at.y - oy + y3 * at.s) * near];
+};
+
 export const Phone = ({ at, children, light = 0 }: { at: PhonePose; children: React.ReactNode; light?: number }) => (
   <div style={{
     position: "absolute", left: 0, top: 0, width: W * BASE, height: H * BASE, transformStyle: "preserve-3d",

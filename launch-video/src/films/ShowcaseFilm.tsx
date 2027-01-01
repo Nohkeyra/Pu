@@ -2,19 +2,20 @@ import { AbsoluteFill, Img, staticFile } from "remotion";
 import { SHOW_BASS, SHOW_TRIM, showBeat as b } from "../beats";
 import { EndCard } from "../kit/EndCard";
 import { Icon } from "../kit/Icon";
-import { MapView } from "../kit/MapView";
+import { COVER, Dot, type Hop, Into, Iris, type Spot } from "../kit/Dot";
+import { MapView, riderAt } from "../kit/MapView";
 import { beatSwell, bounce, go, mix, poses, Shot, useFilm, wave } from "../kit/motion";
-import { H, Phone, pose, Touch, W } from "../kit/Phone";
+import { H, onScreen, Phone, pose, W } from "../kit/Phone";
 import { CalendarScreen, EventScreen, MENU, MenuScreen, Paper, SPOT } from "../kit/screens";
 import { Sign } from "../kit/Sign";
 import { type Cue, Sounds } from "../kit/Sounds";
-import { BottomShade, Exit, Flash, Kick, Music, Photo } from "../kit/stage";
+import { BottomShade, Flash, Kick, Music, Photo } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
 import { DishCard } from "../kit/ui";
 import { Finish, World } from "../kit/World";
 import { C, EASE, FONT } from "../theme";
 
-/** 32.6 s. One feature a bar, the exploded drink gets two; everything that strikes does so on the bass (SHOW_BASS). */
+/** 32.6 s. One gold dot carries the film: it lights the sign, strikes every feature open, turns into the language switch, the rider and the point of 4.9, and ends as the download code. One feature a bar, the exploded drink gets two; everything that strikes does so on the bass (SHOW_BASS). */
 export const SHOW_LENGTH = 978;
 const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: b(28), map: b(32), paper: b(36), rating: b(40), sign: b(44), off: b(46.5), code: b(48), end: SHOW_LENGTH };
 const BASS = SHOW_BASS.map(b);
@@ -23,6 +24,7 @@ const CUES: Cue[] = [
   ["power", b(4), 0.7], ["power", b(5), 0.7], ["impact", b(6), 0.6], ["whoosh", b(6.5), 0.8], ["riser", b(8)], ["impact", b(8), 0.7], ["click", b(10.5)], ...[0, 1, 2].map((i): Cue => ["pop", b(10.5) + 3 + i * 6]), ["punch", b(14.5)], ["gear", b(16)], ["gear", b(18.5), 0.7],
   ...[AT.calendar, AT.theme, AT.language, AT.map].map((at): Cue => ["whoosh", at]), ["ding", b(21.5)], ["click", b(22.5)], ["click", b(26.5)], ["click", b(30.5)], ["ding", b(35), 0.8],
   ["shutter", b(36)], ["camera", b(37)], ["ding", b(38)], ...[0, 1, 2, 3, 4].map((i): Cue => ["ding", b(40) + 8 + i * 4, 0.6]), ["impact", AT.sign, 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", AT.code + 16],
+  ...[b(4), b(5), b(6), b(12), b(18.5), AT.calendar, AT.theme, AT.paper, AT.rating].map((at): Cue => ["pop", at, 0.5]),
 ];
 
 const LIGHTS = [
@@ -37,26 +39,26 @@ const LIGHTS = [
   { at: AT.code - 1, over: 5, pose: { x: 540, y: 960, size: 1500, power: 1.3 } },
 ];
 
+const introPhone = (f: number) => poses(f, [
+  { at: -1, pose: pose({ fy: 360, y: 930, s: 1.58 }) },
+  { at: 0, over: b(6) + 20, pose: pose({ fy: 360, y: 930, s: 1.74 }) },
+  { at: b(6.5) - 5, over: 15, pose: pose({ y: 975, ry: 14, rx: 7, rz: -3, s: 1.06 }) },
+  { at: b(6.5) + 8, over: 26, pose: pose({ y: 965, ry: 4, rx: 4, rz: -1, s: 1.12 }) },
+]);
 const Intro = () => {
   const f = useFilm();
-  const phone = poses(f, [
-    { at: -1, pose: pose({ fy: 360, y: 930, s: 1.58 }) },
-    { at: 0, over: b(6) + 20, pose: pose({ fy: 360, y: 930, s: 1.74 }) },
-    { at: b(6.5) - 5, over: 15, pose: pose({ y: 975, ry: 16, rx: 8, rz: -3, s: 1.02 }) },
-    { at: AT.drink - 7, over: 7, pose: pose({ y: 960, ry: 0, rx: 0, rz: 0, s: 1.9 }) },
-  ]);
   const home = go(f, b(6.5) + 2, 11);
   return (
-    <Exit until={AT.drink}>
-      <Phone at={phone}>
+    <Into at={AT.drink} from={hit(AT.drink)}>
+      <Phone at={introPhone(f)}>
         <div style={{ position: "absolute", width: W, height: H, backgroundColor: "#0c0807" }} />
         <div>
           <div style={{ position: "absolute", width: W, height: H, background: "radial-gradient(circle at 50% 42%, #4a2410, #150d0b 70%)" }} />
           <Sign lights={[b(4), b(5), b(6)]} show={-12} x={W / 2} y={360} size={356} swell={f > b(6) ? beatSwell(f, BASS) : 0} />
         </div>
-        {home > 0 ? <div style={{ position: "absolute", width: W, height: H, overflow: "hidden", transform: `translateY(${(1 - home) * H}px)` }}><EventScreen office={0} breakfast={0} pax={20} box={0} press={0} /></div> : null}
+        {home > 0 ? <div style={{ position: "absolute", width: W, height: H, overflow: "hidden", transform: `translateY(${(1 - home) * H}px)` }}><EventScreen office={0} breakfast={go(f, AT.drink - 1, 6)} pax={20} box={0} press={0} /></div> : null}
       </Phone>
-    </Exit>
+    </Into>
   );
 };
 
@@ -75,7 +77,7 @@ const Drink = () => {
   // Whole glass first; the tap opens it, beat 14.5 closes it again.
   const grow = f < join - 2 ? (1 + 0.16 * go(f, AT.drink, tap - AT.drink, (t) => t)) * (1 - go(f, tap, 14)) : bounce(f, join - 2, 11) + 0.16 * go(f, join, AT.menu - join, (t) => t);
   return (
-    <Exit until={AT.menu}>
+    <Into at={AT.menu} from={hit(AT.menu)}>
       <div style={{ position: "absolute", left: 540 - 400 * k, top: 265 }}>
         {DRINK.map(({ file, box: [x, y, right] }, i) => {
           const mug = file === "mug";
@@ -93,9 +95,8 @@ const Drink = () => {
           );
         })}
       </div>
-      {f > tap + 3 ? null : <div style={{ position: "absolute", left: 540, top: 1140, transform: "scale(2.6)" }}><Touch at={tap} x={0} y={0} /></div>}
       <Flash at={join} power={0.45} />
-    </Exit>
+    </Into>
   );
 };
 
@@ -103,7 +104,7 @@ const Menu = () => {
   const f = useFilm();
   const run = 0.4 * go(f, AT.menu - 6, 36) + 0.35 * go(f, b(18.5) - 2, 30) + 0.25 * go(f, AT.menu, AT.calendar - AT.menu, (t) => t);
   return (
-    <Exit until={AT.calendar}>
+    <Into at={AT.calendar} from={hit(AT.calendar)}>
       <div style={{ position: "absolute", left: 540, top: 1060, transform: `perspective(1800px) rotateX(${28 - 8 * run}deg) rotateZ(-14deg) scale(${1.25 - 0.1 * run})` }}>
         {[0, 1, 2].map((column) => (
           <div key={column} style={{ position: "absolute", left: -560 + column * 380, top: -1250 + (column % 2 ? -1 : 1) * (run - 0.5) * 900 }}>
@@ -116,114 +117,129 @@ const Menu = () => {
       </div>
       <BottomShade height={800} />
       <Caption bm="70+ menu" en="" at={AT.menu} until={AT.calendar + 20} y={1500} size={150} />
-    </Exit>
+    </Into>
   );
 };
 
+const calendarPhone = (f: number) => poses(f, [
+  { at: 0, pose: pose({ ry: -14, rx: 7, rz: 3, s: 1.12, fy: 440, y: 960 }) },
+  { at: AT.calendar - 4, over: 24, pose: pose({ ry: -6, rx: 5, rz: 1, s: 1.38, fy: 440, y: 960 }) },
+  { at: b(21.5) - 8, over: 16, pose: pose({ ry: 5, rx: 4, rz: 0, s: 1.5, fy: 460, y: 950 }) },
+  { at: b(22.5) - 7, over: 18, pose: pose({ ry: -5, rx: 2, rz: -1, s: 1.9, fx: SPOT.day[0], fy: SPOT.day[1], y: 940 }) },
+  { at: b(22.5) + 11, over: 24, pose: pose({ ry: -7, rx: 2, rz: -1.5, s: 2.02, fx: SPOT.day[0], fy: SPOT.day[1], y: 940 }) },
+]);
+/** The dot hops over the month: two public holidays, then the day that is chosen. */
 const Calendar = () => {
   const f = useFilm();
   return (
-    <Exit until={AT.theme}>
-      <Phone at={poses(f, [
-        { at: 0, pose: pose({ x: 1500, y: 1100, ry: -50, rz: 8, s: 1.1, fy: 500 }) },
-        { at: AT.calendar - 8, over: 14, pose: pose({ ry: -12, rx: 6, rz: 2, s: 1.3, fy: 440, y: 960 }) },
-        { at: b(21.5) - 6, over: 16, pose: pose({ ry: 4, rx: 4, rz: 0, s: 1.5, fy: 445, y: 950 }) },
-        { at: b(22.5) - 7, over: 18, pose: pose({ ry: -5, rx: 2, rz: -1, s: 1.9, fx: SPOT.day[0], fy: SPOT.day[1], y: 940 }) },
-        { at: b(22.5) + 11, over: 24, pose: pose({ ry: -7, rx: 2, rz: -1.5, s: 2.02, fx: SPOT.day[0], fy: SPOT.day[1], y: 940 }) },
-      ])}>
-        <CalendarScreen stars={bounce(f, b(21.5) - 3, 9)} pick={go(f, b(22.5), 10)} />
-        <Touch at={b(22.5)} x={SPOT.day[0]} y={SPOT.day[1]} />
+    <Into at={AT.theme} from={hit(AT.theme)}>
+      <Phone at={calendarPhone(f)}>
+        <CalendarScreen stars={bounce(f, AT.calendar, 9)} later={bounce(f, b(21.5), 9)} pick={go(f, b(22.5), 10)} />
       </Phone>
-    </Exit>
+    </Into>
   );
 };
 
 /** 0 = night, 1 = day. */
-const dayAt = (f: number) => go(f, b(26.5) - 3, 11, EASE.inOut) * (f < AT.language ? 1 : 0);
+const dayAt = (f: number) => go(f, b(26.5) - 3, 11, EASE.inOut) * (f < AT.language + COVER ? 1 : 0);
 
-const Grade = () => <Finish day={dayAt(useFilm())} />;
+const Grade = () => {
+  const f = useFilm();
+  return <Finish day={dayAt(f) * (1 - go(f, AT.language, 10))} />;
+};
 
+const themePhone = (f: number) => poses(f, [
+  { at: 0, pose: pose({ y: 1000, ry: 14, rx: 6, s: 0.92 }) },
+  { at: AT.theme - 4, over: 26, pose: pose({ y: 985, ry: 8, rx: 3, s: 1.06 }) },
+  { at: b(26.5) - 10, over: 38, pose: pose({ y: 975, ry: -10, rx: 3, s: 1.14 }) },
+]);
 /** Light spreads from the sun button; the night returns with the next scene. */
 const Theme = () => {
   const f = useFilm();
   const day = dayAt(f);
   const radius = day * 1150;
-  const phone = poses(f, [
-    { at: 0, pose: pose({ y: 2400, rx: -20, s: 0.95 }) },
-    { at: AT.theme - 8, over: 14, pose: pose({ y: 985, ry: 10, rx: 3, s: 1.02 }) },
-    { at: AT.theme + 6, over: 40, pose: pose({ y: 980, ry: 3, rx: 3, s: 1.06 }) },
-    { at: b(26.5) - 10, over: 38, pose: pose({ y: 975, ry: -10, rx: 3, s: 1.14 }) },
-  ]);
   return (
-    <Exit until={AT.language}>
+    <Into at={AT.language} from={hit(AT.language)}>
       <AbsoluteFill style={{ opacity: day, background: "radial-gradient(circle 1500px at 540px 760px, #FFFDF8, #F6EFE3 55%, #E9DCC8)" }} />
-      <Phone at={phone} light={day}>
+      <Phone at={themePhone(f)} light={day}>
         <div style={{ position: "absolute", inset: 0, isolation: "isolate" }}><MenuScreen scroll={0} pick={0} press={0} /></div>
         <div style={{ position: "absolute", inset: 0, isolation: "isolate", clipPath: `circle(${radius}px at 335px 61px)` }}><MenuScreen scroll={0} pick={0} press={0} day={1} /></div>
-        <Touch at={b(26.5) - 3} x={335} y={61} />
       </Phone>
-    </Exit>
+    </Into>
   );
 };
 
-const WORDS = [["Tempah", "Order"], ["Jadual", "Calendar"], ["Kisah", "Story"]] as const;
+const TRACK = { y: 1590, left: 440, right: 640 };
+const languagePhone = (f: number) => poses(f, [
+  { at: 0, pose: pose({ fy: 300, y: 560, ry: -12, rx: 6, rz: 2, s: 1.15 }) },
+  { at: AT.language - 4, over: 26, pose: pose({ fy: 300, y: 600, ry: -5, rx: 4, rz: 1, s: 1.3 }) },
+  { at: b(30.5) - 8, over: 40, pose: pose({ fy: 300, y: 600, ry: 7, rx: 3, rz: -1, s: 1.38 }) },
+]);
+/** The dot is the knob of the switch; the app turns over into English, line by line. */
 const Language = () => {
   const f = useFilm();
-  const flip = b(30.5) - 3;
-  const english = f >= flip;
-  const knob = go(f, flip, 9);
-  const turned = english ? flip : AT.language - 4;
+  const english = go(f, b(30.5) - 4, 6);
   return (
-    <Exit until={AT.map}>
-      {WORDS.map(([bm, en], i) => {
-        const t = go(f, turned + i * 3, 13);
-        return (
-          <div key={bm} style={{ position: "absolute", left: 0, right: 0, top: 410 + i * 235 - 14 * go(f, AT.language, 75, (v) => v) * (1 - i), textAlign: "center", fontFamily: FONT.brand, fontSize: 176, lineHeight: 1.25, color: i === 1 ? C.gold : C.cream, opacity: t, transform: `perspective(1200px) rotateX(${(1 - t) * 88}deg)`, transformOrigin: "50% 100%" }}>{english ? en : bm}</div>
-        );
+    <Into at={AT.map} from={hit(AT.map)}>
+      <Phone at={languagePhone(f)}><EventScreen office={0} breakfast={1} pax={20} box={0} press={0} turn={go(f, b(30.5) - 2, 20, (t) => t)} /></Phone>
+      <BottomShade height={900} />
+      <div style={{ position: "absolute", left: TRACK.left - 90, top: TRACK.y - 90, width: TRACK.right - TRACK.left + 180, height: 180, borderRadius: 90, backgroundColor: C.surface, border: `4px solid ${C.border}`, boxShadow: "inset 0 10px 30px rgba(0,0,0,.45)" }} />
+      {["BM", "EN"].map((name, i) => {
+        const on = i ? english : 1 - english;
+        return <div key={name} style={{ position: "absolute", left: i ? 760 : 80, top: TRACK.y - 75, width: 240, lineHeight: "150px", textAlign: "center", fontFamily: FONT.ui, fontWeight: 800, fontSize: 104, color: C.cream, opacity: 0.35 + 0.65 * on, transform: `scale(${0.86 + 0.14 * on})` }}>{name}</div>;
       })}
-      <div style={{ position: "absolute", left: 300, top: 1240, width: 480, height: 150, borderRadius: 75, backgroundColor: C.surface, border: `3px solid ${C.border}`, transform: `scale(${bounce(f, AT.language - 2)})` }}>
-        <div style={{ position: "absolute", left: 12 + knob * 228, top: 12, width: 222, height: 120, borderRadius: 60, backgroundColor: C.gold, boxShadow: "0 10px 40px rgba(255,160,40,.5)" }} />
-        {["BM", "EN"].map((name, i) => <div key={name} style={{ position: "absolute", left: 12 + i * 228, top: 12, width: 222, lineHeight: "120px", textAlign: "center", fontFamily: FONT.ui, fontWeight: 800, fontSize: 56, color: Math.abs(knob - i) < 0.5 ? C.ink : C.muted }}>{name}</div>)}
-      </div>
-    </Exit>
+    </Into>
   );
 };
 
+/** The dot is the rider: it drops onto the road, rides, and leaves from the door. */
+const rideOn = (f: number) => 0.3 + 0.3 * go(f, AT.map - 3, b(34.5) - AT.map, (t) => t) + 0.33 * go(f, b(34.5) - 11, 22, EASE.inOut);
+const mapZoom = (f: number) => 2.5 + 0.35 * go(f, AT.map, 75, EASE.inOut);
+const mapScale = (f: number) => mix(1.2, 1, go(f, AT.map - 2, 24));
+const rider = (f: number): Spot => {
+  const [x, y] = riderAt(1080, 1920, rideOn(f), mapZoom(f), 0.48);
+  return [540 + (x - 540) * mapScale(f), 960 + (y - 960) * mapScale(f)];
+};
 const Ride = () => {
   const f = useFilm();
   return (
-    <Exit until={AT.paper}>
-      <div style={{ position: "absolute", inset: 0, transform: `scale(${mix(1.25, 1, go(f, AT.map - 2, 24))})` }}>
-        <MapView width={1080} height={1920} zoom={2.5 + 0.35 * go(f, AT.map, 75, EASE.inOut)} centre={0.48} ride={0.3 + 0.3 * go(f, AT.map - 3, b(34.5) - AT.map, (t) => t) + 0.33 * go(f, b(34.5) - 11, 22, EASE.inOut)} drawn={go(f, AT.map - 10, 45, EASE.inOut)} swell={beatSwell(f, BASS)} />
+    <Into at={AT.paper} from={hit(AT.paper)}>
+      <div style={{ position: "absolute", inset: 0, transform: `scale(${mapScale(f)})` }}>
+        <MapView width={1080} height={1920} zoom={mapZoom(f)} centre={0.48} ride={rideOn(f)} bike={f >= AT.map && f < LEAVE ? 1 : 0} drawn={go(f, AT.map - 10, 45, EASE.inOut)} swell={beatSwell(f, BASS)} />
       </div>
       <BottomShade height={800} />
       <Caption bm="Jejak rider" en="" at={AT.map} until={AT.paper + 20} y={1500} size={130} />
-    </Exit>
+    </Into>
   );
 };
 
 const Quotation = () => {
   const f = useFilm();
   return (
-    <Exit until={AT.rating}>
+    <Into at={AT.rating} from={hit(AT.rating)}>
       {[-1, 1, 0].map((side, i) => {
         const t = bounce(f, AT.paper - 8 + i * 3, 15, 190);
         const fan = go(f, b(37) - 4, 14) + 0.25 * go(f, b(37) + 10, 50, (t) => t);
         const sent = go(f, b(39) + 2 + i * 2, 15, EASE.in);
         return <Paper key={side} width={610} on={side ? 1 : go(f, AT.paper - 3, 36)} style={{ position: "absolute", left: 235, top: 460, filter: side ? "brightness(.72)" : undefined, transform: `translate(${side * 130 * fan}px, ${(1 - t) * 1500 + Math.abs(side) * 36 * fan - sent * 2100}px) rotate(${side * 11 * fan + (1 - t) * 25 + (side ? 0 : wave(f, 4) * 1)}deg)` }} />;
       })}
-      <div style={{ position: "absolute", left: 756, top: 1170, width: 190, height: 190, borderRadius: "50%", backgroundColor: C.green, display: "grid", placeItems: "center", transform: `translateY(${-2100 * go(f, b(39) + 6, 15, EASE.in)}px) scale(${bounce(f, b(38) - 3, 10) * (1 + 0.05 * beatSwell(f, BASS))})`, boxShadow: "0 24px 60px rgba(0,0,0,.5)" }}><Icon name="check" size={110} color={C.cream} width={3} /></div>
-    </Exit>
+      {f < b(38) || f >= b(39) ? null : <div style={{ position: "absolute", left: SEAL[0] - 95, top: SEAL[1] - 95, width: 190, height: 190, borderRadius: "50%", backgroundColor: C.green, display: "grid", placeItems: "center", transform: `scale(${(0.5 + 0.5 * bounce(f, b(38) - 2, 10)) * (1 + 0.05 * beatSwell(f, BASS)) * (1 - 0.6 * go(f, b(39) - 6, 6, EASE.in))})`, boxShadow: "0 24px 60px rgba(0,0,0,.5)" }}><Icon name="check" size={110} color={C.cream} width={3} /></div>}
+    </Into>
   );
 };
 
 const STAR = "M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95z";
+/** Size of 4.9 around its own middle, 540 by 770. */
+const digits = (f: number) => 1 + 0.05 * go(f, AT.rating, 75, (t) => t) + 0.06 * beatSwell(f, [b(42.5)]);
+const point = (f: number): Spot => [540, 770 + 148 * digits(f)];
 const Rating = () => {
   const f = useFilm();
   return (
-    <Exit until={AT.sign}>
-      <AbsoluteFill style={{ opacity: 0.42, filter: "blur(5px)" }}><Photo file="nasi-lemak" at={AT.rating - 1} until={AT.sign} focus={46} /></AbsoluteFill>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 530, textAlign: "center", fontFamily: FONT.ui, fontSize: 480, fontWeight: 800, letterSpacing: -30, lineHeight: 1, color: C.gold, transform: `scale(${mix(1.9, 1, go(f, AT.rating - 5, 10)) + 0.05 * go(f, AT.rating, 75, (t) => t) + 0.06 * beatSwell(f, [b(42.5)])})`, opacity: go(f, AT.rating - 5, 4), textShadow: "0 12px 60px rgba(0,0,0,.55)" }}>4.9</div>
+    <Into at={AT.sign} from={hit(AT.sign)}>
+      <AbsoluteFill style={{ opacity: 0.42, filter: "blur(5px)" }}><Photo file="nasi-lemak" at={AT.rating - 2} until={AT.sign + COVER} focus={46} /></AbsoluteFill>
+      {["4", "9"].map((digit, i) => (
+        <div key={digit} style={{ position: "absolute", [i ? "left" : "right"]: 540 + 62, top: 530, fontFamily: FONT.ui, fontSize: 480, fontWeight: 800, lineHeight: 1, color: C.gold, transformOrigin: `${i ? -62 : "calc(100% + 62px)"} 240px`.replace("-62 ", "-62px "), transform: `translateX(${(i ? 1 : -1) * 700 * (1 - go(f, AT.rating - 6, 9))}px) scale(${digits(f)})`, textShadow: "0 12px 60px rgba(0,0,0,.55)" }}>{digit}</div>
+      ))}
       <div style={{ position: "absolute", left: 0, right: 0, top: 1050, display: "flex", justifyContent: "center", gap: 20 }}>
         {[0, 1, 2, 3, 4].map((i) => {
           const t = bounce(f, AT.rating + 6 + i * 4, 10);
@@ -235,7 +251,7 @@ const Rating = () => {
         })}
       </div>
       <div style={{ position: "absolute", left: 60, right: 60, top: 1235 }}><Words text="Penarafan Google, Disember 2026" at={AT.rating + 6} until={AT.sign + 20} size={46} weight={500} spacing={-0.01} color={C.sand} /></div>
-    </Exit>
+    </Into>
   );
 };
 
@@ -247,20 +263,53 @@ const End = () => {
   );
 };
 
+const LEAVE = b(36) - 20;
+const SEAL: Spot = [851, 1265];
+const on = (phone: (f: number) => ReturnType<typeof pose>, x: number, y: number) => (f: number) => onScreen(phone(f), x, y);
+const still = (x: number, y: number) => (): Spot => [x, y];
+const HOPS: readonly Hop[] = [
+  { at: 0, over: 1, arc: 0, size: 84, to: still(300, -140), soft: true },
+  { at: b(4), over: 34, arc: 120, size: 84, to: on(introPhone, 176, 268) },
+  { at: b(5), over: b(5) - b(4) - 2, arc: 240, size: 84, to: on(introPhone, 300, 322) },
+  { at: b(6), over: b(6) - b(5) - 2, arc: 260, size: 84, to: on(introPhone, 206, 398) },
+  { at: AT.drink, over: AT.drink - b(6) - 2, arc: 620, size: 84, to: on(introPhone, 85, 487) },
+  { at: b(10.5), over: b(10.5) - AT.drink - 2, arc: 760, size: 92, to: still(540, 905) },
+  { at: b(12), over: b(12) - b(10.5) - 2, arc: 330, size: 72, to: still(745, 490) },
+  { at: b(14.5), over: b(14.5) - b(12) - 4, arc: 560, size: 84, to: still(540, 1010) },
+  { at: AT.menu, over: AT.menu - b(14.5) - 2, arc: 480, size: 92, to: still(540, 860) },
+  { at: b(18.5), over: b(18.5) - AT.menu - 4, arc: 620, size: 92, to: still(560, 900) },
+  { at: AT.calendar, over: AT.calendar - b(18.5) - 2, arc: 420, size: 84, to: on(calendarPhone, 260, 397) },
+  { at: b(21.5), over: b(21.5) - AT.calendar - 3, arc: 330, size: 84, to: on(calendarPhone, 260, 616) },
+  { at: b(22.5), over: b(22.5) - b(21.5) - 2, arc: 260, size: 96, to: on(calendarPhone, SPOT.day[0], SPOT.day[1] + 8) },
+  { at: AT.theme, over: AT.theme - b(22.5) - 4, arc: 300, size: 72, to: on(themePhone, 335, 61) },
+  { at: b(26.5), over: 26, arc: 150, size: 72, to: on(themePhone, 335, 61) },
+  { at: AT.language, over: AT.language - b(26.5) - 5, arc: 160, size: 148, to: still(TRACK.left, TRACK.y) },
+  { at: b(30.5), over: 8, arc: 0, size: 148, to: still(TRACK.right, TRACK.y) },
+  { at: AT.map, over: AT.map - b(30.5) - 7, arc: 260, size: 150, to: rider },
+  { at: AT.paper, over: AT.paper - LEAVE, arc: 420, size: 96, to: still(540, 980) },
+  { at: b(38), over: b(38) - AT.paper - 3, arc: 560, size: 120, to: () => SEAL },
+  { at: AT.rating, over: AT.rating - b(39), arc: 420, size: 104, to: point },
+  { at: AT.sign, over: 13, arc: 190, size: 104, to: point },
+];
+/** Where the dot strikes at the start of a scene. */
+const hit = (at: number): Spot => HOPS.find((hop) => hop.at === at)?.to(at) ?? [540, 960];
+const GONE = [[AT.map, LEAVE], [b(38), b(39)], [AT.sign + 1, AT.end]] as const;
+
 export const ShowcaseFilm = () => (
   <AbsoluteFill>
     <Kick hits={BASS} power={0.8}>
     <World lights={LIGHTS} />
-    <Shot name="0 Intro" from={0} to={AT.drink}><Intro /></Shot>
-    <Shot name="1 Exploded dish" from={AT.drink} to={AT.menu}><Drink /></Shot>
-    <Shot name="2 Menu" from={AT.menu} to={AT.calendar}><Menu /></Shot>
-    <Shot name="3 Calendar" from={AT.calendar} to={AT.theme}><Calendar /></Shot>
-    <Shot name="4 Dark and light" from={AT.theme} to={AT.language}><Theme /></Shot>
-    <Shot name="5 Two languages" from={AT.language} to={AT.map}><Language /></Shot>
-    <Shot name="6 Rider map" from={AT.map} to={AT.paper}><Ride /></Shot>
-    <Shot name="7 Quotation" from={AT.paper} to={AT.rating}><Quotation /></Shot>
-    <Shot name="8 Rating" from={AT.rating} to={AT.sign}><Rating /></Shot>
-    <Shot name="9 Sign" from={AT.sign} to={AT.end}><End /></Shot>
+    <Shot name="0 Intro" from={0} to={AT.drink + COVER}><Intro /></Shot>
+    <Shot name="1 Exploded drink" from={AT.drink - 2} to={AT.menu + COVER}><Iris at={AT.drink} from={hit(AT.drink)} lights={LIGHTS}><Drink /></Iris></Shot>
+    <Shot name="2 Menu" from={AT.menu - 2} to={AT.calendar + COVER}><Iris at={AT.menu} from={hit(AT.menu)} lights={LIGHTS}><Menu /></Iris></Shot>
+    <Shot name="3 Calendar" from={AT.calendar - 2} to={AT.theme + COVER}><Iris at={AT.calendar} from={hit(AT.calendar)} lights={LIGHTS}><Calendar /></Iris></Shot>
+    <Shot name="4 Dark and light" from={AT.theme - 2} to={AT.language + COVER}><Iris at={AT.theme} from={hit(AT.theme)} lights={LIGHTS}><Theme /></Iris></Shot>
+    <Shot name="5 Two languages" from={AT.language - 2} to={AT.map + COVER}><Iris at={AT.language} from={hit(AT.language)} lights={LIGHTS}><Language /></Iris></Shot>
+    <Shot name="6 Rider map" from={AT.map - 2} to={AT.paper + COVER}><Iris at={AT.map} from={hit(AT.map)} lights={LIGHTS}><Ride /></Iris></Shot>
+    <Shot name="7 Quotation" from={AT.paper - 2} to={AT.rating + COVER}><Iris at={AT.paper} from={hit(AT.paper)} lights={LIGHTS}><Quotation /></Iris></Shot>
+    <Shot name="8 Rating" from={AT.rating - 2} to={AT.sign + COVER}><Iris at={AT.rating} from={hit(AT.rating)} lights={LIGHTS}><Rating /></Iris></Shot>
+    <Shot name="9 Sign" from={AT.sign - 2} to={AT.end}><Iris at={AT.sign} from={hit(AT.sign)} lights={LIGHTS}><End /></Iris></Shot>
+    <Dot hops={HOPS} gone={GONE} />
     </Kick>
     <Grade />
     <Music file="showcase-music.mp3" trim={SHOW_TRIM} dip={{ from: AT.off + 1, to: AT.code }} repeats={[{ at: AT.code, from: b(44) }, { at: b(52), from: b(44) }]} />

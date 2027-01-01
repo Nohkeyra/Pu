@@ -28,7 +28,7 @@ export const Card = ({ box, children, radius = 18, day = 0 }: { box: Box; childr
 );
 
 /** An option of the order form; `on` lights it up. */
-export const Option = ({ box, icon, title, note, on, centre = false }: { box: Box; icon: IconName; title: string; note: string; on: number; centre?: boolean }) => (
+export const Option = ({ box, icon, title, note, on, centre = false }: { box: Box; icon: IconName; title: React.ReactNode; note: React.ReactNode; on: number; centre?: boolean }) => (
   <div style={{
     ...place(box), borderRadius: 14, backgroundColor: blend(C.surface, "#483726", on), border: `1.6px solid ${blend(C.border, C.gold, on)}`, padding: centre ? "12px 4px" : "14px 12px",
     textAlign: centre ? "center" : "left", transform: `scale(${1 + 0.035 * Math.sin(Math.min(1, on) * Math.PI)})`, boxShadow: `0 0 ${26 * on}px rgba(255,176,46,${0.28 * on})`,
@@ -47,7 +47,7 @@ export const Tick = ({ on, size = 14, color = C.gold, style }: { on: number; siz
   </svg>
 );
 
-export const Button = ({ box, label, icon = "arrow-right", press = 0, glow = 0, quiet = false, day = 0 }: { box: Box; label: string; icon?: IconName | null; press?: number; glow?: number; quiet?: boolean; day?: number }) => (
+export const Button = ({ box, label, icon = "arrow-right", press = 0, glow = 0, quiet = false, day = 0 }: { box: Box; label: React.ReactNode; icon?: IconName | null; press?: number; glow?: number; quiet?: boolean; day?: number }) => (
   <div style={{
     ...place(box), borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, fontSize: 14.5, fontWeight: 700, whiteSpace: "nowrap",
     backgroundColor: quiet ? blend(C.surface, C.paper, day) : C.gold, color: quiet && day < 0.5 ? C.cream : C.ink, border: quiet ? `1px solid ${blend(C.border, C.line, day)}` : "none",

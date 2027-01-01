@@ -36,9 +36,21 @@ const Pin = ({ at, lift = 0, children }: { at: [number, number]; lift?: number; 
   }}>{children}</div>
 );
 
+/** Where the rider stands in a map of this size: the same projection as the view below. */
+export const riderAt = (width: number, height: number, ride: number, zoom: number, centre: number): [number, number] => {
+  const [rider, goal] = [along(ride), along(1)];
+  const [u, v] = [0, 1].map((k) => rider[k] - mix(rider[k], goal[k], 0.22));
+  const [a, c] = [TILT, TURN].map((d) => (d * Math.PI) / 180);
+  const y1 = u * Math.sin(c) + v * Math.cos(c);
+  const x = (u * Math.cos(c) - v * Math.sin(c)) * zoom;
+  const y = (y1 * Math.cos(a) - 24 * Math.sin(a)) * zoom + height * (centre - 0.5);
+  const near = (height * 1.15) / (height * 1.15 - y1 * Math.sin(a) - 24 * Math.cos(a));
+  return [width / 2 + x * near, height / 2 + y * near];
+};
+
 /** The app's map view (same tilt, turn and colours) drawn from the real building outlines. */
-export const MapView = ({ width, height, ride, zoom = 1, drawn = 1, swell = 0, centre = 0.5, arrived = 0 }: {
-  width: number; height: number; ride: number; zoom?: number; drawn?: number; swell?: number; centre?: number; arrived?: number;
+export const MapView = ({ width, height, ride, zoom = 1, drawn = 1, swell = 0, centre = 0.5, arrived = 0, bike = 1 }: {
+  width: number; height: number; ride: number; zoom?: number; drawn?: number; swell?: number; centre?: number; arrived?: number; bike?: number;
 }) => {
   const f = useFilm();
   const rider = along(ride);
@@ -71,8 +83,8 @@ export const MapView = ({ width, height, ride, zoom = 1, drawn = 1, swell = 0, c
           </div>
         </Pin>
         <Pin at={rider} lift={16}>
-          <div style={{ position: "absolute", left: -60, top: -60, width: 120, height: 120, borderRadius: "50%", border: `3px solid ${C.gold}`, opacity: 1 - ring, transform: `scale(${0.4 + ring})` }} />
-          <div style={{ position: "absolute", left: -28, top: -28, width: 56, height: 56, borderRadius: "50%", backgroundColor: C.gold, border: `4px solid ${C.cream}`, display: "grid", placeItems: "center", transform: `scale(${1 + 0.14 * swell})`, boxShadow: "0 0 34px rgba(255,176,46,.75)" }}>
+          <div style={{ position: "absolute", left: -60, top: -60, width: 120, height: 120, borderRadius: "50%", border: `3px solid ${C.gold}`, opacity: bike * (1 - ring), transform: `scale(${0.4 + ring})` }} />
+          <div style={{ opacity: bike, position: "absolute", left: -28, top: -28, width: 56, height: 56, borderRadius: "50%", backgroundColor: C.gold, border: `4px solid ${C.cream}`, display: "grid", placeItems: "center", transform: `scale(${1 + 0.14 * swell})`, boxShadow: "0 0 34px rgba(255,176,46,.75)" }}>
             <Icon name="bike" color={C.ink} size={30} width={2.3} />
           </div>
         </Pin>

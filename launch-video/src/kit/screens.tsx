@@ -15,38 +15,48 @@ export const SPOT = {
   dish: [115, 550], toDetails: [266, 842], deliver: [115, 592], toReview: [266, 842], send: [206, 833], day: [206, 543],
 } as const;
 
-export const EventScreen = ({ office, breakfast, pax, box, press }: { office: number; breakfast: number; pax: number; box: number; press: number }) => (
+/** A label of the app in both its languages: it turns over as the change (`turn`, 0 to 1) passes its height on the screen. */
+const Two = ({ bm, en, y, turn }: { bm: string; en: string; y: number; turn: number }) => {
+  const t = Math.min(1, Math.max(0, turn * 2.1 - y / 800));
+  return t <= 0 ? <>{bm}</> : t >= 1 ? <>{en}</> : <span style={{ display: "inline-block", transform: `perspective(300px) rotateX(${t < 0.5 ? t * 180 : (t - 1) * 180}deg)`, color: C.gold }}>{t < 0.5 ? bm : en}</span>;
+};
+
+/** `turn` = 1 shows the app's own English wording. */
+export const EventScreen = ({ office, breakfast, pax, box, press, turn = 0 }: { office: number; breakfast: number; pax: number; box: number; press: number; turn?: number }) => {
+  const two = (y: number, bm: string, en: string) => <Two bm={bm} en={en} y={y} turn={turn} />;
+  return (
   <>
     <AppWall />
     <Batik box={{ x: 14, y: 104, w: 384, h: 60 }}>
-      <div style={{ position: "absolute", left: 14, top: 11, fontSize: 11, fontWeight: 700, letterSpacing: 1 }}>KATERING · PAK USOP</div>
-      <div style={{ position: "absolute", left: 14, top: 29, fontSize: 15.5, fontWeight: 750 }}>Majlis anda, sentuhan kami.</div>
+      <div style={{ position: "absolute", left: 14, top: 11, fontSize: 11, fontWeight: 700, letterSpacing: 1 }}>{two(104, "KATERING · PAK USOP", "CATERING · PAK USOP")}</div>
+      <div style={{ position: "absolute", left: 14, top: 29, fontSize: 15.5, fontWeight: 750 }}>{two(125, "Majlis anda, sentuhan kami.", "Your occasion, our touch.")}</div>
       <Img src={staticFile("dish/card-nasi_lemak_ayam_goreng.webp")} style={{ position: "absolute", right: 14, top: 8, width: 64 }} />
     </Batik>
     <div style={{ position: "absolute", left: 28, top: 180, fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
-      LANGKAH 1 / 4 {[1, 0, 0, 0].map((on, i) => <div key={i} style={{ width: 17, height: 6, borderRadius: 3, backgroundColor: on ? C.gold : C.border }} />)}
+      {two(180, "LANGKAH", "STEP")} 1 / 4 {[1, 0, 0, 0].map((on, i) => <div key={i} style={{ width: 17, height: 6, borderRadius: 3, backgroundColor: on ? C.gold : C.border }} />)}
     </div>
     <Card box={{ x: 14, y: 208, w: 384, h: 664 }} />
     <Title x={30} y={224}>Order</Title>
-    <Label x={30} y={278}>Jenis majlis *</Label>
-    <Option box={{ x: 30, y: 302, w: 170, h: 94 }} icon="briefcase" title="Jamuan pejabat" note="Urusan rasmi" on={office} />
-    <Option box={{ x: 212, y: 302, w: 170, h: 94 }} icon="smile" title="Majlis katering" note="Sambutan & kenduri" on={0} />
-    <Label x={30} y={418} right="Boleh pilih lebih">Sajian *</Label>
-    <Option centre box={{ x: 30, y: 442, w: 110, h: 90 }} icon="coffee" title="Sarapan" note="7 - 10 AM" on={breakfast} />
-    <Option centre box={{ x: 151, y: 442, w: 110, h: 90 }} icon="sun" title="Tengah hari" note="12 - 3 PM" on={0} />
+    <Label x={30} y={278}>{two(278, "Jenis majlis *", "Event type *")}</Label>
+    <Option box={{ x: 30, y: 302, w: 170, h: 94 }} icon="briefcase" title={two(320, "Jamuan pejabat", "Office feast")} note={two(340, "Urusan rasmi", "Meetings & corporate")} on={office} />
+    <Option box={{ x: 212, y: 302, w: 170, h: 94 }} icon="smile" title={two(320, "Majlis katering", "Catering event")} note={two(340, "Sambutan & kenduri", "Birthday & gatherings")} on={0} />
+    <Label x={30} y={418} right={two(418, "Boleh pilih lebih", "Choose one or more")}>{two(418, "Sajian *", "Meals *")}</Label>
+    <Option centre box={{ x: 30, y: 442, w: 110, h: 90 }} icon="coffee" title={two(480, "Sarapan", "Breakfast")} note="7 - 10 AM" on={breakfast} />
+    <Option centre box={{ x: 151, y: 442, w: 110, h: 90 }} icon="sun" title={two(480, "Tengah hari", "Lunch")} note="12 - 3 PM" on={0} />
     <Option centre box={{ x: 272, y: 442, w: 110, h: 90 }} icon="utensils" title="Hi-Tea" note="3 - 6 PM" on={0} />
-    <Label x={30} y={554}>Kuantiti</Label>
+    <Label x={30} y={554}>{two(554, "Kuantiti", "Quantity")}</Label>
     <div style={{ position: "absolute", left: 30, top: 606, width: 138, height: 46, borderRadius: 13, border: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", fontSize: 17, fontWeight: 700 }}>
       <Icon name="minus" size={15} />{pax}<Icon name="plus" size={15} color={C.gold} />
     </div>
-    <div style={{ position: "absolute", left: 30, top: 578, fontSize: 12, color: C.muted }}>Hari bekerja: dari 1 pax</div>
-    <Label x={30} y={670}>Gaya hidangan *</Label>
-    <Option box={{ x: 30, y: 694, w: 170, h: 90 }} icon="utensils-crossed" title="Bufet" note="Dulang & meja bufet" on={0} />
-    <Option box={{ x: 212, y: 694, w: 170, h: 90 }} icon="package" title="Set box" note="Bungkus individu" on={box} />
-    <Button box={{ x: 30, y: 802, w: 352, h: 50 }} label="Seterusnya: pilih menu" press={press} glow={box} />
+    <div style={{ position: "absolute", left: 30, top: 578, fontSize: 12, color: C.muted }}>{two(578, "Hari bekerja: dari 1 pax", "Weekdays: from 1 pax")}</div>
+    <Label x={30} y={670}>{two(670, "Gaya hidangan *", "Serving style *")}</Label>
+    <Option box={{ x: 30, y: 694, w: 170, h: 90 }} icon="utensils-crossed" title={two(710, "Bufet", "Buffet")} note={two(730, "Dulang & meja bufet", "Tray / buffet setup")} on={0} />
+    <Option box={{ x: 212, y: 694, w: 170, h: 90 }} icon="package" title="Set box" note={two(730, "Bungkus individu", "Packed boxes")} on={box} />
+    <Button box={{ x: 30, y: 802, w: 352, h: 50 }} label={two(800, "Seterusnya: pilih menu", "Next: choose menu")} press={press} glow={box} />
     <AppHeader />
   </>
-);
+  );
+};
 
 export const MENU = [
   ["nasi_lemak_sambal_sotong", "Nasi Lemak Sambal Sotong"], ["asam_laksa", "Asam Laksa"], ["mee_kari", "Mee Kari"], ["lontong_singapore", "Lontong Singapore"],
@@ -175,7 +185,7 @@ export const Paper = ({ width, on, style }: { width: number; on: number; style?:
 
 const HOLIDAYS = [1, 22];
 /** January 2027 as the app draws it: today ringed, public holidays starred. */
-export const CalendarScreen = ({ pick, stars }: { pick: number; stars: number }) => {
+export const CalendarScreen = ({ pick, stars, later = stars }: { pick: number; stars: number; /** The second star, when it comes on its own. */ later?: number }) => {
   const cells = new Array(35).fill(0).map((_, i) => i - 3);
   return (
     <>
@@ -196,10 +206,11 @@ export const CalendarScreen = ({ pick, stars }: { pick: number; stars: number })
         const real = day > 0;
         const star = HOLIDAYS.includes(day);
         const chosen = day === 14 ? pick : 0;
+        const shine = day === 22 ? later : stars;
         return (
           <div key={i} style={{ position: "absolute", left: 20 + (i % 7) * 53.4, top: 362 + Math.floor(i / 7) * 73, width: 52, height: 71, borderRadius: 7, backgroundColor: chosen ? blend(C.surface, "#5A431F", chosen) : star ? "#3B2F24" : real ? "#332B2A" : "#2A2322", border: `2px solid ${chosen ? blend(C.surface, C.gold, chosen) : "transparent"}`, transform: `scale(${1 + 0.16 * Math.sin(Math.min(1, chosen) * Math.PI) + 0.06 * chosen})`, zIndex: chosen ? 2 : 1 }}>
             <div style={{ padding: "7px 7px", fontSize: 14, fontWeight: 700, color: !real ? C.border : star || chosen ? C.gold : i % 7 > 4 ? "#F0705A" : C.cream }}>{real ? day : 31 + day}</div>
-            {star ? <Icon name="sparkles" size={17} color={C.gold} style={{ position: "absolute", right: 7, bottom: 8, transform: `scale(${stars}) rotate(${(1 - stars) * -90}deg)` }} /> : null}
+            {star ? <Icon name="sparkles" size={17} color={C.gold} style={{ position: "absolute", right: 7, bottom: 8, transform: `scale(${shine}) rotate(${(1 - shine) * -90}deg)` }} /> : null}
           </div>
         );
       })}
