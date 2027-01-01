@@ -22,7 +22,7 @@ const BEATS = beatList(b, 73);
 const CUES: Cue[] = [
   ["scratch", b(1) - 6, 1, 9], ["brush", b(1) + 4], ["swish", b(2) - 5], ["swish", b(2) - 2], ["impact", b(2), 0.7], ["scratch", b(3) - 5, 0.8, 8],
   ["riser", b(6)], ["power", b(6), 0.9], ["gear", b(11) + 6, 0.8], ["whoosh", b(10) - 2], ["click", b(14)], ["whoosh", b(14) + 14],
-  ["punch", b(16)], ...[17, 18, 19, 20, 21, 22].map((n): Cue => ["pop", b(n) - 4, 0.7]), ["riser", b(24)], ["pop", b(24) + 14], ["impact", b(24)], ["gear", b(28), 0.9], ["whoosh", b(32)], ["click", b(34)], ["whoosh", b(36)], ["ding", b(34) + 4, 0.7], ["ding", b(47) - 2],
+  ["punch", b(16)], ...[17, 18, 19, 20, 21, 22].map((n): Cue => ["pop", b(n) - 4, 0.7]), ["riser", b(24)], ["pop", b(24) + 14], ["impact", b(24)], ["whoosh", b(28) - 4], ["pop", b(28)], ["whoosh", b(32)], ["click", b(34)], ["whoosh", b(36)], ["ding", b(34) + 4, 0.7], ["ding", b(47) - 2],
   ["shutter", b(48)], ["camera", b(50)], ["shutter", b(52)], ["camera", b(54)], ["impact", AT.sign, 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", AT.code + 16],
 ];
 
@@ -64,7 +64,6 @@ const Dish = () => {
   ]);
   const enter = bounce(f, AT.dish - 5, 18, 120);
   const hit = f < land ? 0 : 1 - go(f, land, 14);
-  const pax = Math.round(mix(1, 50, go(f, b(28), 28)));
   return (
     <Exit until={AT.date}>
       <div style={{ position: "absolute", inset: 0, transform: `scale(${mix(0.3, 1, enter) + hit * 0.05})`, transformOrigin: "540px 1200px", opacity: Math.min(1, enter * 4) }}>
@@ -76,11 +75,8 @@ const Dish = () => {
       <div style={{ position: "absolute", left: 190, right: 190, top: 300 }}>
         <Words text="Nasi Lemak Ayam Goreng" at={land} until={AT.date + 20} size={84} family={FONT.brand} weight={400} spacing={-0.01} />
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1235, textAlign: "center", fontFamily: FONT.ui, color: C.gold, opacity: go(f, land + 13, 8), transform: `scale(${mix(1.7, 1, go(f, land + 13, 16)) * (1 + 0.03 * beatSwell(f, BEATS))})` }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 1290, textAlign: "center", fontFamily: FONT.ui, color: C.gold, opacity: go(f, b(28) - 5, 6), transform: `scale(${mix(1.7, 1, go(f, b(28) - 5, 12)) * (1 + 0.03 * beatSwell(f, BEATS))})` }}>
         <span style={{ fontSize: 210, fontWeight: 800, letterSpacing: -11 }}>RM 9</span><span style={{ fontSize: 62, fontWeight: 600, color: C.cream, marginLeft: 20 }}>/ pax</span>
-      </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1530 + 30 * (1 - go(f, b(28) - 2, 16)), textAlign: "center", fontFamily: FONT.ui, fontSize: 60, fontWeight: 700, color: C.cream, opacity: go(f, b(28) - 2, 12), fontVariantNumeric: "tabular-nums" }}>
-        {pax} pax <span style={{ color: C.muted, fontWeight: 400 }}>=</span> RM {pax * 9}
       </div>
     </Exit>
   );
