@@ -72,7 +72,7 @@ const Title = () => {
         </svg>
       )}
       <Mascot still={Math.min(f < b(4) ? 15 : 28, still)} x={mix(260, 1120, pull)} y={820} width={1080} />
-      <Caption bm="Cara tempah" en="" at={1} until={AT.one} y={225} size={120} />
+      <Caption bm="Cara tempah" en="" at={-16} until={AT.one} y={225} size={120} />
     </>
   );
 };
