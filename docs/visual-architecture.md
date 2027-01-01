@@ -238,6 +238,8 @@ Owner: the menu showed another picture than the one the dish opens from, and "ex
 
 - Menu and opened dish differed → the menu picture (`dishes/cutouts`) is the dish of its opened picture, for all 59 dishes. Drinks keep their menu pictures; the three cartons open as the carton of the menu.
 - Fourteen dishes have a new photo pair, with and without their toppings → `exploded-dark/plates/{name}.webp` holds the whole dish, the emptied one and every topping by itself; `explodedPlates.json` says where each lies and what it becomes in the air (`parts` tells apart what touches there). Nasi Lemak and Kuih Muih lie on a plate, then a banana leaf.
+- Kopi O → the owner's own picture (strainer, powder, splash, sugar), cut into its ingredients; it rises in parts like food instead of as one stream.
+- The head of every other drink's stream thins out instead of ending straight, and a drink casts no shadow at its rim.
 - Ingredients came up from behind the dish → each topping leaves its own place, turns into what floats while it is still low, and its place stays empty until it is back. All floating ingredients stay, also those the photo does not show (owner: what counts is that they are in the dish).
 - Heavy food first, with a bounce → what is highest leaves first and comes home last, straight and without spinning, with a soft start and a soft stop (owner: "jangan nampak tergopoh² atau bersepah ... smooth je"). The same timing for every dish and drink.
 
