@@ -23,7 +23,7 @@ const LIFTS = [17.5, 19, 22].flatMap((n) => [b(n) - 3, b(n) + 2]);
 
 const CUES: Cue[] = [
   ["scratch", b(1.5) - 6, 1, 9], ["brush", b(1.5) + 4], ["swish", b(3) - 5], ["swish", b(3) - 2], ["impact", b(3), 0.7], ["scratch", b(3) + 9, 0.8, 8],
-  ["riser", b(6)], ["power", b(6), 0.9], ["whoosh", AT.order - 2], ["gear", b(11), 0.8], ["click", b(14)], ["whoosh", b(14) + 10],
+  ["riser", b(6)], ["power", b(6), 0.9], ["whoosh", AT.order - 2], ["gear", b(11), 0.8], ["click", b(14)], ["whoosh", AT.dish - 12],
   ["punch", AT.dish], ...LIFTS.map((at, i): Cue => ["pop", at + 3, i % 2 ? 0.45 : 0.7]), ["riser", b(24)], ["pop", b(24) + 9], ["impact", b(24)], ["whoosh", b(25.5) - 4], ["pop", b(25.5)], ["pop", b(27), 0.6],
   ["whoosh", AT.date], ["ding", b(33.5), 0.6], ["click", b(35)], ["ding", b(35) + 4, 0.6], ["whoosh", AT.track], ["ding", b(47) - 2],
   ["shutter", AT.close], ["camera", b(49.5)], ["shutter", b(51)], ["camera", b(54)], ["impact", AT.sign, 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", b(65.5)],
@@ -62,7 +62,7 @@ const Dish = () => {
   const land = b(24);
   const plate = poses(f, [
     { at: 0, pose: { y: 1290, w: 860 } },
-    { at: land - 4, over: 22, pose: { y: 860, w: 1010 } },
+    { at: land - 9, over: 18, pose: { y: 860, w: 1010 } },
     { at: land + 18, over: 95, pose: { y: 850, w: 1075 } },
   ]);
   const enter = bounce(f, AT.dish - 5, 18, 120);
@@ -92,12 +92,12 @@ const Order = () => {
     <>
       <Phone at={poses(f, [
         { at: 0, pose: pose({ y: 2500, ry: -34, rx: 16, rz: 5, s: 0.94 }) },
-        { at: AT.order - 8, over: 18, pose: pose({ ry: -11, rx: 5, rz: 1.5, s: 0.97, y: 1150 }) },
-        { at: b(11) - 4, over: 24, pose: pose({ ry: 8, rx: 3, rz: -1, s: 1, y: 1150 }) },
-        { at: b(14) + 4, over: 24, pose: pose({ s: 3.1, fx: SPOT.dish[0], fy: SPOT.dish[1] - 15, y: 1200 }) },
+        { at: AT.order - 8, over: 14, pose: pose({ ry: -11, rx: 5, rz: 1.5, s: 0.97, y: 1150 }) },
+        { at: b(11) - 10, over: 22, pose: pose({ ry: 8, rx: 3, rz: -1, s: 1, y: 1150 }) },
+        { at: AT.dish - 16, over: 24, pose: pose({ s: 3.1, fx: SPOT.dish[0], fy: SPOT.dish[1] - 15, y: 1200 }) },
       ])}>
         <Slides screens={[
-          { at: 0, node: <MenuScreen scroll={go(f, b(11) - 4, 30, EASE.inOut)} pick={go(f, b(14), 9)} press={0} /> },
+          { at: 0, node: <MenuScreen scroll={go(f, b(11) - 11, 24, EASE.inOut)} pick={go(f, b(14), 9)} press={0} /> },
         ]} />
         <Touch at={b(14)} x={SPOT.dish[0]} y={SPOT.dish[1]} />
       </Phone>
@@ -109,14 +109,14 @@ const Order = () => {
 /** One phone for the date and the map, so the cut between them happens on its screen. */
 const App = () => {
   const f = useFilm();
-  const ride = 0.16 + 0.15 * go(f, b(40) - 4, 18) + 0.15 * go(f, b(41.5) - 4, 18) + 0.16 * go(f, b(43) - 4, 18) + 0.31 * go(f, b(44), b(47) - b(44), EASE.inOut);
+  const ride = 0.16 + 0.15 * go(f, b(40) - 2, 14) + 0.15 * go(f, b(41.5) - 2, 14) + 0.16 * go(f, b(43) - 2, 14) + 0.31 * go(f, b(44), b(47) - b(44), EASE.inOut);
   return (
     <Phone at={poses(f, [
       { at: 0, pose: pose({ y: 2450, ry: 30, rx: 16, rz: -5, s: 0.94 }) },
       { at: AT.date - 8, over: 16, pose: pose({ ry: -8, rx: 4, rz: 1, s: 1.02, y: 1160 }) },
-      { at: AT.track - 4, over: 24, pose: pose({ s: 1.3, fy: 380, y: 1010 }) },
-      { at: b(41.5) - 4, over: 18, pose: pose({ s: 1.42, fy: 400, y: 985 }) },
-      { at: b(43) - 4, over: 18, pose: pose({ s: 1.56, fy: 415, y: 960 }) },
+      { at: AT.track - 9, over: 20, pose: pose({ s: 1.3, fy: 380, y: 1010 }) },
+      { at: b(41.5) - 8, over: 16, pose: pose({ s: 1.42, fy: 400, y: 985 }) },
+      { at: b(43) - 8, over: 16, pose: pose({ s: 1.56, fy: 415, y: 960 }) },
     ])}>
       <Slides screens={[
         { at: 0, node: <CalendarScreen stars={bounce(f, b(33.5) - 3)} pick={go(f, b(35), 9)} /> },
@@ -161,7 +161,7 @@ const Close = () => {
 /** The whole picture takes a small push on every bass hit, so that the eye hears it too. */
 const Kick = ({ children }: { children: React.ReactNode }) => {
   const f = useFilm();
-  return <AbsoluteFill style={{ transform: `scale(${1 + 0.022 * beatSwell(f, BASS)})` }}>{children}</AbsoluteFill>;
+  return <AbsoluteFill style={{ transform: `scale(${1 + 0.034 * beatSwell(f, BASS)})`, filter: `brightness(${1 + 0.13 * beatSwell(f, BASS)})` }}>{children}</AbsoluteFill>;
 };
 
 export const LaunchFilm = () => (
