@@ -147,6 +147,8 @@ def pjh(p):
   c=p.centroid;w=[q for g in Q for q in getattr(g.intersection(a).difference(p.buffer(1)).buffer(-3).buffer(3,join_style=2),'geoms',[g.intersection(a).difference(p.buffer(1)).buffer(-3).buffer(3,join_style=2)]) if q.area>150 and q.distance(p)<6 and q.centroid.x>c.x-25]
   PJH.extend(w);return[(p,0,top)]+[(q.simplify(1.5),0,max(12,(sat(q) or 30)*.54)) for q in w]
 PJH=[];FIX[449232682]=pjh
+# The floor of the Putra mosque, between the hall and the arcades: with it the map knows all of them as one building.
+add(unary_union([geom(x) for x in osm if x['id'] in(265385281,265385283,265385290,265385294)]).convex_hull.buffer(9),0,4)
 T0=time.time();L=[(x,geom(x)) for x in osm];L=[(x,p) for x,p in L if p is not None]
 parts=[(x,p) for x,p in L if 'building:part' in x['tags']];PT=STRtree([p for _,p in parts]);st=dict(part=0,tag=0,zone=0,sat=0,guess=0,ml=0,hid=0);B=[]
 for x,p in L:
