@@ -20,7 +20,7 @@ export const Year = ({ at, until, swell }: { at: number; until: number; swell: n
       textShadow: `0 0 ${70 * lit}px rgba(255,150,40,${0.75 * lit})`,
     }}>
       {digit(2)}{digit(0)}<div>{digit(2)}</div>
-      <div style={{ width: CELL, height: TALL, overflow: "hidden", color: C.gold, margin: "0 -30px", padding: "0 30px", maskImage: "linear-gradient(transparent, #000 7%, #000 93%, transparent)" }}>
+      <div style={{ width: CELL, height: TALL, overflow: "hidden", color: C.gold, margin: "0 -150px", padding: "0 150px", maskImage: "linear-gradient(transparent, #000 7%, #000 93%, transparent)" }}>
         <div style={{ transform: `translateY(${-roll * TALL}px)` }}>{digit(6, { color: C.cream })}{digit(7)}</div>
       </div>
     </div>
