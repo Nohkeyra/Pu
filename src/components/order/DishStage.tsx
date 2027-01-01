@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
 import { getAssetUrl } from '@/lib/utils';
 import { drawLeaders, fitName, placeLabels } from './dishLabels';
 import { dishRiseLayout, PART_NAMES } from './dishRiseLayout';
-import { dishBurst } from './dishBurst';
-import { burstScene, riseScene, wholeScene } from './dishScene';
+import { riseScene, wholeScene } from './dishScene';
+import { dishVessel, getVerticalExplodedImage } from './verticalExplodedImage';
+import { VerticalExplodedStage } from './VerticalExplodedStage';
 
 interface DishStageProps {
   image: string;
@@ -15,12 +16,18 @@ interface DishStageProps {
   onReady?: () => void;
 }
 
-/** The dish itself, drawn as large as its place allows; its parts rise out of it on request. */
-export function DishStage({ image, exploded, language, onReady }: DishStageProps) {
+/** The dish itself, drawn as large as its place allows; it opens on request. */
+export function DishStage(props: DishStageProps) {
+  const [failed, setFailed] = useState<string>();
+  const src = getVerticalExplodedImage(props.image);
+  // Without its upright picture a dish still opens, out of its own parts.
+  if (!src || failed === src) return <PartsStage {...props} />;
+  return <VerticalExplodedStage src={src} vessel={dishVessel(props.image)} exploded={props.exploded} onReady={props.onReady} onError={() => setFailed(src)} />;
+}
+
+function PartsStage({ image, exploded, language, onReady }: DishStageProps) {
   // A new scene for a new picture: each one keeps its own movement.
   const scene = useMemo(() => {
-    const bursting = dishBurst(image);
-    if (bursting) return burstScene(bursting);
     const rising = dishRiseLayout(image);
     return rising ? riseScene(rising) : wholeScene(image);
   }, [image]);
@@ -57,9 +64,8 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
       const elements = names.current.slice(0, anchors.length);
       // A stage without names (the small one above the form) has none to place.
       if (anchors.length && elements.length === anchors.length && elements.every(Boolean)) {
-        // The names share the sides; a long one wraps rather than reach the dish. An upright picture leaves them less room.
-        const room = scene.ground ? 0.145 : 0.25;
-        const sizes = elements.map(element => fitName(element!, Math.round(width * room)));
+        // The names share the sides; a long one wraps rather than reach the dish.
+        const sizes = elements.map(element => fitName(element!, Math.round(width * 0.25)));
         const places = placeLabels(anchors, sizes, width, height);
         places.forEach(({ left, top, side }, index) => {
           const element = elements[index]!;
@@ -116,8 +122,7 @@ export function DishStage({ image, exploded, language, onReady }: DishStageProps
     return <div className="lc-dish-canvas" data-dish="missing"><UtensilsCrossed className="lc-dish-missing" aria-hidden="true" /></div>;
   }
   return (
-    <div ref={host} className="lc-dish-canvas" data-dish="packed" aria-hidden="true"
-      {...(scene.ground && { 'data-ground': 'dark', style: { '--dish-ground': scene.ground } as CSSProperties })}>
+    <div ref={host} className="lc-dish-canvas" data-dish="packed" aria-hidden="true">
       <canvas ref={canvas} />
       {labels.map((name, index) => (
         <span key={`${image}:${index}`} ref={element => { names.current[index] = element; }} className="lc-dish-part-label">

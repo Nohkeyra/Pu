@@ -8,7 +8,7 @@ import { getAssetUrl } from '@/lib/utils';
 import { PlateArtwork } from '@/components/brand/PlateArtwork';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { DishPreview } from './DishPreview';
-import { dishRiseLayout } from './dishRiseLayout';
+import { getVerticalExplodedImage } from './verticalExplodedImage';
 import { DishStage } from './DishStage';
 import { triggerLightImpact } from '@/lib/haptics';
 import { translate } from '@/context/LanguageContext';
@@ -92,8 +92,8 @@ export function OrderPreviewProgress({ children, isKeyboardVisible, ...props }: 
   const representative = selections.find(dish => dish.image) ?? selections[0];
   const foodDishes = selections.filter(dish => dish.image && !dish.drink);
   const packedDish = foodDishes[0];
-  // A made drink opens too; a bottled one has nothing to take apart. The order's own picture stays a food dish.
-  const opens = (dish: PreviewDish) => Boolean(dish.image && (!dish.drink || dishRiseLayout(dish.image)));
+  // A drink opens too, bottled or made. The order's own picture stays a food dish.
+  const opens = (dish: PreviewDish) => Boolean(dish.image && (!dish.drink || getVerticalExplodedImage(dish.image)));
   const sheetDishes = selections.filter(opens);
   const sheetDish = sheetDishes.find(dish => dish.id === sheetDishChoice) ?? packedDish ?? sheetDishes[0];
   const menuDish = step === 2 ? foodDishes.at(-1) : packedDish;

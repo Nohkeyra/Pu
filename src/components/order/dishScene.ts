@@ -3,7 +3,6 @@
  * over the plate. Everything is measured in layout units; the canvas is scaled per frame.
  */
 import { CENTRE, PICTURE, type DishRise, type EggCrack, type PartName, type Rect } from './dishRiseLayout';
-import type { DishBurst } from './dishBurst';
 
 export interface DishLabel {
   /** Centre of the part to be named and half its width, in canvas CSS pixels. */
@@ -18,8 +17,6 @@ export interface DishScene {
   images: readonly string[];
   /** Names of the parts, in the order `paint` places them. */
   labels: readonly PartName[];
-  /** The plain colour behind the picture, when it brings its own. */
-  ground?: string;
   /** Moves time on by `seconds` towards apart or whole; true while something still moves. */
   advance: (seconds: number, apart: boolean, instant: boolean) => boolean;
   /** True once every part is back in its place. */
@@ -264,142 +261,6 @@ export function riseScene(dish: DishRise): DishScene {
         ...dish.stays.map(({ at: [x, y], half }) => ({ ...toCanvas(x, y), half: half * zoom, opacity })),
         ...dish.pieces.map(({ apart: [x, y], size: [partWidth], labelHalf }) => ({ ...toCanvas(x, y), half: (labelHalf ?? partWidth * 0.4) * zoom, opacity })),
       ];
-    },
-  };
-}
-
-/* ---- A dish or drink that bursts open into one full picture ---- */
-
-/** Seconds from the tap to the picture at rest. */
-const OPENED = 1.95;
-/** The glass or plate dips this long before it lets go. */
-const DIP = 0.16;
-/** Seconds one piece is on its way, and how long after the layer above it the next leaves. */
-const FLY = 1.5;
-const AFTER = 0.03;
-/** The share of its way when a piece starts to draw in, and when it is in its layer. */
-const DRAW_IN = 0.38;
-
-/** Thrown out hard, then nearly still: the slow moment when everything hangs apart. */
-const thrown = (value: number) => {
-  const t = clamp01(value);
-  return 0.94 * (1 - Math.exp(-11 * t)) + 0.06 * t;
-};
-
-export function burstScene(burst: DishBurst): DishScene {
-  let now = 0;
-  let opening = false;
-  const [pictureWidth, pictureHeight] = burst.size;
-  const { rect: glass, left: glassLeft, top: glassTop } = burst.glass;
-  const [, , glassWidth, glassHeight] = glass;
-  const [mouthX, mouthY] = burst.mouth;
-  const foot = glassTop + glassHeight;
-
-  // Where each piece hangs in the cloud before it draws in to its layer.
-  const cloud = burst.pieces.map((piece, index) => {
-    const angle = index * SPREAD;
-    // Large pieces keep nearer their place; the small ones are thrown widest.
-    const loose = Math.min(1, 120 / Math.max(piece.width, piece.height));
-    const reach = (0.45 + 0.55 * ((index * 0.7549) % 1)) * loose;
-    return {
-      x: piece.x + (piece.x - mouthX) * 0.35 * loose + Math.cos(angle) * 250 * reach,
-      y: piece.y + Math.sin(angle) * 130 * reach,
-      size: 1 + 0.45 * loose * ((index * 0.5698) % 1),
-      turn: (index % 2 ? 1 : -1) * (0.15 + 1.5 * loose * ((index * 0.618) % 1)),
-      late: 0.05 * ((index * 0.3819) % 1),
-    };
-  });
-  const startOf = (index: number) => DIP + burst.pieces[index].layer * AFTER + cloud[index].late;
-
-  const drawPiece = (context: CanvasRenderingContext2D, sheet: CanvasImageSource, index: number, at: number, alpha: number) => {
-    const piece = burst.pieces[index];
-    const apart = cloud[index];
-    const flown = (at - startOf(index)) / FLY;
-    if (flown <= 0) return;
-    const out = thrown(flown);
-    const home = glide((flown - DRAW_IN) / (1 - DRAW_IN));
-    const grown = mix(0.12, mix(apart.size, 1, home), out);
-    drawPart(context, sheet, piece.rect,
-      mix(mix(mouthX, apart.x, out), piece.x, home), mix(mix(mouthY + 30, apart.y, out), piece.y, home),
-      piece.width * grown, piece.height * grown,
-      alpha * smooth(flown / 0.04), apart.turn * (0.4 + out + 0.35 * flown) * (1 - home));
-  };
-
-  const drawDrops = (context: CanvasRenderingContext2D, sheet: CanvasImageSource) => {
-    const count = burst.drops.length ? 26 : 0;
-    // Three different steps through the circle, so no two drops share a height or a lean.
-    const share = (index: number, step: number) => (index * step + step) % 1;
-    for (let index = 0; index < count; index += 1) {
-      const t = (now - DIP - 0.09 * share(index, 0.7549)) / (0.7 + 0.35 * share(index, 0.5698));
-      if (t <= 0 || t >= 1) continue;
-      const rect = burst.drops[index % burst.drops.length];
-      const lean = (share(index, 0.618) - 0.5) * 2;
-      const speed = 420 + 1050 * share(index, 0.7549);
-      const size = (0.25 + 0.6 * share(index, 0.5698)) * (1 - 0.4 * t);
-      drawPart(context, sheet, rect,
-        mouthX + lean * 380 * (1 - (1 - t) ** 2), mouthY - speed * t * 1.5 + 900 * t * t,
-        rect[2] * size, rect[3] * size * (1 + 0.6 * (1 - t)), smooth(t / 0.06) * Math.min(1, (1 - t) / 0.35), lean * 0.9 * (1 - t));
-    }
-  };
-
-  return {
-    images: burst.picture ? [burst.sheet, burst.picture] : [burst.sheet],
-    labels: burst.names.map(({ label }) => label),
-    ground: burst.ground,
-    advance(seconds, apart, instant) {
-      opening = apart && !instant;
-      now = instant ? (apart ? OPENED : 0) : Math.min(OPENED, Math.max(0, now + (apart ? seconds : -seconds * 1.7)));
-      return apart ? now < OPENED : now > 0;
-    },
-    isWhole: () => now === 0,
-    paint(context, pictures, width, height, ratio) {
-      const picture = burst.picture && pictures.get(burst.picture);
-      const sheet = pictures.get(burst.sheet)!;
-      // The view draws back with the blast, not before it.
-      const back = glide((now - 0.04) / 0.5);
-      const toCanvas = view(context, {
-        x: mix(glassLeft + glassWidth / 2, pictureWidth / 2, back), y: mix(glassTop + glassHeight / 2, pictureHeight / 2, back),
-        width: mix(glassWidth * 1.14, pictureWidth, back), height: mix(glassHeight * 1.14, pictureHeight, back),
-      }, width, height, ratio);
-      const landed = picture ? smooth((now - (OPENED - 0.3)) / 0.26) : 0;
-      // The picture has no ground of its own, so what flew must be gone from under it by the time it stands.
-      const leaving = 1 - smooth(landed * 2 - 1);
-      if (landed < 1) {
-        // A short warm flash at the rim as it lets go.
-        const flash = clamp01((now - DIP) / 0.05) * (1 - smooth((now - DIP) / 0.34));
-        if (opening && flash > 0.01) {
-          const glow = context.createRadialGradient(mouthX, mouthY, 0, mouthX, mouthY, 300);
-          glow.addColorStop(0, `rgb(255 214 150 / ${0.75 * flash})`);
-          glow.addColorStop(0.35, `rgb(230 150 80 / ${0.28 * flash})`);
-          glow.addColorStop(1, 'rgb(200 120 60 / 0)');
-          context.save();
-          context.globalCompositeOperation = 'lighter';
-          context.fillStyle = glow;
-          context.fillRect(mouthX - 300, mouthY - 300, 600, 600);
-          context.restore();
-        }
-        for (let index = burst.pieces.length - 1; index >= 0; index -= 1) {
-          // Two fainter copies just behind it, only while it is fast.
-          const speed = 1 - smooth((now - startOf(index)) / 0.3);
-          if (opening && speed > 0.05) {
-            drawPiece(context, sheet, index, now - 0.036, 0.22 * speed);
-            drawPiece(context, sheet, index, now - 0.018, 0.4 * speed);
-          }
-          drawPiece(context, sheet, index, now, leaving);
-        }
-        // The glass squats, jumps a little and settles; what leaves it comes from behind its rim.
-        const kick = clamp01((now - DIP) / 0.42);
-        const squash = now < DIP ? 1 - 0.06 * Math.sin((now / DIP) * Math.PI / 2) : 1 - 0.06 * Math.exp(-5 * kick) * Math.cos(9 * kick) * (1 - kick);
-        const wide = 1 + (1 - squash) * 0.6;
-        drawPart(context, sheet, glass, glassLeft + glassWidth / 2, foot - glassHeight * squash / 2, glassWidth * wide, glassHeight * squash, leaving);
-        if (opening) drawDrops(context, sheet);
-      }
-      if (picture && landed > 0) {
-        context.globalAlpha = landed;
-        context.drawImage(picture, 0, 0, pictureWidth, pictureHeight);
-        context.globalAlpha = 1;
-      }
-      return burst.names.map(({ x, y }, index) => ({ ...toCanvas(x, y), half: 0, opacity: smooth((now - (OPENED - 0.55) - index * 0.05) / 0.2) }));
     },
   };
 }
