@@ -1,4 +1,5 @@
 import { correctDefaultMenuImage, getMenuCutoutImage } from '../constants/menuImages';
+import { getApiUrl } from './api';
 import { toJSDate } from './dateUtils';
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -66,6 +67,8 @@ export function getAssetUrl(path: string): string {
   if (!cleanPath.startsWith('/')) {
     cleanPath = `/${cleanPath}`;
   }
+  // An uploaded dish picture lives on the server, and its address changes whenever it does.
+  if (cleanPath.startsWith('/api/menu-pictures/')) return getApiUrl(cleanPath);
   // Convert legacy internal source path /src/assets/ to public asset path /assets/
   if (cleanPath.startsWith('/src/assets/')) {
     cleanPath = cleanPath.replace('/src/assets/', '/assets/');

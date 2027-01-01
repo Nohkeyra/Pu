@@ -517,6 +517,13 @@
 .admin-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .4rem; }
 .admin-list-select { min-height: 2.75rem; max-width: 100%; padding: .2rem .5rem; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-button); font-size: .875rem; font-weight: 600; }
 .admin-field { display: grid; gap: .35rem; font-size: .875rem; font-weight: 600; }
+.admin-picture { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.admin-picture > div { position: relative; overflow: hidden; border: 1px solid var(--ui-border); border-radius: .75rem; }
+.admin-picture > [data-ground='light'] { background: #fbf6ee; }
+.admin-picture > [data-ground='dark'] { background: #16120f; }
+.admin-picture img { display: block; width: 100%; height: auto; }
+.admin-picture i { position: absolute; inset-inline: 0; border-top: 2px dashed var(--ui-action); }
+.admin-picture-line { width: 100%; min-height: 2.75rem; accent-color: var(--ui-action); }
 
 .admin-advice { display: grid; gap: .2rem; padding: .8rem .85rem; }
 .admin-advice > header { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }

@@ -81,6 +81,7 @@ Record a new decision here with the date and his words.
 | Landing shows four signature dishes, the rest behind "Lihat semua"; the language follows the phone, and both language and colours offer "Ikut sistem" ("Boleh je ikut cadangan awak tu", "tambah kan option use system default"), in Pu and PakHub | 2026-12-30 | brand-and-ui |
 | The order preview opens dishes and drinks with the Google AI Studio pictures and their animation ("Pakai exploded dari google ai studio punya"), in Pu and PakHub | 2027-01-01 | visual-architecture |
 | The menu shows the dish of its opened picture; toppings leave the plate when it opens; the travel is calm and in order ("Buat nampak smooth je perjalanannya"), in Pu and PakHub | 2027-01-01 | visual-architecture |
+| The owner adds a dish with its picture himself, in both apps. He uploads one upright picture on flat blue (`#0047FF`); `POST /api/admin/menu/pictures` cuts it out (`server/services/dishCutout.ts`) and keeps it in Firestore `menu_pictures`. The picture's address carries where the plate begins and what it contains (`src/lib/uploadedPicture.ts`), so both apps open it as an exploded view without a release. PakHub reads the same address: keep its shape stable | 2027-01-01 |
 
 ## Claude's own choices, not a standard and not an owner decision
 

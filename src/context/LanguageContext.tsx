@@ -129,6 +129,7 @@ const translations: Translation = {
   landing_sections_label: { en: 'On this page', bm: 'Di halaman ini' },
   order_preview_apart: { en: 'Tap to see what is inside', bm: 'Tekan untuk lihat isinya' },
   order_preview_contains: { en: 'Ingredients', bm: 'Bahan' },
+  order_preview_allergens: { en: 'Contains', bm: 'Mengandungi' },
   order_preview_together: { en: 'Tap to put it together', bm: 'Tekan untuk satukan semula' },
   order_pcs_less: { en: 'Fewer pieces', bm: 'Kurangkan pcs' },
   order_pcs_more: { en: 'More pieces', bm: 'Tambah pcs' },

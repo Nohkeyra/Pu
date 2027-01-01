@@ -6,6 +6,8 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AdminMenuItemRow } from './AdminMenuItemRow';
+import { MenuPictureField } from './MenuPictureField';
+import { readUploadedPicture, uploadedPicturePath } from '@/lib/uploadedPicture';
 import { invalidateFetchCache } from '@/lib/api';
 import { showConfirm } from '@/lib/nativeService';
 
@@ -18,6 +20,7 @@ export interface MenuItem {
   price: number;
   category: 'breakfast' | 'lunch' | 'hi tea' | 'drinks';
   available?: boolean;
+  image?: string;
 }
 
 interface AdminMenuTabProps {
@@ -55,6 +58,7 @@ export default function AdminMenuTab({
     available: true
   });
   const [isSaving, setIsSaving] = useState(false);
+  const [isPictureBusy, setIsPictureBusy] = useState(false);
   const [isRepairingImages, setIsRepairingImages] = useState(false);
   const pendingToggles = useRef(new Set<string>());
 
@@ -141,7 +145,8 @@ export default function AdminMenuTab({
       descBm: '',
       price: 0,
       category: selectedCategory !== 'all' ? selectedCategory : 'lunch',
-      available: true
+      available: true,
+      image: ''
     });
     setIsModalOpen(true);
   };
@@ -155,7 +160,8 @@ export default function AdminMenuTab({
       descBm: item.descBm || '',
       price: item.price,
       category: item.category,
-      available: item.available !== false
+      available: item.available !== false,
+      image: item.image || ''
     });
     setIsModalOpen(true);
   };
@@ -230,8 +236,10 @@ export default function AdminMenuTab({
       
       const method = editingItem ? 'PUT' : 'POST';
       
+      const picture = readUploadedPicture(formState.image);
       const payload = {
         ...formState,
+        image: picture && uploadedPicturePath({ ...picture, pours: formState.category === 'drinks' }),
         id: editingItem ? editingItem.id : undefined
       };
 
@@ -496,6 +504,15 @@ export default function AdminMenuTab({
                 ))}
               </div>
             </div>
+            <MenuPictureField
+              language={language}
+              image={formState.image || ''}
+              isDrink={formState.category === 'drinks'}
+              authHeaders={authHeaders}
+              getApiUrl={getApiUrl}
+              onChange={(image) => setFormState(prev => ({ ...prev, image }))}
+              onBusy={setIsPictureBusy}
+            />
             <label htmlFor="menu-available" className="flex min-h-11 cursor-pointer items-center justify-between gap-4 text-sm font-semibold">
               {tText('Show to customers', 'Papar kepada pelanggan')}
               <Switch
@@ -524,7 +541,7 @@ export default function AdminMenuTab({
               <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
                 {tText('Cancel', 'Batal')}
               </Button>
-              <Button type="submit" isLoading={isSaving}>{tText('Save', 'Simpan')}</Button>
+              <Button type="submit" isLoading={isSaving} disabled={isPictureBusy}>{tText('Save', 'Simpan')}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

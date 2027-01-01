@@ -39,6 +39,8 @@ export function getProxiedOrRepairedImageUrl(src: string, options: ImageRepairOp
     return getAssetUrl('/assets/dishes/vector/nasi_lemak.webp');
   }
 
+  if (normalized.includes('/api/menu-pictures/')) return normalized;
+
   // If it's an external HTTP/HTTPS URL, proxy it through our server
   if (options.useProxyForExternal && (normalized.startsWith('http://') || normalized.startsWith('https://'))) {
     const params = new URLSearchParams({
