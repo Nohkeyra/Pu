@@ -1,5 +1,6 @@
 import { AbsoluteFill } from "remotion";
 import { C, EASE } from "../theme";
+import { DotShape } from "./DotShape";
 import { go, mix, useFilm } from "./motion";
 import { type Light, World } from "./World";
 
@@ -13,9 +14,9 @@ const place = (hops: readonly Hop[], f: number) => {
   const { at, over, arc, size, to } = hops[i];
   const u = Math.min(1, Math.max(0, (f - at + over) / over));
   const end = to(f);
-  if (u >= 1 || i === 0) return { x: end[0], y: end[1], size, flying: false, landed: at };
+  if (u >= 1 || i === 0) return { x: end[0], y: end[1], size, flying: false, landed: at, spin: 0 };
   const from = hops[i - 1].to(f);
-  return { x: mix(from[0], end[0], u), y: mix(from[1], end[1], u) - 4 * arc * u * (1 - u), size: mix(hops[i - 1].size, size, u * u), flying: true, landed: hops[i - 1].at };
+  return { x: mix(from[0], end[0], u), y: mix(from[1], end[1], u) - 4 * arc * u * (1 - u), size: mix(hops[i - 1].size, size, u * u), flying: true, landed: hops[i - 1].at, spin: (end[0] < from[0] ? -360 : 360) * u };
 };
 
 /** The gold dot that carries the whole film from scene to scene. `gone` = spans in which the scene itself draws it. */
@@ -38,10 +39,10 @@ export const Dot = ({ hops, gone = [] }: { hops: readonly Hop[]; gone?: readonly
       })}
       {gone.some(([a, b]) => f >= a && f < b) ? null : (
         <div style={{
-          position: "absolute", left: now.x - now.size / 2, top: now.y - now.size / 2, width: now.size, height: now.size, borderRadius: "50%",
-          background: `radial-gradient(circle at 38% 32%, #FFE3A6, ${C.gold} 46%, #F2921A)`, boxShadow: `0 0 ${now.size * 0.8}px rgba(255,160,40,.75), 0 10px 26px rgba(0,0,0,.4)`,
-          transform: now.flying ? `rotate(${angle}deg) scale(${1 + pull}, ${1 / (1 + pull)})` : `scale(${1 + flat}, ${1 - flat})`,
-        }} />
+          position: "absolute", left: now.x - now.size / 2, top: now.y - now.size / 2, width: now.size, height: now.size,
+          filter: `drop-shadow(0 0 ${now.size * 0.3}px rgba(255,160,40,.8)) drop-shadow(0 8px 12px rgba(0,0,0,.35))`,
+          transform: now.flying ? `rotate(${angle}deg) scale(${1 + pull}, ${1 / (1 + pull)}) rotate(${now.spin - angle}deg)` : `scale(${1 + flat}, ${1 - flat})`,
+        }}><DotShape /></div>
       )}
     </>
   );
