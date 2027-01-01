@@ -225,12 +225,23 @@ there, and now replaces the open/close tap in the order preview.
 
 Owner: "Pakai exploded dari google ai studio punya", with its own animation. This replaces the burst of 2026-12-31 and the floating names.
 
-- Thrown out, hanging apart, then drawn into layers → the animation from the owner's AI Studio project: heavy food rises first, light food later and a little higher, a drink pours up out of its glass and drains back. Open, everything hovers; it leans with the phone and with a finger moving sideways (up and down still scrolls). With Reduce Motion the open picture is simply there.
+- Thrown out, hanging apart, then drawn into layers → the animation from the owner's AI Studio project (its timing was replaced the same day, see below): a drink pours up out of its glass and drains back. Open, everything hovers; it leans with the phone and with a finger moving sideways (up and down still scrolls). With Reduce Motion the open picture is simply there.
 - Names tied to the parts by lines → one line under the picture, "Bahan: …", so a guest with an allergy still sees what is in it. `verticalExplodedImage.test.ts` checks it against the allergen list.
 - Bottled and packet drinks and Telur Mata stayed closed or cracked an egg → they open too, all 73.
 - A dish at rest, and one scrolled out of sight, draws nothing.
 - Art: `public/assets/dishes/exploded-dark/{name}.webp`, 768×1376, see-through. Changed from the AI Studio files: plates, bowls and glasses eaten by background removal are whole again, the charcoal ones with the glaze and light of the owner's own photographed plate (Rendang Ayam) and bowl (Bubur Ayam) (owner: "yang nampak illustrated"); what the top edge had cut is faded or left out. What rises from behind a bowl is cut along the curve of its rim, never straight across (owner's screenshot, 2027-01-01: a stub of gravy stood behind Lontong's closed bowl); closed, a dish fills most of the width.
 - Code: `VerticalExplodedStage.tsx`, `verticalExplodedLayers.ts` (finds the ingredients in the picture), `verticalExplodedDishes.json` (`rim`: the row where the plate, bowl or glass begins; `contains`: what is in it). Without its picture a dish falls back to the parts in `dishes/pieces/`.
+
+### New dish pictures, and toppings that leave the plate (2027-01-01)
+
+Owner: the menu showed another picture than the one the dish opens from, and "exploded-view" only hung ingredients above a dish that stayed full. He made new pictures in Google Flow.
+
+- Menu and opened dish differed → the menu picture (`dishes/cutouts`) is the dish of its opened picture, for all 59 dishes. Drinks keep their menu pictures; the three cartons open as the carton of the menu.
+- Fourteen dishes have a new photo pair, with and without their toppings → below the upright picture, in the same file, lie the whole dish, the emptied one and every topping by itself (owner: no new folder, no extra weight); `explodedPlates.json` says where each lies and what it becomes in the air (`parts` tells apart what touches there). Nasi Lemak and Kuih Muih lie on a plate, then a banana leaf.
+- Ten drinks in a glass → the owner's own pictures with their brands as he buys them; each ingredient rises by itself and the menu shows the same glass. Teh Tarik is put together from his Teh O and Nescafe pictures. Only the boxed drinks and the bottle keep their menu pictures.
+- The head of every other drink's stream thins out instead of ending straight, and a drink casts no shadow at its rim.
+- Ingredients came up from behind the dish → each topping leaves its own place, turns into what floats while it is still low, and its place stays empty until it is back. All floating ingredients stay, also those the photo does not show (owner: what counts is that they are in the dish).
+- Heavy food first, with a bounce → what is highest leaves first and comes home last, straight and without spinning, with a soft start and a soft stop (owner: "jangan nampak tergopoh² atau bersepah ... smooth je"). The same timing for every dish and drink.
 
 ### Steady progress card (2026-12-25)
 
