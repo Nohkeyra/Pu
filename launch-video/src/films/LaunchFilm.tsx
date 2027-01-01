@@ -158,10 +158,17 @@ const Close = () => {
   );
 };
 
-/** The whole picture takes a small push on every bass hit, so that the eye hears it too. */
+/** The whole picture takes a small push and a warm breath on every bass hit, so that the eye hears it too.
+ *  The key redraws it from scratch each frame: inside a scaled layer Chromium kept the sign's old brightness in every other frame. */
 const Kick = ({ children }: { children: React.ReactNode }) => {
   const f = useFilm();
-  return <AbsoluteFill style={{ transform: `scale(${1 + 0.034 * beatSwell(f, BASS)})`, filter: `brightness(${1 + 0.13 * beatSwell(f, BASS)})` }}>{children}</AbsoluteFill>;
+  const k = beatSwell(f, BASS);
+  return (
+    <AbsoluteFill key={Math.round(f * 64)} style={{ transform: `scale(${1 + 0.034 * k})` }}>
+      {children}
+      <AbsoluteFill style={{ opacity: 0.16 * k, background: "radial-gradient(circle at 50% 45%, #FFD08A, rgba(255,140,40,.5) 55%, transparent 100%)", mixBlendMode: "screen" }} />
+    </AbsoluteFill>
+  );
 };
 
 export const LaunchFilm = () => (
