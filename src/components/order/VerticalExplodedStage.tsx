@@ -43,6 +43,8 @@ const CAMERA_CLOSE = { stiffness: 25, damping: 10, delay: 0.24 };
 /** Seconds over which a move is asked for, so that everything sets off as softly as it arrives. */
 const GLIDE = 0.7;
 const POUR_SLICE_PX = 5;
+/** Picture dots over which the head of a rising stream thins out. */
+const STREAM_HEAD = 150;
 /** Picture dots over which what rose out of a bowl fades into it. */
 const ROOT_FADE = 26;
 /** The highest ingredient keeps this far from the top of the stage, in pixels. */
@@ -836,10 +838,15 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
                   pourClamped;
               const px = destX + waveX + paraX * taper * 0.72;
               const py = destY + sy * baseScale + bobY * taper * 0.36;
+              // The head of the stream thins out, never a straight edge.
+              const head = STREAM_HEAD * baseScale * (1 - 0.9 * pourClamped ** 8);
+              const seen = soft((destY + sy * baseScale - revealY) / head);
+              if (seen <= 0) continue;
+              ctx.globalAlpha = streamAlpha * seen;
               ctx.drawImage(
                 sprite.canvas,
                 0, sy, sprite.canvas.width, sh,
-                px, py, destW, sh * baseScale + 0.6,
+                px, py, destW, sh * baseScale + (seen < 1 ? 0 : 0.6),
               );
             }
             ctx.restore();
@@ -858,7 +865,7 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
       }
 
       // 4. Dynamic drop shadows cast onto the plate/tapak surface by each lifted layer.
-      if (shadowSprite && base && floatingPoses.length > 0) {
+      if (shadowSprite && base && !isPour) {
         ctx.save();
         for (let i = 0; i < floatingPoses.length; i++) {
           const p = floatingPoses[i];
@@ -867,7 +874,7 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
           // Shrink slightly and fade proportionally as the layer lifts higher.
           const shrink = 1 - Math.min(0.46, p.heightRatio * 0.38);
           const heightFade = 1 - Math.min(0.78, p.heightRatio * 0.68);
-          const baseOpacity = isPour ? 0.16 : (p.sprite.spec.weightClass === 'heavy' ? 0.30 : 0.22);
+          const baseOpacity = p.sprite.spec.weightClass === 'heavy' ? 0.30 : 0.22;
           const shadowAlpha = p.clamped * baseOpacity * heightFade;
           if (shadowAlpha <= 0.008) continue;
 
@@ -876,7 +883,7 @@ export function VerticalExplodedStage({ src, vessel, exploded, onReady, onError 
           const clampedDx = Math.max(-maxOffsetX, Math.min(maxOffsetX, rawDx * 0.68 + p.paraX * 0.35));
           const sx = surfaceCenterX + clampedDx;
           // Higher layers cast slightly offset deeper across the dish plane for convincing 3D separation.
-          const depthY = (p.sprite.spec.cy - 0.5) * (isPour ? 4 : baseDrawH * 0.12);
+          const depthY = (p.sprite.spec.cy - 0.5) * baseDrawH * 0.12;
           const sy = surfaceCenterY + depthY + p.paraY * 0.35;
 
           const sw = Math.max(12, Math.min(baseDrawW * 0.62, p.destW * 0.88)) * shrink;
