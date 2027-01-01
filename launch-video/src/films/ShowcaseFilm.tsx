@@ -52,7 +52,7 @@ const Intro = () => {
         <div style={{ position: "absolute", width: W, height: H, backgroundColor: "#0c0807" }} />
         <div>
           <div style={{ position: "absolute", width: W, height: H, background: "radial-gradient(circle at 50% 42%, #4a2410, #150d0b 70%)" }} />
-          <Sign lights={[b(4), b(5), b(6)]} show={-12} x={W / 2} y={360} size={400} swell={f > b(6) ? beatSwell(f, BASS) : 0} />
+          <Sign lights={[b(4), b(5), b(6)]} show={-12} x={W / 2} y={360} size={356} swell={f > b(6) ? beatSwell(f, BASS) : 0} />
         </div>
         {home > 0 ? <div style={{ position: "absolute", width: W, height: H, overflow: "hidden", transform: `translateY(${(1 - home) * H}px)` }}><EventScreen office={0} breakfast={0} pax={20} box={0} press={0} /></div> : null}
       </Phone>
