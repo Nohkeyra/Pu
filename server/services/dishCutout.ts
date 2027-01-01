@@ -11,7 +11,11 @@ const MENU_ROOM = 500;
 
 export type CutoutProblem = 'unreadable' | 'not_blue' | 'empty';
 export class CutoutError extends Error {
-  constructor(readonly problem: CutoutProblem) { super(problem); }
+  readonly problem: CutoutProblem;
+  constructor(problem: CutoutProblem) {
+    super(problem);
+    this.problem = problem;
+  }
 }
 
 interface Blob { area: number; left: number; top: number; right: number; bottom: number }
