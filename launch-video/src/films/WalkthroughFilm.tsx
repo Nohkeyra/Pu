@@ -130,8 +130,8 @@ const Close = () => {
   const t = (f - AT.close) / 2;
   const waving = 34 + Math.abs(((t + 11) % 22) - 11);
   return (
-    <EndCard at={AT.close} code={b(69)} bm="Senang, kan?" en="Easy, right?" swell={swell}
-      beside={<Mascot still={waving} x={mix(1120, 600, bounce(f, b(69) + 4))} y={215} width={560} />} />
+    <EndCard at={AT.close} code={b(69)} swell={swell}
+      beside={<Mascot still={waving} x={mix(1120, 600, bounce(f, b(69) + 4))} y={290} width={560} />} />
   );
 };
 

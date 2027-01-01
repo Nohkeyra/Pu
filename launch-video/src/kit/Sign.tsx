@@ -51,7 +51,7 @@ export const Sign = ({ at, draw, x = 540, y, size, swell = 0 }: { at: number; dr
         background: "radial-gradient(circle, rgba(255,130,30,.5), rgba(220,80,20,.18) 42%, transparent 68%)",
       }} />
       <Img src={staticFile("brand/neon-sign.webp")} style={{
-        position: "absolute", width: "100%", height: "100%", opacity: go(f, at - 40, 30),
+        position: "absolute", width: "100%", height: "100%", opacity: draw === undefined ? go(f, at - 40, 30) : go(f, draw + 5, 24),
         filter: `brightness(${0.94 * on * hum}) saturate(${0.5 + 0.5 * Math.min(1, on)})`,
         maskImage: "radial-gradient(ellipse 50% 46% at 50% 48%, #000 80%, transparent 100%)",
       }} />

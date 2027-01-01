@@ -30,6 +30,8 @@ scripts/deliver.sh launch   # even loudness, smaller file to share
 
 ## Things to know
 
+- Every film ends on the download code in `src/kit/qr.ts` (Android APK). Scan a rendered frame after any change to it.
+- The launch film opens on 2026 turning into 2027.
 - The rider's route and the order in the films are illustrations, not a recorded trip or a real order.
 - The quotation is drawn without a number or an amount, because those belong to real orders.
 - The price, menu count and Google rating were read in December 2026. Check them before using a film again.

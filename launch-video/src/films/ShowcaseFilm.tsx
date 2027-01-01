@@ -233,7 +233,7 @@ const End = () => {
   const f = useFilm();
   const swell = beatSwell(f, BEATS);
   return (
-    <EndCard at={AT.sign} code={b(42)} bm="Cuba sendiri" en="Try it yourself" swell={swell} />
+    <EndCard at={AT.sign} code={b(42)} swell={swell} />
   );
 };
 

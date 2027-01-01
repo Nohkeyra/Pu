@@ -3,23 +3,26 @@ import { beatList, launchBeat as b } from "../beats";
 import { MUSIC_TRIM_BEFORE } from "../beatMap";
 import { EndCard } from "../kit/EndCard";
 import { ExplodedDish } from "../kit/ExplodedDish";
-import { beatSwell, bounce, go, mix, poses, Shot, stay, useFilm, wave } from "../kit/motion";
+import { beatSwell, bounce, go, mix, poses, Shot, useFilm, wave } from "../kit/motion";
 import { Phone, pose, Touch } from "../kit/Phone";
-import { CalendarScreen, EventScreen, MenuScreen, SPOT, TrackScreen } from "../kit/screens";
+import { CalendarScreen, MenuScreen, SPOT, TrackScreen } from "../kit/screens";
 import { Sign } from "../kit/Sign";
 import { BottomShade, Exit, Flash, Music, Photo, Slides } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
 import { Finish, World } from "../kit/World";
+import { Year } from "../kit/Year";
 import { C, EASE, FONT } from "../theme";
 
 /** 30 s. Scenes change on bar lines; the song drops on beats 0, 16, 32, 48 and 64. */
 export const LAUNCH_LENGTH = 900;
-const AT = { order: b(8), dish: b(16), date: b(32), track: b(36), close: b(48), end: LAUNCH_LENGTH };
+const AT = { order: b(10), dish: b(16), date: b(32), track: b(36), close: b(48), end: LAUNCH_LENGTH };
 const BEATS = beatList(b, 66);
 
 const LIGHTS = [
   { at: 0, pose: { x: 540, y: 820, size: 800, power: 0.35 } },
-  { at: b(4) - 3, over: 8, pose: { x: 540, y: 820, size: 1250, power: 1 } },
+  { at: b(2) - 3, over: 6, pose: { x: 540, y: 960, size: 1100, power: 0.85 } },
+  { at: b(4) - 4, over: 10, pose: { x: 540, y: 820, size: 800, power: 0.4 } },
+  { at: b(6) - 3, over: 8, pose: { x: 540, y: 820, size: 1250, power: 1 } },
   { at: AT.order, pose: { x: 900, y: 700, size: 1000, power: 0.75 } },
   { at: AT.dish, pose: { x: 540, y: 1250, size: 950, power: 0.8 } },
   { at: b(24) - 8, over: 16, pose: { x: 540, y: 900, size: 1250, power: 1.15 } },
@@ -32,9 +35,11 @@ const Hook = () => {
   const f = useFilm();
   return (
     <Exit until={AT.order}>
-      <Sign draw={-24} at={b(4)} y={800} size={1120} swell={f > b(4) ? beatSwell(f, BEATS) : 0} />
-      <Flash at={b(4)} power={0.4} />
-      <Caption bm="Warisan rasa sejak 1986" en="A legacy of flavour since 1986" at={b(3)} until={AT.order + 20} y={1420} size={78} />
+      <Flash at={b(2)} power={0.4} />
+      <Sign draw={b(4) - 5} at={b(6)} y={800} size={1120} swell={f > b(6) ? beatSwell(f, BEATS) : 0} />
+      <Year at={b(2)} until={b(4)} swell={beatSwell(f, BEATS)} />
+      <Flash at={b(6)} power={0.4} />
+      <Caption bm="Warisan rasa sejak 1986" en="A legacy of flavour since 1986" at={b(6) - 6} until={AT.order + 20} y={1420} size={78} />
     </Exit>
   );
 };
@@ -78,15 +83,12 @@ const Order = () => {
       <Phone at={poses(f, [
         { at: 0, pose: pose({ y: 2500, ry: -34, rx: 16, rz: 5, s: 0.94 }) },
         { at: AT.order - 6, over: 24, pose: pose({ ry: -11, rx: 5, rz: 1.5, s: 0.97, y: 1150 }) },
-        { at: b(11), over: 30, pose: pose({ ry: 8, rx: 3, rz: -1, s: 1, y: 1150 }) },
+        { at: b(11) + 8, over: 28, pose: pose({ ry: 8, rx: 3, rz: -1, s: 1, y: 1150 }) },
         { at: b(14) + 6, over: 22, pose: pose({ s: 3.1, fx: SPOT.dish[0], fy: SPOT.dish[1] - 15, y: 1200 }) },
       ])}>
         <Slides screens={[
-          { at: 0, node: <EventScreen office={go(f, b(10), 9)} breakfast={1} pax={50} box={1} press={stay(f, b(11) - 2, b(11) + 12, 3)} /> },
-          { at: b(11) + 3, node: <MenuScreen scroll={go(f, b(11) + 8, 30, EASE.inOut)} pick={go(f, b(14), 9)} press={0} /> },
+          { at: 0, node: <MenuScreen scroll={go(f, b(11) + 4, 34, EASE.inOut)} pick={go(f, b(14), 9)} press={0} /> },
         ]} />
-        <Touch at={b(10)} x={SPOT.office[0]} y={SPOT.office[1]} />
-        <Touch at={b(11)} x={SPOT.toMenu[0]} y={SPOT.toMenu[1]} />
         <Touch at={b(14)} x={SPOT.dish[0]} y={SPOT.dish[1]} />
       </Phone>
       <Caption bm="Pilih hidangan anda" en="Pick your dish" at={AT.order} until={b(15) - 4} y={135} size={80} />
@@ -139,7 +141,7 @@ const Close = () => {
       <Photo file="nasi-lemak" at={b(50)} until={b(51)} focus={46} />
       <Photo file="soto" at={b(51)} until={b(52)} focus={54} />
       {f < b(52) ? null : (
-        <EndCard at={b(52)} code={b(54)} bm="Tempah katering hari ini" en="Book your catering today" swell={swell} />
+        <EndCard at={b(52)} code={b(54)} swell={swell} />
       )}
     </>
   );
