@@ -101,7 +101,7 @@ const Drink = () => {
 
 const Menu = () => {
   const f = useFilm();
-  const run = 0.4 * go(f, AT.menu - 6, 36) + 0.35 * go(f, b(18.5) - 5, 34) + 0.25 * go(f, AT.menu, AT.calendar - AT.menu, (t) => t);
+  const run = 0.4 * go(f, AT.menu - 6, 36) + 0.35 * go(f, b(18.5) - 2, 30) + 0.25 * go(f, AT.menu, AT.calendar - AT.menu, (t) => t);
   return (
     <Exit until={AT.calendar}>
       <div style={{ position: "absolute", left: 540, top: 1060, transform: `perspective(1800px) rotateX(${28 - 8 * run}deg) rotateZ(-14deg) scale(${1.25 - 0.1 * run})` }}>
@@ -126,7 +126,7 @@ const Calendar = () => {
     <Exit until={AT.theme}>
       <Phone at={poses(f, [
         { at: 0, pose: pose({ x: 1500, y: 1100, ry: -50, rz: 8, s: 1.1, fy: 500 }) },
-        { at: AT.calendar - 5, over: 20, pose: pose({ ry: -12, rx: 6, rz: 2, s: 1.3, fy: 440, y: 960 }) },
+        { at: AT.calendar - 8, over: 14, pose: pose({ ry: -12, rx: 6, rz: 2, s: 1.3, fy: 440, y: 960 }) },
         { at: b(21.5) - 6, over: 16, pose: pose({ ry: 4, rx: 4, rz: 0, s: 1.5, fy: 445, y: 950 }) },
         { at: b(22.5) - 7, over: 18, pose: pose({ ry: -5, rx: 2, rz: -1, s: 1.9, fx: SPOT.day[0], fy: SPOT.day[1], y: 940 }) },
         { at: b(22.5) + 11, over: 24, pose: pose({ ry: -7, rx: 2, rz: -1.5, s: 2.02, fx: SPOT.day[0], fy: SPOT.day[1], y: 940 }) },
@@ -150,8 +150,8 @@ const Theme = () => {
   const radius = day * 1150;
   const phone = poses(f, [
     { at: 0, pose: pose({ y: 2400, rx: -20, s: 0.95 }) },
-    { at: AT.theme - 5, over: 18, pose: pose({ y: 985, ry: 10, rx: 3, s: 1.02 }) },
-    { at: AT.theme + 13, over: 34, pose: pose({ y: 980, ry: 3, rx: 3, s: 1.06 }) },
+    { at: AT.theme - 8, over: 14, pose: pose({ y: 985, ry: 10, rx: 3, s: 1.02 }) },
+    { at: AT.theme + 6, over: 40, pose: pose({ y: 980, ry: 3, rx: 3, s: 1.06 }) },
     { at: b(26.5) - 10, over: 38, pose: pose({ y: 975, ry: -10, rx: 3, s: 1.14 }) },
   ]);
   return (
@@ -194,7 +194,7 @@ const Ride = () => {
   return (
     <Exit until={AT.paper}>
       <div style={{ position: "absolute", inset: 0, transform: `scale(${mix(1.25, 1, go(f, AT.map - 2, 24))})` }}>
-        <MapView width={1080} height={1920} zoom={2.5 + 0.35 * go(f, AT.map, 75, EASE.inOut)} centre={0.48} ride={0.3 + 0.3 * go(f, AT.map - 3, b(34.5) - AT.map, (t) => t) + 0.33 * go(f, b(34.5) - 5, 24, EASE.inOut)} drawn={go(f, AT.map - 10, 45, EASE.inOut)} swell={beatSwell(f, BASS)} />
+        <MapView width={1080} height={1920} zoom={2.5 + 0.35 * go(f, AT.map, 75, EASE.inOut)} centre={0.48} ride={0.3 + 0.3 * go(f, AT.map - 3, b(34.5) - AT.map, (t) => t) + 0.33 * go(f, b(34.5) - 11, 22, EASE.inOut)} drawn={go(f, AT.map - 10, 45, EASE.inOut)} swell={beatSwell(f, BASS)} />
       </div>
       <BottomShade height={800} />
       <Caption bm="Jejak rider" en="" at={AT.map} until={AT.paper + 20} y={1500} size={130} />
@@ -207,7 +207,7 @@ const Quotation = () => {
   return (
     <Exit until={AT.rating}>
       {[-1, 1, 0].map((side, i) => {
-        const t = bounce(f, AT.paper - 4 + i * 4, 13, 130);
+        const t = bounce(f, AT.paper - 8 + i * 3, 15, 190);
         const fan = go(f, b(37) - 4, 14) + 0.25 * go(f, b(37) + 10, 50, (t) => t);
         const sent = go(f, b(39) + 2 + i * 2, 15, EASE.in);
         return <Paper key={side} width={610} on={side ? 1 : go(f, AT.paper - 3, 36)} style={{ position: "absolute", left: 235, top: 460, filter: side ? "brightness(.72)" : undefined, transform: `translate(${side * 130 * fan}px, ${(1 - t) * 1500 + Math.abs(side) * 36 * fan - sent * 2100}px) rotate(${side * 11 * fan + (1 - t) * 25 + (side ? 0 : wave(f, 4) * 1)}deg)` }} />;

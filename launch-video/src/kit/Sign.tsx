@@ -16,7 +16,7 @@ export const Sign = ({ lights, show, x = 540, y, size, swell = 0 }: { lights: re
   return (
     <div style={{ position: "absolute", left: x - size / 2, top: y - size / 2, width: size, height: size, transform: `scale(${1 + 0.015 * swell})`, opacity: interpolate(f - show, [0, 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
       <div style={{ position: "absolute", inset: -size * 0.45, opacity: 0.7 * total * hum, background: "radial-gradient(circle, rgba(255,130,30,.5), rgba(220,80,20,.18) 42%, transparent 68%)" }} />
-      <Img src={staticFile("brand/sign-off.webp")} style={{ ...art, filter: `brightness(${0.3 + 0.18 * total}) saturate(.85)` }} />
+      <Img src={staticFile("brand/sign-off.webp")} style={{ ...art, filter: `brightness(${0.46 + 0.06 * total}) saturate(.9)` }} />
       {all ? <Img src={staticFile("brand/sign-on.webp")} style={{ ...art, filter: `brightness(${hum})` }} /> : ["sun", "name", "word"].map((part, i) => (
         power[i] <= 0 ? null : <Img key={part} src={staticFile(`brand/sign-${part}.webp`)} style={{ ...art, opacity: Math.min(1, power[i]), filter: `brightness(${Math.max(1, power[i]) * hum})` }} />
       ))}
