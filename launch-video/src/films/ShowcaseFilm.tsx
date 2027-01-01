@@ -1,12 +1,12 @@
 import { AbsoluteFill, Img, staticFile } from "remotion";
 import { beatList, SHOW_TRIM, showBeat as b } from "../beats";
+import { EndCard } from "../kit/EndCard";
 import { Icon } from "../kit/Icon";
 import { MapView } from "../kit/MapView";
 import { beatSwell, bounce, go, mix, poses, Shot, useFilm, wave } from "../kit/motion";
 import { H, Phone, pose, Touch, W } from "../kit/Phone";
 import { CalendarScreen, MENU, MenuScreen, Paper, SPOT } from "../kit/screens";
-import { Sign } from "../kit/Sign";
-import { Address, BottomShade, Exit, Flash, Music, TopShade } from "../kit/stage";
+import { BottomShade, Exit, Flash, Music, TopShade } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
 import { DishCard } from "../kit/ui";
 import { Finish, World } from "../kit/World";
@@ -14,7 +14,7 @@ import { C, EASE, FONT } from "../theme";
 
 /** 30 s, 48 beats. Two quiet bars, then the drums: one feature a bar, the exploded drink gets two. */
 export const SHOW_LENGTH = 900;
-const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: b(28), map: b(32), paper: b(36), rating: b(40), sign: b(43), end: SHOW_LENGTH };
+const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: b(28), map: b(32), paper: b(36), rating: b(39), sign: b(41), end: SHOW_LENGTH };
 const BEATS = beatList(b, 48);
 
 const LIGHTS = [
@@ -233,12 +233,7 @@ const End = () => {
   const f = useFilm();
   const swell = beatSwell(f, BEATS);
   return (
-    <>
-      <Sign at={AT.sign + 3} y={700} size={1120} swell={swell} />
-      <Flash at={AT.sign} power={0.45} />
-      <Caption bm="Cuba sendiri" en="Try it yourself" at={b(44) - 6} until={3000} y={1230} size={96} />
-      <Address at={b(45) - 6} y={1510} swell={swell} />
-    </>
+    <EndCard at={AT.sign} code={b(42)} bm="Cuba sendiri" en="Try it yourself" swell={swell} />
   );
 };
 

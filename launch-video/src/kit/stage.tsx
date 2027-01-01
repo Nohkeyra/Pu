@@ -1,8 +1,7 @@
 import { Audio } from "@remotion/media";
 import { AbsoluteFill, Img, interpolate, staticFile, useVideoConfig } from "remotion";
-import { C, EASE, FONT } from "../theme";
-import { Icon } from "./Icon";
-import { bounce, FPS, go, useFilm } from "./motion";
+import { C, EASE } from "../theme";
+import { FPS, go, useFilm } from "./motion";
 import { H, W } from "./Phone";
 
 /** Song with a 3-frame fade in (the first beat must stay sharp) and a 2-second fade out. */
@@ -64,20 +63,5 @@ export const Photo = ({ file, at, until, focus = 50, tall = false }: { file: str
         maskImage: "linear-gradient(transparent, #000 18%, #000 82%, transparent)",
       }} />
     </AbsoluteFill>
-  );
-};
-
-/** Where to order. */
-export const Address = ({ at, y, swell }: { at: number; y: number; swell: number }) => {
-  const f = useFilm();
-  const t = bounce(f, at);
-  const shine = ((f - at) % 70) / 34;
-  return (
-    <div style={{ position: "absolute", left: 0, right: 0, top: y, display: "flex", justifyContent: "center", opacity: Math.min(1, t * 2), transform: `translateY(${(1 - t) * 90}px) scale(${1 + 0.035 * swell})` }}>
-      <div style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 24, padding: "33px 50px", borderRadius: 34, backgroundColor: C.gold, color: C.ink, fontFamily: FONT.ui, fontWeight: 800, fontSize: 49, letterSpacing: -1, boxShadow: `0 24px 70px rgba(255,150,40,${0.35 + 0.3 * swell})` }}>
-        wawasanhub.vercel.app <Icon name="arrow-right" size={48} width={2.6} />
-        <div style={{ position: "absolute", top: -40, bottom: -40, width: 90, left: `${shine * 130 - 20}%`, transform: "rotate(18deg)", background: "linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent)" }} />
-      </div>
-    </div>
   );
 };

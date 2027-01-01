@@ -1,12 +1,13 @@
 import { AbsoluteFill } from "remotion";
 import { beatList, launchBeat as b } from "../beats";
 import { MUSIC_TRIM_BEFORE } from "../beatMap";
+import { EndCard } from "../kit/EndCard";
 import { ExplodedDish } from "../kit/ExplodedDish";
 import { beatSwell, bounce, go, mix, poses, Shot, stay, useFilm, wave } from "../kit/motion";
 import { Phone, pose, Touch } from "../kit/Phone";
 import { CalendarScreen, EventScreen, MenuScreen, SPOT, TrackScreen } from "../kit/screens";
 import { Sign } from "../kit/Sign";
-import { Address, BottomShade, Exit, Flash, Music, Photo, Slides } from "../kit/stage";
+import { BottomShade, Exit, Flash, Music, Photo, Slides } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
 import { Finish, World } from "../kit/World";
 import { C, EASE, FONT } from "../theme";
@@ -138,12 +139,7 @@ const Close = () => {
       <Photo file="nasi-lemak" at={b(50)} until={b(51)} focus={46} />
       <Photo file="soto" at={b(51)} until={b(52)} focus={54} />
       {f < b(52) ? null : (
-        <>
-          <Sign at={b(52) + 3} y={680} size={1120} swell={swell} />
-          <Flash at={b(52)} power={0.5} />
-          <Caption bm="Tempah katering hari ini" en="Book your catering today" at={b(54)} until={2000} y={1215} size={76} />
-          <Address at={b(58) - 3} y={1545} swell={swell} />
-        </>
+        <EndCard at={b(52)} code={b(54)} bm="Tempah katering hari ini" en="Book your catering today" swell={swell} />
       )}
     </>
   );

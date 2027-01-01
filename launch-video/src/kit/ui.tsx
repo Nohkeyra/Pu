@@ -3,8 +3,9 @@ import { C, FONT } from "../theme";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
 
-const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-/** Blend of two hex colours. */
+/** Channels of a hex colour or of an rgb() that blend made, so blends can be nested. */
+const hex = (c: string) => (c.startsWith("#") ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : (c.match(/\d+/g) ?? []).map(Number));
+/** Blend of two colours. */
 export const blend = (a: string, b: string, t: number) => {
   const [x, y] = [hex(a), hex(b)];
   const k = Math.min(1, Math.max(0, t));

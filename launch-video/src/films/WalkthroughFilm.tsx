@@ -1,11 +1,11 @@
 import { AbsoluteFill } from "remotion";
 import { beatList, WALK_TRIM, walkBeat as b } from "../beats";
+import { EndCard } from "../kit/EndCard";
 import { Mascot } from "../kit/Mascot";
 import { beatSwell, bounce, go, mix, poses, Shot, stay, useFilm } from "../kit/motion";
 import { Phone, pose, Touch } from "../kit/Phone";
 import { DetailsScreen, EventScreen, MenuScreen, ReviewScreen, SentScreen, SPOT, StatusScreen, TrackScreen } from "../kit/screens";
-import { Sign } from "../kit/Sign";
-import { Address, Exit, Music, Slides, TopShade } from "../kit/stage";
+import { Exit, Music, Slides, TopShade } from "../kit/stage";
 import { Caption } from "../kit/Type";
 import { Finish, World } from "../kit/World";
 import { C, EASE, FONT } from "../theme";
@@ -130,12 +130,8 @@ const Close = () => {
   const t = (f - AT.close) / 2;
   const waving = 34 + Math.abs(((t + 11) % 22) - 11);
   return (
-    <>
-      <Sign at={AT.close + 3} y={560} size={1000} swell={swell} />
-      <Caption bm="Senang, kan?" en="Easy, right?" at={b(69)} until={3000} y={1010} size={92} />
-      <Address at={b(71) - 3} y={1245} swell={swell} />
-      <Mascot still={waving} x={200} y={1410 + 380 * (1 - bounce(f, b(70)))} width={680} />
-    </>
+    <EndCard at={AT.close} code={b(69)} bm="Senang, kan?" en="Easy, right?" swell={swell}
+      beside={<Mascot still={waving} x={mix(1120, 600, bounce(f, b(69) + 4))} y={215} width={560} />} />
   );
 };
 
