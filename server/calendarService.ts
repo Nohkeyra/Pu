@@ -60,8 +60,8 @@ export function resolveCalendarStart(order: Pick<OrderData, 'dateTime' | 'eventD
   return toJSDate(toMalaysiaDateTime(order.eventDate || order.date, order.time));
 }
 
-export function calendarEventIdentity(calendarId: string, orderId: string, status: string): string {
-  return createHash('sha256').update(JSON.stringify([calendarId, orderId, status.toLowerCase()])).digest('hex');
+export function calendarEventIdentity(calendarId: string, orderId: string): string {
+  return createHash('sha256').update(JSON.stringify([calendarId, orderId])).digest('hex');
 }
 
 export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?: OrderData): Promise<CalendarSyncResult> {
@@ -99,14 +99,11 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
     
     const currentStatus = (orderData.status || "pending").toLowerCase();
     
-    // Per-status event key ensures every status transition auto-syncs to Google Calendar with its own separate event
-    const statusEventKey = `${calendarId}_${currentStatus}`;
-    const statusKey = currentStatus;
     const statusLabel = currentStatus.toUpperCase();
 
-    const existingEventId =
-      orderData.calendarEventIds?.[statusEventKey] ||
-      orderData.calendarEventIds?.[statusKey];
+    // One event per order: every status change or edit updates it. Orders synced when each
+    // status had its own event keep using their latest one, which is stored under calendarId.
+    const existingEventId = orderData.calendarEventIds?.[calendarId];
 
     const mealList = Array.isArray(orderData.meals) ? orderData.meals.join(", ") : (orderData.meals || "");
     const customerName = orderData.name || orderData.customerName || "";
@@ -124,6 +121,7 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
     if (contactNo) {
       descLines.push(`Contact: ${contactNo}`);
     }
+    descLines.push(`Status: ${statusLabel}`);
     descLines.push(`Menu: ${orderData.menu || "N/A"}`);
     descLines.push(`Notes: ${orderData.notes || "N/A"}`);
     const description = descLines.join("\n");
@@ -147,7 +145,7 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
       }
     }
     if (!eventId) {
-      const id = calendarEventIdentity(calendarId, orderId, currentStatus);
+      const id = calendarEventIdentity(calendarId, orderId);
       try {
         const response = await calendar.events.insert({ calendarId, requestBody: { ...requestBody, id } });
         eventId = response.data.id || undefined;
@@ -164,8 +162,6 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
 
       const updatedCalendarEventIds = {
         ...(orderData.calendarEventIds || {}),
-        [statusEventKey]: eventId,
-        [statusKey]: eventId,
         [calendarId]: eventId,
       };
 
@@ -179,9 +175,7 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
           tx.update(ref, {
             calendarEventIds: {
               ...(fresh.calendarEventIds || {}),
-              [statusEventKey]: eventId,
-              [statusKey]: eventId,
-              ...(latestStatus === currentStatus && Number(fresh.calendarSyncVersion || 0) === Number(orderData.calendarSyncVersion || 0) ? { [calendarId]: eventId } : {}),
+              [calendarId]: eventId,
             },
             ...(latestStatus === currentStatus && Number(fresh.calendarSyncVersion || 0) === Number(orderData.calendarSyncVersion || 0) ? {
               calendarSyncStatus: 'synced', calendarSyncError: null, calendarSyncedAt: new Date().toISOString(),
