@@ -9,9 +9,9 @@ import { Year } from "../kit/Year";
 import { EASE } from "../theme";
 import { AT, clock } from "./LaunchFilm";
 
-/** The last 2.4 s of the 7 s teaser, joined to the owner's clip, which stops on "2026" under the sign: the camera goes for the number and lands
+/** The end of the 7 s teaser, joined to the owner's clip, which stops on "2026" under the sign: the camera goes for the number and lands
  *  on the opening of the launch film. `SMALL` and `LOW` = the number's size and height in the clip. */
-export const TEASER_LENGTH = 72;
+export const TEASER_LENGTH = 84;
 const SMALL = 0.671;
 const LOW = 1342;
 
