@@ -21,7 +21,7 @@ import {
   notifyCustomerOfStatusChange,
   createBrevoTransporter,
 } from '../emailService.js';
-import { enqueueBookingEffects, enqueueCalendarRevision } from '../services/bookingOutbox.js';
+import { enqueueBookingEffects } from '../services/bookingOutbox.js';
 import { getSubmittedMeals, validateOrderPayload } from '../services/orderValidator.js';
 import { getBookingNoticeError, toISODateString, toJSDate, toMalaysiaDateTime } from '../../src/lib/dateUtils.js';
 import { getOrderStatus } from '../../src/lib/orderStatus.js';
@@ -44,6 +44,7 @@ import { publicCalendar } from '../services/publicCalendar.js';
 import { activeAdminOrders, readIndexedAdminPage } from '../services/orderVisibility.js';
 import { firestoreQuota, FirestoreQuotaPausedError, isFirestoreQuotaError } from '../services/firestoreQuota.js';
 import { commitAdminOrderMutation, validateAdminOrderUpdate } from '../services/orderMutations.js';
+import { changeOwnOrder, type OrderRefusal } from '../services/ownOrderChange.js';
 import { announceAdminStatusChange } from '../services/adminStatusEffects.js';
 export { validateAdminOrderUpdate } from '../services/orderMutations.js';
 
@@ -564,263 +565,177 @@ router.patch('/admin/orders/:orderId/status', verifyAdminToken, async (req, res)
   }
 });
 
-// Customer update: authenticate before transaction, then check ownership and
-// pending status against the same snapshot used for the write.
-router.post('/orders/update', customerOrderActionLimiter, async (req, res) => {
-  const { orderId, notes, time } = req.body || {};
-  if (typeof orderId !== 'string' || !ORDER_ID_RE.test(orderId))
-    return res.status(400).json({ error: 'A valid orderId is required' });
-  const callerUid = await verifyCustomerIdToken(req);
-  if (!callerUid) return res.status(403).json({ error: 'Not authorized to update this order' });
+/** One customer action: a valid order id, a signed-in customer and one shape of refusal for all of them. */
+function ownOrderAction(
+  path: string,
+  action: string,
+  run: (orderId: string, callerUid: string, body: Record<string, unknown>) => Promise<OrderRefusal | { message?: string }>,
+) {
+  router.post(path, customerOrderActionLimiter, async (req, res) => {
+    const body = req.body || {};
+    const { orderId } = body;
+    if (typeof orderId !== 'string' || !ORDER_ID_RE.test(orderId))
+      return res.status(400).json({ error: 'A valid orderId is required' });
+    const callerUid = await verifyCustomerIdToken(req);
+    if (!callerUid) return res.status(403).json({ error: `Not authorized to ${action} this order` });
+    try {
+      const result = await run(orderId, callerUid, body);
+      if ('error' in result) {
+        const { httpStatus, ...refusal } = result;
+        return res.status(httpStatus).json(refusal);
+      }
+      return res.json({ success: true, ...result });
+    } catch (err) {
+      console.error(`[orderRoutes] ${path}:`, err);
+      return res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+}
 
-  try {
-    const db = getFirestore();
-    const orderRef = db.collection('orders').doc(orderId);
-    const result = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(orderRef);
-      if (!snap.exists) return { error: 'Order not found', httpStatus: 404 } as const;
-      const oldData = snap.data() as OrderData;
-      const ownerUid = oldData.userId || oldData.uid || null;
-      if (!ownerUid || ownerUid !== callerUid) {
-        return { error: 'Not authorized to update this order', httpStatus: 403 } as const;
-      }
-      if (oldData.status !== 'pending') {
-        return {
-          error: `Cannot update order in '${oldData.status}' status. Only pending orders can be updated.`,
-          httpStatus: 400,
-        } as const;
-      }
-      const updates: Partial<OrderData> = { updatedAt: FieldValue.serverTimestamp() };
-      if (typeof notes === 'string') updates.notes = notes.slice(0, 5000);
-      if (time !== undefined) {
-        const dateVal = getOrderEventDate(oldData);
-        const dateTime = toMalaysiaDateTime(dateVal, time);
-        if (!dateTime) return { error: 'Valid event time (HH:mm) is required', httpStatus: 400 } as const;
-        // An unchanged time in a notes-only edit must not reapply the booking cutoff.
-        if (dateTime.slice(11, 16) !== oldData.time) {
-          const quantity = Number(oldData.quantity ?? oldData.guests ?? oldData.pax);
-          if (!Number.isSafeInteger(quantity) || quantity <= 0)
-            return { error: 'Order quantity is invalid', httpStatus: 400 } as const;
-          const issue = getBookingNoticeError(dateVal, time, quantity);
-          if (issue === 'past')
-            return { error: 'Event time cannot be in the past.', httpStatus: 400 } as const;
-          if (issue === 'notice')
-            return { error: 'Event time does not meet the minimum advance booking notice.', httpStatus: 400 } as const;
-          if (issue === 'invalid')
-            return { error: 'Valid event date and time are required', httpStatus: 400 } as const;
-        }
-        updates.time = dateTime.slice(11, 16);
-        updates.dateTime = dateTime;
-        updates.calendarDateKey = dateTime.slice(0, 10);
-      }
-      updates.calendarSyncVersion = enqueueCalendarRevision(tx, orderId, oldData.calendarSyncVersion);
-      tx.update(orderRef, updates);
-      return { oldData, updates };
-    });
-    if ('error' in result)
-      return res.status(result.httpStatus || 400).json({ error: result.error });
-    invalidateCalendarSessionsCache();
-    return res.json({ success: true, message: 'Order updated successfully' });
-  } catch (err) {
-    console.error('[orderRoutes] /orders/update:', err);
-    return res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-// Customer cancel request: make the transition and ownership check atomic.
-router.post('/orders/cancel', customerOrderActionLimiter, async (req, res) => {
-  const { orderId } = req.body || {};
-  if (typeof orderId !== 'string' || !ORDER_ID_RE.test(orderId))
-    return res.status(400).json({ error: 'A valid orderId is required' });
-  const callerUid = await verifyCustomerIdToken(req);
-  if (!callerUid) return res.status(403).json({ error: 'Not authorized to cancel this order' });
-
-  try {
-    const db = getFirestore();
-    const orderRef = db.collection('orders').doc(orderId);
-    const result = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(orderRef);
-      if (!snap.exists) return { error: 'Order not found', httpStatus: 404 } as const;
-      const oldData = snap.data() as OrderData;
-      const ownerUid = oldData.userId || oldData.uid || null;
-      if (!ownerUid || ownerUid !== callerUid) {
-        return { error: 'Not authorized to cancel this order', httpStatus: 403 } as const;
-      }
-      const block = cancelRequestBlock(oldData);
-      if (block === 'status') {
-        return {
-          error: `Cannot request cancellation for order in '${oldData.status || 'pending'}' status.`,
-          httpStatus: 400,
-        } as const;
-      }
-      if (block) {
-        const bm = oldData.lang === 'bm';
-        return {
-          error: block === 'on_the_way'
-            ? (bm ? 'Tempahan ini sudah dalam perjalanan. Sila telefon restoran.' : 'This order is already on its way. Please phone the restaurant.')
-            : (bm
-              ? `Pembatalan dalam app ditutup ${CANCEL_REQUEST_HOURS} jam sebelum majlis. Sila telefon restoran.`
-              : `Cancelling in the app closes ${CANCEL_REQUEST_HOURS} hours before the event. Please phone the restaurant.`),
-          code: block === 'on_the_way' ? 'CANCEL_ON_THE_WAY' : 'CANCEL_TOO_LATE',
-          httpStatus: 409,
-        } as const;
-      }
-      const updates: Partial<OrderData> = {
-        status: 'cancel_requested',
-        statusBeforeCancel: String(oldData.status || 'pending').toLowerCase().trim(),
-        cancelRequestedAt: new Date().toISOString(),
-        updatedAt: FieldValue.serverTimestamp(),
+ownOrderAction('/orders/update', 'update', async (orderId, callerUid, { notes, time }) => {
+  const result = await changeOwnOrder(orderId, callerUid, 'update', (order) => {
+    if (order.status !== 'pending') {
+      return {
+        error: `Cannot update order in '${order.status}' status. Only pending orders can be updated.`,
+        httpStatus: 400,
       };
-      updates.calendarSyncVersion = enqueueCalendarRevision(tx, orderId, oldData.calendarSyncVersion);
-      tx.update(orderRef, updates);
-      return { oldData, updates };
-    });
-    if ('error' in result)
-      return res.status(result.httpStatus || 400).json({ error: result.error, ...('code' in result ? { code: result.code } : {}) });
-    const { oldData, updates } = result;
-    const mergedOrderData = { ...oldData, ...updates, id: orderId, status: 'cancel_requested' };
-    invalidateCalendarSessionsCache();
-
-    const transporter = createBrevoTransporter();
-    const senderEmail = process.env.SENDER_EMAIL || process.env.SMTP_USER || '';
-    await notifyCustomerOfStatusChange(
-      transporter,
-      mergedOrderData,
-      'cancel_requested',
-      senderEmail,
-      process.env.SMTP_USER,
-      process.env.SMTP_PASS
-    ).catch((err) => console.error('[Email] Failed to notify cancel request:', err));
-
-    sendNotificationToTopic(
-      'new_orders',
-      '⚠️ Permintaan Pembatalan Tempahan',
-      // No customer name in a topic push (audit M13).
-      `Pelanggan memohon pembatalan tempahan ${mergedOrderData.invoiceNo || orderId}. Buka app untuk butiran.`,
-      {
-        type: 'cancel_requested',
-        orderId: String(orderId),
-        invoiceNo: String(mergedOrderData.invoiceNo || ''),
+    }
+    const updates: Partial<OrderData> = {};
+    if (typeof notes === 'string') updates.notes = notes.slice(0, 5000);
+    if (time !== undefined) {
+      const dateVal = getOrderEventDate(order);
+      const dateTime = toMalaysiaDateTime(dateVal, time as string);
+      if (!dateTime) return { error: 'Valid event time (HH:mm) is required', httpStatus: 400 };
+      // An unchanged time in a notes-only edit must not reapply the booking cutoff.
+      if (dateTime.slice(11, 16) !== order.time) {
+        const quantity = Number(order.quantity ?? order.guests ?? order.pax);
+        if (!Number.isSafeInteger(quantity) || quantity <= 0)
+          return { error: 'Order quantity is invalid', httpStatus: 400 };
+        const issue = getBookingNoticeError(dateVal, time as string, quantity);
+        if (issue === 'past') return { error: 'Event time cannot be in the past.', httpStatus: 400 };
+        if (issue === 'notice')
+          return { error: 'Event time does not meet the minimum advance booking notice.', httpStatus: 400 };
+        if (issue === 'invalid') return { error: 'Valid event date and time are required', httpStatus: 400 };
       }
-    ).catch((err) =>
-      console.error('[FCM] Failed to send cancel request push to admin topic:', err)
-    );
-    return res.json({ success: true });
-  } catch (err) {
-    console.error('[orderRoutes] /orders/cancel:', err);
-    return res.status(500).json({ error: 'Internal server error' });
-  }
+      updates.time = dateTime.slice(11, 16);
+      updates.dateTime = dateTime;
+      updates.calendarDateKey = dateTime.slice(0, 10);
+    }
+    return { updates, syncCalendar: true };
+  });
+  if ('error' in result) return result;
+  invalidateCalendarSessionsCache();
+  return { message: 'Order updated successfully' };
 });
 
-// Customer hide: ownership and payment must still hold at commit time.
-router.post('/orders/delete', customerOrderActionLimiter, async (req, res) => {
-  const { orderId } = req.body || {};
-  if (typeof orderId !== 'string' || !ORDER_ID_RE.test(orderId))
-    return res.status(400).json({ error: 'A valid orderId is required' });
-  const callerUid = await verifyCustomerIdToken(req);
-  if (!callerUid) return res.status(403).json({ error: 'Not authorized to delete this order' });
+ownOrderAction('/orders/cancel', 'cancel', async (orderId, callerUid) => {
+  const result = await changeOwnOrder(orderId, callerUid, 'cancel', (order) => {
+    const block = cancelRequestBlock(order);
+    if (block === 'status') {
+      return {
+        error: `Cannot request cancellation for order in '${order.status || 'pending'}' status.`,
+        httpStatus: 400,
+      };
+    }
+    if (block) {
+      const bm = order.lang === 'bm';
+      return {
+        error: block === 'on_the_way'
+          ? (bm ? 'Tempahan ini sudah dalam perjalanan. Sila telefon restoran.' : 'This order is already on its way. Please phone the restaurant.')
+          : (bm
+            ? `Pembatalan dalam app ditutup ${CANCEL_REQUEST_HOURS} jam sebelum majlis. Sila telefon restoran.`
+            : `Cancelling in the app closes ${CANCEL_REQUEST_HOURS} hours before the event. Please phone the restaurant.`),
+        code: block === 'on_the_way' ? 'CANCEL_ON_THE_WAY' : 'CANCEL_TOO_LATE',
+        httpStatus: 409,
+      };
+    }
+    return {
+      updates: {
+        status: 'cancel_requested',
+        statusBeforeCancel: String(order.status || 'pending').toLowerCase().trim(),
+        cancelRequestedAt: new Date().toISOString(),
+      },
+      syncCalendar: true,
+    };
+  });
+  if ('error' in result) return result;
+  const cancelled = { ...result.order, ...result.updates, id: orderId, status: 'cancel_requested' };
+  invalidateCalendarSessionsCache();
 
-  try {
-    const db = getFirestore();
-    const orderRef = db.collection('orders').doc(orderId);
-    const result = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(orderRef);
-      if (!snap.exists) return { error: 'Order not found', httpStatus: 404 } as const;
-      const orderData = snap.data() as OrderData;
-      const ownerUid = orderData.userId || orderData.uid || null;
-      if (!ownerUid || ownerUid !== callerUid) {
-        return { error: 'Not authorized to delete this order', httpStatus: 403 } as const;
+  await notifyCustomerOfStatusChange(
+    createBrevoTransporter(),
+    cancelled,
+    'cancel_requested',
+    process.env.SENDER_EMAIL || process.env.SMTP_USER || '',
+    process.env.SMTP_USER,
+    process.env.SMTP_PASS
+  ).catch((err) => console.error('[Email] Failed to notify cancel request:', err));
+
+  sendNotificationToTopic(
+    'new_orders',
+    '⚠️ Permintaan Pembatalan Tempahan',
+    // No customer name in a topic push (audit M13).
+    `Pelanggan memohon pembatalan tempahan ${cancelled.invoiceNo || orderId}. Buka app untuk butiran.`,
+    { type: 'cancel_requested', orderId, invoiceNo: String(cancelled.invoiceNo || '') }
+  ).catch((err) => console.error('[FCM] Failed to send cancel request push to admin topic:', err));
+  return {};
+});
+
+// The customer hides an order. The record stays for the restaurant, and an order it removed may go too.
+ownOrderAction('/orders/delete', 'delete', async (orderId, callerUid) => {
+  const result = await changeOwnOrder(orderId, callerUid, 'delete', (order) => {
+    if (canHideOwnOrder(order))
+      return { updates: { deletedByUser: true, deletedByUserAt: FieldValue.serverTimestamp() } };
+    const bm = order.lang === 'bm';
+    return String(order.status || '').toLowerCase() === 'billed'
+      ? {
+        error: bm
+          ? 'Invois ini belum dibayar. Ia boleh disorok selepas dibayar.'
+          : 'This invoice is not paid yet. You can hide it once it is paid.',
+        code: 'INVOICE_UNPAID',
+        httpStatus: 409,
       }
-      if (!canHideOwnOrder(orderData)) {
-        const bm = orderData.lang === 'bm';
-        return String(orderData.status || '').toLowerCase() === 'billed'
-          ? {
-            error: bm
-              ? 'Invois ini belum dibayar. Ia boleh disorok selepas dibayar.'
-              : 'This invoice is not paid yet. You can hide it once it is paid.',
-            code: 'INVOICE_UNPAID',
-            httpStatus: 409,
-          } as const
-          : {
-            error: bm
-              ? 'Tempahan boleh disorok selepas invoisnya dibayar.'
-              : 'An order can be hidden once its invoice is paid.',
-            httpStatus: 403,
-          } as const;
-      }
-      // Removing an invoice from the customer history must not destroy the
-      // financial/order record that administration may still need.
-      tx.update(orderRef, {
-        deletedByUser: true,
-        deletedByUserAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-      return { deleted: true } as const;
-    });
-    if ('error' in result)
-      return res.status(result.httpStatus || 400).json({ error: result.error, ...('code' in result ? { code: result.code } : {}) });
-    invalidateCalendarSessionsCache();
-    return res.json({ success: true, message: 'Order removed successfully.' });
-  } catch (err) {
-    console.error('[orderRoutes] /orders/delete:', err);
-    return res.status(500).json({ error: 'Internal server error' });
-  }
+      : {
+        error: bm
+          ? 'Tempahan boleh disorok selepas invoisnya dibayar.'
+          : 'An order can be hidden once its invoice is paid.',
+        httpStatus: 403,
+      };
+  }, { allowRemoved: true });
+  if ('error' in result) return result;
+  invalidateCalendarSessionsCache();
+  return { message: 'Order removed successfully.' };
 });
 
 /** One reminder per order in this many hours, so the button cannot flood the admins' phones. */
 const REMINDER_WAIT_HOURS = 3;
 
-// Only an authenticated owner can nudge admin for an order. A guest order
-// without an authenticated owner must not be mutable by anyone knowing its ID.
-router.post('/orders/poke', customerOrderActionLimiter, async (req, res) => {
-  const { orderId } = req.body || {};
-  if (typeof orderId !== 'string' || !ORDER_ID_RE.test(orderId))
-    return res.status(400).json({ error: 'A valid orderId is required' });
-  const callerUid = await verifyCustomerIdToken(req);
-  if (!callerUid) return res.status(403).json({ error: 'Not authorized to poke this order' });
-
-  try {
-    const db = getFirestore();
-    const orderRef = db.collection('orders').doc(orderId);
-    const result = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(orderRef);
-      if (!snap.exists) return { error: 'Order not found', httpStatus: 404 } as const;
-      const data = snap.data() as OrderData;
-      const ownerUid = data.userId || data.uid || null;
-      if (!ownerUid || ownerUid !== callerUid || data.deletedByUser || data.deletedByAdmin) {
-        return { error: 'Not authorized to poke this order', httpStatus: 403 } as const;
-      }
-      const lastPoked = toJSDate(data.lastPokedAt)?.getTime() ?? 0;
-      if (Date.now() - lastPoked < REMINDER_WAIT_HOURS * 3_600_000) {
-        return {
-          error: data.lang === 'bm'
-            ? `Restoran sudah diingatkan. Anda boleh ingatkan sekali lagi selepas ${REMINDER_WAIT_HOURS} jam.`
-            : `The restaurant has been reminded. You can remind it again after ${REMINDER_WAIT_HOURS} hours.`,
-          code: 'REMINDED_ALREADY',
-          httpStatus: 429,
-        } as const;
-      }
-      tx.update(orderRef, {
-        lastPokedAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-      return { data } as const;
-    });
-    if ('error' in result)
-      return res.status(result.httpStatus || 400).json({ error: result.error, ...('code' in result ? { code: result.code } : {}) });
-    const number = String(result.data.invoiceNo || result.data.quoteNo || orderId);
-    void sendNotificationToTopic(
-      'new_orders',
-      'Pelanggan mengingatkan',
-      // No customer name in a topic push (audit M13).
-      `Tempahan ${number} masih menunggu jawapan. Status: ${getOrderStatus(result.data.status, 'bm').label}.`,
-      { type: 'customer_reminder', orderId, invoiceNo: number },
-    ).catch((err) => console.error('[FCM] Failed to send reminder push to admin topic:', err));
-    return res.json({ success: true, message: 'Admin has been nudged!' });
-  } catch (err) {
-    console.error('[orderRoutes] /orders/poke:', err);
-    return res.status(500).json({ error: 'Internal server error' });
-  }
+ownOrderAction('/orders/poke', 'poke', async (orderId, callerUid) => {
+  const result = await changeOwnOrder(orderId, callerUid, 'poke', (order) => {
+    if (order.deletedByUser) return { error: 'Not authorized to poke this order', httpStatus: 403 };
+    const lastPoked = toJSDate(order.lastPokedAt)?.getTime() ?? 0;
+    if (Date.now() - lastPoked < REMINDER_WAIT_HOURS * 3_600_000) {
+      return {
+        error: order.lang === 'bm'
+          ? `Restoran sudah diingatkan. Anda boleh ingatkan sekali lagi selepas ${REMINDER_WAIT_HOURS} jam.`
+          : `The restaurant has been reminded. You can remind it again after ${REMINDER_WAIT_HOURS} hours.`,
+        code: 'REMINDED_ALREADY',
+        httpStatus: 429,
+      };
+    }
+    return { updates: { lastPokedAt: FieldValue.serverTimestamp() } };
+  });
+  if ('error' in result) return result;
+  const { order } = result;
+  const number = String(order.invoiceNo || order.quoteNo || orderId);
+  void sendNotificationToTopic(
+    'new_orders',
+    'Pelanggan mengingatkan',
+    // No customer name in a topic push (audit M13).
+    `Tempahan ${number} masih menunggu jawapan. Status: ${getOrderStatus(order.status, 'bm').label}.`,
+    { type: 'customer_reminder', orderId, invoiceNo: number },
+  ).catch((err) => console.error('[FCM] Failed to send reminder push to admin topic:', err));
+  return { message: 'Admin has been nudged!' };
 });
 
 // Send Preliminary Invoice

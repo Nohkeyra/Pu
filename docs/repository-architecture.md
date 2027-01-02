@@ -51,6 +51,10 @@ normal profile autofill, without inheriting an old order or draft.
 
 The Orders layouts share search, filters and selection. The table provides column customization, CSV export and consolidated invoice actions. Order details call the existing invoice preview and rider tracking components.
 
+## Changes to an order
+
+A customer changes an order only through `changeOwnOrder` (`server/services/ownOrderChange.ts`): it checks ownership and that the restaurant has not removed the order, in the transaction that writes. An admin does so through `commitAdminOrderMutation` (`server/services/orderMutations.ts`). A new action adds its own rule there instead of a transaction in a route.
+
 ## Import and code ownership rules
 
 1. Prefer `@/...` imports for cross-feature relationships and relative imports inside the same folder.
