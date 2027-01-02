@@ -16,6 +16,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { useLongPress } from '@/hooks/ui/useLongPress';
+import { isOrderUnpaid } from '@/lib/paymentReminder';
 import { getAdminOrderPax } from '@/lib/adminOrderFilters';
 
 import type { Order } from '@/types';
@@ -166,19 +167,21 @@ export function AdminOrderRow({
               ? (language === 'bm' ? 'Buang tanda penting' : 'Remove star')
               : (language === 'bm' ? 'Tanda penting' : 'Star order')}
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            data-danger
-            disabled={!order.id}
-            onClick={() => {
-              setActionsOpen(false);
-              if (order.id) handleDelete(order.id);
-            }}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-            {language === 'bm' ? 'Padam tempahan' : 'Delete order'}
-          </Button>
+          {!isOrderUnpaid(order) && (
+            <Button
+              type="button"
+              variant="outline"
+              data-danger
+              disabled={!order.id}
+              onClick={() => {
+                setActionsOpen(false);
+                if (order.id) handleDelete(order.id);
+              }}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              {language === 'bm' ? 'Padam tempahan' : 'Delete order'}
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>

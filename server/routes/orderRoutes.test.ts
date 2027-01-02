@@ -685,7 +685,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
 
       expect(res.status).toBe(403);
       const json = await res.json();
-      expect(json.error).toMatch(/after it has been billed/i);
+      expect(json.error).toMatch(/once its invoice is paid/i);
     });
 
     it('prevents a customer from deleting another customer order (IDOR)', async () => {
@@ -714,11 +714,12 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       expect(json.error).toMatch(/Not authorized/i);
     });
 
-    it('allows a customer to delete their own order once it is billed', async () => {
+    it('allows a customer to hide their own invoice once it is paid', async () => {
       const db = getFirestore();
       await db.collection('orders').doc('billed_own_order').set({
         userId: 'client_owner_2',
         status: 'billed',
+        paymentStatus: 'paid',
         name: 'Client Owner 2',
         email: 'client2@example.com',
       });
@@ -741,6 +742,68 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       const check = await db.collection('orders').doc('billed_own_order').get();
       expect(check.exists).toBe(true);
       expect(check.data()?.deletedByUser).toBe(true);
+    });
+
+    it.each([
+      { name: 'an unpaid invoice stays', order: { status: 'billed', invoiceNo: 'RW260001', totalAmount: 500 }, expected: 409 },
+      { name: 'a priced order without its invoice stays', order: { status: 'billed', totalAmount: 500 }, expected: 409 },
+      { name: 'a pending order stays', order: { status: 'pending' }, expected: 403 },
+      { name: 'an order the restaurant removed may go', order: { status: 'pending', deletedByAdmin: true }, expected: 200 },
+    ])('customer hide: $name', async ({ name, order, expected }) => {
+      const ref = getFirestore().collection('orders').doc('hide_' + name.replace(/\W/g, '_'));
+      await ref.set({ userId: 'hide_owner', ...order });
+      vi.spyOn(firebaseAdminModule, 'verifyCustomerIdToken').mockResolvedValue('hide_owner');
+      const res = await fetch(`${baseUrl}/api/orders/delete`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: ref.id }),
+      });
+      expect(res.status).toBe(expected);
+      if (expected === 409) expect((await res.json()).code).toBe('INVOICE_UNPAID');
+      expect(Boolean((await ref.get()).data()?.deletedByUser)).toBe(expected === 200);
+    });
+  });
+
+  describe('Administrator delete and restore', () => {
+    const adminOrders = (body: object) => fetch(`${baseUrl}/api/admin/orders`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const unpaid = { userId: 'owner', status: 'billed', invoiceNo: 'RW260002', totalAmount: 800 };
+
+    it('keeps an unpaid invoice on the debt list', async () => {
+      const ref = getFirestore().collection('orders').doc('admin_delete_unpaid');
+      await ref.set(unpaid);
+      const res = await adminOrders({ action: 'delete', orderId: ref.id });
+      expect(res.status).toBe(409);
+      expect((await res.json()).code).toBe('INVOICE_UNPAID');
+      expect((await ref.get()).data()?.deletedByAdmin).toBeUndefined();
+    });
+
+    it('deletes the same invoice once it is paid', async () => {
+      const ref = getFirestore().collection('orders').doc('admin_delete_paid');
+      await ref.set({ ...unpaid, paymentStatus: 'paid' });
+      expect((await adminOrders({ action: 'delete', orderId: ref.id })).status).toBe(200);
+      expect((await ref.get()).data()?.deletedByAdmin).toBe(true);
+    });
+
+    it('lists deleted orders and puts one back', async () => {
+      const ref = getFirestore().collection('orders').doc('admin_restore');
+      await ref.set({ ...unpaid, deletedByAdmin: true, deletedByAdminAt: new Date() });
+      const listed = await (await adminOrders({ action: 'deleted' })).json();
+      expect(listed.orders.map((order: { id: string }) => order.id)).toContain(ref.id);
+
+      expect((await adminOrders({ action: 'restore', orderId: ref.id })).status).toBe(200);
+      expect((await ref.get()).data()).toMatchObject({ ...unpaid, deletedByAdmin: false });
+      // A resend after a lost answer changes nothing.
+      expect((await adminOrders({ action: 'restore', orderId: ref.id })).status).toBe(200);
+      const after = await (await adminOrders({ action: 'deleted' })).json();
+      expect(after.orders.map((order: { id: string }) => order.id)).not.toContain(ref.id);
+    });
+
+    it('answers 404 when the order no longer exists', async () => {
+      expect((await adminOrders({ action: 'restore', orderId: 'never_there' })).status).toBe(404);
     });
   });
 
@@ -1086,7 +1149,9 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       const summary = await fetch(baseUrl + '/api/calendar-data?from=2026-11-01&to=2026-11-30');
       const data = await summary.json();
       expect(data.orders).toEqual([]);
-      expect(data.sessions['2026-11-25'].lunch.pax).toBeGreaterThanOrEqual(75);
+      // Booked or free, never how many bookings or guests.
+      expect(data.sessions['2026-11-25'].lunch).toEqual({ count: 1, pax: 0 });
+      expect(data.sessions['2026-11-25'].hi_tea).toEqual({ count: 0, pax: 0 });
     });
 
     it('GET /api/calendar-sessions returns purely aggregated session counts without PII', async () => {
@@ -1099,9 +1164,7 @@ describe('Order Routes Role Boundaries, Pricing Invariants & Data Protection', (
       // Validate structure contains only aggregated sessions
       const sessionDay = json.sessions['2026-11-25'];
       if (sessionDay) {
-        expect(sessionDay.lunch).toBeDefined();
-        expect(typeof sessionDay.lunch.count).toBe('number');
-        expect(typeof sessionDay.lunch.pax).toBe('number');
+        expect(sessionDay.lunch).toEqual({ count: 1, pax: 0 });
         expect((sessionDay as any).name).toBeUndefined();
         expect((sessionDay as any).email).toBeUndefined();
       }

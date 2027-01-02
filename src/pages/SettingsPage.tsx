@@ -14,14 +14,12 @@ import CustomerPageLayout from '@/components/layout/CustomerPageLayout';
 import {
   Globe,
   Bell,
-  Cpu,
   Type,
   RefreshCw,
   Palette,
   Shield,
   RotateCcw,
   Paintbrush,
-  Terminal,
   Sun,
   Moon,
   Smartphone,
@@ -117,8 +115,6 @@ export default function SettingsPage() {
   const { languageChoice, language, setLanguage, t } = useLanguage();
   const { themeChoice, setThemeChoice } = useTheme();
   const {
-    developerMode,
-    setDeveloperMode,
     keepAwakeEnabled,
     setKeepAwakeEnabled,
     statusBarHidden,
@@ -285,10 +281,10 @@ export default function SettingsPage() {
         setPendingOrdersDialogOpen(true);
       } else {
         toast({
-          title: language === 'bm' ? 'Semua data terkini' : 'Already up to date',
+          title: language === 'bm' ? 'Semua sudah dihantar' : 'Everything is sent',
           description: language === 'bm'
-            ? 'Tiada tempahan luar talian yang menunggu.'
-            : 'No pending offline orders found in queue.',
+            ? 'Tiada tempahan yang menunggu.'
+            : 'No orders are waiting.',
           variant: 'success',
         });
       }
@@ -296,8 +292,8 @@ export default function SettingsPage() {
       toast({
         title: language === 'bm' ? 'Ralat' : 'Error',
         description: language === 'bm'
-          ? 'Gagal menyemak tempahan luar talian.'
-          : 'Failed to check offline orders.',
+          ? 'Tempahan tidak dapat disemak. Cuba lagi.'
+          : 'The orders could not be checked. Try again.',
         variant: 'error',
       });
     } finally {
@@ -488,11 +484,6 @@ export default function SettingsPage() {
   };
 
   const notificationPermission = useDeviceNotificationPermission();
-
-  const handleToggleDeveloper = async (checked: boolean) => {
-    await triggerLightImpact();
-    setDeveloperMode(checked);
-  };
 
   const handleToggleKeepAwake = async (checked: boolean) => {
     await triggerLightImpact();
@@ -1016,7 +1007,7 @@ export default function SettingsPage() {
               icon={Volume2}
               iconBg="bg-violet-500/10"
               iconColor="text-violet-600 dark:text-violet-400"
-              title={language === 'bm' ? 'Kesan bunyi sentuhan mechanical "Thock"' : 'Mechanical "Thock" Touch sounds'}
+              title={language === 'bm' ? 'Bunyi sentuhan' : 'Touch sounds'}
               isLast={true}
               action={
                 <div className="flex items-center gap-2">
@@ -1026,11 +1017,11 @@ export default function SettingsPage() {
                       size="sm"
                       onClick={() => playClickSound('force', 'thock')}
                       className="px-2.5 py-1 bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/20 text-violet-700 dark:text-violet-300 transition-colors flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-violet-500 h-auto"
-                      title={language === 'bm' ? 'Uji bunyi Thock' : 'Test Thock sound'}
-                      aria-label={language === 'bm' ? 'Uji bunyi Thock mekanikal' : 'Test mechanical Thock sound'}
+                      title={language === 'bm' ? 'Uji bunyi sentuhan' : 'Test the touch sound'}
+                      aria-label={language === 'bm' ? 'Uji bunyi sentuhan' : 'Test the touch sound'}
                     >
                       <Play className="w-3 h-3 fill-current" />
-                      <span>{language === 'bm' ? 'Uji Thock' : 'Test Thock'}</span>
+                      <span>{language === 'bm' ? 'Uji' : 'Test'}</span>
                     </Button>
                   )}
                   <Switch
@@ -1042,7 +1033,7 @@ export default function SettingsPage() {
                       }
                       triggerLightImpact();
                     }}
-                    aria-label={language === 'bm' ? 'Kesan bunyi sentuhan mechanical "Thock"' : 'Mechanical "Thock" Touch sounds'}
+                    aria-label={language === 'bm' ? 'Bunyi sentuhan' : 'Touch sounds'}
                   />
                 </div>
               }
@@ -1113,14 +1104,14 @@ export default function SettingsPage() {
               icon={Cloud}
               iconBg="bg-sky-500/10"
               iconColor="text-sky-600 dark:text-sky-400"
-              title={language === 'bm' ? 'Penyegerakan luar talian' : 'Offline orders sync'}
+              title={language === 'bm' ? 'Tempahan belum dihantar' : 'Orders not sent yet'}
               isLast={true}
               action={
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">
                     {offlinePendingCount > 0
-                      ? `${offlinePendingCount} ${language === 'bm' ? 'menunggu' : 'pending'}`
-                      : (language === 'bm' ? 'Terkini' : 'Synced')}
+                      ? `${offlinePendingCount} ${language === 'bm' ? 'menunggu' : 'waiting'}`
+                      : (language === 'bm' ? 'Tiada' : 'None')}
                   </span>
                   <Button
                     type="button"
@@ -1131,7 +1122,7 @@ export default function SettingsPage() {
                     className="h-8 px-2.5 border-secondary dark:border-foreground/10 hover:bg-card dark:hover:bg-secondary text-foreground flex items-center gap-1"
                   >
                     <RefreshCw className={`w-3 h-3 ${syncingOffline ? 'animate-spin' : ''}`} />
-                    <span>{language === 'bm' ? 'Segerak' : 'Sync'}</span>
+                    <span>{language === 'bm' ? 'Semak' : 'Check'}</span>
                   </Button>
                 </div>
               }
@@ -1243,50 +1234,6 @@ export default function SettingsPage() {
             </SettingsSection>
           )}
 
-          {isAdmin && (
-            <>
-              {/* SECTION 10: SYSTEM & DIAGNOSTICS */}
-              <SettingsSection title={language === 'bm' ? 'Sistem & diagnostik' : 'System & tools'}>
-                <SettingsRow
-                  icon={Cpu}
-                  iconBg="bg-indigo-500/10"
-                  iconColor="text-indigo-600 dark:text-indigo-400"
-                  title={language === 'bm' ? 'Mod pembangun' : 'Developer mode'}
-                  action={
-                    <Switch
-                      checked={developerMode}
-                      onCheckedChange={handleToggleDeveloper}
-                      aria-label={language === 'bm' ? 'Mod pembangun' : 'Developer mode'}
-                    />
-                  }
-                />
-
-                <SettingsRow
-                  icon={Terminal}
-                  iconBg="bg-muted-foreground/10"
-                  iconColor="text-muted-foreground"
-                  title={language === 'bm' ? 'Konsol diagnostik' : 'Diagnostics console'}
-                  isLast={true}
-                  action={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={async () => {
-                        await triggerLightImpact();
-                        setDiagnosticOpen(true);
-                      }}
-                      className="h-8 px-3 text-foreground hover:text-deep-forest dark:hover:text-foreground flex items-center gap-1 "
-                    >
-                      <span>{language === 'bm' ? 'Buka' : 'Open'}</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
-                    </Button>
-                  }
-                />
-              </SettingsSection>
-            </>
-          )}
-
           {/* ADMIN MANAGEMENT CARD (If Logged In) */}
           {(isAdmin || currentUser?.uid === 'admin' || isAdminAccount) && (
             <div className="settings-section-card bg-card border border-[var(--ui-border)] rounded-2xl p-4 sm:p-5 space-y-4">
@@ -1395,6 +1342,7 @@ export default function SettingsPage() {
                     onUnauthorized={handleUnauthorized}
                     erudaEnabled={erudaEnabled}
                     toggleEruda={toggleEruda}
+                    onOpenConsole={() => { void triggerLightImpact(); setDiagnosticOpen(true); }}
                   />
                 </div>
               )}

@@ -17,8 +17,6 @@ export const DEFAULT_BATIK_DENSITY = 4;        // 4x4 Grid
 interface SettingsContextType {
   notificationsEnabled: boolean;
   setNotificationsEnabled: (enabled: boolean) => void;
-  developerMode: boolean;
-  setDeveloperMode: (enabled: boolean) => void;
   fontSize: FontSizeOption;
   setFontSize: (size: FontSizeOption) => void;
   keepAwakeEnabled: boolean;
@@ -69,14 +67,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       return localStorage.getItem('notificationsEnabled') !== 'false';
     } catch {
       return true;
-    }
-  });
-
-  const [developerMode, setDeveloperMode] = useState(() => {
-    try {
-      return localStorage.getItem('developerMode') === 'true';
-    } catch {
-      return false;
     }
   });
 
@@ -403,10 +393,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   }, [notificationsEnabled]);
 
   useEffect(() => {
-    setSecureItem('developerMode', String(developerMode));
-  }, [developerMode]);
-
-  useEffect(() => {
     setSecureItem('keepAwakeEnabled', String(keepAwakeEnabled));
     setKeepAwake(keepAwakeEnabled);
   }, [keepAwakeEnabled]);
@@ -457,8 +443,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       value={{
         notificationsEnabled,
         setNotificationsEnabled,
-        developerMode,
-        setDeveloperMode,
         fontSize,
         setFontSize,
         keepAwakeEnabled,

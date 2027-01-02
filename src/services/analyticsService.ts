@@ -14,8 +14,7 @@ const LEGACY_OPT_OUT_KEY = "developerMode";
 
 /**
  * Analytics is on unless the person switched it off on this device. An old
- * opt-out is carried over once, so the admin-only Developer Mode switch, which
- * shares that old key, never decides analytics afterwards.
+ * opt-out is carried over once and never decides analytics afterwards.
  */
 export function isAnalyticsEnabled(): boolean {
   try {

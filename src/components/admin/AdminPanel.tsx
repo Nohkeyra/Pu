@@ -15,9 +15,10 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { usePullToRefresh } from '@/hooks/ui/usePullToRefresh';
+import { DeletedOrdersDialog } from './DeletedOrdersDialog';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import ScheduleSwitch from './ScheduleSwitch';
-import { AlertTriangle, ArrowLeft, CalendarDays, ChevronRight, CirclePlus, Ellipsis, FileText, House, Mail, RefreshCw, Share2, Utensils, X } from 'lucide-react';
+import { AlertTriangle, ArchiveRestore, ArrowLeft, CalendarDays, ChevronRight, CirclePlus, Ellipsis, FileText, House, Mail, RefreshCw, Share2, Utensils, X } from 'lucide-react';
 import { useShareOrderLink } from '@/hooks/ui/useShareOrderLink';
 import { useToast } from '@/components/ui/Toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -292,6 +293,7 @@ export default function AdminPanel({
   useLayoutEffect(() => {
     selectedOrderIdsRef.current = selectedOrderIds;
   }, [selectedOrderIds]);
+  const [showDeleted, setShowDeleted] = useState(false);
   const [orderToolsSlot, setOrderToolsSlot] = useState<HTMLElement | null>(null);
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [filterBySameEmail, setFilterBySameEmail] = useState(true);
@@ -631,12 +633,21 @@ export default function AdminPanel({
               </strong>
               <ChevronRight aria-hidden="true" size={18} />
             </button>
+            <button type="button" className="admin-row-button" onClick={() => setShowDeleted(true)}>
+              <ArchiveRestore aria-hidden="true" size={20} />
+              <strong>{t('admin_deleted_title')}</strong>
+              <ChevronRight aria-hidden="true" size={18} />
+            </button>
             <button type="button" className="admin-row-button" disabled={isSharing} onClick={() => { void shareOrder(); }}>
               <Share2 aria-hidden="true" size={20} />
               <strong>{t('share_order_btn')}</strong>
               <ChevronRight aria-hidden="true" size={18} />
             </button>
           </div>
+        )}
+
+        {showDeleted && (
+          <DeletedOrdersDialog authHeaders={authHeaders} onRestored={() => void fetchOrders(true)} onClose={() => setShowDeleted(false)} />
         )}
 
         {activeTab === 'orders' && showOrderData && (

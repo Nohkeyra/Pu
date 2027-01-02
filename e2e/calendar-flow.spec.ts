@@ -58,7 +58,7 @@ for (const theme of ['light', 'dark'] as const) {
     await openCalendar(page, theme, scenario);
     const error = page.getByRole('alert').filter({ hasText: 'Data jadual belum lengkap' });
     await expect(error).toBeVisible();
-    await expect(page.getByText('Tiada tempahan untuk tarikh ini.', { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/Kosong/)).toHaveCount(0);
     await page.locator('.customer-calendar-day[aria-label*=", 26 "]').click();
     const toolbar = page.locator('.customer-calendar-toolbar');
     await expect(toolbar.getByRole('button', { name: 'Mulakan tempahan' })).toBeVisible();
@@ -66,7 +66,7 @@ for (const theme of ['light', 'dark'] as const) {
     scenario.unavailable = false;
     await error.getByRole('button', { name: 'Cuba lagi', exact: true }).click();
     await expect(error).toHaveCount(0);
-    await expect(page.getByText('Tiada tempahan untuk tarikh ini.', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Kosong/)).toBeVisible();
     await expect(toolbar.getByRole('button', { name: 'Tempah untuk tarikh ini' })).toBeVisible();
   });
 
@@ -174,7 +174,7 @@ test('selecting a day while the schedule loads waits for booking information', a
   } finally {
     releaseCalendar();
   }
-  await expect(toolbar.getByRole('status')).toContainText('No bookings found for this date.');
+  await expect(toolbar.getByRole('status')).toContainText('Free');
   await expect(book).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(322);
 });
@@ -188,8 +188,10 @@ test('a future date with public session totals still opens a dated booking draft
   await day.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await day.click();
   const toolbar = page.locator('.customer-calendar-toolbar');
-  await expect(toolbar.getByRole('status')).toContainText('40 pax booked');
-  await expect(toolbar.getByRole('button', { name: 'View schedule', exact: true })).toBeVisible();
+  await expect(toolbar.getByRole('status')).toContainText('Has bookings');
+  await expect(day).toHaveAttribute('aria-label', /Has bookings/);
+  // The totals of the restaurant never show to a customer, whatever the server sends.
+  await expect(page.locator('.customer-calendar-page')).not.toContainText(/pax|\b40\b/i);
   const book = toolbar.getByRole('button', { name: 'Book for this date', exact: true });
   await expect(book).toBeInViewport({ ratio: 1 });
   const header = page.locator('.customer-page-header');

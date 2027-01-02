@@ -25,3 +25,10 @@ describe('customer booking focus', () => {
     expect(isActiveCustomerBooking({status:'diluluskan'})).toBe(true);
   });
 });
+
+it('puts an order the restaurant removed with the history, whatever its status was', () => {
+  const removed = { ...fixture('removed', 'cancel_requested', '2026-12-01', '2026-11-24'), deletedByAdmin: true };
+  const items = [removed, fixture('next', 'approved', '2026-12-02')];
+  expect(rankCustomerBookings(items, now).map(o => o.id)).toEqual(['next', 'removed']);
+  expect(isActiveCustomerBooking(removed)).toBe(false);
+});

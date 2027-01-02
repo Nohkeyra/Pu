@@ -10,6 +10,7 @@ import { orderPrice } from '@/lib/customerOrderDetails';
 import { formatEventDay, formatEventTime } from '@/lib/dateUtils';
 import { hasIssuedInvoice } from '@/lib/invoiceBatch';
 import { isSelfPickup, orderGuestCount } from '@/lib/orderCharges';
+import { isRemovedByRestaurant } from '@/lib/orderRemoval';
 import { getOrderStatus } from '@/lib/orderStatus';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { canViewRiderTracking, getDeliveryStage } from '@/lib/riderTracking';
@@ -47,12 +48,13 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
   const status = getOrderStatus(order.status, language).key;
   const guests = orderGuestCount(order);
   const price = orderPrice(order);
-  const closed = status === 'cancelled' || status === 'rejected';
+  const removed = isRemovedByRestaurant(order);
+  const closed = removed || status === 'cancelled' || status === 'rejected';
   const rejectionReason = status === 'rejected' ? rejectionReasonText(order.rejectionReasonCode, language) : undefined;
   const charge = status === 'cancelled' ? order.cancellationCharge ?? 0 : 0;
   const pickup = isSelfPickup(order.delivery);
   const documentNo = getOrderDocumentNo(order);
-  const trackable = Boolean(order.id) && canViewRiderTracking(order.status);
+  const trackable = Boolean(order.id) && !removed && canViewRiderTracking(order.status);
   const live = trackable && getDeliveryStage(order) === 'on_the_way';
   // Before the day of the event there is no rider to follow.
   const canTrack = live || (trackable && !pickup && eventDate === getMalaysiaTodayISO());
@@ -75,7 +77,7 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
   return (
     <DialogContent className="order-details-sheet">
       <div className="order-details-top">
-        <OrderStatusBadge status={order.status} language={language} className="order-status-plain" />
+        <OrderStatusBadge status={order.status} isRemoved={removed} language={language} className="order-status-plain" />
         <DialogTitle className="order-details-date">
           <span className="sr-only">{t('order_details_title')}: </span>
           {day ? <><span aria-hidden="true">{day.short}</span><span className="sr-only">{day.full}</span> <span className="order-details-weekday">{day.weekday}</span></>
@@ -91,9 +93,10 @@ function DetailsContent({ order, onOpenDocument, onTrack }: { order: Order } & P
       </div>
 
       <div className="order-details-body" tabIndex={0} role="group" aria-label={t('order_details_title')}>
-        {(rejectionReason || charge > 0 || status === 'cancel_requested') && (
+        {(removed || rejectionReason || charge > 0 || status === 'cancel_requested') && (
           <div className="order-details-notice">
-            {status === 'cancel_requested' && <p>{t('order_details_cancel_waiting')}</p>}
+            {removed && <p>{t('customer_order_removed_note')}</p>}
+            {!removed && status === 'cancel_requested' && <p>{t('order_details_cancel_waiting')}</p>}
             {rejectionReason && <p>{rejectionReason}</p>}
             {charge > 0 && <p className="order-details-charge"><span>{t('customer_cancel_charge')}</span><strong>{formatRinggit(charge)}</strong></p>}
           </div>

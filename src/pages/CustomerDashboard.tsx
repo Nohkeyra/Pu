@@ -17,6 +17,7 @@ import { useRegisterPullToRefresh } from '@/hooks/ui/usePullToRefresh';
 import { getCustomerBookingPath } from '@/lib/appEntryRoutes';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { getOrderStatus } from '@/lib/orderStatus';
+import { isRemovedByRestaurant } from '@/lib/orderRemoval';
 import { isActiveCustomerBooking, rankCustomerBookings } from '@/lib/customerBookingFocus';
 import { formatDay } from '@/lib/dateUtils';
 import { useCustomerInbox } from '@/hooks/ui/useCustomerInbox';
@@ -114,7 +115,7 @@ export default function CustomerDashboard() {
               <div className="customer-dashboard-latest-heading">
                 <h2 id="latest-booking-title" className="font-display">{t('customer_booking')}</h2>
                 {booking && (
-                  <OrderStatusBadge status={booking.status} language={language} className="customer-dashboard-status" />
+                  <OrderStatusBadge status={booking.status} isRemoved={isRemovedByRestaurant(booking)} language={language} className="customer-dashboard-status" />
                 )}
               </div>
               {booking && status && (
@@ -137,7 +138,7 @@ export default function CustomerDashboard() {
                     )}
                   </dl>
                   <p className="customer-dashboard-booking-message">
-                    {t(status === 'billed' && isAwaitingConsolidation(booking) ? 'customer_booking_billed_held' : `customer_booking_${status}`)}
+                    {t(isRemovedByRestaurant(booking) ? 'customer_order_removed_note' : status === 'billed' && isAwaitingConsolidation(booking) ? 'customer_booking_billed_held' : `customer_booking_${status}`)}
                   </p>
                   <Link to={getCustomerBookingPath(booking.id)} className={buttonVariants({ className: 'customer-dashboard-primary' })}>
                     {t('customer_view_booking')} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />

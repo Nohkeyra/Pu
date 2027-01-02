@@ -1,4 +1,5 @@
 import { fetchCalendarEndpoint } from '@/lib/calendarApi';
+import { dayBooking, type DailySessions } from '@/lib/calendarSessions';
 import { OrderStatusBadge } from '@/components/order/OrderStatusBadge';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -92,7 +93,7 @@ interface CalendarNote {
 
 export default function CalendarPage() {
   const navigate = useNavigate();
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const dateLocale = language === 'bm' ? ms : enUS;
   const reduceMotion = useReducedMotion();
 
@@ -469,7 +470,7 @@ export default function CalendarPage() {
 
   // Bucket active orders by date string ONCE per activeOrders change, instead
   // of re-scanning the full array for every rendered day cell (~35-42 cells
-  // per month). getOrdersForDay/getDailySessions become O(1) map lookups.
+  // per month). getOrdersForDay/getDayBooking become O(1) map lookups.
   const ordersByDate = useMemo(() => {
     const map = new Map<string, Order[]>();
     for (const order of activeOrders) {
@@ -485,14 +486,7 @@ export default function CalendarPage() {
     return map;
   }, [activeOrders]);
 
-  type DailySessions = {
-    breakfast: { count: number; pax: number };
-    lunch: { count: number; pax: number };
-    hi_tea: { count: number; pax: number };
-  };
-
-  // Same idea for the per-day session aggregates used as a fallback when the
-  // server-computed `aggregatedSessions` cache doesn't have an entry.
+  // Same idea for the sessions of the orders this account may read.
   const sessionsByDate = useMemo(() => {
     const map = new Map<string, DailySessions>();
     for (const order of activeOrders) {
@@ -527,12 +521,6 @@ export default function CalendarPage() {
     return map;
   }, [activeOrders]);
 
-  const emptySessions: DailySessions = {
-    breakfast: { count: 0, pax: 0 },
-    lunch: { count: 0, pax: 0 },
-    hi_tea: { count: 0, pax: 0 },
-  };
-
   // Same idea for notes: bucket by date once per calendarNotes change.
   const notesByDate = useMemo(() => {
     const map = new Map<string, CalendarNote[]>();
@@ -553,13 +541,11 @@ export default function CalendarPage() {
     return ordersByDate.get(targetDateStr) || [];
   };
 
-  // For aggregate counters on the grid cells
-  const getDailySessions = (date: Date) => {
+  const getDayBooking = (date: Date) => {
     const dateStr = format(date, 'yyyy-MM-dd');
-    if (aggregatedSessions[dateStr]) {
-      return aggregatedSessions[dateStr];
-    }
-    return sessionsByDate.get(dateStr) || emptySessions;
+    return dayBooking({
+      isAdmin, answer: aggregatedSessions[dateStr], own: sessionsByDate.get(dateStr), orders: getOrdersForDay(date).length,
+    });
   };
 
   const getNotesForDay = (date: Date) => {
@@ -773,13 +759,13 @@ export default function CalendarPage() {
     tl('Buffet setup', 'Susun atur bufet'),
   ];
 
-  const selectedDaySessions = selectedDay ? getDailySessions(selectedDay) : null;
+  const selectedDayBooking = selectedDay ? getDayBooking(selectedDay) : { isBooked: false, pax: 0 };
+  const selectedDaySessions = isAdmin && selectedDay ? sessionsByDate.get(format(selectedDay, 'yyyy-MM-dd')) : undefined;
   const selectedHoliday = selectedDay ? getMalaysiaHolidayInfo(format(selectedDay, 'yyyy-MM-dd')) : null;
-  const selectedDayTotalPax = selectedDaySessions 
-    ? (selectedDaySessions.breakfast.pax + selectedDaySessions.lunch.pax + selectedDaySessions.hi_tea.pax)
-    : 0;
+  const selectedDayTotalPax = selectedDayBooking.pax;
   const selectedDayOrders = selectedDay ? getOrdersForDay(selectedDay) : [];
-  const selectedDayHasBookings = selectedDayOrders.length > 0 || selectedDayTotalPax > 0;
+  // A customer opens only bookings of their own; the rest of the day is just "booked".
+  const selectedDayHasBookings = isAdmin ? selectedDayBooking.isBooked : selectedDayOrders.length > 0;
   const selectedDayDate = selectedDay ? format(selectedDay, 'yyyy-MM-dd') : null;
   // Quantity is not known until the order form. Allow any day with a future
   // selectable minute; Step 3 and the server enforce the quantity-specific cutoff.
@@ -791,9 +777,7 @@ export default function CalendarPage() {
       ? tl('Booking information could not be confirmed.', 'Maklumat tempahan belum dapat dipastikan.')
       : selectedDayTotalPax > 0
         ? `${selectedDayTotalPax} ${tl('pax booked', 'pax ditempah')}`
-        : selectedDayOrders.length > 0
-          ? `${selectedDayOrders.length} ${selectedDayOrders.length === 1 ? tl('booking', 'tempahan') : tl('bookings', 'tempahan')}`
-          : tl('No bookings found for this date.', 'Tiada tempahan untuk tarikh ini.');
+        : selectedDayBooking.isBooked ? tl('Has bookings', 'Ada tempahan') : tl('Free', 'Kosong');
 
   return (
     <ErrorBoundary>
@@ -886,9 +870,7 @@ export default function CalendarPage() {
                         agendaHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
                       }}
                     >
-                      {!isAdmin && selectedDayOrders.length === 0
-                        ? t('customer_calendar_view_schedule')
-                        : tl('View bookings', 'Lihat tempahan')}
+                      {tl('View bookings', 'Lihat tempahan')}
                     </Button>
                   ) : null}
                   {canBookSelectedDay && (
@@ -968,11 +950,8 @@ export default function CalendarPage() {
                   {daysInMonth.map((day) => {
                     const isCurrentDay = isToday(day);
                     const isDaySelected = selectedDay ? isSameDay(day, selectedDay) : false;
-                    const dayOrders = getOrdersForDay(day);
                     const dayNotes = isAdmin ? getNotesForDay(day) : [];
-                    const sessions = getDailySessions(day);
-                    const totalPax = sessions.breakfast.pax + sessions.lunch.pax + sessions.hi_tea.pax;
-                    const hasOrders = dayOrders.length > 0 || totalPax > 0;
+                    const { isBooked: hasOrders, pax: totalPax } = getDayBooking(day);
                     const isWeekendDay = isWeekend(day);
                     const dateIso = format(day, 'yyyy-MM-dd');
                     const holiday = getMalaysiaHolidayInfo(dateIso);
@@ -995,7 +974,7 @@ export default function CalendarPage() {
                           format(day, 'EEEE, d MMMM yyyy', { locale: dateLocale }),
                           ...(isCurrentDay ? [tl('Today', 'Hari ini')] : []),
                           ...(holiday ? [language === 'bm' ? holiday.nameBm : holiday.nameEn] : []),
-                          ...(hasOrders ? [totalPax > 0 ? `${totalPax} ${tl('pax booked', 'pax ditempah')}` : `${dayOrders.length} ${tl('bookings', 'tempahan')}`] : []),
+                          ...(hasOrders ? [totalPax > 0 ? `${totalPax} ${tl('pax booked', 'pax ditempah')}` : tl('Has bookings', 'Ada tempahan')] : []),
                           ...(dayNotes.length ? [tl('Has note', 'Ada nota')] : []),
                         ].join(', ')}
                         className={cn(
@@ -1059,12 +1038,14 @@ export default function CalendarPage() {
                           </div>
                         )}
 
-                        {/* People booked that day; the sessions are in the day below. */}
+                        {/* The restaurant sees how many people, a customer only that the day has bookings. */}
                         <div className="mt-auto pt-1 w-full">
-                          {hasOrders ? (
+                          {hasOrders && totalPax > 0 ? (
                             <span className="text-[13px] font-bold leading-none tabular-nums text-[var(--ui-action-text)]">
-                              {totalPax > 0 ? totalPax : dayOrders.length}
+                              {totalPax}
                             </span>
+                          ) : hasOrders ? (
+                            <span className="block h-2 w-2 rounded-full bg-[var(--ui-action-text)]" aria-hidden="true" />
                           ) : (
                             <span className="text-xs text-transparent select-none leading-none">·</span>
                           )}
@@ -1103,8 +1084,10 @@ export default function CalendarPage() {
                     {tl('Public holiday', 'Cuti umum')}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="text-[13px] font-bold tabular-nums text-[var(--ui-action-text)]" aria-hidden="true">30</span>
-                    {tl('Pax booked', 'Jumlah pax')}
+                    {isAdmin
+                      ? <span className="text-[13px] font-bold tabular-nums text-[var(--ui-action-text)]" aria-hidden="true">30</span>
+                      : <span className="h-2 w-2 rounded-full bg-[var(--ui-action-text)]" aria-hidden="true" />}
+                    {isAdmin ? tl('Pax booked', 'Jumlah pax') : tl('Has bookings', 'Ada tempahan')}
                   </span>
                   {isAdmin && (
                   <span className="inline-flex items-center gap-1.5">
@@ -1154,13 +1137,7 @@ export default function CalendarPage() {
                       )}
                     </div>
 
-                    {selectedDayOrders.length === 0 ? (
-                      !isAdmin && (
-                        <div className="customer-calendar-empty p-4 text-center">
-                          <p className="text-xs font-medium text-[var(--customer-muted)]">{tl('Other bookings are shown as session totals only.', 'Tempahan lain dipaparkan sebagai jumlah sesi sahaja.')}</p>
-                        </div>
-                      )
-                    ) : (
+                    {selectedDayOrders.length > 0 && (
                       <div>
                         {selectedDayOrders.map((ord) => {
                           const totalPax = ord.guests || ord.quantity || 0;
