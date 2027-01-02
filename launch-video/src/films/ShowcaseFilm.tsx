@@ -1,5 +1,5 @@
 import { AbsoluteFill, Img, staticFile } from "remotion";
-import { SHOW_BASS, SHOW_TRIM, showBeat as b } from "../beats";
+import { SHOW_BASS, SHOW_DRUM, SHOW_SOFT, SHOW_TRIM, showBeat as b } from "../beats";
 import { EndCard } from "../kit/EndCard";
 import { Icon } from "../kit/Icon";
 import { COVER, Dot, type Hop, Into, Iris, type Spot } from "../kit/Dot";
@@ -9,7 +9,7 @@ import { H, onScreen, Phone, pose, W } from "../kit/Phone";
 import { CalendarScreen, EventScreen, MENU, MenuScreen, Paper, SPOT } from "../kit/screens";
 import { Sign } from "../kit/Sign";
 import { type Cue, Sounds } from "../kit/Sounds";
-import { BottomShade, Flash, Kick, Music, Photo } from "../kit/stage";
+import { BottomShade, DrumLight, Flash, Kick, Music, Photo } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
 import { DishCard } from "../kit/ui";
 import { Finish, World } from "../kit/World";
@@ -19,6 +19,8 @@ import { C, EASE, FONT } from "../theme";
 export const SHOW_LENGTH = 978;
 const AT = { drink: b(8), menu: b(16), calendar: b(20), theme: b(24), language: b(28), map: b(32), paper: b(36), rating: b(40), sign: b(44), off: b(46.5), code: b(48), end: SHOW_LENGTH };
 const BASS = SHOW_BASS.map(b);
+const DRUMS = SHOW_DRUM.map(b);
+const SOFT = SHOW_SOFT.map(b);
 
 const CUES: Cue[] = [
   ["power", b(4), 0.7], ["power", b(5), 0.7], ["impact", b(6), 0.6], ["whoosh", b(6.5), 0.8], ["riser", b(8)], ["impact", b(8), 0.7], ["click", b(10.5)], ...[0, 1, 2].map((i): Cue => ["pop", b(10.5) + 3 + i * 6]), ["punch", b(14.5)], ["gear", b(16)], ["gear", b(18.5), 0.7],
@@ -297,7 +299,7 @@ const GONE = [[AT.map, LEAVE], [b(38), b(39)], [AT.sign + 1, AT.end]] as const;
 
 export const ShowcaseFilm = () => (
   <AbsoluteFill>
-    <Kick hits={BASS} power={0.8}>
+    <Kick hits={BASS} soft={SOFT} power={0.8}>
     <World lights={LIGHTS} />
     <Shot name="0 Intro" from={0} to={AT.drink + COVER}><Intro /></Shot>
     <Shot name="1 Exploded drink" from={AT.drink - 2} to={AT.menu + COVER}><Iris at={AT.drink} from={hit(AT.drink)} lights={LIGHTS}><Drink /></Iris></Shot>
@@ -309,7 +311,8 @@ export const ShowcaseFilm = () => (
     <Shot name="7 Quotation" from={AT.paper - 2} to={AT.rating + COVER}><Iris at={AT.paper} from={hit(AT.paper)} lights={LIGHTS}><Quotation /></Iris></Shot>
     <Shot name="8 Rating" from={AT.rating - 2} to={AT.sign + COVER}><Iris at={AT.rating} from={hit(AT.rating)} lights={LIGHTS}><Rating /></Iris></Shot>
     <Shot name="9 Sign" from={AT.sign - 2} to={AT.end}><Iris at={AT.sign} from={hit(AT.sign)} lights={LIGHTS}><End /></Iris></Shot>
-    <Dot hops={HOPS} gone={GONE} />
+    <Dot hops={HOPS} gone={GONE} drums={DRUMS} />
+    <DrumLight hits={DRUMS} />
     </Kick>
     <Grade />
     <Music file="showcase-music.mp3" trim={SHOW_TRIM} dip={{ from: AT.off + 1, to: AT.code }} repeats={[{ at: AT.code, from: b(44) }, { at: b(52), from: b(44) }]} />

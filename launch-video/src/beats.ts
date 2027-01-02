@@ -24,3 +24,12 @@ export const showBeat = steady(96.04, -36.95);
 export const SHOW_TRIM = 190;
 /** Its bass, measured like the others. From beat 48 the film repeats beat 44 onwards. */
 export const SHOW_BASS = [4, 5, 6, 6.5, 8, 10.5, 12, 14.5, 16, 18.5, 20, 21.5, 22.5, 24, 26.5, 28, 30.5, 32, 34.5, 36, 37, 38, 38.5, 40, 42.5, 44, 46.5, 48, 50.5, 52];
+
+/** The drums that answer the bass, measured above 1.5 kHz: launch on 1, 2.5 and 5 of every 8 beats, walkthrough and showcase on every off beat. */
+export const LAUNCH_DRUM = new Array(9).fill(0).flatMap((_, i) => [1, 2.5, 5].map((n) => i * 8 + n)).filter((n) => n <= 69);
+export const WALK_DRUM = new Array(38).fill(0).map((_, i) => i * 2 + 1).filter((n) => n !== 13 && n !== 67 && n !== 71);
+export const SHOW_DRUM = new Array(23).fill(0).map((_, i) => i * 2 + 7).filter((n) => n !== 37 && n !== 47);
+
+/** The smaller bass notes that lead into a strong one. */
+export const WALK_SOFT = [1.75, 5.75, 9.75, 17.75, 21.75, 25.75, 29.75, 33.75, 37.75, 41.75, 45.75, 49.75, 53.75, 57.75, 61.75, 69.75];
+export const SHOW_SOFT = [11.75, 15.25, 19.75, 20.75, 31.25, 35.75];

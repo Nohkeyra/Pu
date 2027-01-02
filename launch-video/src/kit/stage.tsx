@@ -80,13 +80,28 @@ export const Photo = ({ file, at, until, focus = 50, tall = false }: { file: str
 
 /** The whole picture takes a small push and a warm breath on every bass hit of the song, so that the eye hears it too.
  *  The key redraws it from scratch each frame: inside a scaled layer Chromium kept a sign's old brightness in every other frame. */
-export const Kick = ({ hits, power = 1, children }: { hits: readonly number[]; power?: number; children: React.ReactNode }) => {
+export const Kick = ({ hits, soft = [], power = 1, children }: { hits: readonly number[]; /** Smaller bass notes, felt at under half the strength. */ soft?: readonly number[]; power?: number; children: React.ReactNode }) => {
   const f = useFilm();
-  const k = power * beatSwell(f, hits);
+  const k = power * Math.max(beatSwell(f, hits), 0.42 * beatSwell(f, soft));
   return (
     <AbsoluteFill key={Math.round(f * 64)} style={{ transform: `scale(${1 + 0.034 * k})` }}>
       {children}
       <AbsoluteFill style={{ opacity: 0.07 * k, background: "radial-gradient(circle at 50% 45%, #FFD08A, rgba(255,140,40,.5) 55%, transparent 100%)", mixBlendMode: "screen" }} />
     </AbsoluteFill>
   );
+};
+
+/** The drums light the room from its sides, left and right in turn: a warm edge in which the vines of the wall glow. */
+export const DrumLight = ({ hits, power = 1 }: { hits: readonly number[]; power?: number }) => {
+  const f = useFilm();
+  return [0, 1].map((side) => {
+    const k = power * beatSwell(f, hits.filter((_, i) => i % 2 === side));
+    if (k <= 0) return null;
+    return (
+      <AbsoluteFill key={side} style={{ opacity: k, mixBlendMode: "screen", transform: side ? "scaleX(-1)" : undefined }}>
+        <AbsoluteFill style={{ background: "radial-gradient(ellipse 400px 1100px at 0 50%, rgba(255,140,30,.6), rgba(232,80,20,.24) 45%, rgba(200,50,10,.07) 75%, transparent 100%)" }} />
+        <Img src={staticFile("world/botanical.webp")} style={{ position: "absolute", width: 1300, left: -110 - 26 * (1 - k), top: -140, filter: "grayscale(1) contrast(1.23) brightness(3.4) sepia(1) saturate(3) hue-rotate(-12deg)", maskImage: "linear-gradient(90deg, #000 6%, transparent 30%)" }} />
+      </AbsoluteFill>
+    );
+  });
 };

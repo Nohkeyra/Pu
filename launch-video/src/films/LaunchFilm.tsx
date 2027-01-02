@@ -1,5 +1,5 @@
 import { AbsoluteFill } from "remotion";
-import { LAUNCH_BASS, launchBeat as b } from "../beats";
+import { LAUNCH_BASS, LAUNCH_DRUM, launchBeat as b } from "../beats";
 import { MUSIC_TRIM_BEFORE } from "../beatMap";
 import { EndCard } from "../kit/EndCard";
 import { ExplodedDish } from "../kit/ExplodedDish";
@@ -8,7 +8,7 @@ import { Phone, pose, Touch } from "../kit/Phone";
 import { CalendarScreen, MenuScreen, SPOT, TrackScreen } from "../kit/screens";
 import { Sign } from "../kit/Sign";
 import { type Cue, Sounds } from "../kit/Sounds";
-import { BottomShade, Exit, Flash, Kick, Music, Photo, Slides } from "../kit/stage";
+import { BottomShade, DrumLight, Exit, Flash, Kick, Music, Photo, Slides } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
 import { Finish, World } from "../kit/World";
 import { Year } from "../kit/Year";
@@ -18,6 +18,7 @@ import { C, EASE, FONT } from "../theme";
 export const LAUNCH_LENGTH = 1008;
 const AT = { order: b(9.5), dish: b(16), date: b(32), track: b(38), close: b(48), sign: b(56), off: b(62), code: b(64), end: LAUNCH_LENGTH };
 const BASS = LAUNCH_BASS.map(b);
+const DRUMS = LAUNCH_DRUM.map(b);
 /** Two ingredients leave the plate on each hit, the second right behind the first. */
 const LIFTS = [17.5, 19, 22].flatMap((n) => [b(n) - 3, b(n) + 2]);
 
@@ -161,6 +162,7 @@ export const LaunchFilm = () => (
     <Shot name="4 Date" from={AT.date} to={AT.track}><DateScene /></Shot>
     <Shot name="5 Track" from={AT.track} to={AT.close}><Track /></Shot>
     <Shot name="6 Close" from={AT.close} to={AT.end}><Close /></Shot>
+    <DrumLight hits={DRUMS} />
     </Kick>
     <Finish />
     <Music file="bg-music.mp3" trim={MUSIC_TRIM_BEFORE} gain={0.78} dip={{ from: AT.off + 1, to: AT.code }} />

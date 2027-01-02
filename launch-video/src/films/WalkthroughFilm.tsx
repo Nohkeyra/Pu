@@ -1,12 +1,12 @@
 import { AbsoluteFill } from "remotion";
-import { WALK_BASS, WALK_TRIM, walkBeat as b } from "../beats";
+import { WALK_BASS, WALK_DRUM, WALK_SOFT, WALK_TRIM, walkBeat as b } from "../beats";
 import { EndCard } from "../kit/EndCard";
 import { Mascot } from "../kit/Mascot";
 import { beatSwell, bounce, go, mix, poses, Shot, stay, useFilm } from "../kit/motion";
 import { Phone, pose, Touch } from "../kit/Phone";
 import { DetailsScreen, EventScreen, MenuScreen, ReviewScreen, SentScreen, SPOT, StatusScreen, TrackScreen } from "../kit/screens";
 import { type Cue, Sounds } from "../kit/Sounds";
-import { Exit, Kick, Music, Slides, TopShade } from "../kit/stage";
+import { DrumLight, Exit, Kick, Music, Slides, TopShade } from "../kit/stage";
 import { Caption } from "../kit/Type";
 import { Finish, World } from "../kit/World";
 import { C, EASE, FONT } from "../theme";
@@ -16,6 +16,8 @@ export const WALK_LENGTH = 1565;
 const bar = (n: number) => b(n * 4);
 const AT = { one: bar(2), two: bar(6), three: bar(9), four: bar(12), sent: bar(14), status: b(60), ride: b(64), close: bar(17), off: b(70.5), code: bar(18) };
 const BASS = WALK_BASS.map(b);
+const DRUMS = WALK_DRUM.map(b);
+const SOFT = WALK_SOFT.map(b);
 /** The six lines of the review are ticked off in the rhythm of the bass. */
 const CHECKS = [50, 50.5, 51.5, 52, 53.7, 54].map(b);
 
@@ -152,7 +154,7 @@ const Close = () => {
 
 export const WalkthroughFilm = () => (
   <AbsoluteFill>
-    <Kick hits={BASS} power={0.6}>
+    <Kick hits={BASS} soft={SOFT} power={0.6}>
     <World lights={LIGHTS} />
     <Shot name="Phone" from={0} to={AT.close}><Exit until={AT.close}><App /></Exit></Shot>
     <Shot name="Shade" from={AT.one} to={AT.close}><Shade /></Shot>
@@ -160,6 +162,7 @@ export const WalkthroughFilm = () => (
     {STEPS.map(({ at, until }, n) => <Shot key={n} name={`Step ${n + 1}`} from={at} to={until}><Step n={n} /></Shot>)}
     <Shot name="5 After" from={AT.sent} to={AT.close}><After /></Shot>
     <Shot name="6 Close" from={AT.close} to={WALK_LENGTH}><Close /></Shot>
+    <DrumLight hits={DRUMS} />
     </Kick>
     <Finish />
     <Music file="walkthrough-music.mp3" trim={WALK_TRIM} gain={0.78} dip={{ from: AT.off + 1, to: AT.code }} />

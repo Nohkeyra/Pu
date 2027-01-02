@@ -1,7 +1,7 @@
 import { AbsoluteFill } from "remotion";
 import { C, EASE } from "../theme";
 import { DotShape } from "./DotShape";
-import { go, mix, useFilm } from "./motion";
+import { beatSwell, go, mix, useFilm } from "./motion";
 import { type Light, World } from "./World";
 
 export type Spot = [number, number];
@@ -20,7 +20,7 @@ const place = (hops: readonly Hop[], f: number) => {
 };
 
 /** The gold flower that carries the whole film from scene to scene. `gone` = spans in which the scene itself draws it. */
-export const Dot = ({ hops, gone = [] }: { hops: readonly Hop[]; gone?: readonly (readonly [number, number])[] }) => {
+export const Dot = ({ hops, gone = [], drums = [] }: { hops: readonly Hop[]; /** On these it swells and clicks round by one petal. */ drums?: readonly number[]; gone?: readonly (readonly [number, number])[] }) => {
   const f = useFilm();
   const rings = hops.filter(({ at, soft }) => !soft && f >= at && f < at + 18);
   const now = place(hops, f);
@@ -29,6 +29,9 @@ export const Dot = ({ hops, gone = [] }: { hops: readonly Hop[]; gone?: readonly
   const pull = now.flying ? Math.min(0.24, Math.hypot(vx, vy) / 260) : 0;
   const hop = hops.find(({ at }) => at === now.landed);
   const flat = hop?.soft || now.flying ? 0 : 0.24 * (1 - go(f, now.landed, 7));
+  const swell = 1 + 0.2 * beatSwell(f, drums);
+  const last = drums.filter((at) => at <= f).pop();
+  const petal = last === undefined ? 0 : 45 * go(f, last, 9);
   const angle = (Math.atan2(vy, vx) * 180) / Math.PI;
   return (
     <>
@@ -41,7 +44,7 @@ export const Dot = ({ hops, gone = [] }: { hops: readonly Hop[]; gone?: readonly
         <div style={{
           position: "absolute", left: now.x - now.size / 2, top: now.y - now.size / 2, width: now.size, height: now.size,
           filter: `drop-shadow(0 0 ${now.size * 0.3}px rgba(255,160,40,.8)) drop-shadow(0 8px 12px rgba(0,0,0,.35))`,
-          transform: now.flying ? `rotate(${angle}deg) scale(${1 + pull}, ${1 / (1 + pull)}) rotate(${now.spin - angle}deg)` : `scale(${1 + flat}, ${1 - flat})`,
+          transform: now.flying ? `rotate(${angle}deg) scale(${1 + pull}, ${1 / (1 + pull)}) rotate(${now.spin - angle + petal}deg) scale(${swell})` : `scale(${(1 + flat) * swell}, ${(1 - flat) * swell}) rotate(${petal}deg)`,
         }}><DotShape /></div>
       )}
     </>
