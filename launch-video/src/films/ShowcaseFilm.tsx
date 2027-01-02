@@ -1,4 +1,4 @@
-import { AbsoluteFill, Img, staticFile } from "remotion";
+import { AbsoluteFill, Easing, Img, staticFile } from "remotion";
 import { SHOW_BASS, SHOW_DRUM, SHOW_SOFT, SHOW_TRIM, showBeat as b } from "../beats";
 import { EndCard } from "../kit/EndCard";
 import { Icon } from "../kit/Icon";
@@ -23,7 +23,7 @@ const DRUMS = SHOW_DRUM.map(b);
 const SOFT = SHOW_SOFT.map(b);
 
 const CUES: Cue[] = [
-  ["power", b(4), 0.7], ["power", b(5), 0.7], ["impact", b(6), 0.6], ["whoosh", b(6.5), 0.8], ["riser", b(8)], ["impact", b(8), 0.7], ["click", b(10.5)], ...[0, 1, 2].map((i): Cue => ["pop", b(10.5) + 3 + i * 6]), ["punch", b(14.5)], ["gear", b(16)], ["gear", b(18.5), 0.7],
+  ["power", b(4), 0.7], ["power", b(5), 0.7], ["impact", b(6), 0.6], ["whoosh", b(6.5), 0.8], ["riser", b(8)], ["impact", b(8), 0.7], ["swish", b(9)], ["swish", b(10)], ["whoosh", b(11.25)], ["impact", b(12), 0.6], ...[0, 1, 2].map((i): Cue => ["pop", b(12) + 3 + i * 4]), ["punch", b(14.5)], ["gear", b(16)], ["gear", b(18.5), 0.7],
   ...[AT.calendar, AT.theme, AT.language, AT.map].map((at): Cue => ["whoosh", at]), ["ding", b(21.5)], ["click", b(22.5)], ["click", b(26.5)], ["click", b(30.5)], ["ding", b(35), 0.8],
   ["shutter", b(36)], ["camera", b(37)], ["ding", b(38)], ...[0, 1, 2, 3, 4].map((i): Cue => ["ding", b(40) + 8 + i * 4, 0.6]), ["impact", AT.sign, 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", AT.code + 16],
   ...[b(4), b(5), b(6), b(12), b(18.5), AT.calendar, AT.theme, AT.paper, AT.rating].map((at): Cue => ["pop", at, 0.5]),
@@ -70,20 +70,60 @@ const DRINK = [
   { file: "foam", box: [166, 660, 709] }, { file: "mug", box: [236, 959, 618] },
 ] as const;
 
+/** Dishes of the app's own menu; the glass of teh tarik is the last stop of the reel. */
+const REEL = [
+  ["asam_pedas", "Asam Pedas"], ["nasi_briyani", "Nasi Briyani"], ["mee_kari", "Mee Kari"], ["soto_ayam", "Soto Ayam"], ["roti_canai", "Roti Canai"], ["nasi_lemak_ayam_goreng", "Nasi Lemak Ayam Goreng"],
+  ["kari_kambing", "Kari Kambing"], ["laksa_johor", "Laksa Johor"], ["udang_goreng_tepung", "Udang Goreng Tepung"], ["nasi_goreng_kampung", "Nasi Goreng Kampung"], ["rendang_daging", "Rendang Daging"], ["lontong_singapore", "Lontong Singapore"],
+] as const;
+/** Stops on beats 9 and 10, then runs through the rest of the menu and brakes on beat 12. */
+const reelAt = (f: number) => go(f, b(9) - 8, 9, EASE.inOut) + go(f, b(10) - 8, 9, EASE.inOut) + (REEL.length - 2) * go(f, b(10.5) - 2, b(12) - b(10.5) + 2, Easing.bezier(0.45, 0, 0.3, 1));
+/** A stop of the wheel, `d` places away from the middle. */
+const onWheel = (d: number) => `translate(${110 * d * d}px, ${640 * d}px) rotate(${-8 * d}deg) scale(${1 - 0.3 * Math.min(2, Math.abs(d))})`;
+
+const Reel = () => {
+  const now = reelAt(useFilm());
+  return REEL.map(([file, name], i) => {
+    const d = i - now;
+    if (Math.abs(d) > 2.2) return null;
+    return (
+      <div key={file} style={{ position: "absolute", left: 0, top: 560, width: 1080, height: 800, transform: onWheel(d), filter: `brightness(${1 - 0.5 * Math.min(1, Math.abs(d))})` }}>
+        <Img src={staticFile(`dish/reel-${file}.webp`)} style={{ position: "absolute", left: 200, bottom: 240, width: 680, maxWidth: "none", filter: "drop-shadow(0 30px 30px rgba(0,0,0,.5))" }} />
+        <div style={{ position: "absolute", left: 0, right: 0, top: 590, textAlign: "center", fontFamily: FONT.brand, fontSize: 68, color: C.cream, whiteSpace: "nowrap", opacity: 1 - Math.min(1, 1.6 * Math.abs(d)) }}>{name}</div>
+      </div>
+    );
+  });
+};
+
+/** The glass closes and the table fills around it: dish, and where it ends up (its middle). */
+const TABLE = [[5, 270, 560], [2, 815, 575], [0, 165, 985], [6, 930, 1000], [11, 285, 1420], [9, 800, 1415]] as const;
+const Table = ({ at }: { at: number }) => {
+  const f = useFilm();
+  return TABLE.map(([dish, x, y], i) => {
+    const t = f < at ? 0 : bounce(f, at + i * 0.7, 13, 190);
+    return t <= 0 ? null : <Img key={dish} src={staticFile(`dish/reel-${REEL[dish][0]}.webp`)} style={{
+      position: "absolute", left: x - 210, top: y, width: 420, maxWidth: "none", opacity: Math.min(1, t * 3),
+      transform: `translate(${(1 - t) * (540 - x)}px, ${(1 - t) * (1000 - y) + wave(f, 3, i * 0.17) * 8}px) translateY(-50%) scale(${0.3 + 0.7 * t}) rotate(${(1 - t) * (i % 2 ? 90 : -90)}deg)`, filter: "drop-shadow(0 24px 24px rgba(0,0,0,.5))",
+    }} />;
+  });
+};
+
 const Drink = () => {
   const f = useFilm();
   const join = b(14.5);
   const back = go(f, join - 9, 10, EASE.in);
   const k = 1.06;
-  const tap = b(10.5);
-  // Whole glass first; the tap opens it, beat 14.5 closes it again.
+  const tap = b(12);
+  // The glass arrives whole with the reel; the tap opens it, beat 14.5 closes it again.
   const grow = f < join - 2 ? (1 + 0.16 * go(f, AT.drink, tap - AT.drink, (t) => t)) * (1 - go(f, tap, 14)) : bounce(f, join - 2, 11) + 0.16 * go(f, join, AT.menu - join, (t) => t);
   return (
     <Into at={AT.menu} from={hit(AT.menu)}>
+      {f < tap ? <Reel /> : null}
+      <Table at={join} />
+      <AbsoluteFill style={{ transform: f < tap ? onWheel(REEL.length - reelAt(f)) : undefined, opacity: REEL.length - reelAt(f) > 2.2 ? 0 : 1 }}>
       <div style={{ position: "absolute", left: 540 - 400 * k, top: 265 }}>
         {DRINK.map(({ file, box: [x, y, right] }, i) => {
           const mug = file === "mug";
-          const t = bounce(f, mug ? AT.drink - 4 : tap + 1 + i * 6, 15, 150);
+          const t = mug ? 1 : bounce(f, tap + 1 + i * 4, 15, 150);
           const inside = Math.max(1 - t, back);
           if (!mug && f >= join) return null;
           const dx = mug ? 0 : mix(0, 427 - (x + right) / 2, inside);
@@ -91,12 +131,14 @@ const Drink = () => {
           return (
             <Img key={file} src={staticFile(`dish/teh-${file}.webp`)} style={{
               position: "absolute", left: x * k, top: y * k, width: (right - x) * k, maxWidth: "none", opacity: Math.min(1, t * 3),
-              transform: `translate(${dx * k}px, ${(mug ? (1 - t) * 500 : 0) + dy * k + wave(f, 3, i * 0.3) * 9}px) scale(${mug ? 1 + 0.55 * grow : 1 - 0.75 * inside}) rotate(${(1 - t) * 14 * (i % 2 ? 1 : -1) + wave(f, 4.4, i * 0.2) * 1.6}deg)`,
+              transform: `translate(${dx * k}px, ${dy * k + wave(f, 3, i * 0.3) * 9}px) scale(${mug ? 1 + (f < join - 2 ? 0.2 : -0.16) * grow : 1 - 0.75 * inside}) rotate(${(1 - t) * 14 * (i % 2 ? 1 : -1) + wave(f, 4.4, i * 0.2) * 1.6}deg)`,
               filter: "drop-shadow(0 30px 30px rgba(0,0,0,.5))",
             }} />
           );
         })}
       </div>
+      </AbsoluteFill>
+      <Flash at={tap} power={0.4} />
       <Flash at={join} power={0.45} />
     </Into>
   );
@@ -275,9 +317,11 @@ const HOPS: readonly Hop[] = [
   { at: b(5), over: b(5) - b(4) - 2, arc: 240, size: 108, to: on(introPhone, 300, 322) },
   { at: b(6), over: b(6) - b(5) - 2, arc: 260, size: 108, to: on(introPhone, 206, 398) },
   { at: AT.drink, over: AT.drink - b(6) - 2, arc: 620, size: 108, to: on(introPhone, 85, 487) },
-  { at: b(10.5), over: b(10.5) - AT.drink - 2, arc: 760, size: 114, to: still(540, 905) },
-  { at: b(12), over: b(12) - b(10.5) - 2, arc: 330, size: 88, to: still(745, 490) },
-  { at: b(14.5), over: b(14.5) - b(12) - 4, arc: 560, size: 108, to: still(540, 1010) },
+  { at: b(9), over: b(9) - AT.drink - 2, arc: 330, size: 108, to: still(905, 1090) },
+  { at: b(10), over: b(10) - b(9) - 2, arc: 360, size: 108, to: still(175, 1090) },
+  { at: b(10.5), over: b(10.5) - b(10) - 1, arc: 130, size: 108, to: still(540, 1250) },
+  { at: b(12), over: b(12) - b(10.5) - 2, arc: 640, size: 108, to: still(520, 880) },
+  { at: b(14.5), over: b(14.5) - b(12) - 8, arc: 620, size: 108, to: still(520, 940) },
   { at: AT.menu, over: AT.menu - b(14.5) - 2, arc: 480, size: 114, to: still(540, 860) },
   { at: b(18.5), over: b(18.5) - AT.menu - 4, arc: 620, size: 114, to: still(560, 900) },
   { at: AT.calendar, over: AT.calendar - b(18.5) - 2, arc: 420, size: 108, to: on(calendarPhone, 260, 397) },
