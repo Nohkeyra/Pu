@@ -1,4 +1,4 @@
-"""Ending of the teaser: the picture glitches, is pulled back like a record together with its own song, is scratched, and drops into 2027.
+"""Ending of the teaser: the picture glitches, is pulled back like a record together with its own song, is scratched, and drops into a glimpse of 2027 that fades to black.
 Usage: python teaser-rewind.py <clip frames> <tail frames> <clip audio .wav> <song .wav, starting at the drop> <boom .wav> <whoosh .wav> <out frames> <out .wav>
 Clip and tail frames are NNN.png at 30 fps, every sound 48 kHz stereo."""
 import sys
@@ -58,13 +58,12 @@ def picture(f):
         x = load(tail, 43 if seven else 14)
         x = glitch(x, 0.5 if f < 169 else 0.95, f, np.clip(speed / 5, -1, 1) * 1.6)
     else:
-        x = load(tail, 42 + f - DROP)
-        z = 1 + 0.16 * np.exp(-(f - DROP) / 3.2)  # the drop: lands from close by
-        if z > 1.002:
-            im = Image.fromarray(np.clip(x, 0, 255).astype("u1")); w, h = 1080 / z, 1920 / z
-            x = np.asarray(im.resize((1080, 1920), Image.BICUBIC, box=(540 - w / 2, 960 - h / 2, 540 + w / 2, 960 + h / 2))).astype(np.float32)
-        late = {DROP: 0.7, DROP + 1: 0.45, DROP + 2: 0.2, 196: 0.4, 197: 0.4, 198: 0.15}.get(f, 0)
-        x = glitch(x, late, f)
+        x = load(tail, 43)  # 2027 without its words: only a glimpse, which then sinks slowly into the dark
+        z = 1 + 0.16 * np.exp(-(f - DROP) / 3.2) + 0.0016 * (f - DROP)
+        im = Image.fromarray(np.clip(x, 0, 255).astype("u1")); w, h = 1080 / z, 1920 / z
+        x = np.asarray(im.resize((1080, 1920), Image.BICUBIC, box=(540 - w / 2, 960 - h / 2, 540 + w / 2, 960 + h / 2))).astype(np.float32)
+        x = glitch(x, {DROP: 0.7, DROP + 1: 0.45, DROP + 2: 0.2}.get(f, 0), f)
+        x = x * (1 - np.clip((f - DROP - 2) / (206 - DROP - 2), 0, 1)) ** 1.25 + np.random.default_rng(f).uniform(-0.5, 0.5, x.shape) * (f < 205)
     Image.fromarray(np.clip(x, 0, 255).round().astype("u1")).save(f"{out}/{f:03d}.png", compress_level=1)
 
 
@@ -95,7 +94,7 @@ def put(x, frame, gain, fade=0):
     mix[s:s + m] += y
 
 
-put(read(a_song), DROP, 0.8, 0.45)
+put(read(a_song), DROP, 0.8, 1.15)
 put(read(a_boom), DROP - 1, 0.5)
 put(read(a_whoosh), DROP - 4, 0.3)
 mix[:5760] *= np.linspace(0, 1, 5760)[:, None]
