@@ -3,6 +3,7 @@ import type { AdminConflictNotification, Order } from '@/types';
 import { getApiUrl } from '@/lib/api';
 import type { OrderPaymentStatus, PaymentVerifiedBy } from '@/lib/paymentAdvice';
 import type { DeliveryStage } from '@/lib/riderTracking';
+import { batchDeleteMessage } from '@/lib/deletedOrders';
 import { showConfirm } from '@/lib/nativeService';
 import type { ToastVariant } from '@/components/ui/Toast';
 import { collection, query, onSnapshot, where } from 'firebase/firestore';
@@ -337,7 +338,7 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
         });
       } else {
         const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.error || 'Failed to delete order');
+        throw new Error(errData.code === 'INVOICE_UNPAID' ? tRef.current('admin_delete_unpaid') : errData.error || 'Failed to delete order');
       }
     } catch (error) {
       console.error('Error deleting order:', error);
@@ -362,8 +363,8 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
     });
     if (!isConfirmed) return;
 
+    const result = { deleted: 0, unpaid: 0, failed: 0 };
     try {
-      let successCount = 0;
       for (const orderId of orderIds) {
         const response = await fetch(getApiUrl('/api/admin/orders'), {
           method: 'POST',
@@ -371,23 +372,25 @@ export function useAdminOrders({ adminToken, onLogout, toast, t, language }: Use
           body: JSON.stringify({ action: 'delete', orderId })
         });
         if (response.ok) {
-          successCount++;
+          result.deleted++;
           setOrders(current => current.filter(order => order.id !== orderId));
+        } else if ((await response.json().catch(() => ({}))).code === 'INVOICE_UNPAID') {
+          result.unpaid++;
+        } else {
+          result.failed++;
         }
       }
       if (fallbackActive.current) await fetchOrders(true);
       toastRef.current({
-        title: tRef.current('success'),
-        description: language === 'bm'
-          ? `${successCount} tempahan berjaya dipadam.`
-          : `${successCount} orders successfully deleted.`,
-        variant: 'success'
+        title: tRef.current(result.deleted > 0 ? 'success' : 'error'),
+        description: batchDeleteMessage(result, language === 'bm'),
+        variant: result.unpaid + result.failed === 0 ? 'success' : result.deleted > 0 ? 'info' : 'error'
       });
     } catch (error) {
       console.error('Error batch deleting orders:', error);
       toastRef.current({
         title: tRef.current('error'),
-        description: 'Failed to delete selected orders.',
+        description: batchDeleteMessage({ ...result, failed: orderIds.length - result.deleted - result.unpaid }, language === 'bm'),
         variant: 'error'
       });
     }

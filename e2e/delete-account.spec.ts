@@ -513,8 +513,8 @@ for (const theme of ['dark', 'light'] as const) {
     await analytics.click();
     await expect(analytics).toHaveAttribute('aria-checked', 'false');
     const stored = () => page.evaluate(() => [localStorage.getItem('wawasan_usage_analytics'), localStorage.getItem('developerMode')]);
-    // The choice no longer rides on the unrelated developer-mode setting.
-    await expect.poll(stored).toEqual(['false', 'false']);
+    // The choice no longer rides on the old shared key.
+    await expect.poll(stored).toEqual(['false', null]);
     await page.reload();
     await expect(page.getByRole('switch', { name: 'Usage Analytics' })).toHaveAttribute('aria-checked', 'false', { timeout: 20_000 });
   });
@@ -1124,9 +1124,11 @@ for (const [theme, width, height, textScale] of [
     await expect(billed.getByRole('button', { name: 'Dalam perjalanan' })).toHaveCount(0);
     await billed.getByRole('button', { name: 'Tindakan lain' }).click();
     const more = billed.getByRole('group', { name: 'Tindakan lain' });
-    for (const name of ['Dalam perjalanan', 'Telah dihantar', 'Jejak penghantaran', 'Batalkan tempahan', 'Padam tempahan']) {
+    for (const name of ['Dalam perjalanan', 'Telah dihantar', 'Jejak penghantaran', 'Batalkan tempahan']) {
       await expect(more.getByRole('button', { name, exact: true })).toBeAttached();
     }
+    // A debt stays on the list until it is paid or cancelled.
+    await expect(more.getByRole('button', { name: 'Padam tempahan', exact: true })).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('admin-billed-more.png'), animations: 'disabled' });
   });
 }
@@ -1879,6 +1881,40 @@ test('customer booking filters separate active and history without changing invo
   await page.getByRole('checkbox', { name: 'Select 15 December 2026' }).check();
   await expect(page.getByRole('button', { name: 'Export 1 Invoices' })).toBeVisible();
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`a booking the restaurant removed says so, and only a paid invoice can be hidden, ${theme}`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 1400 });
+    const billed = { userId: 'cust_e2e_1', status: 'billed', officialInvoiceNo: 'RW000001', totalAmount: 500, billedAt: '2026-11-20' };
+    await setupCommonRoutes(page, { simulateCustomer: true, verifiedCustomer: true, customerOrders: [
+      { id: 'removed-fixture', userId: 'cust_e2e_1', status: 'pending', date: '2026-12-15', deletedByAdmin: true },
+      { ...billed, id: 'unpaid-fixture', date: '2026-12-14', deletedByUser: true },
+      { ...billed, id: 'paid-fixture', date: '2026-12-13', officialInvoiceNo: 'RW000002', paymentStatus: 'paid' },
+    ] as never });
+    await seedAppStorage(page, { language: 'bm', theme });
+    await page.goto('/#/profile');
+    const card = (day: string) => page.locator('.profile-order-card').filter({ has: page.getByRole('heading', { name: day }) });
+    await expect(page.locator('.profile-order-card')).toHaveCount(3);
+    const removed = card('15 Disember 2026');
+    await expect(removed.getByText('Dibuang', { exact: true })).toBeVisible();
+    await expect(removed.getByText(/Restoran telah membuang tempahan ini/)).toBeVisible();
+    await expect(page.getByText('Dibuang', { exact: true })).toHaveCount(1);
+    await page.screenshot({ path: info.outputPath('removed.png'), animations: 'disabled' });
+    for (const [day, hides] of [['15 Disember 2026', 1], ['14 Disember 2026', 0], ['13 Disember 2026', 1]] as const) {
+      await card(day).getByRole('button', { name: /^Tindakan tempahan/ }).click();
+      const actions = page.getByRole('dialog', { name: 'Tindakan tempahan' });
+      await expect(actions.getByRole('button', { name: 'Tempah semula' })).toBeVisible();
+      await expect(actions.getByRole('button', { name: 'Sorok dari senarai saya' })).toHaveCount(hides);
+      await page.keyboard.press('Escape');
+      await expect(actions).toHaveCount(0);
+    }
+    await removed.getByRole('button', { name: 'Lihat butiran' }).click();
+    const details = page.getByRole('dialog');
+    await expect(details.getByText(/Restoran telah membuang tempahan ini/)).toBeVisible();
+    await expect(details.getByRole('button', { name: /Ingatkan|Batal/ })).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('removed-sheet.png'), animations: 'disabled' });
+  });
+}
 
 test('customer booking cards: short, alternating shades, gold only for live tracking', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 640 });

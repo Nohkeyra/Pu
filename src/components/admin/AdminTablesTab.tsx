@@ -1,3 +1,4 @@
+import { isOrderUnpaid } from '@/lib/paymentReminder';
 import { showConfirm } from '@/lib/nativeService';
 import { InvoiceBatchDialog } from './InvoiceBatchDialog';
 import { useRememberedState } from '@/hooks/ui/useRememberedView';
@@ -848,7 +849,7 @@ export function AdminTablesTab({
                             >
                               {isBm ? 'Muat turun' : 'Download'}
                             </button>
-                            {order.id && (
+                            {order.id && !isOrderUnpaid(order) && (
                               <button
                                 type="button"
                                 onClick={() => handleDelete(order.id!)}
@@ -1307,6 +1308,7 @@ export function AdminTablesTab({
                                     </span>
                                   </button>
 
+                                  {!isOrderUnpaid(order) && (
                                   <button
                                     onClick={() => handleDelete(order.id!)}
                                     className="flex flex-col items-center gap-0.5 p-1.5 hover:bg-rose-100 dark:hover:bg-rose-900/30 rounded-xl text-[var(--ui-delete-text)] transition-colors min-w-[44px]"
@@ -1318,6 +1320,7 @@ export function AdminTablesTab({
                                       {isBm ? 'Padam' : 'Delete'}
                                     </span>
                                   </button>
+                                  )}
                                   <div className="w-[1px] h-4 bg-stone/20 mx-1" />
                                 </motion.div>
                               )}

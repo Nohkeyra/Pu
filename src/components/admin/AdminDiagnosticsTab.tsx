@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { getApiUrl } from '@/lib/api';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSettings } from '@/context/SettingsContext';
-import { AlertTriangle, ChevronDown, CircleCheck, Loader2 } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronRight, CircleCheck, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -19,6 +19,7 @@ interface AdminDiagnosticsTabProps {
   onUnauthorized: (response: Response) => Promise<boolean>;
   erudaEnabled: boolean;
   toggleEruda: () => void;
+  onOpenConsole: () => void;
 }
 
 /** One thing, one line. What to do shows under it only when it fails. */
@@ -218,7 +219,7 @@ function QueueDiagnostics({ authHeaders, onUnauthorized }: {
   );
 }
 
-export function AdminDiagnosticsTab({ authHeaders, onUnauthorized, erudaEnabled, toggleEruda }: AdminDiagnosticsTabProps) {
+export function AdminDiagnosticsTab({ authHeaders, onUnauthorized, erudaEnabled, toggleEruda, onOpenConsole }: AdminDiagnosticsTabProps) {
   const { language } = useLanguage();
   const { notificationsEnabled } = useSettings();
   const { toast } = useToast();
@@ -318,6 +319,11 @@ export function AdminDiagnosticsTab({ authHeaders, onUnauthorized, erudaEnabled,
         <QueueDiagnostics authHeaders={authHeaders} onUnauthorized={onUnauthorized} />
         <AppErrors authHeaders={authHeaders} onUnauthorized={onUnauthorized} bm={bm} />
         <UserReports authHeaders={authHeaders} onUnauthorized={onUnauthorized} />
+        <button type="button" onClick={onOpenConsole}
+          className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 border-t border-[var(--ui-border)] text-left text-sm font-semibold">
+          {text('Diagnostics console', 'Konsol diagnostik')}
+          <ChevronRight className="size-4 text-[color:var(--ui-muted)]" aria-hidden="true" />
+        </button>
         <label htmlFor="eruda-switch" className="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-t border-[var(--ui-border)] text-sm font-semibold">
           {text('Developer console (Eruda)', 'Konsol pembangun (Eruda)')}
           <Switch id="eruda-switch" size="lg" checked={erudaEnabled} onCheckedChange={toggleEruda} />

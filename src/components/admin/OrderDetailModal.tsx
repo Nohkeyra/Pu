@@ -25,7 +25,7 @@ import { calculateOrderCharges, isSelfPickup, mealGuestCount, mealPaxSummary, or
 import { getOrderStatus } from '@/lib/orderStatus';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
-import { canSendReminder, lastReminderMs, reminderDueDays } from '@/lib/paymentReminder';
+import { canSendReminder, isOrderUnpaid, lastReminderMs, reminderDueDays } from '@/lib/paymentReminder';
 import { getVerifiedOrderCompanyCode } from '@/lib/petronasAutofill';
 import { REJECTION_REASON_CODES, rejectionReasonText, type RejectionReasonCode } from '@/lib/rejectionReasons';
 import { canViewRiderTracking, getDeliveryStage, type DeliveryStage } from '@/lib/riderTracking';
@@ -443,7 +443,9 @@ export function OrderDetailModal({
 
     const rejectionReason = status === 'rejected' ? rejectionReasonText(order.rejectionReasonCode, lang) : undefined;
     const cancelCharge = status === 'cancelled' ? order.cancellationCharge ?? 0 : 0;
-    const showMore = Boolean(canPrice && status !== 'pending') || Boolean(handleDeleteOrder && order.id) || (!isDue && canMove);
+    // A debt stays on the list until it is paid or cancelled.
+    const canDelete = Boolean(handleDeleteOrder && order.id) && !isOrderUnpaid(order);
+    const showMore = Boolean(canPrice && status !== 'pending') || canDelete || (!isDue && canMove);
 
     return (
       <>
@@ -586,7 +588,7 @@ export function OrderDetailModal({
                   <Ban className="size-4" aria-hidden="true" />{t('admin_details_cancel')}
                 </Button>
               )}
-              {handleDeleteOrder && order.id && (
+              {canDelete && handleDeleteOrder && (
                 <Button id="btn-delete-order-modal" type="button" variant="ghost" className="admin-details-delete"
                   onClick={() => { handleDeleteOrder(order.id!); onClose(); }}>
                   <Trash2 className="size-4" aria-hidden="true" />{t('admin_details_delete')}

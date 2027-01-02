@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import type { ToastVariant } from '@/components/ui/Toast';
 import { Switch } from '@/components/ui/switch';
+import { isOrderUnpaid } from '@/lib/paymentReminder';
 import { adminEventLabel } from '@/lib/adminOrderFilters';
 import { formatRinggit } from '@/lib/utils';
 import { hasPositiveOrderPricing } from '@/lib/adminKpiStats';
@@ -346,6 +347,7 @@ export function AdminOrdersTab({
               {language === 'bm' ? 'Hantar invois' : 'Send invoice'}
             </Button>
 
+            {longPressedOrder && !isOrderUnpaid(longPressedOrder) && (
             <Button
               variant="ghost"
               className="mt-2 w-full justify-start text-[var(--ui-delete-text)] dark:text-[var(--ui-delete-text)]"
@@ -359,6 +361,7 @@ export function AdminOrdersTab({
               <Trash2 className="size-4" aria-hidden="true" />
               {language === 'bm' ? 'Padam tempahan' : 'Delete order'}
             </Button>
+            )}
           </div>
         </DialogContent>
       </Dialog>

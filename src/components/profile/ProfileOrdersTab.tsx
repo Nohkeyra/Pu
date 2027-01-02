@@ -1,4 +1,5 @@
 import { canViewRiderTracking, getDeliveryStage } from '@/lib/riderTracking';
+import { canHideOwnOrder, isRemovedByRestaurant } from '@/lib/orderRemoval';
 import { isActiveCustomerBooking, rankCustomerBookings } from '@/lib/customerBookingFocus';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { TrackingMapOrigin } from '@/components/delivery/RiderMapReveal';
@@ -122,7 +123,8 @@ function OrderItem({
   const [actionsOpen, setActionsOpen] = useState(false);
   const { t: text } = useLanguage();
   const lang = t('en', 'bm') === 'bm' ? 'bm' : 'en';
-  const cancelBlock = cancelRequestBlock(order);
+  const isRemoved = isRemovedByRestaurant(order);
+  const cancelBlock = isRemoved ? 'status' : cancelRequestBlock(order);
   // Nothing is left to cancel once the day of the event has passed.
   const eventDate = getOrderEventDate(order);
   const eventDay = eventDate ? formatEventDay(eventDate, lang) : null;
@@ -138,7 +140,7 @@ function OrderItem({
   const menu = orderMenuLine(order);
   // The status already says it was rejected; this line only says why. The details hold the whole sentence.
   const rejectionReason = (order.status || '').toLowerCase() === 'rejected' ? rejectionReasonText(order.rejectionReasonCode, lang) : undefined;
-  const trackOrder = order.id && canViewRiderTracking(order.status) && getDeliveryStage(order) === 'on_the_way' ? setTrackingOrder : undefined;
+  const trackOrder = order.id && !isRemoved && canViewRiderTracking(order.status) && getDeliveryStage(order) === 'on_the_way' ? setTrackingOrder : undefined;
 
   useEffect(() => {
     if (!isFocusedBooking || !cardRef.current) return;
@@ -146,7 +148,7 @@ function OrderItem({
     cardRef.current.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [isFocusedBooking]);
   
-  const isDeletable = Boolean(order.id && (order.status || '').toLowerCase() === 'billed');
+  const isDeletable = Boolean(order.id) && canHideOwnOrder(order);
 
   const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (info.offset.x < -80 && isDeletable) {
@@ -189,8 +191,6 @@ function OrderItem({
         className={`profile-order-card relative z-10 transition-colors ${isFocusedBooking ? 'outline-2 -outline-offset-2 outline-[var(--ui-action)]' : ''} ${
           isSelected
             ? 'bg-card/50 dark:bg-background/30 border-primary/50 ring-2 ring-primary/20 shadow-sm'
-            : order.deletedByAdmin
-            ? 'bg-rose-50/20 dark:bg-rose-950/10 border-rose-200/80 dark:border-rose-900/40 hover:border-rose-300'
             : 'bg-card border-secondary/80 dark:border-foreground/10 hover:border-secondary dark:hover:border-foreground/20'
         }`}
       >
@@ -199,12 +199,13 @@ function OrderItem({
           <h4 className="profile-order-title">
             {eventDay ? <><span aria-hidden="true">{eventDay.short}</span><span className="sr-only">{eventDay.full}</span> <span className="profile-order-weekday">{eventDay.weekday}</span></> : t('No event date', 'Tiada tarikh majlis')}
           </h4>
-          <span className="profile-order-status">{getStatusBadge(order.status)}</span>
+          <span className="profile-order-status">{isRemoved ? <OrderStatusBadge status={order.status} isRemoved language={lang} className="order-status-plain" /> : getStatusBadge(order.status)}</span>
         </div>
         <p className="profile-order-meta">
           {[eventTime, `${orderGuestCount(order)?.toLocaleString('en-MY') ?? '–'} pax`].filter(Boolean).join(' · ')}
         </p>
         {menu && <p className="profile-order-dishes">{menu}</p>}
+        {isRemoved && <p className="profile-order-charge">{text('customer_order_removed_note')}</p>}
         {rejectionReason && <p className="profile-order-reason" data-testid="rejection-reason">{rejectionReason}</p>}
         {order.status === 'cancelled' && Boolean(order.cancellationCharge) && (
           <p className="profile-order-charge">{text('customer_cancel_charge')}: RM {order.cancellationCharge!.toFixed(2)}</p>
@@ -250,7 +251,7 @@ function OrderItem({
                   if (button && !button.disabled) setActionsOpen(false);
                 }
               }}>
-          {(order.status || '').toLowerCase() === 'billed' && order.id && (
+          {isDeletable && (
             <Button variant="outline"
               onClick={(e) => {
                 e.stopPropagation();
@@ -303,7 +304,7 @@ function OrderItem({
             <span>{t('WhatsApp', 'WhatsApp restoran')}</span>
           </Button>
 
-          {order.id && canRemindRestaurant(order.status) && (
+          {order.id && !isRemoved && canRemindRestaurant(order.status) && (
             <Button variant="outline"
               onClick={(e) => {
                 e.stopPropagation();
@@ -320,7 +321,7 @@ function OrderItem({
             </Button>
           )}
 
-          {order.id && order.status === 'pending' && setEditingOrder && (
+          {order.id && !isRemoved && order.status === 'pending' && setEditingOrder && (
             <Button variant="outline"
               onClick={(e) => {
                 e.stopPropagation();

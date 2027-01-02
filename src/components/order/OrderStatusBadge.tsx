@@ -7,14 +7,16 @@ interface OrderStatusBadgeProps {
   status?: string;
   language: 'en' | 'bm';
   className?: string;
+  /** The restaurant removed the order; that says more than the status it had. */
+  isRemoved?: boolean;
 }
 
-export function OrderStatusBadge({ status, language, className }: OrderStatusBadgeProps) {
-  const presentation = getOrderStatus(status, language);
+export function OrderStatusBadge({ status, language, className, isRemoved = false }: OrderStatusBadgeProps) {
+  const presentation = getOrderStatus(isRemoved ? 'rejected' : status, language);
   return (
     <Badge
       variant="outline"
-      data-status={presentation.key}
+      data-status={isRemoved ? 'removed' : presentation.key}
       className={cn(
         // Smooth only a genuine Firestore-driven status/color change. No
         // entrance animation, duplicate popup or fabricated progress state.
@@ -24,7 +26,7 @@ export function OrderStatusBadge({ status, language, className }: OrderStatusBad
       )}
     >
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[var(--order-status-accent)]" />
-      {presentation.label}
+      {isRemoved ? (language === 'bm' ? 'Dibuang' : 'Removed') : presentation.label}
     </Badge>
   );
 }

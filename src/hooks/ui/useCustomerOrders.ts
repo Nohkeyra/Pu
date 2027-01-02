@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/firebaseConfig';
+import { isHiddenFromCustomer } from '@/lib/orderRemoval';
 import { sortOrdersByCreatedAt } from '@/lib/orderTimestamp';
 import type { Order } from '@/types';
 
@@ -77,15 +78,14 @@ export function useCustomerOrders(userId: string | undefined) {
     window.addEventListener('offline', onOffline);
     const ref = collection(db, 'orders');
     const owner = where('userId', '==', userId);
-    const customerOrders = import.meta.env.VITE_FIRESTORE_ORDER_VISIBILITY_READY === 'true'
-      ? query(ref, owner, where('deletedByUser', '==', false))
-      : query(ref, owner);
+    // Hidden orders are read too: one whose invoice is still unpaid has to show again.
+    const customerOrders = query(ref, owner);
     const unsubscribe = onSnapshot(customerOrders, { includeMetadataChanges: true }, (result) => {
       if (!active) return;
       const orders: Order[] = [];
       result.forEach((document) => {
         const order = document.data() as Order;
-        if (!order.deletedByUser) orders.push({ ...order, id: document.id });
+        if (!isHiddenFromCustomer(order)) orders.push({ ...order, id: document.id });
       });
       if (result.metadata?.fromCache) {
         if (status === 'ready') status = 'loading';

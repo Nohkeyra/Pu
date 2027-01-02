@@ -35,6 +35,8 @@ import { emptyMenuTitle } from '../../src/services/orderCalculation.js';
 import { CANCEL_REQUEST_HOURS, cancelRequestBlock } from '../../src/lib/orderCancellation.js';
 import { acceptedFinanceEmail } from '../../src/lib/financeEmailApproval.js';
 import { evaluateVerifiedOrderAccess } from '../../src/lib/verifiedOrdering.js';
+import { canHideOwnOrder } from '../../src/lib/orderRemoval.js';
+import { isOrderUnpaid } from '../../src/lib/paymentReminder.js';
 import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
 import { createDistributedRateLimiter, createLocalRateLimiter } from '../distributedRateLimit.js';
 
@@ -468,6 +470,8 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
         if (!snap.exists) return { missing: true } as const;
         const orderData = snap.data() as OrderData;
         if (orderData.deletedByAdmin === true) return { missing: false } as const;
+        // A debt must not leave the debt list by being deleted.
+        if (isOrderUnpaid(orderData)) return { missing: false, unpaid: true } as const;
         const ownerUid = orderData.userId || orderData.uid || null;
         const hasInvoice = Boolean(orderData.invoiceNo || (orderData as any).officialInvoiceNo);
         if (
@@ -486,9 +490,35 @@ router.post('/admin/orders', verifyAdminToken, async (req, res) => {
         return { missing: false } as const;
       });
       if (result.missing) return res.status(404).json({ error: 'Order not found' });
+      if ('unpaid' in result)
+        return res.status(409).json({ error: 'This invoice is not paid yet. Mark it paid, or cancel the order, before deleting it.', code: 'INVOICE_UNPAID' });
 
       invalidateCalendarSessionsCache();
       return res.json({ success: true, message: 'Order deleted on admin side' });
+    }
+
+    if (action === 'deleted') {
+      const snapshot = await firestoreQuota.run(() => db.collection('orders').where('deletedByAdmin', '==', true).get());
+      const orders = sortOrdersByCreatedAt(snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id })), 'desc');
+      return res.json({ success: true, orders });
+    }
+
+    if (action === 'restore' && orderId) {
+      const orderRef = db.collection('orders').doc(orderId);
+      const found = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(orderRef);
+        if (!snap.exists) return false;
+        if (snap.data()?.deletedByAdmin === true)
+          tx.update(orderRef, {
+            deletedByAdmin: false,
+            deletedByAdminAt: FieldValue.delete(),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        return true;
+      });
+      if (!found) return res.status(404).json({ error: 'Order not found' });
+      invalidateCalendarSessionsCache();
+      return res.json({ success: true });
     }
 
     return res.status(400).json({ error: 'Invalid action' });
@@ -682,7 +712,7 @@ router.post('/orders/cancel', customerOrderActionLimiter, async (req, res) => {
   }
 });
 
-// Customer deletion: ownership and billed status must still hold at commit time.
+// Customer hide: ownership and payment must still hold at commit time.
 router.post('/orders/delete', customerOrderActionLimiter, async (req, res) => {
   const { orderId } = req.body || {};
   if (typeof orderId !== 'string' || !ORDER_ID_RE.test(orderId))
@@ -701,12 +731,22 @@ router.post('/orders/delete', customerOrderActionLimiter, async (req, res) => {
       if (!ownerUid || ownerUid !== callerUid) {
         return { error: 'Not authorized to delete this order', httpStatus: 403 } as const;
       }
-      if (String(orderData.status || '').toLowerCase() !== 'billed') {
-        return {
-          error:
-            'You can only remove an order from your history after it has been billed by the restaurant.',
-          httpStatus: 403,
-        } as const;
+      if (!canHideOwnOrder(orderData)) {
+        const bm = orderData.lang === 'bm';
+        return String(orderData.status || '').toLowerCase() === 'billed'
+          ? {
+            error: bm
+              ? 'Invois ini belum dibayar. Ia boleh disorok selepas dibayar.'
+              : 'This invoice is not paid yet. You can hide it once it is paid.',
+            code: 'INVOICE_UNPAID',
+            httpStatus: 409,
+          } as const
+          : {
+            error: bm
+              ? 'Tempahan boleh disorok selepas invoisnya dibayar.'
+              : 'An order can be hidden once its invoice is paid.',
+            httpStatus: 403,
+          } as const;
       }
       // Removing an invoice from the customer history must not destroy the
       // financial/order record that administration may still need.
@@ -718,7 +758,7 @@ router.post('/orders/delete', customerOrderActionLimiter, async (req, res) => {
       return { deleted: true } as const;
     });
     if ('error' in result)
-      return res.status(result.httpStatus || 400).json({ error: result.error });
+      return res.status(result.httpStatus || 400).json({ error: result.error, ...('code' in result ? { code: result.code } : {}) });
     invalidateCalendarSessionsCache();
     return res.json({ success: true, message: 'Order removed successfully.' });
   } catch (err) {
@@ -1053,6 +1093,8 @@ router.delete('/calendar-notes/:docId', calendarNoteLimiter, async (req, res) =>
   }
 });
 
+const bookedOnly = ({ count }: { count: number }) => ({ count: count > 0 ? 1 : 0, pax: 0 });
+
 async function handlePublicCalendar(
   req: import('express').Request, res: import('express').Response, view: 'all' | 'orders' | 'sessions',
 ) {
@@ -1064,10 +1106,15 @@ async function handlePublicCalendar(
   }
   try {
     const data = await publicCalendar.getData(from, to);
+    // This answer needs no sign-in, so it says "booked" or "free" and never how much business
+    // there is. The shape stays for the apps already installed.
+    const sessions = Object.fromEntries(Object.entries(data.sessions).map(([date, day]) => [date, {
+      breakfast: bookedOnly(day.breakfast), lunch: bookedOnly(day.lunch), hi_tea: bookedOnly(day.hi_tea),
+    }]));
     // Individual records belong in the authenticated Firestore streams.
     // Retain the legacy orders-array response shape without exposing order IDs.
     return res.json({ success: true, ...(view !== 'sessions' ? { orders: [] } : {}),
-      ...(view !== 'orders' ? { sessions: data.sessions } : {}) });
+      ...(view !== 'orders' ? { sessions } : {}) });
   } catch (error) {
     if (isFirestoreQuotaError(error)) {
       const retryAfterSeconds = error instanceof FirestoreQuotaPausedError ? error.retryAfterSeconds : Math.max(1, firestoreQuota.retryAfterSeconds);
