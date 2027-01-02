@@ -22,7 +22,7 @@ const AT = { cross: b(1.5), year: b(3), sign: b(8), phone: b(12), menu: b(16), p
 const clock = songClock(LAUNCH_LEVELS, b, LAUNCH_LENGTH, -12.5, -20);
 
 /** Flight through the 0, pull-back out of the sign, dive into the dish. */
-const FLY = { from: b(5), over: b(8) - b(5) + 4 };
+const FLY = { from: b(4.5), over: b(8) - b(4.5) + 4 };
 const BACK = AT.phone - 30;
 const DIVE = { from: b(25.5), over: b(32) - b(25.5) - 4 };
 const LIFTS = [0, 1, 2, 3, 4, 5].map((i) => AT.dish + 12 + i * 5);

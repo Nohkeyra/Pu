@@ -27,19 +27,19 @@ const LINE = "M46 452 C260 428 520 446 944 424";
 /** How far the flight through the 0 has come: the 0 stands at `x` and is `z` times its size. */
 const ZOOM = 24;
 export const throughZero = (f: number, from: number, over: number) => {
-  const t = go(f, from, over, EASE.inOut);
+  const t = go(f, from, over, EASE.drift);
   return { t, x: mix(540 - CELL / 2, 540, t), z: ZOOM ** t, inside: ZOOM ** (t - 1) };
 };
 
 /** Picks up where the teaser stopped ("Coming soon 2027"), in the teaser's own chalk: the 6 is scribbled out on `cross`,
- *  wiped off, and a 7 is written by hand whose last stroke lands on `at`. An underline follows on `under`. From `leave` the camera flies through the 0. */
+ *  wiped off, and a 7 is written by hand whose last stroke lands on `at`. An underline follows on `under`. From `leave` the camera flies through the 0, which dims as it grows so that it never glares. */
 export const Year = ({ cross, at, under, leave, over }: { cross: number; at: number; under: number; leave: number; over: number }) => {
   const f = useFilm();
   const steady = (t: number) => t;
   const wipe = go(f, cross + 3, 6, EASE.inOut);
   const lit = go(f, at - 2, 8);
   const { t: away, x, z } = throughZero(f, leave, over);
-  const rest = 1 - go(f, leave + over * 0.3, over * 0.25);
+  const rest = 1 - go(f, leave + over * 0.18, over * 0.36, EASE.drift);
   if (away >= 1) return null;
   const digit = (d: number) => <div style={{ width: CELL, height: TALL, lineHeight: `${TALL}px`, textAlign: "center" }}>{d}</div>;
   const label = (text: string, show: number, color: string) => (
@@ -54,7 +54,7 @@ export const Year = ({ cross, at, under, leave, over }: { cross: number; at: num
     }}>
       {label("COMING SOON", 1 - go(f, at - 8, 7, EASE.in), C.cream)}
       {label("OUT NOW", go(f, at + 1, 10), C.gold)}
-      <div style={{ opacity: rest }}>{digit(2)}</div><div style={{ opacity: 1 - 0.85 * go(away, 0.35, 0.4, EASE.inOut) }}>{digit(0)}</div><div style={{ opacity: rest }}>{digit(2)}</div>
+      <div style={{ opacity: rest }}>{digit(2)}</div><div style={{ opacity: Math.min(1, (1.25 / z) ** 1.15) }}>{digit(0)}</div><div style={{ opacity: rest }}>{digit(2)}</div>
       {rest <= 0 ? null : <div style={{ position: "relative", width: CELL, height: TALL, opacity: rest }}>
         {/* what the duster leaves behind */}
         <div style={{ position: "absolute", opacity: 0.1 * wipe, filter: "blur(9px)", textShadow: "none" }}>{digit(6)}</div>
