@@ -63,7 +63,7 @@ describe('one Google Calendar event per order', () => {
   });
 
   it('marks a cancelled or rejected order in the title and clears the mark when it is active again', async () => {
-    const titles = { cancel_requested: '', cancelled: 'DIBATALKAN | ', rejected: 'DITOLAK | ', approved: '' };
+    const titles = { cancel_requested: '', cancelled: '❌ ', rejected: '❌ ', approved: '' };
     for (const [status, mark] of Object.entries(titles)) {
       await ref().update({ status });
       await syncGoogleCalendarEvent('order-1', await read());
