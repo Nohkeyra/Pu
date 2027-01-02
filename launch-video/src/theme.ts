@@ -28,6 +28,8 @@ export const EASE = {
   out: Easing.bezier(0.16, 1, 0.3, 1),
   inOut: Easing.bezier(0.76, 0, 0.24, 1),
   in: Easing.bezier(0.7, 0, 0.84, 0),
+  /** A cut that moves: begun 8 frames early it is fastest on the beat and then lands softly. */
+  snap: Easing.bezier(0.65, 0, 0.1, 1),
   /** Gentlest of all, for long zooms. */
   drift: Easing.bezier(0.42, 0, 0.58, 1),
   /** Long camera moves: leaves gently, lands softly. */

@@ -35,18 +35,18 @@ export const drift = (p: PhonePose, time: number, much = 1): PhonePose => ({
 export type Shape = { x: number; y: number; w: number; h: number; r: number };
 const OPEN = 30;
 /** App screens in which the pressed shape (app pixels) itself grows into the next screen. */
-export const Morph = ({ screens }: { screens: readonly { at: number; from?: Shape; node: React.ReactNode }[] }) => {
+export const Morph = ({ screens, over = OPEN, easing = EASE.glide }: { screens: readonly { at: number; from?: Shape; node: React.ReactNode }[]; over?: number; easing?: (t: number) => number }) => {
   const f = useFilm();
   return screens.map(({ at, from, node }, i) => {
-    const t = from ? go(f, at, OPEN, EASE.glide) : 1;
-    const covered = i < screens.length - 1 && f >= screens[i + 1].at + OPEN;
+    const t = from ? go(f, at, over, easing) : 1;
+    const covered = i < screens.length - 1 && f >= screens[i + 1].at + over;
     if (t <= 0 || covered) return null;
     const s = from ?? { x: 0, y: 0, w: W, h: H, r: 0 };
     const k = 1 - t;
     return (
-      <div key={at} style={{ position: "absolute", inset: 0, width: W, height: H, overflow: "hidden", clipPath: t >= 1 ? undefined : `inset(${s.y * k}px ${(W - s.x - s.w) * k}px ${(H - s.y - s.h) * k}px ${s.x * k}px round ${mix(44, s.r, k)}px)` }}>
+      <div key={at} style={{ position: "absolute", inset: 0, zIndex: i, isolation: "isolate", width: W, height: H, overflow: "hidden", clipPath: t >= 1 ? undefined : `inset(${s.y * k}px ${(W - s.x - s.w) * k}px ${(H - s.y - s.h) * k}px ${s.x * k}px round ${mix(44, s.r, k)}px)` }}>
         {node}
-        {t >= 1 ? null : <div style={{ position: "absolute", inset: 0, zIndex: 9, backgroundColor: C.gold, opacity: 1 - go(f, at + 5, 17, EASE.inOut) }} />}
+        {t >= 1 ? null : <div style={{ position: "absolute", inset: 0, zIndex: 9, backgroundColor: C.gold, opacity: 1 - go(f, at + over * 0.17, over * 0.57, EASE.inOut) }} />}
       </div>
     );
   });

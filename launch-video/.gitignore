@@ -17,3 +17,6 @@ public/showcase-music.*
 # Sound effects supplied by the owner; licence not known, so they stay out of this public repository.
 public/sfx/*
 !public/sfx/cc0/
+
+# The owner's photograph, kept off the public repository
+public/photo/restoran.webp
