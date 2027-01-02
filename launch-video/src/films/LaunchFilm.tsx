@@ -131,8 +131,8 @@ const DateScene = () => <App />;
 const Track = () => (
   <Exit until={AT.close}>
     <App />
-    <BottomShade height={760} />
-    <Caption bm="Jejak rider" en="" at={AT.track + 6} until={AT.close + 20} y={1500} size={130} />
+    <BottomShade height={1080} />
+    <Caption bm="Jejak rider" en="" at={AT.track + 6} until={AT.close + 20} y={1340} size={130} />
   </Exit>
 );
 
@@ -156,6 +156,7 @@ export const LaunchFilm = () => (
   <AbsoluteFill>
     <Kick hits={BASS}>
     <World lights={LIGHTS} />
+    <DrumLight hits={DRUMS} vines />
     <Shot name="1 Hook" from={0} to={AT.order}><Hook /></Shot>
     <Shot name="2 Pick the dish" from={AT.order} to={AT.dish}><Order /></Shot>
     <Shot name="3 The dish" from={AT.dish} to={AT.date}><Dish /></Shot>

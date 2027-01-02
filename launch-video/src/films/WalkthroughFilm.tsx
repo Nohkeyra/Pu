@@ -50,14 +50,15 @@ const PHONE = [
   { at: b(6) - 4, over: 24, pose: pose({ ...wide, ry: 6 }) },
   { at: AT.one + 8, over: 32, pose: near(190, 400, 1.24, 3) },
   { at: b(13) - 4, over: 32, pose: near(190, 620, 1.24, -3) },
-  { at: b(21), over: 34, pose: near(206, 690, 1.12, 0, 1440) },
+  { at: b(21), over: 34, pose: near(206, 690, 1.12, 0, 1215) },
   { at: AT.two - 4, over: 30, pose: { ...wide, ry: -6 } },
   { at: b(30), over: 26, pose: near(150, 540, 1.34, 4) },
-  { at: b(33.5), over: 32, pose: near(206, 690, 1.06, 0, 1470) },
+  { at: b(33.5), over: 32, pose: near(206, 690, 1.06, 0, 1200) },
   { at: AT.three, over: 34, pose: near(206, 360, 1.22, -3) },
   { at: b(41), over: 34, pose: near(206, 620, 1.18, 3, 1290) },
+  { at: b(46), over: 24, pose: near(206, 690, 1.12, 0, 1180) },
   { at: AT.four - 2, over: 30, pose: { ...wide, ry: 5 } },
-  { at: b(54) - 6, over: 26, pose: near(206, 690, 1.12, 0, 1450) },
+  { at: b(54) - 6, over: 26, pose: near(206, 690, 1.12, 0, 1200) },
   { at: AT.sent - 2, over: 28, pose: { ...wide, ry: -4 } },
   { at: AT.ride - 2, over: 30, pose: near(206, 470, 1.12, 0) },
 ];
@@ -156,6 +157,7 @@ export const WalkthroughFilm = () => (
   <AbsoluteFill>
     <Kick hits={BASS} soft={SOFT} power={0.6}>
     <World lights={LIGHTS} />
+    <DrumLight hits={DRUMS} vines />
     <Shot name="Phone" from={0} to={AT.close}><Exit until={AT.close}><App /></Exit></Shot>
     <Shot name="Shade" from={AT.one} to={AT.close}><Shade /></Shot>
     <Shot name="0 Title" from={0} to={AT.one}><Title /></Shot>

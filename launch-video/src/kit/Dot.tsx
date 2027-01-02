@@ -1,3 +1,4 @@
+import { DrumLight } from "./stage";
 import { AbsoluteFill } from "remotion";
 import { C, EASE } from "../theme";
 import { DotShape } from "./DotShape";
@@ -56,7 +57,7 @@ export const COVER = 14;
 const QUICK = (t: number) => EASE.inOut(Math.sqrt(t));
 
 /** The next scene opens out of the spot the dot has just struck. */
-export const Iris = ({ at, from, lights, children }: { at: number; from: Spot; lights: readonly Light[]; children: React.ReactNode }) => {
+export const Iris = ({ at, from, lights, drums, children }: { at: number; from: Spot; lights: readonly Light[]; drums: readonly number[]; children: React.ReactNode }) => {
   const f = useFilm();
   const t = go(f, at - 2, COVER + 1, QUICK);
   if (f < at - 2) return null;
@@ -65,7 +66,7 @@ export const Iris = ({ at, from, lights, children }: { at: number; from: Spot; l
   return (
     <>
       <AbsoluteFill style={{ clipPath: open ? undefined : `circle(${r}px at ${from[0]}px ${from[1]}px)` }}>
-        {open ? null : <World lights={lights} />}
+        {open ? null : <><World lights={lights} /><DrumLight hits={drums} vines /></>}
         {children}
       </AbsoluteFill>
       {open ? null : <div style={{ position: "absolute", left: from[0] - r, top: from[1] - r, width: 2 * r, height: 2 * r, borderRadius: "50%", border: `${6 + 26 * (1 - t)}px solid ${C.gold}`, boxShadow: "0 0 60px rgba(255,150,40,.8), inset 0 0 60px rgba(255,150,40,.5)" }} />}

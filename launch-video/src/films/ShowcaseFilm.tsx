@@ -159,8 +159,8 @@ const Menu = () => {
           </div>
         ))}
       </div>
-      <BottomShade height={800} />
-      <Caption bm="70+ menu" en="" at={AT.menu} until={AT.calendar + 20} y={1500} size={150} />
+      <BottomShade height={960} />
+      <Caption bm="70+ menu" en="" at={AT.menu} until={AT.calendar + 20} y={1330} size={150} />
     </Into>
   );
 };
@@ -213,7 +213,7 @@ const Theme = () => {
   );
 };
 
-const TRACK = { y: 1590, left: 440, right: 640 };
+const TRACK = { y: 1430, left: 440, right: 640 };
 const languagePhone = (f: number) => poses(f, [
   { at: 0, pose: pose({ fy: 300, y: 560, ry: -12, rx: 6, rz: 2, s: 1.15 }) },
   { at: AT.language - 4, over: 46, pose: pose({ fy: 300, y: 600, ry: -5, rx: 4, rz: 1, s: 1.3 }) },
@@ -226,7 +226,7 @@ const Language = () => {
   return (
     <Into at={AT.map} from={hit(AT.map)}>
       <Phone at={languagePhone(f)}><EventScreen office={0} breakfast={1} pax={20} box={0} press={0} turn={go(f, b(30.5) - 2, 20, (t) => t)} /></Phone>
-      <BottomShade height={900} />
+      <BottomShade height={1260} />
       <div style={{ position: "absolute", left: TRACK.left - 90, top: TRACK.y - 90, width: TRACK.right - TRACK.left + 180, height: 180, borderRadius: 90, backgroundColor: C.surface, border: `4px solid ${C.border}`, boxShadow: "inset 0 10px 30px rgba(0,0,0,.45)" }} />
       {["BM", "EN"].map((name, i) => {
         const on = i ? english : 1 - english;
@@ -251,8 +251,8 @@ const Ride = () => {
       <div style={{ position: "absolute", inset: 0, transform: `scale(${mapScale(f)})` }}>
         <MapView width={1080} height={1920} zoom={mapZoom(f)} centre={0.48} ride={rideOn(f)} bike={f >= AT.map && f < LEAVE ? 1 : 0} drawn={go(f, AT.map - 10, 45, EASE.inOut)} swell={beatSwell(f, BASS)} />
       </div>
-      <BottomShade height={800} />
-      <Caption bm="Jejak rider" en="" at={AT.map} until={AT.paper + 20} y={1500} size={130} />
+      <BottomShade height={1080} />
+      <Caption bm="Jejak rider" en="" at={AT.map} until={AT.paper + 20} y={1340} size={130} />
     </Into>
   );
 };
@@ -345,16 +345,17 @@ export const ShowcaseFilm = () => (
   <AbsoluteFill>
     <Kick hits={BASS} soft={SOFT} power={0.8}>
     <World lights={LIGHTS} />
+    <DrumLight hits={DRUMS} vines />
     <Shot name="0 Intro" from={0} to={AT.drink + COVER}><Intro /></Shot>
-    <Shot name="1 Exploded drink" from={AT.drink - 2} to={AT.menu + COVER}><Iris at={AT.drink} from={hit(AT.drink)} lights={LIGHTS}><Drink /></Iris></Shot>
-    <Shot name="2 Menu" from={AT.menu - 2} to={AT.calendar + COVER}><Iris at={AT.menu} from={hit(AT.menu)} lights={LIGHTS}><Menu /></Iris></Shot>
-    <Shot name="3 Calendar" from={AT.calendar - 2} to={AT.theme + COVER}><Iris at={AT.calendar} from={hit(AT.calendar)} lights={LIGHTS}><Calendar /></Iris></Shot>
-    <Shot name="4 Dark and light" from={AT.theme - 2} to={AT.language + COVER}><Iris at={AT.theme} from={hit(AT.theme)} lights={LIGHTS}><Theme /></Iris></Shot>
-    <Shot name="5 Two languages" from={AT.language - 2} to={AT.map + COVER}><Iris at={AT.language} from={hit(AT.language)} lights={LIGHTS}><Language /></Iris></Shot>
-    <Shot name="6 Rider map" from={AT.map - 2} to={AT.paper + COVER}><Iris at={AT.map} from={hit(AT.map)} lights={LIGHTS}><Ride /></Iris></Shot>
-    <Shot name="7 Quotation" from={AT.paper - 2} to={AT.rating + COVER}><Iris at={AT.paper} from={hit(AT.paper)} lights={LIGHTS}><Quotation /></Iris></Shot>
-    <Shot name="8 Rating" from={AT.rating - 2} to={AT.sign + COVER}><Iris at={AT.rating} from={hit(AT.rating)} lights={LIGHTS}><Rating /></Iris></Shot>
-    <Shot name="9 Sign" from={AT.sign - 2} to={AT.end}><Iris at={AT.sign} from={hit(AT.sign)} lights={LIGHTS}><End /></Iris></Shot>
+    <Shot name="1 Exploded drink" from={AT.drink - 2} to={AT.menu + COVER}><Iris at={AT.drink} from={hit(AT.drink)} lights={LIGHTS} drums={DRUMS}><Drink /></Iris></Shot>
+    <Shot name="2 Menu" from={AT.menu - 2} to={AT.calendar + COVER}><Iris at={AT.menu} from={hit(AT.menu)} lights={LIGHTS} drums={DRUMS}><Menu /></Iris></Shot>
+    <Shot name="3 Calendar" from={AT.calendar - 2} to={AT.theme + COVER}><Iris at={AT.calendar} from={hit(AT.calendar)} lights={LIGHTS} drums={DRUMS}><Calendar /></Iris></Shot>
+    <Shot name="4 Dark and light" from={AT.theme - 2} to={AT.language + COVER}><Iris at={AT.theme} from={hit(AT.theme)} lights={LIGHTS} drums={DRUMS}><Theme /></Iris></Shot>
+    <Shot name="5 Two languages" from={AT.language - 2} to={AT.map + COVER}><Iris at={AT.language} from={hit(AT.language)} lights={LIGHTS} drums={DRUMS}><Language /></Iris></Shot>
+    <Shot name="6 Rider map" from={AT.map - 2} to={AT.paper + COVER}><Iris at={AT.map} from={hit(AT.map)} lights={LIGHTS} drums={DRUMS}><Ride /></Iris></Shot>
+    <Shot name="7 Quotation" from={AT.paper - 2} to={AT.rating + COVER}><Iris at={AT.paper} from={hit(AT.paper)} lights={LIGHTS} drums={DRUMS}><Quotation /></Iris></Shot>
+    <Shot name="8 Rating" from={AT.rating - 2} to={AT.sign + COVER}><Iris at={AT.rating} from={hit(AT.rating)} lights={LIGHTS} drums={DRUMS}><Rating /></Iris></Shot>
+    <Shot name="9 Sign" from={AT.sign - 2} to={AT.end}><Iris at={AT.sign} from={hit(AT.sign)} lights={LIGHTS} drums={DRUMS}><End /></Iris></Shot>
     <Dot hops={HOPS} gone={GONE} drums={DRUMS} />
     <DrumLight hits={DRUMS} />
     </Kick>
