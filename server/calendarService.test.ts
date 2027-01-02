@@ -62,6 +62,15 @@ describe('one Google Calendar event per order', () => {
     expect((await read()).calendarEventIds).toEqual({ cal: calendarEventIdentity('cal', 'order-1') });
   });
 
+  it('marks a cancelled or rejected order in the title and clears the mark when it is active again', async () => {
+    const titles = { cancel_requested: '', cancelled: 'DIBATALKAN | ', rejected: 'DITOLAK | ', approved: '' };
+    for (const [status, mark] of Object.entries(titles)) {
+      await ref().update({ status });
+      await syncGoogleCalendarEvent('order-1', await read());
+      expect([...google.events.values()].map(event => event.summary)).toEqual([`${mark}50 Pax | lunch | Aminah`]);
+    }
+  });
+
   it('keeps using the latest event of an order synced before this change', async () => {
     google.events.set('old-approved', { id: 'old-approved' });
     await ref().update({ status: 'billed', calendarEventIds: { cal_approved: 'old-approved', approved: 'old-approved', cal: 'old-approved' } });

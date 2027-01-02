@@ -114,7 +114,8 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
     if (paxQty) summaryParts.push(`${paxQty} Pax`);
     if (mealList) summaryParts.push(mealList);
     if (customerName) summaryParts.push(customerName);
-    const summary = summaryParts.length > 0 ? summaryParts.join(" | ") : "Tempahan Katering";
+    const closedMark = { cancelled: 'DIBATALKAN | ', rejected: 'DITOLAK | ' }[currentStatus] ?? '';
+    const summary = closedMark + (summaryParts.length > 0 ? summaryParts.join(" | ") : "Tempahan Katering");
 
     const descLines: string[] = [];
     descLines.push(`Customer: ${customerName || "N/A"}`);
