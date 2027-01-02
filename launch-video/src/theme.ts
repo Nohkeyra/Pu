@@ -28,6 +28,8 @@ export const EASE = {
   out: Easing.bezier(0.16, 1, 0.3, 1),
   inOut: Easing.bezier(0.76, 0, 0.24, 1),
   in: Easing.bezier(0.7, 0, 0.84, 0),
+  /** Long camera moves: leaves gently, lands softly. */
+  glide: Easing.bezier(0.5, 0, 0.18, 1),
 } as const;
 
 loadFont({ family: FONT.brand, url: staticFile("fonts/uncial-antiqua.woff2"), weight: "400" });

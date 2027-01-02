@@ -55,10 +55,10 @@ export const beatSwell = (f: number, beats: readonly number[]) => {
 };
 
 /** Moves between poses: each key starts its move on `at` and takes `over` frames. */
-export const poses = <T extends Record<string, number>>(f: number, keys: readonly { at: number; over?: number; pose: T }[]): T => {
+export const poses = <T extends Record<string, number>>(f: number, keys: readonly { at: number; over?: number; pose: T }[], easing: (t: number) => number = EASE.inOut): T => {
   const now = { ...keys[0].pose };
   for (const { at, over = 26, pose } of keys.slice(1)) {
-    const t = go(f, at, over, EASE.inOut);
+    const t = go(f, at, over, easing);
     for (const key in now) now[key] = mix(now[key], pose[key], t) as T[typeof key];
   }
   return now;

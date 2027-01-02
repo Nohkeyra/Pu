@@ -17,21 +17,21 @@ export const ExplodedDish = ({ lifts, land, x = 540, y, width = 860, spread = 1 
   lifts: readonly number[]; land: number; x?: number; y: number; width?: number; spread?: number;
 }) => {
   const f = useFilm();
-  const back = go(f, land - 11, 11, EASE.in);
+  const back = go(f, land - 34, 34, EASE.glide);
   const at = (order: number) => lifts[order];
-  const taken = go(f, Math.min(...lifts) - 2, 8) * (f < land ? 1 : 0);
+  const taken = go(f, Math.min(...lifts) - 2, 10) * (1 - go(f, land - 8, 10));
   const onPlate = { position: "absolute", width: 860, left: -430, top: -288, maxWidth: "none" } as const;
   return (
     <div style={{ position: "absolute", left: x, top: y, transform: `scale(${width / 860})` }}>
       <div style={{ position: "absolute", left: -400, top: 190, width: 800, height: 120, borderRadius: "50%", background: "rgba(0,0,0,.55)", filter: "blur(34px)" }} />
       <Img src={staticFile("dish/plate-bare.webp")} style={onPlate} />
       {PARTS.map(({ name, order }) => {
-        const gone = f < land ? go(f, at(order), 5) : 0;
+        const gone = go(f, at(order), 9) * (1 - go(f, land - 11, 10));
         return gone >= 1 ? null : <Img key={name} src={staticFile(`dish/on-${name}.webp`)} style={{ ...onPlate, opacity: 1 - gone, transform: `translateY(${gone * -50}px)` }} />;
       })}
       <Img src={staticFile("dish/plate.webp")} style={{ ...onPlate, opacity: 1 - taken }} />
       {PARTS.map((part, i) => {
-        const up = go(f, at(part.order), 34) * (1 - back);
+        const up = go(f, at(part.order), 48, EASE.glide) * (1 - back);
         if (f < at(part.order) || f >= land) return null;
         const px = mix(part.from[0], part.x * spread, up) + wave(f, 3.4, i * 0.37) * 7 * up;
         const py = mix(part.from[1], part.y * spread, up) + wave(f, 2.7, i * 0.21) * 12 * up;

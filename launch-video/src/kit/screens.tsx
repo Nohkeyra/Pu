@@ -243,7 +243,7 @@ export const StatusScreen = ({ reached }: { reached: number }) => {
         const on = Math.min(1, Math.max(0, reached - i));
         return (
           <div key={name} style={{ position: "absolute", left: 34, top: 346 + i * 97, display: "flex", alignItems: "center", gap: 20 }}>
-            <div style={{ width: 50, height: 50, borderRadius: "50%", display: "grid", placeItems: "center", backgroundColor: blend(C.raised, C.gold, on), border: `3px solid ${blend(C.border, C.gold, on)}`, transform: `scale(${1 + 0.22 * Math.sin(on * Math.PI)})`, boxShadow: `0 0 ${26 * on}px rgba(255,176,46,${0.5 * on})` }}><Icon name={icon} size={23} color={blend(C.muted, C.ink, on)} width={2.3} /></div>
+            <div style={{ width: 50, height: 50, borderRadius: "50%", display: "grid", placeItems: "center", backgroundColor: blend(C.raised, C.gold, on), border: `3px solid ${blend(C.border, C.gold, on)}`, boxShadow: `0 0 ${26 * on}px rgba(255,176,46,${0.5 * on})` }}><Icon name={icon} size={23} color={blend(C.muted, C.ink, on)} width={2.3} /></div>
             <div style={{ fontSize: 18, fontWeight: 700, color: blend(C.muted, C.cream, on) }}>{name}<div style={{ fontSize: 13, fontWeight: 500, color: C.muted, marginTop: 3 }}>{note}</div></div>
           </div>
         );
@@ -253,11 +253,11 @@ export const StatusScreen = ({ reached }: { reached: number }) => {
   );
 };
 
-export const TrackScreen = ({ ride, drawn, swell, sheet = 1, zoom = 1.15 }: { ride: number; drawn: number; swell: number; sheet?: number; zoom?: number }) => {
+export const TrackScreen = ({ ride, drawn, bike = 1, sheet = 1, zoom = 1.15 }: { ride: number; drawn: number; bike?: number; sheet?: number; zoom?: number }) => {
   const there = ride > 0.925;
   return (
     <>
-      <MapView width={W} height={H} ride={ride} drawn={drawn} swell={swell} zoom={zoom} centre={0.47} arrived={there ? 1 : 0} />
+      <MapView width={W} height={H} ride={ride} drawn={drawn} bike={bike} still zoom={zoom} centre={0.47} arrived={there ? 1 : 0} />
       <div style={{ position: "absolute", left: 24, top: 52, display: "flex", alignItems: "center", gap: 14 }}>
         <Icon name="arrow-left" size={22} /><div style={{ fontSize: 19, fontWeight: 750 }}><div style={{ fontSize: 10.5, letterSpacing: 1.2, color: C.gold, marginBottom: 2 }}>WAWASAN · PENGHANTARAN</div>Jejak pesanan</div>
       </div>

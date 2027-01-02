@@ -10,6 +10,9 @@ const SOUNDS = {
   whoosh: { hit: 0.09, level: 0.34, takes: ["cc0/whoosh-1", "cc0/whoosh-2", "cc0/whoosh-3"] },
   pop: { hit: 0.005, level: 0.3, takes: ["cc0/pop-1", "cc0/pop-2", "cc0/pop-3"] },
   scratch: { hit: 0, level: 0.55, takes: ["cc0/scratch"] }, swish: { hit: 0.05, level: 0.5, takes: ["cc0/swish"] }, brush: { hit: 0.03, level: 0.4, takes: ["cc0/brush"] },
+  // the calm films' own set, every one of them CC0
+  tap: { hit: 0.003, level: 0.5, takes: ["cc0/click"] }, build: { hit: 1.95, level: 0.34, takes: ["cc0/riser"] }, thud: { hit: 0.02, level: 0.4, takes: ["cc0/impact"] }, boom: { hit: 0.04, level: 0.5, takes: ["cc0/boom"] },
+  triangle: { hit: 0.005, level: 0.34, takes: ["cc0/triangle"] }, bell: { hit: 0.01, level: 0.9, takes: ["cc0/bell"] },
 } as const;
 
 /** [sound, film frame, loudness 0–1, longest length in frames] */

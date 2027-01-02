@@ -49,8 +49,8 @@ export const riderAt = (width: number, height: number, ride: number, zoom: numbe
 };
 
 /** The app's map view (same tilt, turn and colours) drawn from the real building outlines. */
-export const MapView = ({ width, height, ride, zoom = 1, drawn = 1, swell = 0, centre = 0.5, arrived = 0, bike = 1 }: {
-  width: number; height: number; ride: number; zoom?: number; drawn?: number; swell?: number; centre?: number; arrived?: number; bike?: number;
+export const MapView = ({ width, height, ride, zoom = 1, drawn = 1, swell = 0, centre = 0.5, arrived = 0, bike = 1, still = false }: {
+  width: number; height: number; ride: number; zoom?: number; drawn?: number; swell?: number; centre?: number; arrived?: number; bike?: number; /** No radar ring round the rider. */ still?: boolean;
 }) => {
   const f = useFilm();
   const rider = along(ride);
@@ -83,7 +83,7 @@ export const MapView = ({ width, height, ride, zoom = 1, drawn = 1, swell = 0, c
           </div>
         </Pin>
         <Pin at={rider} lift={16}>
-          <div style={{ position: "absolute", left: -60, top: -60, width: 120, height: 120, borderRadius: "50%", border: `3px solid ${C.gold}`, opacity: bike * (1 - ring), transform: `scale(${0.4 + ring})` }} />
+          <div style={{ position: "absolute", left: -60, top: -60, width: 120, height: 120, borderRadius: "50%", border: `3px solid ${C.gold}`, opacity: still ? 0 : bike * (1 - ring), transform: `scale(${0.4 + ring})` }} />
           <div style={{ opacity: bike, position: "absolute", left: -28, top: -28, width: 56, height: 56, borderRadius: "50%", backgroundColor: C.gold, border: `4px solid ${C.cream}`, display: "grid", placeItems: "center", transform: `scale(${1 + 0.14 * swell})`, boxShadow: "0 0 34px rgba(255,176,46,.75)" }}>
             <Icon name="bike" color={C.ink} size={30} width={2.3} />
           </div>

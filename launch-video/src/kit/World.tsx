@@ -13,9 +13,10 @@ const DUST = new Array(30).fill(0).map((_, i) => ({
 }));
 
 /** One dark room for the whole film: the app's own botanical wall, a warm lamp that moves, drifting dust. */
-export const World = ({ lights, day = 0 }: { lights: readonly Light[]; day?: number }) => {
-  const f = useFilm();
-  const lamp = poses(f, lights);
+export const World = ({ lights, day = 0, clock }: { lights: readonly Light[]; day?: number; /** Time for everything that drifts, when it should follow the song instead of the seconds. */ clock?: number }) => {
+  const film = useFilm();
+  const f = clock ?? film;
+  const lamp = poses(film, lights);
   return (
     <AbsoluteFill style={{ backgroundColor: C.night, overflow: "hidden" }}>
       <Img

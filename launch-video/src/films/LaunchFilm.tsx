@@ -1,172 +1,161 @@
 import { AbsoluteFill } from "remotion";
-import { LAUNCH_BASS, LAUNCH_DRUM, launchBeat as b } from "../beats";
+import { LAUNCH_LEVELS, launchBeat as b } from "../beats";
 import { MUSIC_TRIM_BEFORE } from "../beatMap";
 import { EndCard } from "../kit/EndCard";
 import { ExplodedDish } from "../kit/ExplodedDish";
-import { beatSwell, bounce, go, mix, poses, Shot, useFilm, wave } from "../kit/motion";
-import { Phone, pose, Touch } from "../kit/Phone";
-import { CalendarScreen, MenuScreen, SPOT, TrackScreen } from "../kit/screens";
+import { drift, Recede, ridden, riderOn, RiderToSun, songClock } from "../kit/flow";
+import { go, mix, poses, Shot, useFilm } from "../kit/motion";
+import { AppWall, H, Phone, pose, Touch, W } from "../kit/Phone";
+import { MenuScreen, SPOT, TrackScreen } from "../kit/screens";
 import { Sign } from "../kit/Sign";
 import { type Cue, Sounds } from "../kit/Sounds";
-import { BottomShade, DrumLight, Exit, Flash, Kick, Music, Photo, Slides } from "../kit/stage";
+import { Music, TopShade } from "../kit/stage";
 import { Caption, Words } from "../kit/Type";
 import { Finish, World } from "../kit/World";
-import { Year } from "../kit/Year";
+import { throughZero, Year } from "../kit/Year";
 import { C, EASE, FONT } from "../theme";
 
-/** 34 s. Everything that strikes, lands or cuts does so on a bass hit of the song (see LAUNCH_BASS); where the bass rests, the picture glides. */
+/** 34 s. Thirteen strong beats carry the film; on each of them one thing happens, and nothing answers the beats between.
+ *  One shape turns into the next: the 0 of 2027 → the sign → the phone's opening screen → the dish on its card → the plate → the rider → the sun of the sign → the dot → the code. */
 export const LAUNCH_LENGTH = 1008;
-const AT = { order: b(9.5), dish: b(16), date: b(32), track: b(38), close: b(48), sign: b(56), off: b(62), code: b(64), end: LAUNCH_LENGTH };
-const BASS = LAUNCH_BASS.map(b);
-const DRUMS = LAUNCH_DRUM.map(b);
-/** Two ingredients leave the plate on each hit, the second right behind the first. */
-const LIFTS = [17.5, 19, 22].flatMap((n) => [b(n) - 3, b(n) + 2]);
+const AT = { cross: b(1.5), year: b(3), sign: b(8), phone: b(12), menu: b(16), pick: b(24), dish: b(32), price: b(40), track: b(48), close: b(56), off: b(61.5), code: b(64), say: b(66), end: LAUNCH_LENGTH };
+const clock = songClock(LAUNCH_LEVELS, b, LAUNCH_LENGTH, -12.5, -20);
+
+/** Flight through the 0, pull-back out of the sign, dive into the dish. */
+const FLY = { from: b(5), over: b(8) - b(5) + 4 };
+const BACK = AT.phone - 30;
+const DIVE = { from: b(25.5), over: b(32) - b(25.5) - 4 };
+const LIFTS = [0, 1, 2, 3, 4, 5].map((i) => AT.dish + 12 + i * 5);
 
 const CUES: Cue[] = [
-  ["scratch", b(1.5) - 6, 1, 9], ["brush", b(1.5) + 4], ["swish", b(3) - 5], ["swish", b(3) - 2], ["impact", b(3), 0.7], ["scratch", b(3) + 9, 0.8, 8],
-  ["riser", b(6)], ["power", b(6), 0.9], ["whoosh", AT.order - 2], ["gear", b(11), 0.8], ["click", b(14)], ["whoosh", AT.dish - 12],
-  ["punch", AT.dish], ...LIFTS.map((at, i): Cue => ["pop", at + 3, i % 2 ? 0.45 : 0.7]), ["riser", b(24)], ["pop", b(24) + 9], ["impact", b(24)], ["whoosh", b(25.5) - 4], ["pop", b(25.5)], ["pop", b(27), 0.6],
-  ["whoosh", AT.date], ["ding", b(33.5), 0.6], ["click", b(35)], ["ding", b(35) + 4, 0.6], ["whoosh", AT.track], ["ding", b(47) - 2],
-  ["shutter", AT.close], ["camera", b(49.5)], ["shutter", b(51)], ["camera", b(54)], ["power", AT.sign, 0.7], ["power", b(57.5), 0.7], ["impact", b(59), 0.9], ["whoosh", AT.off + 6], ["pop", AT.off + 12, 0.6], ["whoosh", AT.code - 7], ["riser", AT.code, 0.9], ["impact", AT.code], ["ding", b(65.5)],
+  ["scratch", AT.cross - 6, 0.8, 9], ["brush", AT.cross + 4, 0.7], ["swish", AT.year - 4, 0.9], ["triangle", AT.sign, 0.7], ["whoosh", AT.phone - 4, 0.6], ["whoosh", AT.menu, 0.8], ["tap", AT.pick],
+  ["whoosh", AT.dish, 0.8], ["pop", AT.price, 0.7], ["whoosh", AT.track, 0.7], ["triangle", AT.close, 0.7], ["build", AT.code, 0.9], ["boom", AT.code], ["thud", AT.code, 0.8], ["bell", AT.say, 0.7],
 ];
 
 const LIGHTS = [
-  { at: 0, pose: { x: 540, y: 820, size: 800, power: 0.35 } },
-  { at: b(3) - 3, over: 6, pose: { x: 540, y: 960, size: 1100, power: 0.85 } },
-  { at: b(4.5) - 2, over: 10, pose: { x: 540, y: 820, size: 800, power: 0.4 } },
-  { at: b(6) - 3, over: 8, pose: { x: 540, y: 820, size: 1250, power: 1 } },
-  { at: AT.order, pose: { x: 900, y: 700, size: 1000, power: 0.75 } },
-  { at: AT.dish, pose: { x: 540, y: 1250, size: 950, power: 0.8 } },
-  { at: b(24) - 8, over: 16, pose: { x: 540, y: 900, size: 1250, power: 1.15 } },
-  { at: AT.date, pose: { x: 900, y: 700, size: 1000, power: 0.75 } },
-  { at: AT.track, pose: { x: 200, y: 1100, size: 1050, power: 0.7 } },
-  { at: AT.sign - 6, over: 12, pose: { x: 540, y: 740, size: 1300, power: 1.1 } },
-  { at: AT.off, over: 14, pose: { x: 540, y: 740, size: 700, power: 0.25 } },
-  { at: AT.code - 1, over: 5, pose: { x: 540, y: 960, size: 1500, power: 1.3 } },
+  { at: 0, pose: { x: 540, y: 900, size: 900, power: 0.45 } },
+  { at: AT.sign - 40, over: 60, pose: { x: 540, y: 960, size: 1250, power: 0.95 } },
+  { at: BACK, over: 90, pose: { x: 860, y: 760, size: 1050, power: 0.75 } },
+  { at: AT.dish - 30, over: 60, pose: { x: 540, y: 1200, size: 1100, power: 0.9 } },
+  { at: AT.track - 30, over: 60, pose: { x: 220, y: 1100, size: 1050, power: 0.7 } },
+  { at: AT.close - 30, over: 50, pose: { x: 540, y: 740, size: 1300, power: 1.05 } },
+  { at: AT.off, over: 18, pose: { x: 540, y: 740, size: 700, power: 0.25 } },
+  { at: AT.code, over: 24, pose: { x: 540, y: 960, size: 1500, power: 1.2 } },
 ];
 
 const Hook = () => {
   const f = useFilm();
+  const { t, x, inside } = throughZero(f, FLY.from, FLY.over);
+  const near = inside * (1 + 0.05 * go(f, AT.sign, BACK - AT.sign, (k) => k));
   return (
-    <Exit until={AT.order}>
-      <Flash at={b(3)} power={0.4} />
-      <Sign lights={[b(6) - 9, b(6) - 5, b(6)]} show={b(4.5) - 3} y={930} size={1040} swell={f > b(6) ? beatSwell(f, BASS) : 0} />
-      <Year cross={b(1.5)} at={b(3)} under={b(3) + 13} until={b(4.5) + 2} swell={beatSwell(f, BASS)} />
-      <Flash at={b(6)} power={0.4} />
-    </Exit>
+    <>
+      <div style={{ position: "absolute", inset: 0, transformOrigin: "540px 960px", transform: `translateX(${x - 540}px) scale(${near})`, opacity: go(t, 0.12, 0.3) }}>
+        <Sign soft lights={[AT.sign - 6, AT.sign, AT.sign + 6]} show={FLY.from} y={960} size={960} />
+      </div>
+      <Year cross={AT.cross} at={AT.year} under={AT.year + 13} leave={FLY.from} over={FLY.over} />
+    </>
   );
 };
 
-const Dish = () => {
+/** The sign's size in app pixels when the phone fills the picture, so that it does not move when the phone takes it over. */
+const SPLASH = 1.6;
+const Splash = () => {
   const f = useFilm();
-  const land = b(24);
-  const plate = poses(f, [
-    { at: 0, pose: { y: 1400, w: 900 } },
-    { at: land - 9, over: 18, pose: { y: 860, w: 1010 } },
-    { at: land + 18, over: 95, pose: { y: 850, w: 1075 } },
-  ]);
-  const enter = bounce(f, AT.dish - 5, 18, 120);
-  const hit = f < land ? 0 : 1 - go(f, land, 14);
+  const t = go(f, AT.menu - 10, 32, EASE.glide);
+  const size = mix((960 * 1.05) / (1.72 * SPLASH), 46, t);
   return (
-    <Exit until={AT.date}>
-      <div style={{ position: "absolute", inset: 0, transform: `scale(${mix(0.3, 1, enter) + hit * 0.05})`, transformOrigin: "540px 1200px", opacity: Math.min(1, enter * 4) }}>
-        <ExplodedDish lifts={LIFTS} land={land} y={plate.y + wave(f, 4) * 5} width={plate.w} />
+    <>
+      <div style={{ position: "absolute", inset: 0, opacity: 1 - t }}><AppWall /></div>
+      <div style={{ position: "absolute", inset: 0, zIndex: 6, opacity: 1 - go(f, AT.menu + 14, 9) }}>
+        <Sign soft lights={[0, 0, 0]} show={0} x={mix(W / 2, 81, t)} y={mix(H / 2, 62, t)} size={size} />
       </div>
-      <Flash at={AT.dish} power={0.45} />
-      <Flash at={land} power={0.55} />
-      <div style={{ position: "absolute", left: 190, right: 190, top: 300 }}>
-        <Words text="Nasi Lemak Ayam Goreng" at={land} until={AT.date + 20} size={84} family={FONT.brand} weight={400} spacing={-0.01} />
-      </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1290, textAlign: "center", fontFamily: FONT.ui, color: C.gold, opacity: go(f, b(25.5) - 4, 5), transform: `scale(${mix(1.7, 1, go(f, b(25.5) - 4, 9)) * (1 + 0.05 * beatSwell(f, BASS))})` }}>
-        <span style={{ fontSize: 210, fontWeight: 800, letterSpacing: -11 }}>RM 9</span><span style={{ fontSize: 62, fontWeight: 600, color: C.cream, marginLeft: 20, display: "inline-block", opacity: go(f, b(27) - 2, 3), transform: `translateY(${(1 - go(f, b(27) - 2, 8)) * 50}px)` }}>/ pax</span>
-      </div>
-    </Exit>
+    </>
   );
 };
 
-/** The choice comes first; the camera then dives into the chosen dish, which leaves the phone in the next scene. */
 const Order = () => {
   const f = useFilm();
+  const at = poses(f, [
+    { at: 0, pose: pose({ s: SPLASH, y: 960 }) },
+    { at: BACK, over: 62, pose: pose({ s: 0.98, y: 980, ry: -8, rx: 4, rz: 1 }) },
+    { at: b(19), over: 62, pose: pose({ s: 1.2, fx: 160, fy: 500, y: 1000, ry: 5, rx: 2 }) },
+    { at: DIVE.from, over: DIVE.over, pose: pose({ s: 3.1, fx: SPOT.dish[0], fy: 523, y: 1060 }) },
+  ], EASE.glide);
+  const loose = go(f, BACK, 60) * (1 - go(f, DIVE.from, 50, EASE.inOut));
   return (
-    <>
-      <Phone at={poses(f, [
-        { at: 0, pose: pose({ y: 2500, ry: -34, rx: 16, rz: 5, s: 0.94 }) },
-        { at: AT.order - 8, over: 14, pose: pose({ ry: -11, rx: 5, rz: 1.5, s: 1.05, y: 965 }) },
-        { at: b(11) - 10, over: 22, pose: pose({ ry: 8, rx: 3, rz: -1, s: 1.1, y: 960 }) },
-        { at: AT.dish - 16, over: 24, pose: pose({ s: 3.1, fx: SPOT.dish[0], fy: SPOT.dish[1] - 15, y: 1060 }) },
-      ])}>
-        <Slides screens={[
-          { at: 0, node: <MenuScreen scroll={go(f, b(11) - 11, 24, EASE.inOut)} pick={go(f, b(14), 9)} press={0} /> },
-        ]} />
-        <Touch at={b(14)} x={SPOT.dish[0]} y={SPOT.dish[1]} />
+    <AbsoluteFill style={{ opacity: go(f, BACK - 14, 14, EASE.inOut) * (1 - go(f, AT.dish - 5, 14, EASE.inOut)) }}>
+      <Phone at={drift(at, clock(f), loose)}>
+        {f < AT.menu - 10 ? null : <MenuScreen scroll={ridden(clock, f, b(18), b(22.5))} pick={go(f, AT.pick, 16)} press={0} />}
+        {f < AT.menu + 24 ? <Splash /> : null}
+        <Touch at={AT.pick} x={SPOT.dish[0]} y={SPOT.dish[1]} />
       </Phone>
-    </>
+    </AbsoluteFill>
   );
 };
 
-/** One phone for the date and the map, so the cut between them happens on its screen. */
-const App = () => {
+const mapPose = (f: number) => poses(f, [
+  { at: 0, pose: pose({ s: 1.04, y: 1060, fy: 450 }) },
+  { at: AT.track + 10, over: AT.close - AT.track - 20, pose: pose({ s: 1.26, y: 1060, fy: 430 }) },
+], EASE.glide);
+const ride = (f: number) => mix(0.2, 0.9, ridden(clock, f, AT.track - 6, AT.close - 8));
+
+/** The plate has the size and place of the picture on the card when it takes over from it; at the end it is as small as the rider. */
+const Dish = () => {
   const f = useFilm();
-  const ride = 0.16 + 0.15 * go(f, b(40) - 2, 14) + 0.15 * go(f, b(41.5) - 2, 14) + 0.16 * go(f, b(43) - 2, 14) + 0.31 * go(f, b(44), b(47) - b(44), EASE.inOut);
+  const [x, y] = riderOn(mapPose(AT.track), ride(AT.track));
+  const plate = poses(f, [
+    { at: 0, pose: { x: 540, y: 1060, w: 641 } },
+    { at: AT.dish - 2, over: 44, pose: { x: 540, y: 1370, w: 900 } },
+    { at: AT.price - 42, over: 48, pose: { x: 540, y: 880, w: 1000 } },
+    { at: AT.track - 36, over: 40, pose: { x, y, w: 130 } },
+  ], EASE.glide);
   return (
-    <Phone at={poses(f, [
-      { at: 0, pose: pose({ y: 2450, ry: 30, rx: 16, rz: -5, s: 0.94 }) },
-      { at: AT.date - 8, over: 16, pose: pose({ ry: -8, rx: 4, rz: 1, s: 1.1, y: 965 }) },
-      { at: b(35) - 8, over: 16, pose: pose({ s: 1.95, fx: SPOT.day[0], fy: SPOT.day[1], ry: -3, y: 960 }) },
-      { at: AT.track - 9, over: 20, pose: pose({ s: 1.3, fy: 380, y: 1010 }) },
-      { at: b(41.5) - 8, over: 16, pose: pose({ s: 1.42, fy: 400, y: 985 }) },
-      { at: b(43) - 8, over: 16, pose: pose({ s: 1.56, fy: 415, y: 960 }) },
-    ])}>
-      <Slides screens={[
-        { at: 0, node: <CalendarScreen stars={bounce(f, b(33.5) - 3)} pick={go(f, b(35), 9)} /> },
-        { at: AT.track - 3, node: <TrackScreen ride={ride} drawn={go(f, AT.track - 2, 26, EASE.inOut)} swell={beatSwell(f, BASS)} /> },
-      ]} />
-      <Touch at={b(35)} x={SPOT.day[0]} y={SPOT.day[1]} />
-    </Phone>
+    <AbsoluteFill style={{ opacity: go(f, AT.dish - 7, 8) * (1 - go(f, AT.track - 8, 12)) }}>
+      <ExplodedDish lifts={LIFTS} land={AT.price} spread={0.8} x={plate.x} y={plate.y} width={plate.w} />
+      <div style={{ position: "absolute", left: 90, right: 90, top: 250 }}>
+        <Words text="Nasi Lemak" at={AT.dish + 8} until={AT.track - 26} size={140} family={FONT.brand} weight={400} spacing={-0.01} />
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 1270, color: C.gold }}>
+        <Words text="RM 9 / pax" at={AT.price - 4} until={AT.track - 26} size={150} color={C.gold} />
+      </div>
+    </AbsoluteFill>
   );
 };
 
-const DateScene = () => <App />;
-
-const Track = () => (
-  <Exit until={AT.close}>
-    <App />
-    <BottomShade height={1080} />
-    <Caption bm="Jejak rider" en="" at={AT.track + 6} until={AT.close + 20} y={1340} size={130} />
-  </Exit>
-);
-
-const Close = () => {
+/** Opens as a circle round the shrunken plate. */
+const Track = () => {
   const f = useFilm();
-  const swell = beatSwell(f, BASS);
+  const at = mapPose(f);
+  const [x, y] = riderOn(mapPose(AT.track), ride(AT.track));
+  const t = go(f, AT.track - 16, 44, EASE.glide);
   return (
     <>
-      <Photo file="corner" tall at={b(48)} until={b(49.5)} />
-      <Photo file="lontong" at={b(49.5)} until={b(51)} focus={52} />
-      <Photo file="nasi-lemak" at={b(51)} until={b(54)} focus={46} />
-      <Photo file="soto" at={b(54)} until={AT.sign} focus={54} />
-      {f < AT.sign ? null : (
-        <EndCard at={AT.sign} off={AT.off} code={AT.code} say={b(65.5) - 4} lights={[AT.sign + 1, b(57.5), b(59)]} swell={swell} />
-      )}
+      <AbsoluteFill style={{ clipPath: t >= 1 ? undefined : `circle(${20 + t * 1900}px at ${x}px ${y}px)` }}>
+        <Recede from={AT.close - 30} over={24}>
+          <Phone at={at}><TrackScreen ride={ride(f)} drawn={1} bike={f < AT.close - 28 ? 1 : 0} /></Phone>
+          <TopShade height={480} strength={go(f, AT.track + 6, 24)} />
+        </Recede>
+      </AbsoluteFill>
+      <Caption bm="Jejak rider" en="" at={AT.track + 8} until={AT.close - 18} y={205} size={120} />
     </>
   );
 };
 
-export const LaunchFilm = () => (
-  <AbsoluteFill>
-    <Kick hits={BASS}>
-    <World lights={LIGHTS} />
-    <DrumLight hits={DRUMS} vines />
-    <Shot name="1 Hook" from={0} to={AT.order}><Hook /></Shot>
-    <Shot name="2 Pick the dish" from={AT.order} to={AT.dish}><Order /></Shot>
-    <Shot name="3 The dish" from={AT.dish} to={AT.date}><Dish /></Shot>
-    <Shot name="4 Date" from={AT.date} to={AT.track}><DateScene /></Shot>
-    <Shot name="5 Track" from={AT.track} to={AT.close}><Track /></Shot>
-    <Shot name="6 Close" from={AT.close} to={AT.end}><Close /></Shot>
-    <DrumLight hits={DRUMS} />
-    </Kick>
-    <Finish />
-    <Music file="bg-music.mp3" trim={MUSIC_TRIM_BEFORE} gain={0.78} dip={{ from: AT.off + 1, to: AT.code }} />
-    <Sounds cues={CUES} mix={0.78} />
-  </AbsoluteFill>
-);
+export const LaunchFilm = () => {
+  const f = useFilm();
+  return (
+    <AbsoluteFill>
+      <World lights={LIGHTS} clock={clock(f)} />
+      <Shot name="1 Year and sign" from={0} to={BACK}><Hook /></Shot>
+      <Shot name="1b Sign under the phone" from={BACK - 14} to={BACK}><Order /></Shot>
+      <Shot name="2 Pick the dish" from={BACK} to={AT.dish + 10}><Order /></Shot>
+      <Shot name="3 The dish" from={AT.dish - 7} to={AT.track + 8}><Dish /></Shot>
+      <Shot name="4 Track" from={AT.track - 16} to={AT.close}><Track /></Shot>
+      <Shot name="5 Close" from={AT.close - 14} to={AT.end}><EndCard calm at={AT.close} off={AT.off} code={AT.code} say={AT.say - 8} lights={[AT.close, AT.close + 6, AT.close + 12]} /></Shot>
+      <Shot name="Rider to sun" from={AT.close - 34} to={AT.close + 25}><RiderToSun at={AT.close} pose={mapPose(f)} ride={ride(f)} /></Shot>
+      <Finish />
+      <Music file="bg-music.mp3" trim={MUSIC_TRIM_BEFORE} gain={0.78} dip={{ from: AT.off + 1, to: AT.code }} />
+      <Sounds cues={CUES} mix={0.78} />
+    </AbsoluteFill>
+  );
+};

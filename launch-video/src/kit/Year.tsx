@@ -24,31 +24,38 @@ const BAR = "M22 92 C86 78 158 90 226 80";
 const LEG = "M226 80 C182 168 138 262 112 372";
 const LINE = "M46 452 C260 428 520 446 944 424";
 
+/** How far the flight through the 0 has come: the 0 stands at `x` and is `z` times its size. */
+const ZOOM = 24;
+export const throughZero = (f: number, from: number, over: number) => {
+  const t = go(f, from, over, EASE.inOut);
+  return { t, x: mix(540 - CELL / 2, 540, t), z: ZOOM ** t, inside: ZOOM ** (t - 1) };
+};
+
 /** Picks up where the teaser stopped ("Coming soon 2027"), in the teaser's own chalk: the 6 is scribbled out on `cross`,
- *  wiped off, and a 7 is written by hand whose last stroke lands on `at`. An underline follows on `under`. */
-export const Year = ({ cross, at, under, until, swell }: { cross: number; at: number; under: number; until: number; swell: number }) => {
+ *  wiped off, and a 7 is written by hand whose last stroke lands on `at`. An underline follows on `under`. From `leave` the camera flies through the 0. */
+export const Year = ({ cross, at, under, leave, over }: { cross: number; at: number; under: number; leave: number; over: number }) => {
   const f = useFilm();
   const steady = (t: number) => t;
   const wipe = go(f, cross + 3, 6, EASE.inOut);
   const lit = go(f, at - 2, 8);
-  const leave = go(f, until - 8, 10, EASE.in);
-  const kick = f < at ? 0 : 1 - go(f, at, 14);
-  const shake = f < cross - 5 || f > cross + 5 ? 0 : (f % 2 ? 1 : -1) * 3;
+  const { t: away, x, z } = throughZero(f, leave, over);
+  const rest = 1 - go(f, leave + over * 0.3, over * 0.25);
+  if (away >= 1) return null;
   const digit = (d: number) => <div style={{ width: CELL, height: TALL, lineHeight: `${TALL}px`, textAlign: "center" }}>{d}</div>;
   const label = (text: string, show: number, color: string) => (
-    <div style={{ position: "absolute", left: 0, right: 0, top: -74, textAlign: "center", fontSize: 54, fontWeight: 700, letterSpacing: 20, textIndent: 20, lineHeight: 1, color, opacity: show, transform: `translateY(${(1 - show) * 26}px)` }}>{text}</div>
+    <div style={{ position: "absolute", left: 0, right: 0, top: -74, textAlign: "center", fontSize: 54, fontWeight: 700, letterSpacing: 20, textIndent: 20, lineHeight: 1, color, opacity: show * rest, transform: `translateY(${(1 - show) * 26}px)` }}>{text}</div>
   );
   return (
     <div style={{
       position: "absolute", left: 540 - CELL * 2, top: 745, width: CELL * 4, display: "flex", fontFamily: FONT.ui, fontWeight: 800, fontSize: 420, fontVariantNumeric: "tabular-nums",
-      color: C.cream, opacity: 1 - leave, filter: leave ? `blur(${leave * 16}px)` : undefined,
-      transform: `translateX(${shake}px) scale(${mix(0.95, 1, go(f, -4, at)) + 0.05 * kick + 0.02 * swell + 0.9 * leave})`,
-      textShadow: `0 0 ${70 * lit}px rgba(255,150,40,${0.75 * lit})`,
+      color: C.cream, transformOrigin: `${CELL * 1.5}px ${TALL / 2}px`,
+      transform: `translateX(${x - 540 + CELL / 2}px) scale(${mix(0.94, 1, go(f, 0, leave, EASE.inOut)) * z})`,
+      textShadow: z > 4 ? undefined : `0 0 ${(70 * lit) / z}px rgba(255,150,40,${0.75 * lit * (1 - away)})`,
     }}>
       {label("COMING SOON", 1 - go(f, at - 8, 7, EASE.in), C.cream)}
       {label("OUT NOW", go(f, at + 1, 10), C.gold)}
-      {digit(2)}{digit(0)}{digit(2)}
-      <div style={{ position: "relative", width: CELL, height: TALL }}>
+      <div style={{ opacity: rest }}>{digit(2)}</div><div style={{ opacity: 1 - 0.85 * go(away, 0.35, 0.4, EASE.inOut) }}>{digit(0)}</div><div style={{ opacity: rest }}>{digit(2)}</div>
+      {rest <= 0 ? null : <div style={{ position: "relative", width: CELL, height: TALL, opacity: rest }}>
         {/* what the duster leaves behind */}
         <div style={{ position: "absolute", opacity: 0.1 * wipe, filter: "blur(9px)", textShadow: "none" }}>{digit(6)}</div>
         <div style={{ position: "absolute", inset: "0 -40px", padding: "0 40px", boxSizing: "content-box", width: CELL, height: TALL, textShadow: "none", opacity: wipe >= 1 ? 0 : 1, maskImage: `linear-gradient(100deg, transparent ${wipe * 130 - 30}%, #000 ${wipe * 130}%)` }}>
@@ -72,8 +79,8 @@ export const Year = ({ cross, at, under, until, swell }: { cross: number; at: nu
           const size = 4 + random(`s${i}`) * 11;
           return <div key={i} style={{ position: "absolute", left: random(`x${i}`) * CELL + age * (1.5 + random(`v${i}`) * 5), top: 90 + random(`y${i}`) * 270 - age * 2 + age * age * 0.42, width: size, height: size * 0.8, borderRadius: "40%", backgroundColor: i % 3 ? C.cream : C.orange, opacity: 0.75 * (1 - age / 26) }} />;
         })}
-      </div>
-      <svg width={CELL * 4} height={TALL} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}><Stroke d={LINE} t={go(f, under - 5, 8, EASE.out)} color={C.gold} width={17} /></svg>
+      </div>}
+      <svg width={CELL * 4} height={TALL} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", opacity: rest }}><Stroke d={LINE} t={go(f, under - 5, 8, EASE.out)} color={C.gold} width={17} /></svg>
     </div>
   );
 };

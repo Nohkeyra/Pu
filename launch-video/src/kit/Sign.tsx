@@ -1,15 +1,16 @@
 import { Img, interpolate, staticFile } from "remotion";
-import { useFilm, wave } from "./motion";
+import { EASE } from "../theme";
+import { go, useFilm, wave } from "./motion";
 
 /** A neon tube striking: two stutters, then steady. Peaks on `at`. */
 const strike = (f: number, at: number) =>
   interpolate(f - at, [-4, -3, -2, 0, 2, 3, 6, 16], [0, 0.4, 0.05, 1.55, 0.7, 1.3, 1.1, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
 /** The owner's own neon sign, artwork untouched: it hangs there unlit and comes on in three parts, the sun, "Restoran" with the nut, and "Wawasan". `lights` = the frame each part strikes; `show` = the frame the unlit sign starts to appear. */
-export const Sign = ({ lights, show, x = 540, y, size, swell = 0 }: { lights: readonly [number, number, number]; show: number; x?: number; y: number; size: number; swell?: number }) => {
+export const Sign = ({ lights, show, x = 540, y, size, swell = 0, soft = false }: { lights: readonly [number, number, number]; show: number; x?: number; y: number; size: number; swell?: number; /** Warms up instead of striking. */ soft?: boolean }) => {
   const f = useFilm();
-  const power = lights.map((at) => strike(f, at));
-  const all = f >= lights[2] + 16;
+  const power = lights.map((at) => (soft ? go(f, at - 12, 30, EASE.glide) : strike(f, at)));
+  const all = f >= lights[2] + 18;
   const total = (power[0] + power[1] + power[2]) / 3;
   const hum = 1 + 0.02 * wave(f, 1.7) + 0.08 * swell;
   const art = { position: "absolute", width: "100%", height: "100%" } as const;
