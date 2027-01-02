@@ -41,12 +41,12 @@ const LIGHTS = [
   { at: AT.code - 1, over: 5, pose: { x: 540, y: 960, size: 1500, power: 1.3 } },
 ];
 
-const wide = pose({ s: 0.92, y: 1215 });
+const wide = pose({ s: 0.84, y: 1060 });
 /** Camera on one part of the screen. */
-const near = (fx: number, fy: number, s: number, ry = 0, y = 1180) => pose({ fx, fy, s, y, ry });
+const near = (fx: number, fy: number, s: number, ry = 0, y = 1060) => pose({ fx, fy, s, y, ry });
 const PHONE = [
-  { at: 0, pose: pose({ x: -440, y: 1215, s: 0.92, ry: 24, rz: -4 }) },
-  { at: b(4), over: 20, pose: pose({ x: 150, y: 1215, s: 0.92, ry: 15, rz: -2 }) },
+  { at: 0, pose: pose({ x: -440, y: 1060, s: 0.84, ry: 24, rz: -4 }) },
+  { at: b(4), over: 20, pose: pose({ x: 150, y: 1060, s: 0.84, ry: 15, rz: -2 }) },
   { at: b(6) - 4, over: 24, pose: pose({ ...wide, ry: 6 }) },
   { at: AT.one + 8, over: 32, pose: near(190, 400, 1.24, 3) },
   { at: b(13) - 4, over: 32, pose: near(190, 620, 1.24, -3) },
@@ -55,7 +55,7 @@ const PHONE = [
   { at: b(30), over: 26, pose: near(150, 540, 1.34, 4) },
   { at: b(33.5), over: 32, pose: near(206, 690, 1.06, 0, 1200) },
   { at: AT.three, over: 34, pose: near(206, 360, 1.22, -3) },
-  { at: b(41), over: 34, pose: near(206, 620, 1.18, 3, 1290) },
+  { at: b(41), over: 34, pose: near(206, 620, 1.18, 3, 1120) },
   { at: b(46), over: 24, pose: near(206, 690, 1.12, 0, 1180) },
   { at: AT.four - 2, over: 30, pose: { ...wide, ry: 5 } },
   { at: b(54) - 6, over: 26, pose: near(206, 690, 1.12, 0, 1200) },
@@ -71,10 +71,10 @@ const Title = () => {
     <>
       {f < b(4) - 1 ? null : (
         <svg width={1080} height={1920} style={{ position: "absolute", overflow: "visible", filter: "drop-shadow(0 8px 10px rgba(0,0,0,.5))" }}>
-          <path d={`M${mix(-60, 850, pull)} 1262 Q${mix(330, 1220, pull)} ${1262 + 46 * (1 - go(f, b(4), 8))} ${mix(722, 1595, pull)} 1252`} stroke={C.gold} strokeWidth={9} strokeLinecap="round" fill="none" opacity={go(f, b(4) - 1, 4)} />
+          <path d={`M${mix(-60, 850, pull)} 1132 Q${mix(330, 1220, pull)} ${1132 + 46 * (1 - go(f, b(4), 8))} ${mix(722, 1595, pull)} 1122`} stroke={C.gold} strokeWidth={9} strokeLinecap="round" fill="none" opacity={go(f, b(4) - 1, 4)} />
         </svg>
       )}
-      <Mascot still={Math.min(f < b(4) ? 15 : 28, still)} x={mix(260, 1120, pull)} y={820} width={1080} />
+      <Mascot still={Math.min(f < b(4) ? 15 : 28, still)} x={mix(260, 1120, pull)} y={690} width={1080} />
       <Caption bm="Cara tempah" en="" at={-16} until={AT.one} y={225} size={120} />
     </>
   );
@@ -174,5 +174,5 @@ export const WalkthroughFilm = () => (
 
 const Shade = () => {
   const f = useFilm();
-  return <TopShade height={600} strength={go(f, AT.one, 20) * (1 - go(f, AT.close - 9, 9))} />;
+  return <TopShade height={480} strength={go(f, AT.one, 20) * (1 - go(f, AT.close - 9, 9))} />;
 };
