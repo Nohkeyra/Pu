@@ -6,11 +6,11 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import scipy.io.wavfile as wav
 from PIL import Image
+from glitch import glitch, load, punch
 
 clip, tail, a_clip, a_song, a_boom, a_whoosh, out, a_out = sys.argv[1:]
 FPS, SR, TOTAL = 30, 48000, 210
 PULL, STOP, DROP = 143, 159, 172  # the hand takes the record · it holds it and scratches · it lets go
-load = lambda d, i: np.asarray(Image.open(f"{d}/{int(i):03d}.png").convert("RGB")).astype(np.float32)
 
 
 def needle(f):
@@ -20,27 +20,6 @@ def needle(f):
     u = np.clip((f - STOP) / (DROP - STOP), 0, 1)
     scratch = 5.5 * np.sin(u * np.pi * 6) * np.sin(u * np.pi) ** 0.4
     return np.where(f < PULL, f, back + np.where(f >= STOP, scratch, 0))
-
-
-def glitch(x, a, f, pull=0.0):
-    """Torn lines, split colours and tape noise; a = 0 to 1."""
-    if a <= 0:
-        return x
-    rng = np.random.default_rng(int(f) // 2 * 7 + 3)
-    h, w, _ = x.shape
-    shift = np.zeros(h)
-    for _ in range(int(4 + 12 * a)):
-        y, tall = rng.integers(0, h), rng.integers(8, 150)
-        shift[y:y + tall] = rng.normal(0, 130 * a)
-    shift += pull * 26 * np.sin(np.arange(h) / 150 + f)
-    cols, rows = np.arange(w)[None, :], np.arange(h)[:, None]
-    split = 20 * a + 5 * abs(pull)
-    y = np.stack([x[rows, np.clip(cols - (shift[:, None] + s).astype(int), 0, w - 1), c] for c, s in enumerate((-split, 0, split))], -1)
-    y *= (1 - 0.16 * a * (np.arange(h) % 6 < 2))[:, None, None]
-    for _ in range(int(round(3 * a))):  # bands of tape noise
-        top, tall = rng.integers(0, h - 60), rng.integers(10, 46)
-        y[top:top + tall] += 75 * a * (np.repeat(rng.random((tall, w // 12 + 1)), 12, 1)[:, :w, None] > 0.62)
-    return y
 
 
 def picture(f):
@@ -60,8 +39,7 @@ def picture(f):
     else:
         x = load(tail, 43)  # 2027 without its words: only a glimpse, which then sinks slowly into the dark
         z = 1 + 0.16 * np.exp(-(f - DROP) / 3.2) + 0.0016 * (f - DROP)
-        im = Image.fromarray(np.clip(x, 0, 255).astype("u1")); w, h = 1080 / z, 1920 / z
-        x = np.asarray(im.resize((1080, 1920), Image.BICUBIC, box=(540 - w / 2, 960 - h / 2, 540 + w / 2, 960 + h / 2))).astype(np.float32)
+        x = punch(x, z)
         x = glitch(x, {DROP: 0.7, DROP + 1: 0.45, DROP + 2: 0.2}.get(f, 0), f)
         x = x * 0.8 * (1 - np.clip((f - DROP) / (207 - DROP), 0, 1)) ** 2.3 + np.random.default_rng(f).uniform(-0.5, 0.5, x.shape) * (f < 205)
     Image.fromarray(np.clip(x, 0, 255).round().astype("u1")).save(f"{out}/{f:03d}.png", compress_level=1)
