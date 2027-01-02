@@ -17,6 +17,7 @@ import {
 } from '../../src/lib/petronasAutofill.js';
 import { isOfficialInvoiceNo, OFFICIAL_INVOICE_EXAMPLE } from '../../src/lib/invoiceNumber.js';
 import { isInvalidFinanceEmail, normalizeFinanceEmail } from '../../src/lib/invoiceRecipients.js';
+import { INVOICED_STATUSES } from '../../src/lib/orderStatus.js';
 
 const CHUNK_SIZE = 360_000,
   MAX_PDF_SIZE = 16_000_000,
@@ -176,7 +177,7 @@ export async function createInvoiceEmailPreview(
       if (
         !validIndividualNo ||
         !hasIssuedInvoice(order) ||
-        !['billed', 'in_transit', 'delivered', 'completed'].includes(order.status)
+        !INVOICED_STATUSES.has(order.status)
       )
         throw new ConsolidatedInvoiceError('A final invoice with confirmed prices is required.');
       pdf = await generateServerInvoicePdf({ ...order, id: snap.id, lang }, true);

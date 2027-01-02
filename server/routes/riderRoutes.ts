@@ -9,6 +9,7 @@ import { enqueueCalendarRevision } from '../services/bookingOutbox.js';
 import { canTrackRiderForOrder, distanceMetres, getDeliveryStage, isDeliveryStage, isFreshRiderLocation, RESTORAN_COORDS, RIDER_FRESH_MS, RIDER_MAX_ACCURACY_M, RIDER_SESSION_MS, validCoordinates, type GpsTelemetry, type RiderSession } from '../../src/lib/riderTracking.js';
 
 import { OtwError, startOtwOrders } from '../services/otwOrders.js';
+import { DELIVERY_OPEN_STATUSES } from '../../src/lib/orderStatus.js';
 
 const router = Router();
 const validId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(id);
@@ -47,7 +48,7 @@ router.patch('/admin/orders/:id/delivery-stage', verifyAdminToken, async (req, r
       const data = snap.data();
       if (!snap.exists || !data || data.deletedByAdmin) throw new TrackingError(404, 'ORDER_NOT_FOUND');
       const previous = getDeliveryStage(data);
-      if (!['approved', 'billed', 'in_transit'].includes(data.status) || previous === 'delivered') throw new TrackingError(409, 'ORDER_NOT_ELIGIBLE');
+      if (!DELIVERY_OPEN_STATUSES.has(data.status) || previous === 'delivered') throw new TrackingError(409, 'ORDER_NOT_ELIGIBLE');
       if (previous === stage) return null;
       const updates: Record<string, unknown> = { deliveryStage: stage, deliveryStageAt: now };
       if (stage === 'delivered') {

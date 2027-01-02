@@ -6,6 +6,7 @@ import { malaysiaDate, otwAutoCloseAt, otwEventDate, otwEventMinute, otwSessionF
 import { createBrevoTransporter, notifyCustomerOfStatusChange } from '../emailService.js';
 import { getDeliveryStage } from '../../src/lib/riderTracking.js';
 import { enqueueCalendarRevision } from './bookingOutbox.js';
+import { DELIVERY_OPEN_STATUSES } from '../../src/lib/orderStatus.js';
 
 export class OtwError extends Error {
   status: number;
@@ -42,8 +43,8 @@ export async function startOtwOrders(orderId: string, clock = new Date()) {
     if (previous.data()?.state === 'active') return { ...previous.data(), batchId: previous.id };
     throw new OtwError('OTW_ORDER_CLOSED');
   }
-  if (!['approved', 'billed', 'in_transit'].includes(source.status) || getDeliveryStage(source) === 'delivered') throw new OtwError('ORDER_NOT_ELIGIBLE');
-  const all = await db.collection('orders').where('status', 'in', ['approved', 'billed', 'in_transit']).get();
+  if (!DELIVERY_OPEN_STATUSES.has(source.status) || getDeliveryStage(source) === 'delivered') throw new OtwError('ORDER_NOT_ELIGIBLE');
+  const all = await db.collection('orders').where('status', 'in', [...DELIVERY_OPEN_STATUSES]).get();
   const selected = selectOtwOrders(all.docs.map<Record<string, any> & { id: string }>(doc => ({ ...doc.data(), id: doc.id })), today, session, deliveryOrder, true)
     .filter(order => {
       const time = otwEventMinute(order.time);
@@ -63,7 +64,7 @@ export async function startOtwOrders(orderId: string, clock = new Date()) {
     for (const snap of snapshots) {
       const data = snap.data(), time = otwEventMinute(data?.time);
       if (!snap.exists || !data || data.deletedByAdmin || !deliveryOrder(data) ||
-        !['approved', 'billed', 'in_transit'].includes(data.status) || data.otwBatchId || getDeliveryStage(data) === 'delivered' || otwEventDate(data) !== today ||
+        !DELIVERY_OPEN_STATUSES.has(data.status) || data.otwBatchId || getDeliveryStage(data) === 'delivered' || otwEventDate(data) !== today ||
         time === null || time < minute || time > minute + 60 || otwSessionForMinute(time) !== session) {
         throw new OtwError('ORDER_CHANGED');
       }
@@ -101,7 +102,7 @@ export async function completeDueOtwOrders(clock = new Date()) {
       for (const snap of snapshots) {
         const order = snap.data();
         if (!order || order.deletedByAdmin || order.otwBatchId !== batch.id
-          || !['approved', 'billed', 'in_transit'].includes(order.status) || getDeliveryStage(order) === 'delivered') continue;
+          || !DELIVERY_OPEN_STATUSES.has(order.status) || getDeliveryStage(order) === 'delivered') continue;
         // Batches started before the split moved status to in_transit; those still close as before.
         const legacy = order.status === 'in_transit';
         const updates = { deliveryStage: 'delivered', otwCompletedAt: clock.toISOString(), updatedAt: FieldValue.serverTimestamp(),

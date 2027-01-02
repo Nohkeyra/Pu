@@ -1,5 +1,5 @@
 import type { Order } from '@/types';
-import { getOrderStatus } from './orderStatus';
+import { CLOSED_STATUSES, DELIVERY_OPEN_STATUSES, INVOICED_STATUSES, getOrderStatus } from './orderStatus';
 import { getDeliveryStage } from './riderTracking';
 import { getOrderEventDate } from './orderTimestamp';
 import { toJSDate } from './dateUtils';
@@ -45,9 +45,6 @@ export interface AdminKpiStats {
   currentMonthKey: string;
 }
 
-const EXCLUDED_ACTIVE_STATUSES = new Set(['cancelled', 'rejected']);
-const BILLED_PIPELINE_STATUSES = new Set(['billed', 'in_transit', 'delivered', 'completed']);
-
 export function computeAdminKpiStats(
   orders: readonly Order[],
   now: Date = new Date()
@@ -66,7 +63,7 @@ export function computeAdminKpiStats(
     if (!order || order.deletedByAdmin) continue;
 
     const status = getOrderStatus(order.status, 'en').key;
-    const isCancelledOrRejected = EXCLUDED_ACTIVE_STATUSES.has(status);
+    const isCancelledOrRejected = CLOSED_STATUSES.has(status);
 
     if (!isCancelledOrRejected) {
       const eventISO = getOrderEventDate(order);
@@ -83,11 +80,11 @@ export function computeAdminKpiStats(
       awaitingPricingCount += 1;
     }
 
-    if (getDeliveryStage(order) === 'on_the_way' && ['approved', 'billed', 'in_transit'].includes(status)) {
+    if (getDeliveryStage(order) === 'on_the_way' && DELIVERY_OPEN_STATUSES.has(status)) {
       inTransitCount += 1;
     }
 
-    if (BILLED_PIPELINE_STATUSES.has(status)) {
+    if (INVOICED_STATUSES.has(status)) {
       const total = typeof order.totalAmount === 'number' && Number.isFinite(order.totalAmount)
         ? order.totalAmount
         : 0;

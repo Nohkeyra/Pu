@@ -2,7 +2,7 @@ import type { AdminConflictNotification, Order } from '@/types';
 import { getMalaysiaTodayISO, hasPositiveOrderPricing } from './adminKpiStats';
 import { formatEventDay, formatEventTime, toJSDate } from './dateUtils';
 import { isSelfPickup } from './orderCharges';
-import { getOrderStatus } from './orderStatus';
+import { CONFIRMED_STATUSES, DELIVERY_OPEN_STATUSES, getOrderStatus } from './orderStatus';
 import { getOrderEventDate } from './orderTimestamp';
 import { otwEventMinute } from './otwSession';
 import { needsPaymentReminder } from './paymentReminder';
@@ -79,9 +79,7 @@ export function getAdminEventTime(order: Order): string {
   return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 }
 
-const scheduledStatuses = new Set(['approved', 'billed', 'in_transit', 'delivered', 'completed']);
 const laterStatuses = new Set(['in_transit', 'delivered', 'completed']);
-const deliveryOpenStatuses = new Set(['approved', 'billed', 'in_transit']);
 
 /** "28 Dis 26 · 12:30 PM", the same short form as the customer's booking card. */
 export function adminEventLabel(order: Order, language: string): string {
@@ -104,7 +102,7 @@ export function getAdminOfficialInvoiceNo(order: Order): string | undefined {
 
 function isScheduled(order: Order, status: string) {
   // A cancellation request may also originate from a pending order.
-  return scheduledStatuses.has(status) ||
+  return CONFIRMED_STATUSES.has(status) ||
     (status === 'cancel_requested' && Boolean(order.approvedAt || order.billedAt || getAdminOfficialInvoiceNo(order)));
 }
 
@@ -121,8 +119,8 @@ export function matchesAdminOrderFilter(
     case 'email_failed': return hasInvoiceEmailProblem(order);
     case 'payment_due': return needsPaymentReminder(order);
     // Rider progress is its own field, so a billed order can be on the way too.
-    case 'in_transit': return getDeliveryStage(order) === 'on_the_way' && deliveryOpenStatuses.has(status) && !isSelfPickup(order.delivery);
-    case 'delivered': return status === 'delivered' || (getDeliveryStage(order) === 'delivered' && deliveryOpenStatuses.has(status));
+    case 'in_transit': return getDeliveryStage(order) === 'on_the_way' && DELIVERY_OPEN_STATUSES.has(status) && !isSelfPickup(order.delivery);
+    case 'delivered': return status === 'delivered' || (getDeliveryStage(order) === 'delivered' && DELIVERY_OPEN_STATUSES.has(status));
     case 'invoiced':
       return status === 'billed' || Boolean(order.billedAt || getAdminOfficialInvoiceNo(order) ||
         order.invoiceBatchNo || order.consolidatedInvoiceNo) ||

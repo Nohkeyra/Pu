@@ -1,3 +1,5 @@
+import { DELIVERY_OPEN_STATUSES } from './orderStatus';
+
 export const RIDER_FRESH_MS = 30_000;
 export const RIDER_UPDATE_MS = 5_000;
 export const RIDER_MAX_ACCURACY_M = 100;
@@ -38,7 +40,7 @@ export function validCoordinates(lat: unknown, lng: unknown): lat is number {
 }
 
 export function canStartRiderTracking(status: unknown): boolean {
-  return typeof status === 'string' && ['approved', 'billed', 'in_transit'].includes(status.toLowerCase());
+  return typeof status === 'string' && DELIVERY_OPEN_STATUSES.has(status.toLowerCase());
 }
 
 export type DeliveryStage = 'on_the_way' | 'delivered';

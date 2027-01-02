@@ -11,6 +11,7 @@
  * Anything else is recorded for review and changes no order.
  */
 import { issuedInvoiceNumber } from './invoiceBatch';
+import { INVOICED_STATUSES } from './orderStatus';
 
 export type PaymentAdviceStatus = 'received' | 'matched' | 'needs_review' | 'reviewed';
 export type PaymentAdviceReviewReason =
@@ -26,7 +27,6 @@ export type PaymentVerifiedBy = 'admin' | 'payment_advice';
 /** At most this many RW numbers are looked up for one email. */
 export const MAX_ADVICE_INVOICE_NUMBERS = 10;
 
-const PAID_ELIGIBLE_STATUSES = new Set(['billed', 'in_transit', 'delivered', 'completed']);
 const RW_IN_TEXT = /\bRW\s?(\d{6})\b/gi;
 
 /** Distinct RW numbers (RWyyxxxx) named in an email, in the order they appear. */
@@ -168,7 +168,7 @@ export function adviceIssuedInvoice(order: AdviceOrder, invoiceNumbers: readonly
  */
 export function canRecordOrderPayment(order: { status?: unknown; invoiceBatchNo?: unknown }): boolean {
   const status = String(order.status || '');
-  if (PAID_ELIGIBLE_STATUSES.has(status)) return true;
+  if (INVOICED_STATUSES.has(status)) return true;
   return status === 'approved' && typeof order.invoiceBatchNo === 'string' && order.invoiceBatchNo.trim() !== '';
 }
 

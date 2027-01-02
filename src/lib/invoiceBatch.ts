@@ -1,5 +1,6 @@
 import { SAVED_COMPANIES } from '../constants/companies';
 import { mealGuestCount, mealPaxSummary, verifyRecordedOrderPricing } from './orderCharges';
+import { INVOICED_STATUSES } from './orderStatus';
 /** Persisted layout for newly issued official invoices, never inferred from serial or date. */
 export const CURRENT_INVOICE_LAYOUT = 4 as const;
 export interface InvoiceRecord {
@@ -106,7 +107,7 @@ export function hasIssuedInvoice(order: {
   const total = order.totalAmount;
   return /^RW(?:\d{6}$|[ _-].+)/i.test(number) &&
     typeof total === 'number' && Number.isFinite(total) && total > 0 &&
-    (['billed', 'dibilkan', 'in_transit', 'delivered', 'completed'].includes(invoiceMatchText(order.status)) ||
+    (INVOICED_STATUSES.has(invoiceMatchText(order.status)) || invoiceMatchText(order.status) === 'dibilkan' ||
       Boolean(order.billedAt));
 }
 

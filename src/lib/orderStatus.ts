@@ -42,9 +42,24 @@ export const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
   cancelled: [],
 };
 
+/*
+ * Where an order stands, in one place. Compare lower-case stored statuses with these sets; a status
+ * list of its own in another file is only for a rule that is none of them.
+ */
+/** Waiting for its price. */
+export const UNPRICED_STATUSES: ReadonlySet<string> = new Set(['pending', 'approved']);
+/** Accepted and still to be handed over. Ask getDeliveryStage too: a billed order may be delivered already. */
+export const DELIVERY_OPEN_STATUSES: ReadonlySet<string> = new Set(['approved', 'billed', 'in_transit']);
+/** Billed, or past billing. */
+export const INVOICED_STATUSES: ReadonlySet<string> = new Set(['billed', 'in_transit', 'delivered', 'completed']);
+/** Accepted by the restaurant, whatever happened after. */
+export const CONFIRMED_STATUSES: ReadonlySet<string> = new Set(['approved', ...INVOICED_STATUSES]);
+/** Ended without a meal. */
+export const CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'rejected']);
+
 /** "Ingatkan restoran" is for an order that still waits for the restaurant: an answer, or the invoice. */
 export function canRemindRestaurant(status: string | undefined): boolean {
-  return ['pending', 'approved'].includes((status || 'pending').toLowerCase());
+  return UNPRICED_STATUSES.has((status || 'pending').toLowerCase());
 }
 
 /** Display metadata only; does not change stored statuses or action eligibility. */

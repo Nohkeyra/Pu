@@ -14,6 +14,7 @@ import { hasIndividualInvoice } from '../../src/lib/billingMode.js';
 import { OFFICIAL_INVOICE_EXAMPLE, OFFICIAL_INVOICE_NO, formatOfficialInvoiceNo, malaysiaYear } from '../../src/lib/invoiceNumber.js';
 import { generatePersistedConsolidatedInvoicePdf, getBankDetails } from './serverPdfService.js';
 import { prepareIssuedDocument, writeIssuedDocument } from './invoiceDocuments.js';
+import { CONFIRMED_STATUSES } from '../../src/lib/orderStatus.js';
 export class ConsolidatedInvoiceError extends Error {
   status: number;
   constructor(message: string, status = 400) {
@@ -71,7 +72,6 @@ export async function readInvoiceBatch(invoiceNo: string): Promise<Record<string
     throw new ConsolidatedInvoiceError('Obsolete pre-launch test batch. Clear test records before issuing new invoices.', 409);
   return data;
 }
-const INVOICEABLE_STATUSES = ['billed', 'approved', 'in_transit', 'delivered', 'completed'];
 
 /**
  * Checks the selected orders and builds the batch exactly as it is saved. Shared by the
@@ -96,7 +96,7 @@ function buildConsolidatedBatch(
       `Order ${invoiced.id} already has its own invoice ${invoiced.officialInvoiceNo || invoiced.invoiceNo}.`,
       409
     );
-  if (rawOrders.some((order) => !INVOICEABLE_STATUSES.includes(String(order.status))))
+  if (rawOrders.some((order) => !CONFIRMED_STATUSES.has(String(order.status))))
     throw new ConsolidatedInvoiceError('Only confirmed orders with final prices can be invoiced.');
   try {
     const recipient = validateInvoiceGroup(rawOrders, settings.billingAddress);

@@ -20,6 +20,7 @@ import { commitAdminOrderMutation } from '../services/orderMutations.js';
 import { announceAdminStatusChange } from '../services/adminStatusEffects.js';
 import { isRejectionReasonCode } from '../../src/lib/rejectionReasons.js';
 import { resolveVerifiedPetronasCode } from '../../src/lib/petronasAutofill.js';
+import { UNPRICED_STATUSES } from '../../src/lib/orderStatus.js';
 
 const router = Router();
 let upcomingFallbackRead: Promise<FirebaseFirestore.QuerySnapshot> | undefined;
@@ -200,7 +201,7 @@ router.get(['/widget/today-pricing-orders', '/widget/unpriced-orders'], widgetPr
 
     // Fetch all pending / approved orders across past, today, and future
     const snapshot = await db.collection('orders')
-      .where('status', 'in', ['pending', 'approved'])
+      .where('status', 'in', [...UNPRICED_STATUSES])
       .get();
 
     let pastCount = 0;
@@ -521,7 +522,7 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
 
     const currentStatus = String(order.status || 'pending').toLowerCase().trim();
     // Guard: only price pending/approved orders; don't re-bill a billed or delivered order accidentally
-    if (!['pending', 'approved'].includes(currentStatus)) {
+    if (!UNPRICED_STATUSES.has(currentStatus)) {
       if (clientTimestampMs !== null) {
         const notificationId = await recordPricingConflictNotification({
           db,
@@ -586,7 +587,7 @@ router.post('/widget/set-pricing', widgetPricingLimiter, async (req, res) => {
         error.serverUpdatedAtMs = freshServerUpdatedAtMs;
         throw error;
       }
-      if (freshOrder.deletedByAdmin || !['pending', 'approved'].includes(String(freshOrder.status || 'pending').toLowerCase().trim())) {
+      if (freshOrder.deletedByAdmin || !UNPRICED_STATUSES.has(String(freshOrder.status || 'pending').toLowerCase().trim())) {
         const error: any = new Error('ORDER_NOT_ELIGIBLE');
         error.code = 'ORDER_NOT_ELIGIBLE';
         error.currentStatus = freshOrder.status || 'pending';

@@ -8,6 +8,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { db, auth } from '@/firebaseConfig';
 import { getCustomerBookingPath } from '@/lib/appEntryRoutes';
+import { opensInProfile } from '@/lib/customerBookingFocus';
 import { useLanguage } from '@/context/LanguageContext';
 import { getApiUrl } from '@/lib/api';
 import { sortOrdersByCreatedAt } from '@/lib/orderTimestamp';
@@ -173,8 +174,7 @@ export default function CalendarPage() {
   // records and public placeholders, which still lead to the general booking list.
   const memberBookingPath = (id?: string) => {
     const booking = !isAdmin && currentUser && id && ownOrders?.find(order =>
-      order.id === id && order.userId === currentUser.uid &&
-      (import.meta.env.VITE_FIRESTORE_ORDER_VISIBILITY_READY === 'true' ? order.deletedByUser === false : !order.deletedByUser)
+      order.id === id && opensInProfile(order, currentUser.uid)
     );
     return getCustomerBookingPath(booking ? id : undefined);
   };

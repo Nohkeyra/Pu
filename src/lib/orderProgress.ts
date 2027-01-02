@@ -1,6 +1,7 @@
 import { hasIssuedInvoice } from './invoiceBatch';
 import { isSelfPickup } from './orderCharges';
 import { getDeliveryStage } from './riderTracking';
+import { CONFIRMED_STATUSES } from './orderStatus';
 
 /**
  * Display-only progress for an order card: which milestones the stored order
@@ -30,8 +31,7 @@ interface ProgressOrder {
 }
 
 const HIDDEN = new Set(['cancel_requested', 'cancelled', 'rejected']);
-const APPROVED = new Set(['approved', 'billed', 'in_transit', 'delivered', 'completed']);
-const KNOWN = new Set([...APPROVED, 'pending']);
+const KNOWN = new Set([...CONFIRMED_STATUSES, 'pending']);
 
 /** Null when a tracker would mislead (cancelled, rejected, unknown status). */
 export function getOrderProgress(order: ProgressOrder | null | undefined): OrderProgressStep[] | null {
@@ -42,7 +42,7 @@ export function getOrderProgress(order: ProgressOrder | null | undefined): Order
   const stage = getDeliveryStage(order);
   const steps: OrderProgressStep[] = [
     { key: 'received', state: 'done' },
-    { key: 'approved', state: APPROVED.has(status) ? 'done' : 'todo' },
+    { key: 'approved', state: CONFIRMED_STATUSES.has(status) ? 'done' : 'todo' },
     { key: 'invoiced', state: status === 'billed' || hasIssuedInvoice(order) ? 'done' : 'todo' },
   ];
   // Self pickup has no rider leg, so the delivery step is left out.

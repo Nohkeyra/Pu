@@ -11,6 +11,7 @@ import { announceAdminStatusChange } from '../services/adminStatusEffects.js';
 import { invoiceRecipients, type InvoiceRecipients } from '../../src/lib/invoiceRecipients.js';
 import { toJSDate } from '../../src/lib/dateUtils.js';
 import { getOrderEventDate, isOrderDateInRange, sortOrdersByCreatedAt } from '../../src/lib/orderTimestamp.js';
+import { CLOSED_STATUSES, INVOICED_STATUSES, UNPRICED_STATUSES } from '../../src/lib/orderStatus.js';
 
 type ToolResult = {
   content: Array<{ type: 'text'; text: string }>;
@@ -127,7 +128,7 @@ async function getOrder(orderId: string) {
 
 function activeOrder(data: Record<string, any>): boolean {
   const status = String(data.status || 'pending').toLowerCase();
-  return data.deletedByAdmin !== true && !['cancelled', 'rejected'].includes(status);
+  return data.deletedByAdmin !== true && !CLOSED_STATUSES.has(status);
 }
 
 /**
@@ -260,7 +261,7 @@ export async function executeMcpTool(name: string, rawArgs: unknown, authInfo?: 
         const pricing = calculateOrderPricing(order, args.prices);
         const outcome = await commitAdminOrderMutation(orderRef, {
           status: 'billed', prices: pricing.finalPrices, totalAmount: pricing.totalAmount,
-        }, { requiredStatuses: ['pending', 'approved'], expectedQuantity: pricing.quantity,
+        }, { requiredStatuses: [...UNPRICED_STATUSES], expectedQuantity: pricing.quantity,
           expectedMeals: order.meals || [], queueInvoice: args.sendInvoiceEmail, actor: mcpActor(authInfo) });
         if ('error' in outcome) return errorResult(outcome.error || 'Order mutation failed.');
         await announceAdminStatusChange(args.orderId, outcome.oldData, outcome.updates);
@@ -274,7 +275,7 @@ export async function executeMcpTool(name: string, rawArgs: unknown, authInfo?: 
         const order = await getOrder(args.orderId);
         if (!order) return errorResult(`Order not found: ${args.orderId}`);
         if (!activeOrder(order)) return errorResult(`Order '${args.orderId}' is not active and cannot receive an invoice.`);
-        if (!['billed','in_transit','delivered','completed'].includes(String(order.status))) return errorResult('A final billed invoice is required.');
+        if (!INVOICED_STATUSES.has(String(order.status))) return errorResult('A final billed invoice is required.');
         const invoiceNo = String(order.invoiceBatchNo || order.invoiceNo || '');
         if (!invoiceNo || !hasIssuedInvoice(order)) return errorResult('Order has no official invoice number. Bill the order first.');
         // An invoice goes only to the address already on the order (or its saved

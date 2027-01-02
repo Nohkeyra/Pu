@@ -6,6 +6,7 @@ import {
 } from '../../src/lib/orderTimestamp.js';
 import { firestoreQuota } from './firestoreQuota.js';
 import { activeAdminOrders } from './orderVisibility.js';
+import { CLOSED_STATUSES } from '../../src/lib/orderStatus.js';
 interface PublicOrder {
   id: string;
   status: string;
@@ -128,7 +129,7 @@ export class PublicCalendarService {
       if (
         !calendarDate ||
         !inRange(calendarDate) ||
-        ['cancelled', 'rejected'].includes(order.status)
+        CLOSED_STATUSES.has(order.status)
       )
         continue;
       const day = (sessions[calendarDate] ??= {

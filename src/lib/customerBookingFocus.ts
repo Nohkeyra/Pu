@@ -10,6 +10,11 @@ export function isActiveCustomerBooking(booking: Booking): boolean {
   return ['pending', 'approved', 'billed', 'in_transit', 'cancel_requested', 'unknown'].includes(getOrderStatus(booking.status, 'en').key);
 }
 
+/** The profile lists this booking, so a link may open it there. */
+export function opensInProfile(booking: Booking & { userId?: string; uid?: string }, uid: string): boolean {
+  return booking.userId === uid && !isHiddenFromCustomer(booking);
+}
+
 /** Display priority only. Never changes stored status, eligibility or visibility permissions. */
 export function rankCustomerBookings<T extends Booking>(bookings: readonly T[], now = new Date()): T[] {
   const today = malaysiaDate(now);

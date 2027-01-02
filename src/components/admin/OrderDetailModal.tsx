@@ -22,7 +22,7 @@ import { hasIndividualInvoice, type BillingMode } from '@/lib/billingMode';
 import { formatEventDay, formatEventTime, formatMoment } from '@/lib/dateUtils';
 import { showConfirm } from '@/lib/nativeService';
 import { calculateOrderCharges, isSelfPickup, mealGuestCount, mealPaxSummary, orderPlace, validCharge, validServiceRate } from '@/lib/orderCharges';
-import { getOrderStatus } from '@/lib/orderStatus';
+import { DELIVERY_OPEN_STATUSES, getOrderStatus } from '@/lib/orderStatus';
 import { getOrderEventDate } from '@/lib/orderTimestamp';
 import { canRecordOrderPayment, type OrderPaymentStatus } from '@/lib/paymentAdvice';
 import { canSendReminder, isOrderUnpaid, lastReminderMs, reminderDueDays } from '@/lib/paymentReminder';
@@ -307,7 +307,7 @@ export function OrderDetailModal({
       if (otherDay && !(await showConfirm(otherDay))) return;
       await handleUpdateDeliveryStage(order.id, next);
     };
-    const canMove = Boolean(handleUpdateDeliveryStage && order.id) && ['approved', 'billed', 'in_transit'].includes((order.status || '').toLowerCase());
+    const canMove = Boolean(handleUpdateDeliveryStage && order.id) && DELIVERY_OPEN_STATUSES.has((order.status || '').toLowerCase());
     const deliveryActions = (
       <>
         {canMove && stage === null && !pickup && (

@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { getOrderStatus } from './orderStatus';
+import { CLOSED_STATUSES, CONFIRMED_STATUSES, DELIVERY_OPEN_STATUSES, getOrderStatus, INVOICED_STATUSES, UNPRICED_STATUSES, VALID_STATUS_TRANSITIONS } from './orderStatus';
+
+describe('status groups', () => {
+  it('say where an order stands', () => {
+    expect([...UNPRICED_STATUSES]).toEqual(['pending', 'approved']);
+    expect([...DELIVERY_OPEN_STATUSES]).toEqual(['approved', 'billed', 'in_transit']);
+    expect([...INVOICED_STATUSES]).toEqual(['billed', 'in_transit', 'delivered', 'completed']);
+    expect([...CONFIRMED_STATUSES]).toEqual(['approved', 'billed', 'in_transit', 'delivered', 'completed']);
+    expect([...CLOSED_STATUSES]).toEqual(['cancelled', 'rejected']);
+  });
+
+  it('a new status must be placed in a group, or be the cancellation request', () => {
+    const placed = new Set([...UNPRICED_STATUSES, ...CONFIRMED_STATUSES, ...CLOSED_STATUSES, 'cancel_requested']);
+    expect([...placed].sort()).toEqual(Object.keys(VALID_STATUS_TRANSITIONS).sort());
+  });
+});
 
 describe('order status presentation', () => {
   it.each([

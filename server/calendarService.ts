@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { google } from "googleapis";
 import { getFirestore, type OrderData } from "./firebaseAdmin.js";
 import { getLocalOrders, saveLocalOrders } from "./localOrdersStore.js";
+import { CLOSED_STATUSES } from '../src/lib/orderStatus.js';
 
 export function getGoogleCalendarClient() {
   const rawEmail = process.env.GOOGLE_CALENDAR_CLIENT_EMAIL || process.env.FIREBASE_CLIENT_EMAIL || process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || process.env.GOOGLE_CLIENT_EMAIL;
@@ -114,7 +115,7 @@ export async function syncGoogleCalendarEvent(orderId: string, passedOrderData?:
     if (paxQty) summaryParts.push(`${paxQty} Pax`);
     if (mealList) summaryParts.push(mealList);
     if (customerName) summaryParts.push(customerName);
-    const closedMark = ['cancelled', 'rejected'].includes(currentStatus) ? '❌ ' : '';
+    const closedMark = CLOSED_STATUSES.has(currentStatus) ? '❌ ' : '';
     const summary = closedMark + (summaryParts.length > 0 ? summaryParts.join(" | ") : "Tempahan Katering");
 
     const descLines: string[] = [];
