@@ -19,13 +19,13 @@ import { C, EASE, FONT } from "../theme";
  *  Every cut stands on a beat the bass or the drum really strikes (bass: 0, 1.5, 3 and 6 of every 8; drum: 1, 2.5, 5). A cut is a fast move that
  *  begins 8 frames early, is fastest on the beat and lands softly; nothing pulses in between. */
 export const LAUNCH_LENGTH = 1008;
-const AT = {
+export const AT = {
   cross: b(1.5), year: b(3), sign: b(6), phone: b(8), event: b(9.5), office: b(11), menu: b(13), pick: b(14),
   dish: b(16), more: b(17.5), most: b(19), price: b(22), date: b(24), day: b(25.5), details: b(27), review: b(29),
   sent: b(32), quote: b(33.5), status: b(35), track: b(38), turn: b(40), near: b(43),
   feast: b(48), feast2: b(49.5), pages: b(51), shop: b(54), close: b(56), off: b(61.5), code: b(64), say: b(66), end: LAUNCH_LENGTH,
 };
-const clock = songClock(LAUNCH_LEVELS, b, LAUNCH_LENGTH, -12.5, -20);
+export const clock = songClock(LAUNCH_LEVELS, b, LAUNCH_LENGTH, -12.5, -20);
 const EARLY = 8;
 const SNAP = 15;
 /** 0 to 1 through a cut; half of it lies on the beat. */

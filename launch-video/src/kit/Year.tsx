@@ -33,7 +33,7 @@ export const throughZero = (f: number, from: number, over: number) => {
 
 /** Picks up where the teaser stopped ("Coming soon 2027"), in the teaser's own chalk: the 6 is scribbled out on `cross`,
  *  wiped off, and a 7 is written by hand whose last stroke lands on `at`. An underline follows on `under`. From `leave` the camera flies through the 0, which dims as it grows so that it never glares. */
-export const Year = ({ cross, at, under, leave, over }: { cross: number; at: number; under: number; leave: number; over: number }) => {
+export const Year = ({ cross, at, under, leave, over, soon = true }: { cross: number; at: number; under: number; leave: number; over: number; /** the words over 2026 */ soon?: boolean }) => {
   const f = useFilm();
   const steady = (t: number) => t;
   const wipe = go(f, cross + 3, 6, EASE.inOut);
@@ -52,7 +52,7 @@ export const Year = ({ cross, at, under, leave, over }: { cross: number; at: num
       transform: `translateX(${x - 540 + CELL / 2}px) scale(${mix(0.94, 1, go(f, 0, leave, EASE.inOut)) * z})`,
       textShadow: z > 4 ? undefined : `0 0 ${(70 * lit) / z}px rgba(255,150,40,${0.75 * lit * (1 - away)})`,
     }}>
-      {label("COMING SOON", 1 - go(f, at - 8, 7, EASE.in), C.cream)}
+      {soon ? label("COMING SOON", 1 - go(f, at - 8, 7, EASE.in), C.cream) : null}
       {label("OUT NOW", go(f, at + 1, 10), C.gold)}
       <div style={{ opacity: rest }}>{digit(2)}</div><div style={{ opacity: Math.min(1, (1.25 / z) ** 1.15) }}>{digit(0)}</div><div style={{ opacity: rest }}>{digit(2)}</div>
       {rest <= 0 ? null : <div style={{ position: "relative", width: CELL, height: TALL, opacity: rest }}>
