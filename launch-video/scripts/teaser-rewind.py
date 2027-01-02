@@ -63,7 +63,7 @@ def picture(f):
         im = Image.fromarray(np.clip(x, 0, 255).astype("u1")); w, h = 1080 / z, 1920 / z
         x = np.asarray(im.resize((1080, 1920), Image.BICUBIC, box=(540 - w / 2, 960 - h / 2, 540 + w / 2, 960 + h / 2))).astype(np.float32)
         x = glitch(x, {DROP: 0.7, DROP + 1: 0.45, DROP + 2: 0.2}.get(f, 0), f)
-        x = x * (1 - np.clip((f - DROP - 2) / (206 - DROP - 2), 0, 1)) ** 1.25 + np.random.default_rng(f).uniform(-0.5, 0.5, x.shape) * (f < 205)
+        x = x * 0.8 * (1 - np.clip((f - DROP) / (207 - DROP), 0, 1)) ** 2.3 + np.random.default_rng(f).uniform(-0.5, 0.5, x.shape) * (f < 205)
     Image.fromarray(np.clip(x, 0, 255).round().astype("u1")).save(f"{out}/{f:03d}.png", compress_level=1)
 
 
